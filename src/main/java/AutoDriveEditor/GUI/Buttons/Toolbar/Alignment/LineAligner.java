@@ -123,12 +123,12 @@ public final class LineAligner {
         for (NodeMove move : moves) move.applyOld();
     }
 
-    private static double round(double value) {
+    static double round(double value) {
         return limitDoubleToDecimalPlaces(value, 3, RoundingMode.HALF_UP);
     }
 
     /** The selection as an ordered open chain, or null if it is not one. */
-    private static List<MapNode> chainOrder(List<MapNode> nodes) {
+    static List<MapNode> chainOrder(List<MapNode> nodes) {
         Set<MapNode> selected = Collections.newSetFromMap(new IdentityHashMap<>());
         selected.addAll(nodes);
         if (selected.size() < 2) return null;
@@ -172,7 +172,7 @@ public final class LineAligner {
         links.get(b).add(a);
     }
 
-    private static MapNode[] farthestPair(List<MapNode> nodes) {
+    static MapNode[] farthestPair(List<MapNode> nodes) {
         MapNode[] best = {nodes.get(0), nodes.get(1)};
         double bestDistance = -1;
         for (int i = 0; i < nodes.size(); i++) {
