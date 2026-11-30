@@ -3,6 +3,7 @@ package AutoDriveEditor.GUI.RenderThreads;
 import AutoDriveEditor.Classes.Util_Classes.ProfileUtil;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer;
 import AutoDriveEditor.GUI.Labels.MarkerHit;
+import AutoDriveEditor.GUI.Labels.NodeDragLabelHider;
 import static AutoDriveEditor.GUI.Labels.MapLabelLayout.markerPinCentre;
 import static AutoDriveEditor.GUI.Labels.MapLabelLayout.pinHitBounds;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer.Segment;
@@ -131,7 +132,7 @@ public class NodeDrawThread implements Runnable {
                         }
 
                         boolean hasName = mapNode.hasMapMarker() && mapNode.getMarkerName() != null;
-                        boolean showLabel = hasName && (getMapPanel().hoveredNode == mapNode || bShowMarkerNames);
+                        boolean showLabel = hasName && (getMapPanel().hoveredNode == mapNode || bShowMarkerNames) && !NodeDragLabelHider.hidesLabelOf(mapNode);
                         boolean showParking = mapNode.isParkDestination() && bShowParkingIcons;
 
                         // the parking badge moves into the name label when there is one
