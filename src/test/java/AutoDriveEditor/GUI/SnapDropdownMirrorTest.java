@@ -12,7 +12,7 @@ import static org.junit.Assert.*;
 public class SnapDropdownMirrorTest {
 
     private static final String[][] SNAPS = {
-            {"GridSnapSelectButton", "Enabled"}, {"RotationSnapButton", "Enabled"}, {"NodeSnapButton", "Enabled"}};
+            {"GridSnapSelectButton", "Snap to the grid"}, {"RotationSnapButton", "Snap rotation"}, {"NodeSnapButton", "Snap to nodes"}};
 
     @Before
     public void setUp() {
@@ -42,11 +42,14 @@ public class SnapDropdownMirrorTest {
     }
 
     @Test
-    public void theDropdownTitlesNameTheSnap() {
-        java.util.ResourceBundle en = java.util.ResourceBundle.getBundle("locale.AutoDriveEditor", new java.util.Locale("en", "US"));
-        assertEquals("Grid snap", en.getString("actionbar_options_grid_snap_popup_title"));
-        assertEquals("Rotation snap", en.getString("actionbar_options_rotation_popup_title"));
-        assertEquals("Nodes snap", en.getString("actionbar_options_node_snap_popup_title"));
+    public void theDropdownsHaveNoTitleTheSwitchSaysIt() {
+        for (String[] snap : SNAPS) {
+            JCheckBox mirror = bar(snap[0]).getToggleMirror();
+            java.awt.Container popout = javax.swing.SwingUtilities.getAncestorOfClass(AutoDriveEditor.Classes.UI_Components.PopoutJPanel.class, mirror);
+            assertNotNull(snap[0], popout);
+            // no header label above the content: the switch is the first line
+            for (java.awt.Component c : popout.getComponents()) assertFalse(snap[0] + " has a title", c instanceof JLabel);
+        }
     }
 
     @Test

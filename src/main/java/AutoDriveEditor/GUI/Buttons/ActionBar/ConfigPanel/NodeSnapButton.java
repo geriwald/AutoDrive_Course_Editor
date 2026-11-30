@@ -60,7 +60,7 @@ public class NodeSnapButton extends OptionsBaseButton {
     }
 
     private void createPopupPanel() {
-        snapPopoutJPanel = PopupManager.makePopupPanel(button, "actionbar_options_node_snap_popup_title");
+        snapPopoutJPanel = PopupManager.makePopupPanel(button, ""); // no title: the first line says what it switches
         snapPopoutJPanel.add(createToggleMirror("actionbar_options_node_snap_toggle"), "span, wrap");
 
         JCheckBox axisAlignment = new JCheckBox(getLocaleString("actionbar_options_node_snap_axis_alignment"), bNodeSnapAxisAlignment);

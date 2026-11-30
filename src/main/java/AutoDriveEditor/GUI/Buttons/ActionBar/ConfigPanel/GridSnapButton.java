@@ -46,7 +46,7 @@ public class GridSnapButton extends OptionsBaseButton {
 
         // a dropdown like Rotate's: the arrow opens the grid settings (show grid, size)
         button = createAnimDropdownToggleButton(bGridSnapSubs ? subIcon : gridIcon, panel, null, null, bGridSnapEnabled, false, null);
-        snapPopoutJPanel = PopupManager.makePopupPanel(button, "actionbar_options_grid_snap_popup_title");
+        snapPopoutJPanel = PopupManager.makePopupPanel(button, ""); // no title: the first line says what it switches
         snapPopoutJPanel.add(createToggleMirror("actionbar_options_grid_snap_toggle"), "span, wrap");
         snapPopoutJPanel.add(new GridPanel(), "span, growx");
         getMapPanel().add(snapPopoutJPanel, POPUP_LAYER);

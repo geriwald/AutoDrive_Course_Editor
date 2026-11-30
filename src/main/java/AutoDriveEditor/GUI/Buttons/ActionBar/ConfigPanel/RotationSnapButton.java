@@ -76,7 +76,7 @@ public class RotationSnapButton extends OptionsBaseButton {
 
     private void createPopupPanel() {
         // create the autosave popup Panel
-        snapPopoutJPanel = PopupManager.makePopupPanel(button, "actionbar_options_rotation_popup_title");
+        snapPopoutJPanel = PopupManager.makePopupPanel(button, ""); // no title: the first line says what it switches
         snapPopoutJPanel.add(createToggleMirror("actionbar_options_rotation_snap_toggle"), "span, wrap");
 
         snapPopoutJPanel.add(new JLabel(getLocaleString("actionbar_options_rotation_panel_text_tooltip")), "center, span, gap 5, wrap");
