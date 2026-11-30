@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Config.Tabs;
 
+import AutoDriveEditor.Classes.UI_Components.SliderTicks;
 import AutoDriveEditor.Classes.UI_Components.ColourWheel.ColorWheel;
 import AutoDriveEditor.Classes.UI_Components.SwatchIcon;
 import AutoDriveEditor.Classes.UI_Components.ToggleComboBox;
@@ -72,6 +73,7 @@ public class MoveWidgetTab extends JPanel {
         // Axis Length
         JLabel axisLengthLabel = new JLabel(getLocaleString("panel_config_tab_move_widget_tab_axis_length"), JLabel.TRAILING);
         JSlider axisLengthSlider = new JSlider(JSlider.HORIZONTAL, 10, 50, axisLength);
+        SliderTicks.apply(axisLengthSlider, 10, 5);
         JTextField axisLengthTextField = new JTextField();
         axisLengthTextField.setText(axisLength + " px");
         axisLengthTextField.setEditable(false);
@@ -92,6 +94,7 @@ public class MoveWidgetTab extends JPanel {
         // Axis Width
         JLabel axisWidthLabel = new JLabel(getLocaleString("panel_config_tab_move_widget_tab_axis_width"), JLabel.TRAILING);
         JSlider axisWidthSlider = new JSlider(JSlider.HORIZONTAL, 5, 15, axisWidth);
+        SliderTicks.apply(axisWidthSlider, 5, 1);
         JTextField axisWidthTextField = new JTextField();
         axisWidthTextField.setText(axisWidth + " px");
         axisWidthTextField.setEditable(false);
@@ -169,6 +172,7 @@ public class MoveWidgetTab extends JPanel {
         // Arrow Length
         JLabel arrowLengthLabel = new JLabel(getLocaleString("panel_config_tab_move_widget_tab_arrow_length"), JLabel.TRAILING);
         JSlider arrowLengthSlider = new JSlider(JSlider.HORIZONTAL, 10, 40, arrowLength);
+        SliderTicks.apply(arrowLengthSlider, 10, 5);
         JTextField arrowLengthTextField = new JTextField();
         arrowLengthTextField.setText(arrowLength + " px");
         arrowLengthTextField.setEditable(false);
@@ -189,6 +193,7 @@ public class MoveWidgetTab extends JPanel {
         // Arrow Width
         JLabel arrowWidthLabel = new JLabel(getLocaleString("panel_config_tab_move_widget_tab_arrow_width"), JLabel.TRAILING);
         JSlider arrowWidthSlider = new JSlider(JSlider.HORIZONTAL, 5, 20, arrowWidth);
+        SliderTicks.apply(arrowWidthSlider, 5, 1);
         JTextField arrowWidthTextField = new JTextField();
         arrowWidthTextField.setText(arrowWidth + " px");
         arrowWidthTextField.setEditable(false);

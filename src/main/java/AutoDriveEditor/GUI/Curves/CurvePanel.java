@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Curves;
 
+import AutoDriveEditor.Classes.UI_Components.SliderTicks;
 import AutoDriveEditor.Classes.Interfaces.CurveInterface;
 import AutoDriveEditor.Classes.UI_Components.PopoutJPanel;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
@@ -127,7 +128,8 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
         numIterationsSlider.setMinimum(1);
         numIterationsSlider.setMaximum(curveSliderMax);
         numIterationsSlider.setValue(curveIterationsDefault);
-        numIterationsSlider.setSnapToTicks(true);
+        numIterationsSlider.setSnapToTicks(false);
+        SliderTicks.apply(numIterationsSlider, 10, 5);
         numIterationsSlider.addChangeListener(e -> {
             JSlider source = (JSlider) e.getSource();
             if (source.getValueIsAdjusting()) {
@@ -149,8 +151,7 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
         numControlPointsSlider = new JSlider(JSlider.HORIZONTAL,1, 1, curveControlPointDefault);
         numControlPointsSlider.setBorder(BorderFactory.createEmptyBorder(0,0,0,0));
         numControlPointsSlider.setSnapToTicks(true);
-        numControlPointsSlider.setMajorTickSpacing(10);
-        numControlPointsSlider.setMinorTickSpacing(1);
+        SliderTicks.apply(numControlPointsSlider, 5, 1);
         numControlPointsSlider.addChangeListener(e -> {
             JSlider source = (JSlider) e.getSource();
             if (source.getValueIsAdjusting()) {

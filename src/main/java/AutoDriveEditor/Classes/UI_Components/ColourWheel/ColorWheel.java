@@ -1,5 +1,6 @@
 package AutoDriveEditor.Classes.UI_Components.ColourWheel;
 
+import AutoDriveEditor.Classes.UI_Components.SliderTicks;
 import AutoDriveEditor.Classes.UI_Components.PropertyChangeNumberFilter;
 import AutoDriveEditor.Classes.UI_Components.SwatchIcon;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
@@ -102,6 +103,7 @@ public class ColorWheel extends JPanel {
         alphaSlider.setMinimum(0);
         alphaSlider.setMaximum(255);
         alphaSlider.setValue(255);
+        SliderTicks.apply(alphaSlider, 51, 0, SliderTicks.labelsAt("", 0, 51, 102, 153, 204, 255));
         alphaSlider.addChangeListener(e -> {
             JSlider source = (JSlider) e.getSource();
             if (source.getValueIsAdjusting()) {

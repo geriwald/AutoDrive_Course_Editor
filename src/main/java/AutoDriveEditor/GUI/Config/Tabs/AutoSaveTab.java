@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Config.Tabs;
 
+import AutoDriveEditor.Classes.UI_Components.SliderTicks;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import net.miginfocom.swing.MigLayout;
 
@@ -95,14 +96,13 @@ public class AutoSaveTab extends JPanel {
         });
 
         autoSaveIntervalSlider.setBorder(BorderFactory.createEmptyBorder(0,0,0,0));
-        //autoSaveIntervalSlider.setPaintTicks(true);
         autoSaveIntervalSlider.setSnapToTicks(true);
         autoSaveIntervalSlider.setMajorTickSpacing(10);
         autoSaveIntervalSlider.setMinorTickSpacing(5);
-        //autoSaveIntervalSlider.setPaintLabels(true);
         autoSaveIntervalSlider.setMinimum(0);
         autoSaveIntervalSlider.setMaximum(60);
         autoSaveIntervalSlider.setValue(autoSaveInterval);
+        SliderTicks.apply(autoSaveIntervalSlider, 10, 5);
 
 
 
@@ -131,13 +131,12 @@ public class AutoSaveTab extends JPanel {
             }
         });
         slMaxAutoSaveSlot.setBorder(BorderFactory.createEmptyBorder(0,0,0,0));
-        //slMaxAutoSaveSlot.setPaintTicks(true);
         slMaxAutoSaveSlot.setSnapToTicks(true);
         slMaxAutoSaveSlot.setMajorTickSpacing(1);
-        //slMaxAutoSaveSlot.setPaintLabels(true);
         slMaxAutoSaveSlot.setMinimum(1);
         slMaxAutoSaveSlot.setMaximum(10);
         slMaxAutoSaveSlot.setValue(maxAutoSaveSlots);
+        SliderTicks.apply(slMaxAutoSaveSlot, 3, 1);
 
         mapPanel.add(maxAutoSaveSlotLabel, "center, wrap");
         mapPanel.add(slMaxAutoSaveSlot);
