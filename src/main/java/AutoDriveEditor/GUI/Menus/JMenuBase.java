@@ -20,6 +20,7 @@ public abstract class JMenuBase extends JMenu implements ActionListener, ItemLis
         getAccessibleContext().setAccessibleDescription(text);
         setEnabled(enabled);
         addActionListener(this);
+        MenuDelay.apply(this);
         return this;
     }
 
