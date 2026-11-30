@@ -4,9 +4,12 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
 import java.util.List;
 
 import static AutoDriveEditor.GUI.Labels.MapLabelLayout.*;
+import static AutoDriveEditor.Managers.IconManager.PARKING_ICON;
+import static AutoDriveEditor.Managers.IconManager.getSVGBufferImage;
 
 /**
  * Draws the map labels as light rounded chips in the UI font: marker names,
@@ -122,10 +125,35 @@ public final class MapLabelRenderer {
         g.setFont(base);
     }
 
-    /** Marker name chip beside its pin, flipped left if the right side is taken in this frame. */
-    public static void drawMarkerLabel(Graphics2D g, double pinX, double pinY, List<Rectangle2D> placed, Segment... segments) {
-        Dimension d = chipSize(g, segments);
-        drawChip(g, placeMarkerLabel(pinX, pinY, d.width, d.height, placed), segments);
+    /**
+     * Marker name chip beside its pin, flipped left if the right side is taken in this frame.
+     * A parking destination shows its P badge at the start of the chip.
+     */
+    public static void drawMarkerLabel(Graphics2D g, double pinX, double pinY, List<Rectangle2D> placed, boolean parking, Segment... segments) {
+        FontMetrics fm = g.getFontMetrics();
+        int iconSize = parking ? fm.getAscent() + fm.getDescent() - 2 : 0;
+        int w = (int) Math.ceil(chipWidth(segmentsWidth(g, segments), iconSize));
+        int h = (int) Math.ceil(chipHeight(fm.getAscent(), fm.getDescent()));
+        Rectangle2D bounds = placeMarkerLabel(pinX, pinY, w, h, placed);
+        Font base = g.getFont();
+        drawCard(g, bounds);
+        double textX = bounds.getX() + CHIP_PAD_X;
+        if (parking) {
+            Rectangle2D icon = chipIconBounds(bounds, iconSize);
+            g.drawImage(parkingImage(iconSize), (int) Math.round(icon.getX()), (int) Math.round(icon.getY()), null);
+            textX += iconSize + ICON_GAP;
+        }
+        drawSegments(g, segments, (float) textX, (float) (bounds.getY() + CHIP_PAD_Y + fm.getAscent()));
+        g.setFont(base);
+    }
+
+    private static BufferedImage parkingBadge;
+
+    private static BufferedImage parkingImage(int size) {
+        if (parkingBadge == null || parkingBadge.getHeight() != size) {
+            parkingBadge = getSVGBufferImage(PARKING_ICON, size, size);
+        }
+        return parkingBadge;
     }
 
     /** Chip centred on a point, used by the debug node ID and height text. */
