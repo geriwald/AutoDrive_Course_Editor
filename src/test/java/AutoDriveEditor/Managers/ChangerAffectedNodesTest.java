@@ -3,6 +3,7 @@ package AutoDriveEditor.Managers;
 import AutoDriveEditor.Classes.LinearLine.LinearLineChanger;
 import AutoDriveEditor.Classes.SnapShot;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton.AddNodeChanger;
+import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton.InsertNodeChanger;
 import AutoDriveEditor.GUI.Buttons.AlignBaseButton.AlignmentChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.AddMarkerButton.MarkerAddChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.DeleteMarkerButton.MarkerRemoveChanger;
@@ -14,6 +15,7 @@ import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SwapNodePriorityButton.NodePrio
 import AutoDriveEditor.Managers.CopyPasteManager.CutNodesChanger;
 import AutoDriveEditor.Managers.CopyPasteManager.PasteSelectionChanger;
 import AutoDriveEditor.RoadNetwork.Connection;
+import AutoDriveEditor.RoadNetwork.ConnectionSplitter;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 import org.junit.Before;
@@ -58,6 +60,16 @@ public class ChangerAffectedNodesTest {
         AddNodeChanger changer = new AddNodeChanger(c);
         assertEquals(set(c), set(changer.getChangedNodes()));
         assertEquals(set(b), set(changer.getNeighbourNodes()));
+    }
+
+    @Test
+    public void nodeInsertedOnAConnectionIsChangedAndTheConnectionEndsAreNeighbours() {
+        MapNode n = node(5);
+        RoadMap.networkNodesList.add(n);
+        AddNodeChanger addNode = new AddNodeChanger(n);
+        InsertNodeChanger changer = new InsertNodeChanger(addNode, ConnectionSplitter.split(a, b, n));
+        assertEquals(set(n), set(changer.getChangedNodes()));
+        assertEquals(set(a, b), set(changer.getNeighbourNodes()));
     }
 
     @Test

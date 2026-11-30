@@ -333,6 +333,13 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
             this.isStale = isStale();
         }
 
+        @Override
+        public Collection<MapNode> getChangedNodes() { return addNode.getChangedNodes(); }
+
+        // the two ends of the split connection, so an undone insertion shows where it was
+        @Override
+        public Collection<MapNode> getNeighbourNodes() { return split.getEnds(); }
+
         public void undo() {
             split.undo();
             addNode.undo();

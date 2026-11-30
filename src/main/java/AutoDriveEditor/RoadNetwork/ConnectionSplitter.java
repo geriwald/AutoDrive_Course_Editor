@@ -142,6 +142,9 @@ public final class ConnectionSplitter {
             }
         }
 
+        /** The two nodes of the connection that was split. */
+        public List<MapNode> getEnds() { return new ArrayList<>(before.keySet()).subList(0, 2); }
+
         public void undo() { apply(before); }
 
         public void redo() { apply(after); }
