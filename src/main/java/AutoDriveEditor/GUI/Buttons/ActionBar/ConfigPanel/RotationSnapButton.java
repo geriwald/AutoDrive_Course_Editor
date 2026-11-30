@@ -97,6 +97,9 @@ public class RotationSnapButton extends OptionsBaseButton {
 
 //        ScaleAnimIcon animAcceptTimeIcon = createScaleAnimIcon(CONFIRM_ICON, false, 15 ,15);
         acceptStepButton = createAnimButton(animAcceptStepIcon, snapPopoutJPanel, "actionbar_options_autosave_panel_confirm_tooltip", null, false, false, this);
+        // flat, like the bar buttons (option A)
+        acceptStepButton.putClientProperty("JButton.buttonType", "toolBarButton");
+        acceptStepButton.putClientProperty("FlatLaf.style", "toolbar.selectedBackground: #00000000");
         snapPopoutJPanel.add(acceptStepButton, "center");
 
         getMapPanel().add(snapPopoutJPanel, POPUP_LAYER);

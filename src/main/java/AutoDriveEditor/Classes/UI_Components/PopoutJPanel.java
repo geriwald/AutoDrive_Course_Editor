@@ -84,11 +84,16 @@ public class PopoutJPanel extends JPanel {
 
         if (!headerText.isEmpty()) {
             JLabel headerLabel = new JLabel(getLocaleString(headerText));
-            headerLabel.setHorizontalAlignment(SwingConstants.CENTER);
-            Font adjust = headerLabel.getFont().deriveFont(Font.BOLD + Font.ITALIC);
-            headerLabel.setFont(adjust);
+            // bold title on the left, an accent rule under it (option A)
+            headerLabel.setHorizontalAlignment(SwingConstants.LEADING);
+            headerLabel.setFont(headerLabel.getFont().deriveFont(Font.BOLD));
             super.add(headerLabel, "growx, wrap");
-            if (bUseSeparator) super.add(new JSeparator(), "grow, wrap");
+            if (bUseSeparator) {
+                JSeparator rule = new JSeparator();
+                Color accent = UIManager.getColor("Component.accentColor");
+                if (accent != null) rule.setForeground(accent);
+                super.add(rule, "grow, wrap");
+            }
         }
 
         contentPanel = new JPanel(layout);

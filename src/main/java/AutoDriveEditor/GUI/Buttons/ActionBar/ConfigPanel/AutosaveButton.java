@@ -99,6 +99,9 @@ public class AutosaveButton extends OptionsBaseButton {
 
 //        ScaleAnimIcon animAcceptTimeIcon = createScaleAnimIcon(CONFIRM_ICON, false, 15 ,15);
         acceptTimeButton = createAnimButton(animAcceptTimeIcon, popoutJPanel, "actionbar_options_autosave_panel_confirm_tooltip", null, bAutoSaveEnabled, false, this);
+        // flat, like the bar buttons (option A)
+        acceptTimeButton.putClientProperty("JButton.buttonType", "toolBarButton");
+        acceptTimeButton.putClientProperty("FlatLaf.style", "toolbar.selectedBackground: #00000000");
         popoutJPanel.add(acceptTimeButton, "center");
 
         getMapPanel().add(popoutJPanel, POPUP_LAYER);

@@ -12,59 +12,46 @@ import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.XMLConfig.EditorXML.knownMapList;
 
 /**
- * The one grid size, used to draw the grid and to snap to it. The Show grid and the Grid snap
- * dropdowns both set it here; it is remembered per map.
+ * The grid: one size in metres, used to draw it and to snap to it, and whether it is shown.
+ * The Grid dropdown of the Action Bar sets both; the size is remembered per map.
  */
 public final class GridSize {
 
-    public static final class Value {
-        public final GRID_TYPE type;
-        public final float x, y;
-        public final int subdivisions;
-
-        Value(GRID_TYPE type, float x, float y, int subdivisions) {
-            this.type = type;
-            this.x = x;
-            this.y = y;
-            this.subdivisions = subdivisions;
-        }
-    }
+    public static final float MIN = 0.5f;
+    public static final float MAX = 50f;
 
     private static final List<Runnable> listeners = new ArrayList<>();
 
     private GridSize() {}
 
-    /** @return a square preset grid (1x1, 2x2, 4x4) without subdivisions */
-    public static Value preset(GRID_TYPE type) {
-        int size = type == GRID_TYPE.GRID_4x4 ? 4 : type == GRID_TYPE.GRID_2x2 ? 2 : 1;
-        return new Value(type, size, size, 1);
+    public static float clamp(float metres) {
+        return Math.max(MIN, Math.min(MAX, metres));
     }
 
-    /** @return a custom grid from the X, Y and subdivision fields; an empty field counts as 1 */
-    public static Value custom(String x, String y, String subdivisions) {
-        return new Value(GRID_TYPE.GRID_CUSTOM, parse(x), parse(y), (int) parse(subdivisions));
+    /** @return the current grid size in metres */
+    public static float size() {
+        return gridSpacingX;
     }
 
-    private static float parse(String text) {
-        return text == null || text.trim().isEmpty() ? 1 : Float.parseFloat(text.trim());
-    }
-
-    public static Value current() {
-        return new Value(EditorXML.gridType, gridSpacingX, gridSpacingY, gridSubDivisions);
-    }
-
-    /** Sets the grid size, remembers it for the loaded map and tells the dropdowns. */
-    public static void apply(Value v) {
-        EditorXML.gridType = v.type;
-        gridSpacingX = v.x;
-        gridSpacingY = v.y;
-        gridSubDivisions = v.subdivisions;
+    /** Sets a square grid of that size, remembers it for the loaded map and tells the dropdown. */
+    public static void applySize(float metres) {
+        float size = clamp(metres);
+        // the sizes of the old presets keep their type, so older configs read the same
+        GRID_TYPE type = size == 1f ? GRID_TYPE.GRID_1x1 : size == 2f ? GRID_TYPE.GRID_2x2 : size == 4f ? GRID_TYPE.GRID_4x4 : GRID_TYPE.GRID_CUSTOM;
+        EditorXML.gridType = type;
+        gridSpacingX = size;
+        gridSpacingY = size;
         for (MapInfoStore store : knownMapList) {
             if (store.getMapName().equals(RoadMap.mapName)) {
-                store.setGridSettings(v.type, v.x, v.y, v.subdivisions);
+                store.setGridSettings(type, size, size, gridSubDivisions);
                 break;
             }
         }
+        fireChanged();
+    }
+
+    public static void setShowGrid(boolean show) {
+        EditorXML.bShowGrid = show;
         fireChanged();
     }
 
@@ -72,7 +59,7 @@ public final class GridSize {
         listeners.add(listener);
     }
 
-    /** Tells the dropdowns that the grid size changed, e.g. when a map is loaded. */
+    /** Tells the dropdown that the grid changed, e.g. when a map is loaded. */
     public static void fireChanged() {
         for (Runnable r : new ArrayList<>(listeners)) r.run();
     }

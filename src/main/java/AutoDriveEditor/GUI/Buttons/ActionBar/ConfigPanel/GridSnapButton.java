@@ -16,6 +16,8 @@ import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.TOGGLE_GRID_SNAPPING_SHORTCUT;
+import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.TOGGLE_SHOW_GRID_SHORTCUT;
+import static AutoDriveEditor.XMLConfig.EditorXML.bShowGrid;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.TOGGLE_SUBDIVISION_SNAPPING_SHORTCUT;
 import static AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID;
 import static AutoDriveEditor.Managers.ShortcutManager.registerShortcut;
@@ -42,10 +44,10 @@ public class GridSnapButton extends OptionsBaseButton {
         gridIcon = createToggleScalingAnimatedIcon(GRID_SNAP_OFF_ICON, GRID_SNAP_ON_ICON, bGridSnapEnabled, 20, 20, 1.0f, 0.25f, 100);
         subIcon = createToggleScalingAnimatedIcon(SUB_SNAP_OFF_ICON, SUB_SNAP_ON_ICON, bGridSnapEnabled, 20, 20, 1.0f, 0.25f, 100);
 
-        // a dropdown like Rotate's: the arrow opens the grid size, shared with Show grid
+        // a dropdown like Rotate's: the arrow opens the grid settings (show grid, size)
         button = createAnimDropdownToggleButton(bGridSnapSubs ? subIcon : gridIcon, panel, null, null, bGridSnapEnabled, false, null);
         snapPopoutJPanel = PopupManager.makePopupPanel(button, "actionbar_options_grid_snap_popup_title");
-        snapPopoutJPanel.add(new GridSizePanel(snapPopoutJPanel.getBackgroundColor()), "span, center");
+        snapPopoutJPanel.add(new GridPanel(), "span, growx");
         getMapPanel().add(snapPopoutJPanel, POPUP_LAYER);
         ((DropdownToggleButton) button).addDropdownButtonListener(event -> {
             if (snapPopoutJPanel.isVisible()) {
@@ -89,6 +91,21 @@ public class GridSnapButton extends OptionsBaseButton {
                 }
             };
             registerShortcut(this, gridSnapShortcut, gridSnapAction, getMapPanel());
+        }
+
+        // the show grid shortcut, once owned by the removed Show grid button
+        Shortcut showGridShortcut = getUserShortcutByID(TOGGLE_SHOW_GRID_SHORTCUT);
+        if (showGridShortcut != null) {
+            Action showGridAction = new AbstractAction() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    if (button.isEnabled()) {
+                        GridSize.setShowGrid(!bShowGrid);
+                        getMapPanel().repaint();
+                    }
+                }
+            };
+            registerShortcut(this, showGridShortcut, showGridAction, getMapPanel());
         }
 
         Shortcut subSnapShortcut = getUserShortcutByID(TOGGLE_SUBDIVISION_SNAPPING_SHORTCUT);
