@@ -63,6 +63,16 @@ public final class SelectionHighlight {
         return linkOutlineStroke(nodeSize) + 2;
     }
 
+    /** Distance from the end node centre at which an arrow tip stays visible: outside its ring when selected. */
+    public static double arrowTipRadius(double nodeSize, boolean endSelected) {
+        return endSelected ? ringRadius(nodeSize) + ringStroke(nodeSize) / 2 + EDGE_WIDTH : nodeSize / 2;
+    }
+
+    /** Half width of the arrowhead of a selected link, so it sticks out of the link casing. */
+    public static double highlightedArrowHalfWidth(double nodeSize) {
+        return linkEdgeStroke(nodeSize) / 2 + 2.5;
+    }
+
     /** The ring drawn over a selected node, centred in its image. */
     public static BufferedImage createRingImage(double nodeSize, Color colour) {
         int size = ringImageSize(nodeSize);

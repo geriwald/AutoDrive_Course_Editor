@@ -68,4 +68,20 @@ public class SelectionHighlightTest {
         assertEquals(linkCoreWidth(11) + 2 * linkOutlineWidth(11), linkOutlineStroke(11), EPS);
         assertEquals(linkOutlineStroke(11) + 2, linkEdgeStroke(11), EPS);
     }
+
+    @Test
+    public void arrowTipClearsTheRingOfASelectedEndNode() {
+        for (double size : new double[]{5, 11, 13, 27}) {
+            double ringOuter = ringRadius(size) + ringStroke(size) / 2 + 1;
+            assertTrue(arrowTipRadius(size, true) >= ringOuter);
+            assertEquals(size / 2, arrowTipRadius(size, false), EPS);
+        }
+    }
+
+    @Test
+    public void highlightedArrowIsWiderThanTheLinkCasing() {
+        for (double size : new double[]{5, 11, 13, 27}) {
+            assertTrue(highlightedArrowHalfWidth(size) > linkEdgeStroke(size) / 2);
+        }
+    }
 }
