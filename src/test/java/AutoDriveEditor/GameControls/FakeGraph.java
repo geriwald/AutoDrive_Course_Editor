@@ -43,7 +43,6 @@ class FakeGraph implements GameGraph<FakeGraph.Node> {
     @Override public List<Node> outgoing(Node node) { return node.out; }
     @Override public List<Node> incoming(Node node) { return node.in; }
     @Override public boolean exists(Node node) { return nodes.contains(node); }
-    @Override public boolean isSubprio(Node node) { return node.subprio; }
 
     @Override
     public void toggleConnection(Node start, Node end, boolean reverse, boolean dual) {
@@ -76,18 +75,6 @@ class FakeGraph implements GameGraph<FakeGraph.Node> {
     }
 
     @Override
-    public void toggleSubprio(Node node) {
-        node.subprio = !node.subprio;
-        log.add("subprio " + node + " " + node.subprio);
-    }
-
-    @Override
-    public void setSubprio(List<Node> list, boolean subprio) {
-        for (Node n : list) n.subprio = subprio;
-        log.add("subprio " + list + " " + subprio);
-    }
-
-    @Override
     public void setSectionDirection(List<Node> section, int direction) {
         for (int i = 0; i < section.size() - 1; i++) {
             GameConnections.setDirection(this, section.get(i), section.get(i + 1), direction);
@@ -97,6 +84,7 @@ class FakeGraph implements GameGraph<FakeGraph.Node> {
 
     @Override public void addOrEditMarker(Node node) { log.add("marker " + node); }
     @Override public void deleteMarker(Node node) { log.add("delete marker " + node); }
+    @Override public void selectNodes(List<Node> nodes) { log.add("select " + nodes); }
     @Override public void startMove(Node node) { log.add("start move " + node); }
 
     @Override

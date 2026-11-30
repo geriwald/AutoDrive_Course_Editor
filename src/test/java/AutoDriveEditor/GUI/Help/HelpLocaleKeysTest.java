@@ -27,6 +27,8 @@ public class HelpLocaleKeysTest {
         List<GestureRow> rows = new ArrayList<>();
         rows.addAll(MouseControls.rows(false));
         rows.addAll(MouseControls.rows(true));
+        rows.addAll(MouseControls.rows(false, true));
+        rows.addAll(MouseControls.rows(true, true));
         rows.addAll(GameControlRows.rows(true));
         for (GestureRow r : rows) assertKey(r.meaningKey);
         for (GestureRow.Mouse m : GestureRow.Mouse.values()) assertKey("help_gesture_" + m.name().toLowerCase());

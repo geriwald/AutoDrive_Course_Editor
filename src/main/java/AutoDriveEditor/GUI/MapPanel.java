@@ -132,6 +132,7 @@ public class MapPanel extends JLayeredPane {
 
     public MapNode hoveredNode = null;
     public static boolean isDraggingMap = false;
+    private static int panDragButton = MouseEvent.NOBUTTON;
     public static boolean bIsShiftPressed;
     public static Graphics renderGraphics;
 
@@ -858,12 +859,15 @@ public class MapPanel extends JLayeredPane {
     public void mouseButtonPressed(MouseEvent e) {
         if (MouseGestures.MouseButton.fromAwt(e.getButton()) == currentPanButton()) {
             isDraggingMap = true;
+            panDragButton = e.getButton();
         }
     }
 
+    // the pan button can change during a drag (a tool picked by a click), so the drag ends with the button that started it
     public void mouseButtonReleased(MouseEvent e) {
-        if (MouseGestures.MouseButton.fromAwt(e.getButton()) == currentPanButton()) {
+        if (e.getButton() == panDragButton) {
             isDraggingMap = false;
+            panDragButton = MouseEvent.NOBUTTON;
         }
     }
 

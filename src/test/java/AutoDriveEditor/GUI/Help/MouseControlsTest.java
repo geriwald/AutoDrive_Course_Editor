@@ -47,4 +47,26 @@ public class MouseControlsTest {
             assertTrue(found);
         }
     }
+
+    @Test
+    public void gameControlsPanWithTheLeftButtonAndMoveWithTheRightOne() {
+        List<GestureRow> rows = MouseControls.rows(false, true);
+        assertEquals("help_mouse_left_drag_pan_game", meaningOf(rows, LEFT_DRAG));
+        assertEquals("help_mouse_right_drag_move_game", meaningOf(rows, RIGHT_DRAG));
+        assertNull(meaningOf(rows, MIDDLE_DRAG));
+    }
+
+    @Test
+    public void gameControlsWithMiddleMouseMoveKeepTheLeftDragSelection() {
+        List<GestureRow> rows = MouseControls.rows(true, true);
+        assertEquals("help_mouse_pan", meaningOf(rows, MIDDLE_DRAG));
+        assertEquals("help_mouse_left_drag_select", meaningOf(rows, LEFT_DRAG));
+        assertEquals("help_mouse_right_drag_move_game_middle", meaningOf(rows, RIGHT_DRAG));
+    }
+
+    @Test
+    public void withoutGameControlsTheRowsDoNotChange() {
+        assertEquals(MouseControls.rows(false).size(), MouseControls.rows(false, false).size());
+        assertEquals("help_mouse_pan", meaningOf(MouseControls.rows(false, false), RIGHT_DRAG));
+    }
 }

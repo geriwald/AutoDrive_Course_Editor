@@ -5,7 +5,7 @@ import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
 import AutoDriveEditor.Classes.Snapping.NodeSnapper;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton.AddNodeChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.DeleteNodeButton.DeleteNodeChanger;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SwapNodePriorityButton.NodePriorityChanger;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 import AutoDriveEditor.Managers.ButtonManager;
 import AutoDriveEditor.Managers.ChangeManager;
 import AutoDriveEditor.RoadNetwork.MapNode;
@@ -27,6 +27,9 @@ import static AutoDriveEditor.AutoDriveEditor.changeManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Classes.Util_Classes.MathUtils.limitDoubleToDecimalPlaces;
 import static AutoDriveEditor.GUI.MapPanel.*;
+import static AutoDriveEditor.GUI.Menus.EditorMenu.updateEditMenu;
+import static AutoDriveEditor.Managers.MultiSelectManager.addToMultiSelectList;
+import static AutoDriveEditor.Managers.MultiSelectManager.multiSelectList;
 import static AutoDriveEditor.Managers.ScanManager.checkAreaForNodeOverlap;
 import static AutoDriveEditor.RoadNetwork.MapNode.*;
 import static AutoDriveEditor.XMLConfig.AutoSave.resumeAutoSaving;
@@ -39,7 +42,9 @@ import static AutoDriveEditor.XMLConfig.EditorXML.bNodeSnapEnabled;
  */
 public class AdeGameGraph implements GameGraph<MapNode> {
 
-    private double moveStartX, moveStartY, moveStartZ;
+    // the nodes of the current drag, the grabbed one first, and where they started (x, y, z)
+    private List<MapNode> moveNodes = new ArrayList<>();
+    private double[][] moveStart = new double[0][];
 
     // snap to nodes during a drag: built when the move starts, without the moving node
     private NodeSnapper<MapNode> nodeSnapper;
@@ -62,9 +67,6 @@ public class AdeGameGraph implements GameGraph<MapNode> {
     public boolean exists(MapNode node) {
         return RoadMap.networkNodesList != null && RoadMap.networkNodesList.contains(node);
     }
-
-    @Override
-    public boolean isSubprio(MapNode node) { return node.flag == NODE_FLAG_SUBPRIO; }
 
     @Override
     public void toggleConnection(MapNode start, MapNode end, boolean reverse, boolean dual) {
@@ -109,23 +111,16 @@ public class AdeGameGraph implements GameGraph<MapNode> {
     }
 
     @Override
-    public void toggleSubprio(MapNode node) {
-        if (!node.isMapNode()) return;
-        node.flag = 1 - node.flag;
-        commit(new NodePriorityChanger(node));
-    }
-
-    @Override
-    public void setSubprio(List<MapNode> nodes, boolean subprio) {
-        ArrayList<MapNode> changed = new ArrayList<>();
-        int wanted = subprio ? NODE_FLAG_SUBPRIO : NODE_FLAG_REGULAR;
-        for (MapNode node : nodes) {
-            if (node.isMapNode() && node.flag != wanted) {
-                node.flag = wanted;
-                changed.add(node);
+    public void selectNodes(List<MapNode> nodes) {
+        for (ButtonManager.ButtonInterface b : buttonManager.getPanelGroup("Nodes")) {
+            if (b instanceof MultiSelectButton) {
+                if (buttonManager.getCurrentButton() != b) buttonManager.makeCurrent(((MultiSelectButton) b).buttonNode);
+                break;
             }
         }
-        if (!changed.isEmpty()) commit(new NodePriorityChanger(changed));
+        for (MapNode node : nodes) if (node.isSelectable()) addToMultiSelectList(node);
+        updateEditMenu();
+        getMapPanel().repaint();
     }
 
     @Override
@@ -164,11 +159,16 @@ public class AdeGameGraph implements GameGraph<MapNode> {
 
     @Override
     public void startMove(MapNode node) {
-        moveStartX = node.x;
-        moveStartY = node.y;
-        moveStartZ = node.z;
+        List<MapNode> selection = new ArrayList<>();
+        for (MapNode n : multiSelectList) if (n.isMapNode()) selection.add(n);
+        moveNodes = MoveGroup.nodesToMove(node, selection);
+        moveStart = new double[moveNodes.size()][];
+        for (int i = 0; i < moveNodes.size(); i++) {
+            MapNode n = moveNodes.get(i);
+            moveStart[i] = new double[]{n.x, n.y, n.z};
+        }
         nodeSnap = null;
-        nodeSnapper = bNodeSnapEnabled ? MapNodeSnapping.build(List.of(node)) : null;
+        nodeSnapper = bNodeSnapEnabled ? MapNodeSnapping.build(moveNodes) : null;
     }
 
     @Override
@@ -184,20 +184,38 @@ public class AdeGameGraph implements GameGraph<MapNode> {
             // superposed on another node: take its height
             node.y = nodeSnap.target.y;
         } else {
-            double terrainY = getYValueFromHeightMap(node.x, node.z);
-            // without a heightmap the editor returns -1: keep the height then
-            node.y = (keepHeight || terrainY == -1) ? moveStartY : limitDoubleToDecimalPlaces(terrainY, 3, RoundingMode.HALF_UP);
+            node.y = heightAt(node, moveStart[0][1], keepHeight);
+        }
+        // the rest of the selection follows the grabbed node
+        double dx = node.x - moveStart[0][0];
+        double dz = node.z - moveStart[0][2];
+        for (int i = 1; i < moveNodes.size(); i++) {
+            MapNode n = moveNodes.get(i);
+            n.x = limitDoubleToDecimalPlaces(moveStart[i][0] + dx, 3, RoundingMode.HALF_UP);
+            n.z = limitDoubleToDecimalPlaces(moveStart[i][2] + dz, 3, RoundingMode.HALF_UP);
+            n.y = heightAt(n, moveStart[i][1], keepHeight);
         }
         getMapPanel().repaint();
+    }
+
+    private static double heightAt(MapNode node, double startY, boolean keepHeight) {
+        double terrainY = getYValueFromHeightMap(node.x, node.z);
+        // without a heightmap the editor returns -1: keep the height then
+        return (keepHeight || terrainY == -1) ? startY : limitDoubleToDecimalPlaces(terrainY, 3, RoundingMode.HALF_UP);
     }
 
     @Override
     public void finishMove(MapNode node) {
         nodeSnapper = null;
         nodeSnap = null;
-        if (node.x == moveStartX && node.y == moveStartY && node.z == moveStartZ) return;
-        checkAreaForNodeOverlap(node);
-        commit(new MoveChanger(node, moveStartX, moveStartY, moveStartZ));
+        boolean moved = false;
+        for (int i = 0; i < moveNodes.size(); i++) {
+            MapNode n = moveNodes.get(i);
+            if (n.x != moveStart[i][0] || n.y != moveStart[i][1] || n.z != moveStart[i][2]) moved = true;
+        }
+        if (!moved) return;
+        for (MapNode n : moveNodes) checkAreaForNodeOverlap(n);
+        commit(new MoveChanger(moveNodes, moveStart));
     }
 
     private void commit(ChangeManager.Changeable changer) {
@@ -281,40 +299,45 @@ public class AdeGameGraph implements GameGraph<MapNode> {
         }
     }
 
+    /** Moves a group of nodes back and forth as one undo step. */
     static class MoveChanger implements ChangeManager.Changeable {
-        private final MapNode node;
-        private final double oldX, oldY, oldZ, newX, newY, newZ;
+        private final List<MapNode> nodes;
+        private final double[][] before;
+        private final double[][] after;
         private final boolean isStale;
 
-        MoveChanger(MapNode node, double oldX, double oldY, double oldZ) {
-            this.node = node;
-            this.oldX = oldX;
-            this.oldY = oldY;
-            this.oldZ = oldZ;
-            this.newX = node.x;
-            this.newY = node.y;
-            this.newZ = node.z;
+        MoveChanger(List<MapNode> nodes, double[][] before) {
+            this.nodes = new ArrayList<>(nodes);
+            this.before = before;
+            this.after = new double[nodes.size()][];
+            for (int i = 0; i < nodes.size(); i++) {
+                MapNode n = nodes.get(i);
+                after[i] = new double[]{n.x, n.y, n.z};
+            }
             this.isStale = isStale();
         }
 
         @Override
-        public Collection<MapNode> getChangedNodes() { return List.of(node); }
+        public Collection<MapNode> getChangedNodes() { return nodes; }
 
-        private void set(double x, double y, double z) {
-            node.x = x;
-            node.y = y;
-            node.z = z;
-            checkAreaForNodeOverlap(node);
+        private void set(double[][] positions) {
+            for (int i = 0; i < nodes.size(); i++) {
+                MapNode n = nodes.get(i);
+                n.x = positions[i][0];
+                n.y = positions[i][1];
+                n.z = positions[i][2];
+                checkAreaForNodeOverlap(n);
+            }
             getMapPanel().repaint();
         }
 
         public void undo() {
-            set(oldX, oldY, oldZ);
+            set(before);
             setStale(isStale);
         }
 
         public void redo() {
-            set(newX, newY, newZ);
+            set(after);
             setStale(true);
         }
     }

@@ -2,6 +2,7 @@ package AutoDriveEditor.Managers;
 
 import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MoveNodeButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 import AutoDriveEditor.GameControls.AdeGameGraph;
 import AutoDriveEditor.GameControls.GameControlsController;
 import AutoDriveEditor.GameControls.GameModifier;
@@ -40,6 +41,8 @@ public class GameControlsManager extends RenderManager.Drawable {
     private final GameControlsController<MapNode> controller = new GameControlsController<>(graph);
     private final ModifierKeyTracker keyTracker = new ModifierKeyTracker();
     private Point pressPoint;
+    // a press captured to move a node, see captureMovePress()
+    private MouseEvent capturedPress;
     private boolean dragging;
     private boolean hintShown;
 
@@ -107,6 +110,67 @@ public class GameControlsManager extends RenderManager.Drawable {
         return keyTracker.modifiersFor(e.getModifiersEx());
     }
 
+    /** Nodes move with a right drag when no tool is selected, and with the Select tool too. */
+    private boolean canMoveNodes() {
+        if (!bGameControls || roadMap == null || buttonManager == null) return false;
+        ButtonManager.ButtonInterface tool = buttonManager.getCurrentButton();
+        return tool == null || tool instanceof MultiSelectButton;
+    }
+
+    /**
+     * Takes a press that may move a node (right button, or middle when it does not pan, on a node)
+     * before the pan and the tools see it. A release without a drag hands it back as a click.
+     *
+     * @return true when the press is captured; the caller must not pass it on
+     */
+    public boolean captureMovePress(MouseEvent e) {
+        if (capturedPress != null) return true; // another button during the drag: ignore it
+        if (!canMoveNodes()) return false;
+        GameMouseButton button = toGameButton(e);
+        if (button == null || !controller.mousePressed(button, modifiers(e), nodeAt(e), bMiddleMouseMove)) return false;
+        capturedPress = e;
+        pressPoint = e.getPoint();
+        dragging = false;
+        return true;
+    }
+
+    public boolean isCapturing() { return capturedPress != null; }
+
+    /** @return true when the event comes from the button that was captured */
+    public boolean isCapturedButton(MouseEvent e) { return capturedPress != null && e.getButton() == capturedPress.getButton(); }
+
+    public void capturedMouseDragged(MouseEvent e) {
+        if (capturedPress == null) return;
+        if (!dragging && pressPoint.distance(e.getPoint()) < DRAG_THRESHOLD) return;
+        dragging = true;
+        Point2D world = screenPosToWorldPos(e.getX(), e.getY());
+        graph.setNodeSnapBypass(e.isAltDown());
+        controller.mouseDragged(modifiers(e), world.getX(), world.getY());
+    }
+
+    /**
+     * Ends the capture.
+     *
+     * @return the captured press when the gesture was a click, so the caller can deliver it
+     *         as usual before this release; null after a node move
+     */
+    public MouseEvent releaseCapture(MouseEvent e) {
+        MouseEvent press = capturedPress;
+        capturedPress = null;
+        pressPoint = null;
+        if (press == null) return null;
+        if (controller.isMoving()) {
+            Point2D world = screenPosToWorldPos(e.getX(), e.getY());
+            controller.mouseReleased(toGameButton(e), modifiers(e), nodeAt(e), world.getX(), world.getY());
+            dragging = false;
+            getMapPanel().repaint();
+            return null;
+        }
+        controller.cancelMove();
+        dragging = false;
+        return press;
+    }
+
     /** @return true when the press belongs to a node move, so the map must not pan */
     public boolean mousePressed(MouseEvent e) {
         if (!isActive()) return false;
@@ -144,8 +208,10 @@ public class GameControlsManager extends RenderManager.Drawable {
     /** Draws the selected node and a line from it to the mouse, like the game's editor. */
     @Override
     public void drawToScreen(Graphics g) {
-        if (!bGameControls || buttonManager == null || buttonManager.getCurrentButton() != null) return;
+        if (!bGameControls || buttonManager == null) return;
+        // a node move also runs with the Select tool
         if (controller.isMoving()) MapNodeSnapping.drawGuides(g, graph.getNodeSnap());
+        if (buttonManager.getCurrentButton() != null) return;
         MapNode selected = controller.getSelected();
         if (selected == null) return;
         Graphics2D g2d = (Graphics2D) g.create();

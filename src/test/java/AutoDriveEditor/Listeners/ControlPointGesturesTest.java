@@ -79,14 +79,15 @@ public class ControlPointGesturesTest {
 
     @Test
     public void gameModeRightPressOffAControlPointKeepsTheDefault() {
-        // on a node or on empty ground the right drag still pans (or moves the node, as before)
+        // on a node the right drag moves the node, on empty ground it keeps its usual meaning
         assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON3, PressTarget.NODE, true));
         assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON3, PressTarget.EMPTY, true));
     }
 
     @Test
-    public void gameModeLeftStillDragsAndMiddleKeepsTheDefault() {
-        assertEquals(PressAction.DRAG_CONTROL_POINT, ControlPointGestures.decidePress(MouseEvent.BUTTON1, PressTarget.CONTROL_POINT, true));
+    public void gameModeLeftPressNeverDragsAndMiddleKeepsTheDefault() {
+        // in game-controls mode the right button moves things; the left one keeps the tool's meaning
+        assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON1, PressTarget.CONTROL_POINT, true));
         assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON1, PressTarget.NODE, true));
         for (PressTarget target : PressTarget.values()) {
             assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON2, target, true));

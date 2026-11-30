@@ -11,7 +11,8 @@ import java.awt.event.MouseEvent;
  * draws the area selection when dragged from empty space; the right button
  * pans the map when dragged and keeps its click meaning (cancel, clear the
  * selection, ...) when clicked without moving. The "Pan the map with the middle button"
- * setting moves panning to the middle button.
+ * setting moves panning to the middle button. In game-controls mode with no tool
+ * selected, the left button pans and the right button moves nodes.
  */
 public final class MouseGestures {
 
@@ -39,7 +40,20 @@ public final class MouseGestures {
      * @return the button that pans the map when dragged
      */
     public static MouseButton panButton(boolean middleMouseMove) {
-        return middleMouseMove ? MouseButton.MIDDLE : MouseButton.RIGHT;
+        return panButton(middleMouseMove, false);
+    }
+
+    /**
+     * In game-controls mode with no tool selected, the right button moves nodes,
+     * so the left button pans instead. A selected tool keeps the usual layout.
+     *
+     * @param middleMouseMove the "Pan the map with the middle button" setting, which always wins
+     * @param gameControlsWithoutTool game-controls mode is on and no toolbar tool is selected
+     * @return the button that pans the map when dragged
+     */
+    public static MouseButton panButton(boolean middleMouseMove, boolean gameControlsWithoutTool) {
+        if (middleMouseMove) return MouseButton.MIDDLE;
+        return gameControlsWithoutTool ? MouseButton.LEFT : MouseButton.RIGHT;
     }
 
     public static boolean isPastDragThreshold(int pressX, int pressY, int x, int y) {
