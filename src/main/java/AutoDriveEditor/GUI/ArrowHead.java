@@ -18,14 +18,15 @@ public final class ArrowHead {
      * @param nodeRadius radius of the nodes on screen
      * @param arrowLength wanted wing length; shortened when the link leaves less room
      * @param dual true when the link carries an arrow at each end, so they share the room
-     * @return {tipX, tipY, leftX, leftY, rightX, rightY}, or null when there is no room for an arrow
+     * @return {tipX, tipY, leftX, leftY, rightX, rightY}, or null when both nodes sit on the same point
      */
     public static double[] compute(double sx, double sy, double ex, double ey, double nodeRadius, double arrowLength, boolean dual) {
         double distance = Math.hypot(sx - ex, sy - ey);
         double room = distance - 2 * (nodeRadius + TIP_GAP);
         if (dual) room /= 2;
-        double length = Math.min(arrowLength, room);
-        if (length < MIN_LENGTH) return null;
+        // shrunk to the room left on short links, but never hidden for length alone
+        if (distance == 0) return null;
+        double length = Math.max(MIN_LENGTH, Math.min(arrowLength, room));
 
         return wings(sx, sy, ex, ey, nodeRadius, length, WING_ANGLE);
     }
@@ -49,14 +50,15 @@ public final class ArrowHead {
      * centred on the middle; a paired one (the link back is a different one-way link)
      * has its base on the middle, so the two arrows meet base to base.
      *
-     * @return {tipX, tipY, leftX, leftY, rightX, rightY}, or null when there is no room for an arrow
+     * @return {tipX, tipY, leftX, leftY, rightX, rightY}, or null when both nodes sit on the same point
      */
     public static double[] centred(double sx, double sy, double ex, double ey, double nodeRadius, double arrowLength, boolean paired) {
         double distance = Math.hypot(ex - sx, ey - sy);
         double room = distance - 2 * (nodeRadius + TIP_GAP);
         double cos = Math.cos(CENTRED_WING_ANGLE), sin = Math.sin(CENTRED_WING_ANGLE);
-        double length = Math.min(arrowLength, room / (cos * (paired ? 2 : 1)));
-        if (length < MIN_LENGTH) return null;
+        // shrunk to the room left on short links, but never hidden for length alone
+        if (distance == 0) return null;
+        double length = Math.max(MIN_LENGTH, Math.min(arrowLength, room / (cos * (paired ? 2 : 1))));
 
         // unit vector from the start node towards the end node
         double ux = (ex - sx) / distance, uy = (ey - sy) / distance;
@@ -71,18 +73,16 @@ public final class ArrowHead {
                 tipX + (bx * cos - by * sin) * length, tipY + (bx * sin + by * cos) * length,
                 tipX + (bx * cos + by * sin) * length, tipY + (-bx * sin + by * cos) * length};
     }
-
-    /** Links shorter than this many arrow lengths get no arrow: far out they would only be specks. */
-    public static final double MIN_LINK_IN_ARROWS = 5;
     /**
      * Nodes smaller than this on screen get no arrows on their links. Nodes vanish below
      * MapPanel.MIN_VISIBLE_NODE_SIZE (2 px); with wheel steps of x1.6 this hides the arrows
-     * at least two steps before the nodes when zooming out.
+     * at least two steps before the nodes when zooming out. The link length plays no part,
+     * so every link at a given zoom looks the same.
      */
     public static final int MIN_ARROW_NODE_SIZE = 7;
 
-    /** Whether the map draws an arrowhead on a link of this screen length, used by every link renderer. */
-    public static boolean arrowVisible(double linkLength, double arrowLength, double nodeSize) {
-        return nodeSize >= MIN_ARROW_NODE_SIZE && linkLength >= MIN_LINK_IN_ARROWS * arrowLength;
+    /** Whether the map draws arrowheads at this node size, used by every link renderer. */
+    public static boolean arrowVisible(double nodeSize) {
+        return nodeSize >= MIN_ARROW_NODE_SIZE;
     }
 }
