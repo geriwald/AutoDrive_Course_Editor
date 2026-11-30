@@ -56,7 +56,7 @@ public class Toolbar extends JPanel {
         labelToggle.setFocusable(false);
         labelToggle.setToolTipText(getLocaleString("toolbar_labels_tooltip"));
         labelToggle.addActionListener(e -> setLabelsShown(labelToggle.isSelected()));
-        add(labelToggle, "growx 0, gapbottom 1");
+        // the toggle itself lives in the action bar (see ActionBar); this one drives the tests
 
         // Add the toolbar panel to the JLayeredPane
         JLayeredPane layeredPane = getMapPanel().getRootPane().getLayeredPane();
@@ -151,6 +151,17 @@ public class Toolbar extends JPanel {
     }
 
     JToggleButton getLabelToggle() { return labelToggle; }
+
+    /** Shows or hides the labels of the toolbar rows and of the action bar; the "Aa" toggle calls it. */
+    public static void setLabels(boolean shown) {
+        if (instance != null) {
+            instance.labelToggle.setSelected(shown);
+            instance.setLabelsShown(shown);
+        } else {
+            bToolbarLabels = shown;
+            ActionBar.setLabelsShown(shown);
+        }
+    }
 
     List<BaseButton> getToolbarButtons() { return toolbarButtons; }
 

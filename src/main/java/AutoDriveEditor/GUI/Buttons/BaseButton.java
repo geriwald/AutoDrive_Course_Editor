@@ -268,20 +268,41 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
         updateLabel();
     }
 
-    /** showBarLabel() - Show the button as a labelled action bar button: its icon with
-     * a short label under it, from the locale key actionbar_label_[buttonID]. The toolbar's
+    /** showBarLabel() - Show the button as a flat action bar button, with its short label
+     * right of the icon when shown, from the locale key actionbar_label_[buttonID]. The
      * "Aa" toggle shows and hides these labels together with the toolbar rows.
      **/
     public void showBarLabel(boolean shown) {
         showBarLabel(button, shown ? getLocaleStringOrEnglish("actionbar_label_" + getButtonID()) : null);
     }
 
+    /**
+     * A flat action bar button: no frame at rest, FlatLaf's toolbar hover and pressed
+     * backgrounds, and a soft accent background when a toggle is on. With a label, the
+     * label sits right of the icon in the font of the labelled toolbar rows.
+     */
     public static void showBarLabel(AbstractButton button, String label) {
+        button.putClientProperty("JButton.buttonType", "toolBarButton");
         button.setText(label);
-        button.setVerticalTextPosition(SwingConstants.BOTTOM);
-        button.setHorizontalTextPosition(SwingConstants.CENTER);
-        button.setIconTextGap(0);
-        button.putClientProperty("FlatLaf.style", label != null ? "font: -3" : null);
+        button.setVerticalTextPosition(SwingConstants.CENTER);
+        button.setHorizontalTextPosition(SwingConstants.TRAILING);
+        button.setIconTextGap(2);
+        // FlatLaf ignores a margin set in the style property
+        button.setMargin(label != null ? new Insets(2, 2, 2, 3) : new Insets(2, 3, 2, 3));
+        button.putClientProperty("FlatLaf.style", "toolbar.selectedBackground: " + selectedBarBackground()
+                + (label != null ? "; font: -1" : ""));
+    }
+
+    // a light tint of the accent colour, so a toggle that is on reads at a glance
+    private static String selectedBarBackground() {
+        Color accent = UIManager.getColor("Component.accentColor");
+        Color base = UIManager.getColor("Panel.background");
+        if (accent == null || base == null) return "#cfe0f5";
+        float t = 0.28f;
+        return String.format("#%02x%02x%02x",
+                Math.round(base.getRed() + (accent.getRed() - base.getRed()) * t),
+                Math.round(base.getGreen() + (accent.getGreen() - base.getGreen()) * t),
+                Math.round(base.getBlue() + (accent.getBlue() - base.getBlue()) * t));
     }
 
     /** The short label of the button, from the locale key toolbar_label_[buttonID],
