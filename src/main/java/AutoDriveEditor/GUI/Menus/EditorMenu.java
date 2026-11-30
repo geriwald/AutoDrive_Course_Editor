@@ -11,10 +11,6 @@ import AutoDriveEditor.GUI.Menus.ImportMenu.*;
 import AutoDriveEditor.GUI.Menus.RoutesMenu.OpenRoutesConfig;
 import AutoDriveEditor.GUI.Menus.RoutesMenu.OpenRoutesXML;
 import AutoDriveEditor.GUI.Menus.RoutesMenu.SaveRoutesXML;
-import AutoDriveEditor.GUI.Menus.ScanMenu.FixNodesHeightMenu;
-import AutoDriveEditor.GUI.Menus.ScanMenu.MergeNodesMenu;
-import AutoDriveEditor.GUI.Menus.ScanMenu.OutOfBoundsFixMenu;
-import AutoDriveEditor.GUI.Menus.ScanMenu.ScanNetworkMenu;
 import AutoDriveEditor.Managers.CopyPasteManager;
 
 import javax.swing.*;
@@ -36,10 +32,6 @@ import static AutoDriveEditor.GUI.Menus.ImportMenu.ImportHeightMapMenu.menu_Impo
 import static AutoDriveEditor.GUI.Menus.ImportMenu.LoadMapImageMenu.menu_LoadMapImage;
 import static AutoDriveEditor.GUI.Menus.ImportMenu.SaveMapImageMenu.menu_SaveMapImage;
 import static AutoDriveEditor.GUI.Menus.RoutesMenu.SaveRoutesXML.menu_SaveRoutesXML;
-import static AutoDriveEditor.GUI.Menus.ScanMenu.FixNodesHeightMenu.menu_FixNodesHeight;
-import static AutoDriveEditor.GUI.Menus.ScanMenu.MergeNodesMenu.menu_MergeNodes;
-import static AutoDriveEditor.GUI.Menus.ScanMenu.OutOfBoundsFixMenu.menu_OutOfBoundsFix;
-import static AutoDriveEditor.GUI.Menus.ScanMenu.ScanNetworkMenu.menu_ScanNetwork;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.ImportManager.getIsEditorUsingImportedImage;
 import static AutoDriveEditor.Managers.MultiSelectManager.multiSelectList;
@@ -109,15 +101,7 @@ public class EditorMenu extends JMenuBar{
         displayMenu.add(new ShowCentredArrows());
         displayMenu.add(new ShowNodeID());
 
-        // Create the Scan Menu
-
-        JMenu fixItMenu = makeMenu("menu_scan", KeyEvent.VK_S, this, true);
-        fixItMenu.add(new ScanNetworkMenu());
-        fixItMenu.addSeparator();
-        fixItMenu.add(new OutOfBoundsFixMenu());
-        fixItMenu.add(new FixNodesHeightMenu());
-        fixItMenu.addSeparator();
-        fixItMenu.add(new MergeNodesMenu());
+        // The scan, merge and fix actions live in the Checks panel (View menu)
 
         JMenu importMenu = makeMenu("menu_import", KeyEvent.VK_I, this, true);
         importMenu.add(new ImportFromZipMenu());
@@ -269,12 +253,5 @@ public class EditorMenu extends JMenuBar{
     public static void heightmapMenuEnabled(boolean enabled) {
         menu_ImportHeightMap.setEnabled(enabled);
         if (heightMapImage != null) menu_ExportHeightMap.setEnabled(enabled);
-    }
-
-    public static void scanMenuEnabled(boolean enabled) {
-        menu_ScanNetwork.setEnabled(enabled);
-        menu_MergeNodes.setEnabled(enabled);
-        menu_FixNodesHeight.setEnabled(enabled);
-        menu_OutOfBoundsFix.setEnabled(enabled);
     }
 }

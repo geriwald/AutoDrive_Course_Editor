@@ -96,7 +96,6 @@ public class GameXML {
                 routesXMLSaveEnabled(false);
                 mapImageMenuEnabled(true);
                 heightmapMenuEnabled(true);
-                scanMenuEnabled(true);
                 menu_OpenRoutesConfig.setEnabled(true);
                 buttonManager.enableAllButtons();
                 buttonManager.onConfigChange();
