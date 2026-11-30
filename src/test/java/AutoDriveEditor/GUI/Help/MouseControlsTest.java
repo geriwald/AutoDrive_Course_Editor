@@ -36,4 +36,15 @@ public class MouseControlsTest {
         assertEquals("help_mouse_right_click", meaningOf(rows, RIGHT_CLICK));
         assertEquals("help_mouse_wheel_zoom", meaningOf(rows, WHEEL));
     }
+
+    @Test
+    public void leftClickOnADestinationPinOrLabelEditsIt() {
+        for (boolean middle : new boolean[]{false, true}) {
+            boolean found = false;
+            for (GestureRow r : MouseControls.rows(middle)) {
+                if (r.mouse == LEFT_CLICK && r.meaningKey.equals("help_mouse_left_click_marker")) found = true;
+            }
+            assertTrue(found);
+        }
+    }
 }
