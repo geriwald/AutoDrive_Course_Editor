@@ -444,9 +444,9 @@ public class MapPanel extends JLayeredPane {
                 Color connectionBGColour = new Color(255, 200, 0);
                 Color connectionFGColour = Color.BLACK;
                 infoList.add(new NodeHoverTextList("Node Information", TYPE_HEADER, nodeInfoFGColour, Color.GREEN, true, 1.0f));
-                infoList.add(new NodeHoverTextList("X: " + hoveredNode.x, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
-                if (!hoveredNode.isControlNode()) infoList.add(new NodeHoverTextList("Y: " + hoveredNode.y, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
-                infoList.add(new NodeHoverTextList("Z: " + hoveredNode.z, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
+                infoList.add(new NodeHoverTextList(getLocaleString("dialog_node_position_x") + ": " + hoveredNode.x, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
+                if (!hoveredNode.isControlNode()) infoList.add(new NodeHoverTextList(getLocaleString("dialog_node_position_y") + ": " + hoveredNode.y, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
+                infoList.add(new NodeHoverTextList(getLocaleString("dialog_node_position_z") + ": " + hoveredNode.z, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
                 if (!hoveredNode.isControlNode()) {
                     String flagType = (hoveredNode.flag == 0)?" (Regular)" : " (Subprio)";
                     infoList.add(new NodeHoverTextList("Flag: " + hoveredNode.flag + flagType, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
