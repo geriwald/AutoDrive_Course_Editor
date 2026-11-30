@@ -185,6 +185,22 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
     }
 
     /**
+     * Direct drag: the start and end handles turn around the centre with the mouse,
+     * the centre moves the whole arc and the radius handle slides along its line.
+     */
+    @Override
+    public void dragControlPoint(MapNode node, double diffX, double diffZ, int mouseX, int mouseY) {
+        if (node == startAngleNode) {
+            rotateStartNode(node, mouseX, mouseY);
+        } else if (node == endAngleNode) {
+            rotateEndNode(node, mouseX, mouseY);
+        } else {
+            moveControlNodeBy(node, diffX, diffZ, false);
+        }
+        updateCurve();
+    }
+
+    /**
      * Rotates the start node of the Arc based on the angle from the centre point
      * of the arc to the mouse pointer position.
      *

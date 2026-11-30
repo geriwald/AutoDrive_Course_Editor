@@ -26,6 +26,7 @@ import static AutoDriveEditor.XMLConfig.EditorXML.linearLineNodeDistance;
 public class MouseListener implements MouseMotionListener, MouseWheelListener, java.awt.event.MouseListener {
 
     private final MultiSelectManager multiSelectManager;
+    private final ControlPointDragger controlPointDragger = new ControlPointDragger();
     public static int currentMouseX;
     public static int currentMouseY;
     public static int prevMousePosX;
@@ -68,8 +69,13 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
 
     @Override
     public void mousePressed(MouseEvent e) {
-        swallowClickButton = MouseEvent.NOBUTTON;
         storeCurrentMousePos(e.getX(), e.getY());
+        // a press on a curve control point drags it, whatever the tool; other presses wait for its release
+        if (controlPointDragger.isCapturing() || controlPointDragger.mousePressed(e)) {
+            storePreviousMousePos(e.getX(), e.getY());
+            return;
+        }
+        swallowClickButton = MouseEvent.NOBUTTON;
         MouseButton button = MouseButton.fromAwt(e.getButton());
         if (heldPanPress == null && button != null && holdsPressUntilClick(button, currentPanButton())) {
             // a pan drag must not reach the tools (it would cancel a line, toggle nodes, ...),
@@ -95,6 +101,21 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
 
     @Override
     public void mouseReleased(MouseEvent e) {
+        if (controlPointDragger.isCapturing()) {
+            // other buttons are ignored until the dragging button is released
+            if (!controlPointDragger.isCapturedButton(e)) return;
+            MouseEvent clickPress = controlPointDragger.mouseReleased(e);
+            if (clickPress == null) {
+                // the control point drag is over, nobody else saw it
+                swallowClickButton = e.getButton();
+                storeCurrentMousePos(e.getX(), e.getY());
+                storePreviousMousePos(e.getX(), e.getY());
+                return;
+            }
+            // it was a click: the tools get the press they missed, then the release
+            storeCurrentMousePos(clickPress.getX(), clickPress.getY());
+            if (!deliverPressedToTools(clickPress)) getMapPanel().mouseButtonPressed(clickPress);
+        }
         if (heldPanPress != null && e.getButton() == heldPanPress.getButton()) {
             MouseEvent press = heldPanPress;
             heldPanPress = null;
@@ -132,6 +153,11 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
     @Override
     public void mouseDragged(MouseEvent e) {
         storeCurrentMousePos(e.getX(), e.getY());
+        if (controlPointDragger.isCapturing()) {
+            controlPointDragger.mouseDragged(e);
+            storePreviousMousePos(e.getX(), e.getY());
+            return;
+        }
         if (heldPanPress != null) {
             // a pan drag only moves the map
             if (isPastDragThreshold(heldPanPress.getX(), heldPanPress.getY(), e.getX(), e.getY())) heldPanPressDragged = true;
@@ -156,6 +182,7 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         buttonManager.mouseMoved(e);
         curveManager.mouseMoved(e);
         gameControlsManager.mouseMoved(e);
+        controlPointDragger.mouseMoved(e);
         getMapPanel().mouseMoved(e.getX(), e.getY());
         storePreviousMousePos(e.getX(), e.getY());
     }

@@ -19,6 +19,7 @@ import static AutoDriveEditor.Classes.Curves.ArcSpline.CURVE_TYPE_ARCSPLINE;
 import static AutoDriveEditor.Classes.Curves.BezierCurve.CURVE_TYPE_BEZIER;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.MapPanel.getNodeAtScreenPosition;
+import static AutoDriveEditor.GUI.MapPanel.screenPosToWorldPos;
 import static AutoDriveEditor.GUI.MapPanel.worldPosToScreenPos;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogCurveInfoMenu.bDebugLogCurveInfo;
 import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
@@ -93,7 +94,9 @@ public final class BezierCurveButton extends BaseButton {
                 } else {
                     showInTextArea(getLocaleString("toolbar_curves_preview"), true, false);
                     if (bDebugLogCurveInfo) LOG.info("Creating Bezier Curve Preview {} -> {}", curveStartNode, selected);
-                    curveManager.addActiveCurve(this.getButtonID(), CURVE_TYPE_BEZIER, CurveWidget.class, curveStartNode, selected);
+                    // the mouse position tells which side of the chord the default handles bow towards
+                    Point2D mouseWorld = screenPosToWorldPos(e.getX(), e.getY());
+                    curveManager.addActiveCurve(this.getButtonID(), CURVE_TYPE_BEZIER, CurveWidget.class, curveStartNode, selected, mouseWorld);
                     curveStartNode = null;
                     showConnectingLine = false;
                 }
