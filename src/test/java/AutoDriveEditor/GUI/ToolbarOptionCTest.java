@@ -110,7 +110,7 @@ public class ToolbarOptionCTest {
     @Test
     public void sharedShortcutTooltipExplainsTheCycle() {
         String tooltip = byId("DualConnectionButton").getButton().getToolTipText();
-        assertTrue(tooltip, tooltip.contains("Connect \u2192 Dual \u2192 Reverse"));
+        assertTrue(tooltip, tooltip.contains("One-way \u2192 Two-way \u2192 Reverse"));
         assertTrue(tooltip, tooltip.contains("each further press"));
         String move = byId("MoveNodeButton").getButton().getToolTipText();
         assertFalse(move, move.contains("each further press"));

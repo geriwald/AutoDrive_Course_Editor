@@ -44,23 +44,23 @@ The game tells left and right keys apart and uses only four of them: **left Shif
 | Left click on a node, nothing selected | Select the node | Same |
 | Left click on a second node | Toggle a one-way connection from the selected node, then unselect | Same (one undo step) |
 | Left click on the selected node | Unselect | Same |
-| Left Ctrl + left Alt + left click on a second node | Toggle a dual (two-way) connection | Same |
+| Left Ctrl + left Alt + left click on a second node | Toggle a two-way connection | Same |
 | Right Shift + left click on a second node | Toggle a reverse connection | Same |
 | Left Shift + left click on a node, nothing selected | Toggle the node between normal and secondary | **Changed:** switch to the Select tool and select the node |
 | Left Shift + left click on a second node | (no action) | **Changed:** cancel the pending connection, switch to the Select tool and select both nodes. Further left Shift + clicks in the Select tool add or remove nodes, like any click there |
 | Left Alt + left click on a node, nothing selected | Delete the node | Same |
 | Left Ctrl + left click on empty ground | Create a node there and select it, so the next one chains from it | Same; the new node takes its height from the heightmap |
-| (not in game) Left Ctrl + left click on a connection, within 6 pixels and not on a node | (editor addition) | Insert the node on the connection, at the click projected onto it. The connection is cut in two of the same type (one-way keeps its direction, dual stays dual, reverse stays reverse). The height is interpolated between the two end nodes. When chaining, the new node is also connected from the previous one, unless that one is an end of the cut connection. One undo step restores the original connection |
+| (not in game) Left Ctrl + left click on a connection, within 6 pixels and not on a node | (editor addition) | Insert the node on the connection, at the click projected onto it. The connection is cut in two of the same type (one-way keeps its direction, two-way stays two-way, reverse stays reverse). The height is interpolated between the two end nodes. When chaining, the new node is also connected from the previous one, unless that one is an end of the cut connection. One undo step restores the original connection |
 | Left Ctrl + left click on a node, nothing selected | Mark the node as the start of a chain | Same |
 | Left Ctrl + left click on empty ground, after a chain start or a node created that way | Create a node connected from the previous one (one-way) | Same (node and connection are one undo step) |
 | ... with left Shift added | ... the new node is secondary | Same |
-| ... with left Alt added | ... the connection is dual | Same |
-| ... with right Shift added | ... the connection is reverse; secondary and dual are ignored | Same |
+| ... with left Alt added | ... the connection is two-way | Same |
+| ... with right Shift added | ... the connection is reverse; secondary and two-way are ignored | Same |
 | Left click with no modifier, after creating nodes | End the chain (unselect) | Same |
 | (not in game) Left click with no modifier on empty ground, with a node selected | (the game keeps the selection) | Unselect the node |
 | (not in game) Right click with no modifier and no movement, on a node or not, with a node selected | (no editor action in the game) | Unselect the node |
 | (not in game) **Esc**, with a node selected | (no editor action in the game) | Unselect the node |
-| Select a junction node, then left Ctrl + left click on the next node of a section | Cycle the direction of the whole section, up to the next junction: one-way, backward, dual | Same |
+| Select a junction node, then left Ctrl + left click on the next node of a section | Cycle the direction of the whole section, up to the next junction: one-way, backward, two-way | Same |
 | Select a junction node, then left Shift + left click on the next node of a section | Toggle secondary on the inner nodes of the section | **Replaced** by the left Shift selection above. Use the **Swap priority** tool for secondary |
 | Select a junction node, then left Shift + left Ctrl + left Alt + left click on the next node | Delete the inner nodes of the section, and its last node if it is a dead end | Same |
 | Right or middle button drag on a node | Move the node; the height follows the terrain | Same with the right button. The middle button pans instead when it is the pan button. Node snapping applies; left Alt places the node freely |
@@ -78,7 +78,7 @@ Every change is one step in the editor's undo history.
 
 ## Node spacing wheel (not a game gesture)
 
-**Ctrl + mouse wheel** while a line tool (regular, dual, reverse, secondary) has its start node picked changes the spacing of the nodes inserted along the line, live. With a Bezier or arc curve being edited, it changes the curve's node count instead. The plain wheel still zooms, and the game gestures above use Ctrl only on clicks, so the two do not clash. These tools are toolbar tools, so they take priority over the game gestures anyway.
+**Ctrl + mouse wheel** while a line tool (one-way, two-way, reverse, secondary) has its start node picked changes the spacing of the nodes inserted along the line, live. With a Bezier or arc curve being edited, it changes the curve's node count instead. The plain wheel still zooms, and the game gestures above use Ctrl only on clicks, so the two do not clash. These tools are toolbar tools, so they take priority over the game gestures anyway.
 
 ## Gestures with no editor equivalent
 
@@ -86,7 +86,7 @@ Every change is one step in the editor's undo history.
 |---|---|
 | Left Alt + mouse wheel with a node selected, then left Alt + left click | The game grows a selection circle around the selected node and deletes every waypoint in it. The editor uses the wheel to zoom, and its own area selection (the Select tool, left drag from empty space, then Delete) does the same job. |
 | Curved connection preview between the selected and the hovered node (`createSplineInterpolationBetween`) | The game bends the new connection along a spline computed from the neighbouring waypoints. The editor connects with a straight line; its Bézier and arc tools make curves. |
-| Record button: left click (one-way), right click (dual), left Shift + click (secondary), left Ctrl + click (two lanes), left Ctrl + left Shift + click (secondary lanes) | Recording drops waypoints behind a driving vehicle. The editor has no vehicle. |
+| Record button: left click (one-way), right click (two-way), left Shift + click (secondary), left Ctrl + click (two lanes), left Ctrl + left Shift + click (secondary lanes) | Recording drops waypoints behind a driving vehicle. The editor has no vehicle. |
 | Park button **P**: left Ctrl + right click sets the park destination, left Alt + right click deletes it | Park destinations belong to vehicles and tools. The editor shows them but does not edit them. |
 | HUD **Create Target** left click / right click (create, edit destination) | Mapped onto left Ctrl / left Alt + right click on a node, see above. |
 | HUD **Remove Waypoint** left click (delete the closest waypoint) | Same result as left Alt + left click on a node. |
