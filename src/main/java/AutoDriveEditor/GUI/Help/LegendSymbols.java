@@ -273,7 +273,7 @@ public final class LegendSymbols {
 
         /** Smaller caps, for gesture glyphs that share a narrow column with their text. */
         public KeyCaps compact() {
-            pad = 5;
+            pad = 4;
             sideMarks = true;
             setFont(UIManager.getFont("Label.font").deriveFont(9.5f));
             return this;
@@ -296,6 +296,15 @@ public final class LegendSymbols {
 
         private Font sideFont() { return getFont().deriveFont(Font.BOLD, 7f); }
 
+        // compact caps hug their capital letters, so stacked caps stay close together
+        private int capHeight(FontMetrics fm) { return sideMarks ? fm.getAscent() + 2 : fm.getHeight() + 4; }
+
+        private int baseline(Graphics2D g2, FontMetrics fm, int y, int h) {
+            if (!sideMarks) return y + 2 + fm.getAscent();
+            double capTop = getFont().createGlyphVector(g2.getFontRenderContext(), "H").getVisualBounds().getHeight();
+            return y + (int) Math.round((h + capTop) / 2.0) - 1;
+        }
+
         private int capWidth(FontMetrics fm, String k) {
             int sideWidth = side(k) == null ? 0 : getFontMetrics(sideFont()).stringWidth(side(k)) + 1;
             return Math.max(fm.stringWidth(label(k)) + pad + sideWidth, 16);
@@ -311,7 +320,7 @@ public final class LegendSymbols {
                 w += capWidth(fm, keys.get(i));
                 if (i < keys.size() - 1) w += separator(fm);
             }
-            return new Dimension(w + 1, fm.getHeight() + 6);
+            return new Dimension(w + 1, sideMarks ? capHeight(fm) : fm.getHeight() + 6);
         }
 
         // without this a layout short of room squeezes the caps to nothing
@@ -328,7 +337,8 @@ public final class LegendSymbols {
             Color cap = UIManager.getColor("TextField.background");
             if (border == null) border = Color.GRAY;
             if (cap == null) cap = Color.WHITE;
-            int h = fm.getHeight() + 4, y = (getHeight() - h) / 2, x = 0;
+            int h = capHeight(fm), y = (getHeight() - h) / 2, x = 0;
+            int base = baseline(g2, fm, y, h);
             for (int i = 0; i < keys.size(); i++) {
                 String k = keys.get(i);
                 int w = capWidth(fm, k);
@@ -340,20 +350,20 @@ public final class LegendSymbols {
                 g2.setColor(fg);
                 String label = label(k), side = side(k);
                 if (side == null) {
-                    g2.drawString(label, x + (w - fm.stringWidth(label)) / 2, y + 2 + fm.getAscent());
+                    g2.drawString(label, x + (w - fm.stringWidth(label)) / 2, base);
                 } else {
-                    // the side letter small in the lower left corner, then the key name
+                    // the small side letter on the label's baseline, just before the key name
                     Font small = sideFont();
                     int sideWidth = g2.getFontMetrics(small).stringWidth(side) + 1;
+                    int start = x + (w - sideWidth - fm.stringWidth(label)) / 2;
                     g2.setFont(small);
-                    g2.drawString(side, x + 2, y + h - 3);
+                    g2.drawString(side, start, base);
                     g2.setFont(getFont());
-                    int room = w - sideWidth;
-                    g2.drawString(label, x + sideWidth + (room - fm.stringWidth(label)) / 2, y + 2 + fm.getAscent());
+                    g2.drawString(label, start + sideWidth, base);
                 }
                 x += w;
                 if (i < keys.size() - 1) {
-                    if (plus) g2.drawString("+", x + 3, y + 2 + fm.getAscent());
+                    if (plus) g2.drawString("+", x + 3, base);
                     x += separator(fm);
                 }
             }

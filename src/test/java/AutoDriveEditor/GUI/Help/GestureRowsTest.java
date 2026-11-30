@@ -81,4 +81,15 @@ public class GestureRowsTest {
         }
         assertTrue(checked >= 6 && withKeys >= 2);
     }
+
+    @Test
+    public void stackedCapsAreTight() {
+        LegendSymbols.KeyCaps normal = new LegendSymbols.KeyCaps(java.util.Collections.singletonList("L-Ctrl"));
+        LegendSymbols.KeyCaps compact = new LegendSymbols.KeyCaps(java.util.Collections.singletonList("L-Ctrl")).compact();
+        int cap = compact.getPreferredSize().height;
+        assertTrue("compact " + cap + " vs normal " + normal.getPreferredSize().height, cap <= normal.getPreferredSize().height - 5);
+        GestureGlyph three = new GestureGlyph(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_mouse_pan", "L-Shift", "L-Ctrl", "L-Alt"));
+        // three caps one under the other with a 1 px gap, nothing more
+        assertEquals(3 * cap + 2, three.keys().getPreferredSize().height);
+    }
 }
