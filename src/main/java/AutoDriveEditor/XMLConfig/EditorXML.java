@@ -29,6 +29,7 @@ import static AutoDriveEditor.Classes.Util_Classes.XMLUtils.*;
 import static AutoDriveEditor.GUI.Buttons.ActionBar.ConfigPanel.GridDisplayButton.updateGridPanelSettings;
 import static AutoDriveEditor.GUI.Buttons.ActionBar.ConfigPanel.MapInfoButton.setCurrentMapNameLabel;
 import static AutoDriveEditor.GUI.Buttons.ActionBar.ConfigPanel.MapInfoButton.setCurrentMapScaleLabel;
+import static AutoDriveEditor.GUI.MapImage.DEFAULT_HEIGHTMAP_HEIGHT_SCALE;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogShortcutInfoMenu.bDebugLogShortcutInfo;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogXMLConfigMenu.bDebugLogXMLInfo;
@@ -482,7 +483,12 @@ public class EditorXML {
                             // get max zoom level
                             int mapMaxZoomLevel = getIntegerValue(eElement, "MaxZoomLevel", 30);
 
-                            knownMapList.add(new MapInfoStore(mapName, mapScale, nodeSize, gridType, gridCustomX, gridCustomY, gridCustomSubDivisions, mapMaxZoomLevel));
+                            MapInfoStore mapInfo = new MapInfoStore(mapName, mapScale, nodeSize, gridType, gridCustomX, gridCustomY, gridCustomSubDivisions, mapMaxZoomLevel);
+
+                            // get the 16-bit heightmap height scale
+                            mapInfo.setHeightScale(getFloatValue(eElement, "HeightScale", (float) DEFAULT_HEIGHTMAP_HEIGHT_SCALE));
+
+                            knownMapList.add(mapInfo);
                         }
                     }
                 }
@@ -643,6 +649,8 @@ public class EditorXML {
                     setTextValue(doc, mapElement, "CustomSubDivisions", String.valueOf(mapInfo.getGridSubDiv()));
                 }
                 setTextValue(doc, mapElement, "MaxZoomLevel", String.valueOf(mapInfo.getMaxZoomLevel()));
+                // store the 16-bit heightmap height scale
+                setFloatValue(doc, mapElement, "HeightScale", mapInfo.getHeightScale());
 
                 knownMapList.appendChild(mapElement);
             }
@@ -684,6 +692,7 @@ public class EditorXML {
         private float gridY;
         private int gridSubDiv;
         private int maxZoomLevel;
+        private float heightScale = (float) DEFAULT_HEIGHTMAP_HEIGHT_SCALE;
 
         public MapInfoStore(String mapName, int mapScale, float nodeSize, GRID_TYPE gridType, float gridX, float gridY, int subDiv, int maxZoomLevel) {
             this.mapName = mapName;
@@ -706,6 +715,7 @@ public class EditorXML {
         public float getGridY() { return this.gridY; }
         public int getGridSubDiv() { return this.gridSubDiv; }
         public int getMaxZoomLevel() { return this.maxZoomLevel; }
+        public float getHeightScale() { return this.heightScale; }
 
         // setters
 
@@ -718,6 +728,21 @@ public class EditorXML {
             this.gridSubDiv = newGridSubDiv;
         }
         public void setMaxZoomLevel(int maxZoomLevel) { this.maxZoomLevel = maxZoomLevel; }
+        public void setHeightScale(float heightScale) { this.heightScale = heightScale; }
+    }
+
+    public static double getStoredHeightScaleFor(String mapName) {
+        if (mapName != null) {
+            for (MapInfoStore store : knownMapList) {
+                if (store.getMapName().equals(mapName)) {
+                    float heightScale = store.getHeightScale();
+                    if (Float.isFinite(heightScale) && heightScale > 0) return heightScale;
+                    LOG.info("Invalid HeightScale ( {} ) stored for map ( {} ), using default", heightScale, mapName);
+                    break;
+                }
+            }
+        }
+        return DEFAULT_HEIGHTMAP_HEIGHT_SCALE;
     }
 
     public static void checkStoredMapInfoFor(String mapName) {

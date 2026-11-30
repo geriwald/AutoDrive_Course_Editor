@@ -35,6 +35,7 @@ import static AutoDriveEditor.GUI.Menus.EditorMenu.mapImageMenuEnabled;
 import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.XMLConfig.EditorXML.bUseOnlineMapImages;
+import static AutoDriveEditor.XMLConfig.EditorXML.getStoredHeightScaleFor;
 import static AutoDriveEditor.XMLConfig.GameXML.*;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
@@ -48,6 +49,11 @@ public class MapImage {
     public static HeightmapFormat heightmapType;
     public static BufferedImage heightMapImage;
     public static double heightMapScale = 1;
+
+    // Height in metres of the maximum 16-bit heightmap value, the map.i3d TerrainTransformGroup
+    // heightScale. It can be changed per map with <HeightScale> in EditorConfig.xml.
+    public static final double DEFAULT_HEIGHTMAP_HEIGHT_SCALE = 255;
+    public static double heightMapHeightScale = DEFAULT_HEIGHTMAP_HEIGHT_SCALE;
 
     // Extract the 16-bit pixel values
     public static BufferedImage heightMapImage16bit;
@@ -144,6 +150,7 @@ public class MapImage {
 
 
             heightmapMenuEnabled(true);
+            heightMapHeightScale = getStoredHeightScaleFor(RoadMap.mapName);
             heightMapScale = calculateHeightMapScaling();
             LOG.info("HeightMap Scale = {}", heightMapScale);
             getMapPanel().repaint();
@@ -206,9 +213,11 @@ public class MapImage {
                     setHeightmapImageLabel(LOADED);
 
                     heightmapMenuEnabled(true);
+                    heightMapHeightScale = getStoredHeightScaleFor(mapName);
                     heightMapScale = calculateHeightMapScaling();
                     LOG.info("HeightMap size = {} x {}", heightMapImage.getWidth(), heightMapImage.getHeight());
                     LOG.info("HeightMap Scale = {}", heightMapScale);
+                    if (heightmapType == HeightmapFormat.USHORT_GREY) LOG.info("HeightMap Height Scale = {}", heightMapHeightScale);
                     LOG.info("-----------------------------------------");
                 } catch (IOException ignored) {}
             } else {
