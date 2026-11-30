@@ -198,6 +198,7 @@ public class EditorMenu extends JMenuBar{
         newMenu.setMnemonic(keyEvent);
         newMenu.getAccessibleContext().setAccessibleDescription(getLocaleString(menuName));
         newMenu.setVisible(isVisible);
+        MenuDelay.apply(newMenu);
         parentMenu.add(newMenu);
         return newMenu;
     }
@@ -205,6 +206,7 @@ public class EditorMenu extends JMenuBar{
     public static JMenu makeSubMenu(JMenu parentMenu, String menuName) {
         JMenu newMenu = new JMenu(getLocaleString(menuName));
         newMenu.getAccessibleContext().setAccessibleDescription(getLocaleString(menuName));
+        MenuDelay.apply(newMenu);
         parentMenu.add(newMenu);
         return newMenu;
     }
