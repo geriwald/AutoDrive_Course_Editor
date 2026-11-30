@@ -132,6 +132,8 @@ public class EditorMenu extends JMenuBar{
         // Create the Help Menu
 
         JMenu helpMenu = makeMenu("menu_help", KeyEvent.VK_H, this, true);
+        helpMenu.add(new ShowControlsMenu());
+        helpMenu.addSeparator();
         helpMenu.add(new AboutMenu());
         helpMenu.add(new ShowHistoryMenu());
         helpMenu.add(new ImagesLinkMenu());

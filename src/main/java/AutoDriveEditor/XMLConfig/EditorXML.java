@@ -56,6 +56,11 @@ public class EditorXML {
     public static boolean bCopyPasteVisible = true;
     public static boolean bToolbarLabels = false;
     public static boolean bSimplifiedAlignment = true;
+    public static boolean bTextPanelFloating = false;
+    public static int textPanelFloatX = 0;
+    public static int textPanelFloatY = 0;
+    public static int textPanelFloatWidth = -1;
+    public static int textPanelFloatHeight = -1;
 
 
     //public static boolean bNoSavedWindowPosition;
@@ -238,6 +243,11 @@ public class EditorXML {
 //            public static boolean bUndoRedoVisible = true;
 
             bCopyPasteVisible = getBooleanValue(rootElement, "CopyPasteVisible", true);
+            bTextPanelFloating = getBooleanValue(rootElement, "TextPanelFloating", false);
+            textPanelFloatX = getIntegerValue(rootElement, "TextPanelFloatX", 0);
+            textPanelFloatY = getIntegerValue(rootElement, "TextPanelFloatY", 0);
+            textPanelFloatWidth = getIntegerValue(rootElement, "TextPanelFloatWidth", -1);
+            textPanelFloatHeight = getIntegerValue(rootElement, "TextPanelFloatHeight", -1);
 //            public static boolean bCopyPasteVisible = true;
             bUseOnlineMapImages = getBooleanValue(rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
             bContinuousConnections = getBooleanValue(rootElement, "Continuous_Connection", bContinuousConnections);
@@ -557,6 +567,11 @@ public class EditorXML {
             setBooleanValue(doc, rootElement, "TextPanelVisible", bTextPanelVisible);
             setBooleanValue(doc, rootElement, "UndoRedoVisible", bUndoRedoVisible);
             setBooleanValue(doc, rootElement, "CopyPasteVisible", bCopyPasteVisible);
+            setBooleanValue(doc, rootElement, "TextPanelFloating", bTextPanelFloating);
+            setIntegerValue(doc, rootElement, "TextPanelFloatX", textPanelFloatX);
+            setIntegerValue(doc, rootElement, "TextPanelFloatY", textPanelFloatY);
+            setIntegerValue(doc, rootElement, "TextPanelFloatWidth", textPanelFloatWidth);
+            setIntegerValue(doc, rootElement, "TextPanelFloatHeight", textPanelFloatHeight);
 //            bCopyPasteVisible
             setBooleanValue(doc, rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
             setBooleanValue(doc, rootElement, "Continuous_Connection", bContinuousConnections);

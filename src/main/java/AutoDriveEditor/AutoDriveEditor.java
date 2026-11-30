@@ -237,6 +237,7 @@ public class AutoDriveEditor extends JFrame {
             Thread.setDefaultUncaughtExceptionHandler(globalExceptionHandler);
             Thread.currentThread().setName("Main");
             new AutoDriveEditor().setVisible(true);
+            TextPanel.applyStartupMode();
         });
     }
 
