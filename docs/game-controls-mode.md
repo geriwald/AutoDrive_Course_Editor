@@ -53,7 +53,7 @@ The game tells left and right keys apart and uses only four of them: **left Shif
 | Left Ctrl + left click on a node, nothing pending | Mark the node as the start of a chain | Same: the node becomes pending |
 | Left Ctrl + left Alt + left click on a second node | Toggle a two-way connection | Same, from the pending node |
 | Right Shift + left click on a second node | Toggle a reverse connection | Same, from the pending node |
-| Left Shift + left click on a node | Toggle the node between normal and secondary | **Replaced:** a selection click of the Select tool. With a chain under way, its pending node joins the selection and the chain ends. Use the **Swap priority** tool for secondary |
+| Left Shift + left click on a node | Toggle the node between normal and secondary | **Replaced:** a selection click of the Select tool. With a chain under way, its pending node joins the selection and the chain ends. Use the **Toggle priority** tool for secondary |
 | Left Alt + left click on a node, nothing pending | Delete the node | Same |
 | Left Ctrl + left click on empty space | Create a node there and select it, so the next one chains from it | Same; the new node takes its height from the heightmap |
 | (not in game) Left Ctrl + left click on a connection, within 6 pixels and not on a node | (editor addition) | Insert the node on the connection, at the click projected onto it. The connection is cut in two of the same type (one-way keeps its direction, two-way stays two-way, reverse stays reverse). The height is interpolated between the two end nodes. When chaining, the new node is also connected from the previous one, unless that one is an end of the cut connection. One undo step restores the original connection |

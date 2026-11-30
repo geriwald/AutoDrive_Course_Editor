@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
+import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
 import AutoDriveEditor.Managers.ChangeManager;
@@ -8,6 +9,7 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -20,6 +22,9 @@ import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
 import static AutoDriveEditor.Managers.IconManager.*;
+import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.CYCLE_CONNECTION_TYPE_SHORTCUT;
+import static AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID;
+import static AutoDriveEditor.Managers.ShortcutManager.registerShortcut;
 import static AutoDriveEditor.XMLConfig.AutoSave.resumeAutoSaving;
 import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
 
@@ -35,6 +40,21 @@ public final class CycleConnectionTypeButton extends ConnectionSelectBaseButton 
     public CycleConnectionTypeButton(JPanel panel) {
         ScaleAnimIcon animCycleIcon = createScaleAnimIcon(BUTTON_CYCLE_CONNECTION_TYPE_ICON, false);
         button = createAnimToggleButton(animCycleIcon, panel, null, null, false, false, this);
+
+        Shortcut cycleShortcut = getUserShortcutByID(CYCLE_CONNECTION_TYPE_SHORTCUT);
+        if (cycleShortcut != null) {
+            Action cycleButtonAction = new AbstractAction() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    if (button.isEnabled() && !button.isSelected()) {
+                        buttonManager.makeCurrent(buttonNode);
+                    } else {
+                        buttonManager.deSelectAll();
+                    }
+                }
+            };
+            registerShortcut(this, cycleShortcut, cycleButtonAction, getMapPanel());
+        }
     }
 
     @Override
@@ -112,7 +132,9 @@ public final class CycleConnectionTypeButton extends ConnectionSelectBaseButton 
 
     @Override
     public String buildToolTip() {
-        return getLocaleString("toolbar_nodes_cycle_type_tooltip");
+        Shortcut s = getUserShortcutByID(CYCLE_CONNECTION_TYPE_SHORTCUT);
+        String tooltip = getLocaleString("toolbar_nodes_cycle_type_tooltip");
+        return s != null ? tooltip + "\n\n( Shortcut: " + s.getShortcutString() + " )" : tooltip;
     }
 
     public static class CycleConnectionChanger implements ChangeManager.Changeable {
