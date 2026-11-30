@@ -27,6 +27,8 @@ public final class ViewState {
         switch (item) {
             case HELP_PANEL: return helpPanelState.visible;
             case LEGEND_PANEL: return legendPanelState.visible;
+            case ACTION_BAR: return bActionBarVisible;
+            case TOOL_BAR: return bToolBarVisible;
             case TEXT_PANEL: return bTextPanelVisible;
             case UNDO_REDO: return bUndoRedoVisible;
             default: return bCopyPasteVisible;
@@ -37,6 +39,8 @@ public final class ViewState {
         switch (item) {
             case HELP_PANEL: helpPanelState.visible = shown; break;
             case LEGEND_PANEL: legendPanelState.visible = shown; break;
+            case ACTION_BAR: bActionBarVisible = shown; break;
+            case TOOL_BAR: bToolBarVisible = shown; break;
             case TEXT_PANEL: bTextPanelVisible = shown; break;
             case UNDO_REDO: bUndoRedoVisible = shown; break;
             default: bCopyPasteVisible = shown;

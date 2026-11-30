@@ -29,6 +29,9 @@ public class HelpLocaleKeysTest {
         LegendColours c = LegendColours.fromEditorSettings();
         for (LegendModel.NodeEntry e : LegendModel.nodeEntries(c)) assertKey(e.labelKey);
         for (LegendModel.ConnectionEntry e : LegendModel.connectionEntries(c)) assertKey(e.labelKey);
+        for (LegendModel.ConnectionRow r : LegendModel.connectionRows(c)) assertKey(r.labelKey);
+        assertKey("help_legend_column_main");
+        assertKey("help_legend_column_secondary");
     }
 
     @Test

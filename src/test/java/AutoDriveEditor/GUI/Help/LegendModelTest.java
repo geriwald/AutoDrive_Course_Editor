@@ -108,4 +108,19 @@ public class LegendModelTest {
             EditorXML.colourConnectDual = saved;
         }
     }
+
+    @Test
+    public void connectionsFormThreeRowsOfMainAndSecondary() {
+        List<LegendModel.ConnectionRow> rows = LegendModel.connectionRows(COLOURS);
+        assertEquals(3, rows.size());
+        assertEquals("help_legend_row_one_way", rows.get(0).labelKey);
+        assertEquals(ConnectionKind.REGULAR, rows.get(0).main.kind);
+        assertEquals(ConnectionKind.SUBPRIO, rows.get(0).secondary.kind);
+        assertEquals("help_legend_row_two_way", rows.get(1).labelKey);
+        assertEquals(ConnectionKind.DUAL, rows.get(1).main.kind);
+        assertEquals(ConnectionKind.SUBPRIO_DUAL, rows.get(1).secondary.kind);
+        assertEquals("help_legend_row_reverse", rows.get(2).labelKey);
+        assertEquals(ConnectionKind.REVERSE, rows.get(2).main.kind);
+        assertEquals(ConnectionKind.SUBPRIO_REVERSE, rows.get(2).secondary.kind);
+    }
 }

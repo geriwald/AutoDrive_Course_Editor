@@ -14,7 +14,7 @@ public final class ViewMenu {
         JMenu menu = new JMenu(getLocaleString("menu_view"));
         menu.setMnemonic(KeyEvent.VK_V);
         for (ViewItem item : ViewItem.values()) {
-            if (item == ViewItem.TEXT_PANEL) menu.addSeparator();
+            if (item == ViewItem.ACTION_BAR) menu.addSeparator();
             JCheckBoxMenuItem checkBox = new JCheckBoxMenuItem(getLocaleString(item.localeKey), ViewState.isShown(item));
             checkBox.addActionListener(e -> ViewState.setShown(item, checkBox.isSelected()));
             ViewState.addListener(() -> checkBox.setSelected(ViewState.isShown(item)));

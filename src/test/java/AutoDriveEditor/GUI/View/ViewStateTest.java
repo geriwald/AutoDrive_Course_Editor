@@ -11,7 +11,7 @@ import static org.junit.Assert.*;
 
 public class ViewStateTest {
 
-    private boolean text, undo, copy, help, legend;
+    private boolean text, undo, copy, help, legend, actionBar, toolBar;
 
     @Before
     public void save() {
@@ -20,6 +20,8 @@ public class ViewStateTest {
         copy = EditorXML.bCopyPasteVisible;
         help = EditorXML.helpPanelState.visible;
         legend = EditorXML.legendPanelState.visible;
+        actionBar = EditorXML.bActionBarVisible;
+        toolBar = EditorXML.bToolBarVisible;
         ViewState.clearForTests();
     }
 
@@ -30,13 +32,15 @@ public class ViewStateTest {
         EditorXML.bCopyPasteVisible = copy;
         EditorXML.helpPanelState.visible = help;
         EditorXML.legendPanelState.visible = legend;
+        EditorXML.bActionBarVisible = actionBar;
+        EditorXML.bToolBarVisible = toolBar;
         ViewState.clearForTests();
     }
 
     @Test
     public void theMenuListsThePanelsFirstThenTheBars() {
-        assertEquals(Arrays.asList(ViewItem.HELP_PANEL, ViewItem.LEGEND_PANEL, ViewItem.TEXT_PANEL,
-                ViewItem.UNDO_REDO, ViewItem.COPY_PASTE), Arrays.asList(ViewItem.values()));
+        assertEquals(Arrays.asList(ViewItem.HELP_PANEL, ViewItem.LEGEND_PANEL, ViewItem.ACTION_BAR, ViewItem.TOOL_BAR,
+                ViewItem.TEXT_PANEL, ViewItem.UNDO_REDO, ViewItem.COPY_PASTE), Arrays.asList(ViewItem.values()));
     }
 
     @Test
@@ -103,6 +107,33 @@ public class ViewStateTest {
         EditorXML.bUndoRedoVisible = true;
         assertTrue(ViewState.isDisplayed(ViewItem.TEXT_PANEL));
         assertTrue(ViewState.isDisplayed(ViewItem.UNDO_REDO));
+    }
+
+    @Test
+    public void theBarsAreShownByDefault() {
+        assertTrue(new EditorXMLDefaults().actionBar);
+        assertTrue(new EditorXMLDefaults().toolBar);
+    }
+
+    @Test
+    public void theBarsKeepTheirConfigFlagsAndIgnoreTheStartPage() {
+        List<Boolean> applied = new ArrayList<>();
+        ViewState.setApplier(ViewItem.TOOL_BAR, applied::add);
+        ViewState.setConfigLoaded(false);
+        ViewState.setShown(ViewItem.ACTION_BAR, false);
+        assertFalse(EditorXML.bActionBarVisible);
+        ViewState.setShown(ViewItem.TOOL_BAR, false);
+        assertFalse(EditorXML.bToolBarVisible);
+        ViewState.setShown(ViewItem.TOOL_BAR, true);
+        assertTrue(EditorXML.bToolBarVisible);
+        assertTrue(ViewState.isDisplayed(ViewItem.TOOL_BAR));
+        assertEquals(Arrays.asList(false, true), applied);
+    }
+
+    /** The values EditorXML starts with, before any config file is read. */
+    private static class EditorXMLDefaults {
+        final boolean actionBar = EditorXML.DEFAULT_ACTION_BAR_VISIBLE;
+        final boolean toolBar = EditorXML.DEFAULT_TOOL_BAR_VISIBLE;
     }
 
     @Test
