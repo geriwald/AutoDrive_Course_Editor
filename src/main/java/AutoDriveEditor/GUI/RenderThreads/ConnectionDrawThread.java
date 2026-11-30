@@ -156,80 +156,82 @@ public class ConnectionDrawThread implements Runnable{
 
         Graphics2D gTrans = (Graphics2D) g.create();
         Polygon p = new Polygon();
+        int skipped = 0;
+
+        for (ConnectionDrawThread.ConnectionDrawList mapNode : nodeList) {
+            gTrans.setComposite(AlphaComposite.SrcOver.derive(mapNode.isHidden ? hiddenNodesTransparencyLevel : 1f));
+            gTrans.setColor(mapNode.colour);
+            if (!drawConnection(gTrans, p, (int) mapNode.startPos.getX(), (int) mapNode.startPos.getY(),
+                    (int) mapNode.endPos.getX(), (int) mapNode.endPos.getY(), mapNode.isDual,
+                    nodeSizeScaled, nodeSize * zoomLevel, bFilledArrows)) {
+                skipped++;
+            }
+        }
+        return skipped;
+    }
+
+    /**
+     * Draws one connection line and its arrowhead at the end node, exactly as the map does.
+     * The Controls &amp; Legend panel calls it too, so its arrows match the map.
+     *
+     * @param g graphics with the colour and composite already set
+     * @param p scratch polygon, reset after use
+     * @param scaledNodeSize node diameter on screen, in pixels
+     * @param arrowBase base arrow length before scaling (the map passes nodeSize * zoomLevel)
+     * @return false when the two nodes are too close to draw anything
+     */
+    public static boolean drawConnection(Graphics2D g, Polygon p, int sx, int sy, int ex, int ey, boolean isDual,
+                                         double scaledNodeSize, double arrowBase, boolean filledArrows) {
+        double maxDistance = Math.hypot(ex - sx, ey - sy);
+        if (maxDistance < 1) return false;
 
         double arrowLeftAngle = Math.toRadians(-20);
         double arrowRightAngle = Math.toRadians(20);
 
-        int sx, sy, ex, ey;
+        double angleRad = Math.atan2(sy - ey, sx - ex);
 
-        double angleRad, offsetX, offsetY, maxDistance;
+        double offsetX = scaledNodeSize * 0.5 * Math.cos(angleRad);
+        double offsetY = scaledNodeSize * 0.5 * Math.sin(angleRad);
 
-        int skipped = 0;
+        if (scaledNodeSize >= 2.0) {
+            double lineLength = maxDistance - scaledNodeSize;
+            int diff = 0;
 
-
-        for (ConnectionDrawThread.ConnectionDrawList mapNode : nodeList) {
-
-            sx = (int) mapNode.startPos.getX();
-            sy = (int) mapNode.startPos.getY();
-            ex = (int) mapNode.endPos.getX();
-            ey = (int) mapNode.endPos.getY();
-
-            maxDistance = Math.hypot(ex - sx, ey - sy);
-
-            if (maxDistance < 1) {
-                skipped++;
-                continue;
+            if (isDual) {
+                if (lineLength <= scaledNodeSize * 2) {
+                    diff = (int) ((scaledNodeSize * 2) - lineLength) / 2;
+                }
+            } else {
+                if (lineLength <= scaledNodeSize) {
+                    diff = (int) (scaledNodeSize - lineLength);
+                }
             }
 
-            angleRad = Math.atan2(sy - ey, sx - ex);
+            if (maxDistance >= scaledNodeSize) {
 
-            offsetX = nodeSizeScaledHalf * Math.cos(angleRad);
-            offsetY = nodeSizeScaledHalf * Math.sin(angleRad);
+                double adjustedArrowLength = (arrowBase * 0.7) - (diff / 1.15);
 
-            gTrans.setComposite(AlphaComposite.SrcOver.derive(mapNode.isHidden ? hiddenNodesTransparencyLevel : 1f));
-            gTrans.setColor(mapNode.colour);
+                double normalizedAngleRad = normalizeAngle(angleRad + arrowLeftAngle);
+                int arrowLeftX = (int) (ex + Math.cos(normalizedAngleRad) * adjustedArrowLength);
+                int arrowLeftY = (int) (ey + Math.sin(normalizedAngleRad) * adjustedArrowLength);
 
-            if (nodeSizeScaled >= 2.0) {
-                double lineLength = maxDistance - nodeSizeScaled;
-                int diff = 0;
+                double normalizedAngleRad2 = normalizeAngle(angleRad + arrowRightAngle);
+                int arrowRightX = (int) (ex + Math.cos(normalizedAngleRad2) * adjustedArrowLength);
+                int arrowRightY = (int) (ey + Math.sin(normalizedAngleRad2) * adjustedArrowLength);
 
-                if (mapNode.isDual) {
-                    if (lineLength <= nodeSizeScaled * 2) {
-                        diff = (int) ((nodeSizeScaled * 2) - lineLength) / 2;
-                    }
+                if (filledArrows) {
+                    p.addPoint((int) (ex + offsetX), (int) (ey + offsetY));
+                    p.addPoint(arrowLeftX, arrowLeftY);
+                    p.addPoint(arrowRightX, arrowRightY);
+                    g.fillPolygon(p);
+                    p.reset();
                 } else {
-                    if (lineLength <= nodeSizeScaled) {
-                        diff = (int) (nodeSizeScaled - lineLength);
-                    }
-                }
-
-                if (maxDistance >= nodeSizeScaled) {
-
-                    double adjustedArrowLength = (nodeSize * zoomLevel * 0.7) - (diff / 1.15);
-
-                    double normalizedAngleRad = normalizeAngle(angleRad + arrowLeftAngle);
-                    int arrowLeftX = (int) (ex + Math.cos(normalizedAngleRad) * adjustedArrowLength);
-                    int arrowLeftY = (int) (ey + Math.sin(normalizedAngleRad) * adjustedArrowLength);
-
-                    double normalizedAngleRad2 = normalizeAngle(angleRad + arrowRightAngle);
-                    int arrowRightX = (int) (ex + Math.cos(normalizedAngleRad2) * adjustedArrowLength);
-                    int arrowRightY = (int) (ey + Math.sin(normalizedAngleRad2) * adjustedArrowLength);
-
-                    if (bFilledArrows) {
-                        p.addPoint((int) (ex + offsetX), (int) (ey + offsetY));
-                        p.addPoint(arrowLeftX, arrowLeftY);
-                        p.addPoint(arrowRightX, arrowRightY);
-                        gTrans.fillPolygon(p);
-                        p.reset();
-                    } else {
-
-                        gTrans.drawLine((int) (ex + offsetX), (int) (ey + offsetY), arrowLeftX, arrowLeftY);
-                        gTrans.drawLine((int) (ex + offsetX), (int) (ey + offsetY), arrowRightX, arrowRightY);
-                    }
+                    g.drawLine((int) (ex + offsetX), (int) (ey + offsetY), arrowLeftX, arrowLeftY);
+                    g.drawLine((int) (ex + offsetX), (int) (ey + offsetY), arrowRightX, arrowRightY);
                 }
             }
-            gTrans.drawLine((int) (sx - offsetX), (int) (sy - offsetY), (int) (ex + offsetX), (int) (ey + offsetY));
         }
-        return skipped;
+        g.drawLine((int) (sx - offsetX), (int) (sy - offsetY), (int) (ex + offsetX), (int) (ey + offsetY));
+        return true;
     }
 }
