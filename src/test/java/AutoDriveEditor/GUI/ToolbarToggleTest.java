@@ -58,7 +58,7 @@ public class ToolbarToggleTest {
     @Test
     public void pressingTheShortcutOfTheActiveToolTurnsItOff() {
         for (Object[] tool : new Object[][]{
-                {NODE_PRIORITY_SHORTCUT, "SwapNodePriorityButton"}, {FLIP_CONNECTION_SHORTCUT, "FlipDirectionButton"},
+                {NODE_PRIORITY_SHORTCUT, "SwapNodePriorityButton"}, {FLIP_CONNECTION_SHORTCUT, "FlipDirectionButton"}, {CYCLE_CONNECTION_TYPE_SHORTCUT, "CycleConnectionTypeButton"},
                 {ROTATE_NODES_SHORTCUT, "RotateButton"}, {BEZIER_CURVE_SHORTCUT, "BezierCurveButton"},
                 {ALIGN_NODES_HORIZONTALLY_SHORTCUT, "HorizontalAlignButton"}, {ALIGN_NODES_VERTICALLY_SHORTCUT, "VerticalAlignButton"},
                 {ALIGN_NODES_ON_LINE_SHORTCUT, "LineAlignButton"}, {DISTRIBUTE_NODES_EVENLY_SHORTCUT, "DistributeEvenlyButton"}}) {
@@ -107,5 +107,13 @@ public class ToolbarToggleTest {
         assertTrue(tooltip, tooltip.contains("Delete / Backspace"));
         // the labelled row is too narrow for both keys
         assertEquals("Del", SharedToolbar.byId("DeleteNodeButton").getRowShortcut());
+    }
+
+    @Test
+    public void cycleTypeShortcutIsCAndShows() {
+        assertEquals(java.awt.event.KeyEvent.VK_C, AutoDriveEditor.Managers.ShortcutManager.getDefaultShortcutByName("CYCLE_TYPE").getKeyCode());
+        String tooltip = SharedToolbar.byId("CycleConnectionTypeButton").getButton().getToolTipText();
+        assertTrue(tooltip, tooltip.contains("Shortcut") && tooltip.contains(">C<"));
+        assertEquals("C", SharedToolbar.byId("CycleConnectionTypeButton").getRowShortcut());
     }
 }
