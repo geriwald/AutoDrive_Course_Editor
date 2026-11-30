@@ -53,7 +53,7 @@ public class EditorXML {
     public static boolean bUndoRedoVisible = true;
     public static boolean bCopyPasteVisible = true;
     public static boolean bToolbarLabels = false;
-    public static boolean bSimplifiedAlignment = false;
+    public static boolean bSimplifiedAlignment = true;
 
 
     //public static boolean bNoSavedWindowPosition;
