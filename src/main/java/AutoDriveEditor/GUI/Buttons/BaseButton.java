@@ -376,13 +376,18 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
     /** A short name of the current mode for the labelled row, or null in the default mode. */
     public String getModeSuffix() { return null; }
 
+    /** The full row label naming the current mode, used instead of label + suffix when it fits; null when none. */
+    public String getModeLabel() { return null; }
+
     // the label of the row, with the mode when it is not the default one and the row has room
     private String rowLabel() {
         String label = getToolbarLabel();
+        FontMetrics fm = button.getFontMetrics(button.getFont());
+        String modeLabel = getModeLabel();
+        if (modeLabel != null && fm.stringWidth(modeLabel) <= ROW_LABEL_WIDTH) return modeLabel;
         String suffix = getModeSuffix();
         if (suffix == null) return label;
         String withMode = label + " \u00b7 " + suffix;
-        FontMetrics fm = button.getFontMetrics(button.getFont());
         return fm.stringWidth(withMode) <= ROW_LABEL_WIDTH ? withMode : label;
     }
 

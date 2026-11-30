@@ -45,6 +45,11 @@ public class AddPrimaryNodeButton extends AddNodeBaseButton {
     @Override
     public String getModeSuffix() { return isSecondary() ? getLocaleString("toolbar_mode_suffix_secondary") : null; }
 
+    @Override
+    public String getModeLabel() {
+        return getLocaleString(isSecondary() ? "toolbar_label_mode_AddPrimaryNodeButton_secondary" : "toolbar_label_mode_AddPrimaryNodeButton_main");
+    }
+
     public boolean isSecondary() { return nodeType == NODE_FLAG_SUBPRIO; }
 
     public void setSecondary(boolean secondary) {

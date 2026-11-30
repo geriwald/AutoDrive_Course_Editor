@@ -53,4 +53,17 @@ public class ToolbarModeMarkTest {
         dual.setIntermediateSecondary(true);
         assertTrue(dual.getButton().getText(), dual.getButton().getText().contains("Two-way · 2nd"));
     }
+
+    @Test
+    public void addNodeRowNamesItsModeInFullWhenItFits() {
+        SharedToolbar.get().getLabelToggle().doClick();
+        AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.AddPrimaryNodeButton add =
+                (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.AddPrimaryNodeButton) SharedToolbar.byId("AddPrimaryNodeButton");
+        add.setSecondary(false);
+        assertTrue(add.getButton().getText(), add.getButton().getText().contains(">Add main node<"));
+        add.setSecondary(true);
+        String row = add.getButton().getText();
+        assertTrue(row, row.contains(">Add secondary node<") || row.contains(">Add node \u00b7 2nd<"));
+        add.setSecondary(false);
+    }
 }

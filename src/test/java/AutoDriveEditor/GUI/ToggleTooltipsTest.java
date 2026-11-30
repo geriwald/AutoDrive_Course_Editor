@@ -58,7 +58,7 @@ public class ToggleTooltipsTest {
         for (String id : new String[]{"NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton"}) {
             LinerLineBaseButton b = (LinerLineBaseButton) SharedToolbar.byId(id);
             b.setIntermediateSecondary(false);
-            assertTrue(id + ": " + b.getToolTip(), b.getToolTip().contains("Intermediate nodes: Normal"));
+            assertTrue(id + ": " + b.getToolTip(), b.getToolTip().contains("Intermediate nodes: Main"));
             b.setIntermediateSecondary(true);
             assertTrue(id + ": " + b.getToolTip(), b.getToolTip().contains("Intermediate nodes: Secondary"));
             b.setIntermediateSecondary(false);
