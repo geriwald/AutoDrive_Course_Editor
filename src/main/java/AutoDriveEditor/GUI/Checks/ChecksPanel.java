@@ -179,7 +179,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
             verdict.setText(text);
             nodes = r == null ? Collections.emptyList() : r.nodes;
             count.setVisible(!nodes.isEmpty());
-            count.setText(String.format(getLocaleString("checks_select"), nodes.size()));
+            count.setText(String.format(getLocaleString(nodes.size() == 1 ? "checks_select_one" : "checks_select"), nodes.size()));
         }
 
         void explain(Object halfX, Object halfZ) {

@@ -219,4 +219,22 @@ public class NetworkChecksTest {
         assertEquals(5, s.x[0], 0);
         assertSame(a, s.nodes[0]);
     }
+
+    // --- singular wording ------------------------------------------------------------
+
+    @Test
+    public void oneNodeUsesTheSingularVerdicts() {
+        assertEquals("checks_heights_invalid_one", NetworkChecks.nodeHeights(snapshot(node(1, 0, -1, 0)), (x, z) -> TERRAIN, true).verdictKey);
+        assertEquals("checks_bounds_found_one", NetworkChecks.outOfBounds(snapshot(node(1, 2000, TERRAIN, 0)), 1024, 1024).verdictKey);
+        assertEquals("checks_overlap_found_one", NetworkChecks.overlaps(snapshot(node(1, 0, TERRAIN, 0), node(2, 0.01, TERRAIN, 0)), 0.1).verdictKey);
+        assertEquals("checks_overlap_found", NetworkChecks.overlaps(snapshot(node(1, 0, TERRAIN, 0), node(2, 0.01, TERRAIN, 0),
+                node(3, 50, TERRAIN, 0), node(4, 50.01, TERRAIN, 0)), 0.1).verdictKey);
+    }
+
+    @Test
+    public void everyVerdictKeyHasAnEnglishText() {
+        java.util.ResourceBundle en = java.util.ResourceBundle.getBundle("locale.AutoDriveEditor", new Locale("en", "US"));
+        for (String k : new String[]{"checks_heights_invalid", "checks_heights_invalid_one", "checks_bounds_found", "checks_bounds_found_one",
+                "checks_overlap_found", "checks_overlap_found_one", "checks_select", "checks_select_one"}) assertTrue(k, en.containsKey(k));
+    }
 }

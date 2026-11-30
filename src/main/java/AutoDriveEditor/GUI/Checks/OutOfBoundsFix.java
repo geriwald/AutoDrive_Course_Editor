@@ -72,7 +72,7 @@ public final class OutOfBoundsFix {
         if (roadMap == null || pdaImage == null) return;
         ArrayList<MapNode> doomed = new ArrayList<>(nodesToDelete(RoadMap.networkNodesList, halfExtentX(), halfExtentZ()));
         if (doomed.isEmpty()) return;
-        String message = String.format(getLocaleString("dialog_delete_out-of-bound_nodes"), doomed.size());
+        String message = String.format(getLocaleString(doomed.size() == 1 ? "dialog_delete_out-of-bound_nodes_one" : "dialog_delete_out-of-bound_nodes"), doomed.size());
         int result = JOptionPane.showConfirmDialog(editor, message, "AutoDrive Editor", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
         if (result != JOptionPane.OK_OPTION) return;
         clearMultiSelection();

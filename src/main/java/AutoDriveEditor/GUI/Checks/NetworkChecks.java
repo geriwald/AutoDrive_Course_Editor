@@ -58,7 +58,7 @@ public final class NetworkChecks {
             else buried++;
         }
         if (invalid.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_heights_ok", null);
-        return new CheckResult(CheckStatus.WARNING, "checks_heights_invalid", invalid, invalid.size(), minusOne, nonPositive, buried);
+        return new CheckResult(CheckStatus.WARNING, invalid.size() == 1 ? "checks_heights_invalid_one" : "checks_heights_invalid", invalid, invalid.size(), minusOne, nonPositive, buried);
     }
 
     /**
@@ -108,7 +108,7 @@ public final class NetworkChecks {
             if (find(parent, i) == i) places++;
         }
         if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_overlap_ok", null);
-        return new CheckResult(CheckStatus.WARNING, "checks_overlap_found", found, found.size(), places);
+        return new CheckResult(CheckStatus.WARNING, places == 1 ? "checks_overlap_found_one" : "checks_overlap_found", found, found.size(), places);
     }
 
     private static long key(long x, long y, long z) {
@@ -138,6 +138,6 @@ public final class NetworkChecks {
             if (s.x[i] > halfX || s.x[i] < -halfX || s.z[i] > halfZ || s.z[i] < -halfZ) outside.add(s.nodes[i]);
         }
         if (outside.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_bounds_ok", null, halfX, halfZ);
-        return new CheckResult(CheckStatus.ERROR, "checks_bounds_found", outside, outside.size(), halfX, halfZ);
+        return new CheckResult(CheckStatus.ERROR, outside.size() == 1 ? "checks_bounds_found_one" : "checks_bounds_found", outside, outside.size(), halfX, halfZ);
     }
 }
