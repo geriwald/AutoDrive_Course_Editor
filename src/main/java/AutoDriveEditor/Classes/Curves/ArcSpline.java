@@ -11,6 +11,7 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Map;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
@@ -198,6 +199,14 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
             moveControlNodeBy(node, diffX, diffZ, false);
         }
         updateCurve();
+    }
+
+    /**
+     * The arc's radii, start handle to centre to end handle.
+     */
+    @Override
+    protected List<Point2D> getControlPolygon() {
+        return CurveHandleDisplay.arcPolygon(centreNode.getWorldPosition2D(), startAngleNode.getWorldPosition2D(), endAngleNode.getWorldPosition2D());
     }
 
     /**
@@ -560,6 +569,7 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
             Color colour;
             Graphics2D g2d = (Graphics2D) g.create();
             g2d.setComposite(AlphaComposite.SrcOver.derive(0.55f));
+            drawControlPolygon(g2d);
             // draw the preview nodes
             for (int i = 1; i < getCurvePreviewNodesList().size() - 1; i++) {
                 MapNode node = getCurvePreviewNodesList().get(i);
@@ -584,14 +594,14 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
                     g2d.setComposite(AlphaComposite.SrcOver.derive(0.55f));
                 }
                 if (node.isControlNode()) {
-                    g2d.drawImage(controlNodeImage, (int) (nodePos.x - (double) (controlNodeImage.getWidth() / 2)), (int) (nodePos.y - (double) (controlNodeImage.getHeight() / 2)), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                    drawHandle(g2d, controlNodeImage, nodePos);
                     if (selectedControlPoint == node || node.isSelected() || node.getPreviewNodeSelectionChange()) {
-                        g2d.drawImage(controlNodeSelectedImage, (int) (nodePos.x - (double) (controlNodeSelectedImage.getWidth() / 2)), (int) (nodePos.y - (double) (controlNodeSelectedImage.getHeight() / 2)), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                        drawHandle(g2d, controlNodeSelectedImage, nodePos);
                     }
                 } else if (node.isRotationNode()) {
-                    g2d.drawImage(rotationNodeImage, (int) (nodePos.x - (double) (rotationNodeImage.getWidth() / 2)), (int) (nodePos.y - (double) (rotationNodeImage.getHeight() / 2)), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                    drawHandle(g2d, rotationNodeImage, nodePos);
                     if (selectedControlPoint == node || node.isSelected()|| node.getPreviewNodeSelectionChange()) {
-                        g2d.drawImage(rotationNodeSelectedImage, (int) (nodePos.x - (double) (rotationNodeImage.getWidth() / 2)), (int) (nodePos.y - (double) (rotationNodeImage.getHeight() / 2)), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                        drawHandle(g2d, rotationNodeSelectedImage, nodePos);
                     }
                 } else if (node.isSpecialNode()) {
                     // draw a dashed line between the centre node, the radius adjust node and the start angle node
@@ -602,8 +612,8 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
                     double angleRad = Math.atan2(centreNodeScreenPos.getY() - adjustRadiusNodeScreenPos.getY(),
                                 centreNodeScreenPos.getX() - adjustRadiusNodeScreenPos.getX());
 
-                    double offsetX = nodeSizeScaledHalf * Math.cos(angleRad);
-                    double offsetY = nodeSizeScaledHalf * Math.sin(angleRad);
+                    double offsetX = (curveHandleSize / 2.0) * Math.cos(angleRad);
+                    double offsetY = (curveHandleSize / 2.0) * Math.sin(angleRad);
 
                     g2d.setColor(Color.GRAY);
                     g2d.drawLine((int) (centreNodeScreenPos.getX() - offsetX), (int) (centreNodeScreenPos.getY() - offsetY),
@@ -625,7 +635,7 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
 
                     // Draw the image centered at (0,0)
                     g2d.setComposite(AlphaComposite.SrcOver.derive(0.5f));
-                    g2d.drawImage(radiusNodeImage, -(radiusNodeImage.getWidth() / 2), -(radiusNodeImage.getHeight() / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                    g2d.drawImage(radiusNodeImage, -(curveHandleSize / 2), -(curveHandleSize / 2), curveHandleSize, curveHandleSize, null);
 
                         // Restore the original transform
                     g2d.setTransform(old);
