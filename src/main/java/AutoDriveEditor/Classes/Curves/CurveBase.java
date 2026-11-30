@@ -3,6 +3,7 @@ package AutoDriveEditor.Classes.Curves;
 import AutoDriveEditor.Classes.Interfaces.CurveInterface;
 import AutoDriveEditor.Classes.SnapShot;
 import AutoDriveEditor.Classes.Util_Classes.ExceptionUtils;
+import AutoDriveEditor.GUI.Checks.CurveTurns;
 import AutoDriveEditor.GUI.Curves.CurvePanel;
 import AutoDriveEditor.Listeners.ControlPointGestures;
 import AutoDriveEditor.Managers.ChangeManager;
@@ -154,7 +155,79 @@ abstract class CurveBase implements CurveInterface {
     @Override
     public void updateCurve() {
         generatePreview();
+        measureTurns();
         getMapPanel().repaint();
+    }
+
+    // the turn AutoDrive sees at each node of drivenPath(), in degrees
+    private double[] turnDegrees = new double[0];
+    private List<Point2D> turnPoints = Collections.emptyList();
+
+    /**
+     * The curve as it will be driven: from its start node to its end node, every node in order.
+     * By default the preview nodes; a curve that joins existing nodes adds them at both ends.
+     */
+    protected List<Point2D> drivenPath() {
+        List<Point2D> path = new ArrayList<>(curvePreviewNodesList.size());
+        for (MapNode node : curvePreviewNodesList) path.add(node.getWorldPosition2D());
+        return path;
+    }
+
+    /** @return the existing node the curve starts from, whose links count at the junction; null for none */
+    protected MapNode junctionStart() { return null; }
+
+    /** @return the existing node the curve ends at; null for none */
+    protected MapNode junctionEnd() { return null; }
+
+    /** Measures the turns of the curve with the rule of the speed checks, junctions included. */
+    private void measureTurns() {
+        List<Point2D> path = drivenPath();
+        turnPoints = path;
+        if (curveType == Connection.ConnectionType.REVERSE) {
+            // reverse links are driven backwards, not cornered: no corner speed applies
+            turnDegrees = new double[path.size()];
+            return;
+        }
+        MapNode start = junctionStart(), end = junctionEnd();
+        turnDegrees = CurveTurns.turns(path, arrivals(start), waysOn(start), arrivals(end), waysOn(end), curveType == Connection.ConnectionType.DUAL);
+    }
+
+    // links into the node that AutoDrive drives forwards (reverse links are left out, like the checks)
+    private static List<Point2D> arrivals(MapNode node) {
+        List<Point2D> list = new ArrayList<>();
+        if (node != null) for (MapNode a : node.incoming) if (a.outgoing.contains(node)) list.add(a.getWorldPosition2D());
+        return list;
+    }
+
+    private static List<Point2D> waysOn(MapNode node) {
+        List<Point2D> list = new ArrayList<>();
+        if (node != null) for (MapNode c : node.outgoing) if (c.incoming.contains(node)) list.add(c.getWorldPosition2D());
+        return list;
+    }
+
+    @Override
+    public double[] getTurnDegrees() { return turnDegrees; }
+
+    private static final Color RING_SLOWER = new Color(255, 214, 0);
+    private static final Color RING_SLOW = new Color(255, 140, 0);
+    private static final Color RING_CRAWL = new Color(230, 30, 30);
+
+    /** A small ring, coloured by AutoDrive's corner speed, around every node where it slows down. */
+    protected void drawSpeedRings(Graphics2D g) {
+        if (turnPoints.size() != turnDegrees.length) return;
+        Graphics2D g2d = (Graphics2D) g.create();
+        g2d.setComposite(AlphaComposite.SrcOver);
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2d.setStroke(new BasicStroke(2f));
+        int r = (int) nodeSizeScaledHalf + 3;
+        for (int i = 0; i < turnDegrees.length; i++) {
+            CurveTurns.Band band = CurveTurns.band(CurveTurns.speeds(new double[]{turnDegrees[i]})[0]);
+            if (band == CurveTurns.Band.NONE) continue;
+            g2d.setColor(band == CurveTurns.Band.CRAWL ? RING_CRAWL : band == CurveTurns.Band.SLOW ? RING_SLOW : RING_SLOWER);
+            Point p = worldPosToScreenPos(turnPoints.get(i).getX(), turnPoints.get(i).getY());
+            g2d.drawOval(p.x - r, p.y - r, r * 2, r * 2);
+        }
+        g2d.dispose();
     }
 
     //
@@ -328,6 +401,7 @@ abstract class CurveBase implements CurveInterface {
             for (Connection c : curvePreviewConnectionList) {
                 drawArrowBetween(g2d, c.getStartNode().getScreenPosition2D(), c.getEndNode().getScreenPosition2D(), c.isDual(), c.getColor());
             }
+            drawSpeedRings(g2d);
             // draw the control points
             if (curveManager.getCurrentCurve() == this) g2d.setComposite(AlphaComposite.SrcOver.derive(1f));
             controlPointsMap.entrySet().stream().limit(numCurrentControlPoints).forEach(entry -> {

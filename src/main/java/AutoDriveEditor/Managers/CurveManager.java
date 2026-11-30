@@ -311,6 +311,7 @@ public class CurveManager extends RenderManager.Drawable {
         }
         // the spacing can change with Ctrl + wheel, keep the panel hint in step
         if (curvePanel != null) curvePanel.refreshSpacingHint();
+        if (curvePanel != null && currentCurve != null) curvePanel.refreshSlowest(currentCurve.getCurve());
     }
 
     public void cancelAllCurves() {

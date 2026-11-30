@@ -59,6 +59,9 @@ public interface CurveInterface {
     MapNode getControlPointAtScreenPosition(int x, int y);
     int getNumCurrentControlPoints();
     int getNumInterpolations();
+
+    /** @return the turn AutoDrive sees at each node of the curve, start and end nodes included, in degrees */
+    double[] getTurnDegrees();
     Connection.ConnectionType getCurveType();
     int getRotationAngle(MapNode node);
     int getCurvePriority();
