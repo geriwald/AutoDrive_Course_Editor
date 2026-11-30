@@ -64,6 +64,8 @@ public class EditorXML {
     public static final boolean DEFAULT_LEGEND_PANEL_VISIBLE = true;
     public static final PanelState helpPanelState = new PanelState("HelpPanel", DEFAULT_HELP_PANEL_VISIBLE);
     public static final PanelState legendPanelState = new PanelState("LegendPanel", DEFAULT_LEGEND_PANEL_VISIBLE);
+    // the curve panel: docked at the bottom of the map, or floating where it was put
+    public static final PanelState curvePanelState = new PanelState("CurvePanel");
 
 
     //public static boolean bNoSavedWindowPosition;
@@ -258,6 +260,7 @@ public class EditorXML {
             bActionBarVisible = getBooleanValue(rootElement, "ActionBarVisible", DEFAULT_ACTION_BAR_VISIBLE);
             bToolBarVisible = getBooleanValue(rootElement, "ToolBarVisible", DEFAULT_TOOL_BAR_VISIBLE);
             legendPanelState.read(rootElement);
+            curvePanelState.read(rootElement);
 //            public static boolean bCopyPasteVisible = true;
             bUseOnlineMapImages = getBooleanValue(rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
             bContinuousConnections = getBooleanValue(rootElement, "Continuous_Connection", bContinuousConnections);
@@ -584,6 +587,7 @@ public class EditorXML {
             setBooleanValue(doc, rootElement, "ActionBarVisible", bActionBarVisible);
             setBooleanValue(doc, rootElement, "ToolBarVisible", bToolBarVisible);
             legendPanelState.write(doc, rootElement);
+            curvePanelState.write(doc, rootElement);
 //            bCopyPasteVisible
             setBooleanValue(doc, rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
             setBooleanValue(doc, rootElement, "Continuous_Connection", bContinuousConnections);
