@@ -3,6 +3,7 @@ package AutoDriveEditor.XMLConfig;
 
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.GUI.Menus.FileMenu.RecentFilesMenu;
+import AutoDriveEditor.Managers.SessionManager;
 import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.RoadNetwork.Connection;
 import AutoDriveEditor.RoadNetwork.RoadMap;
@@ -324,6 +325,8 @@ public class EditorXML {
             }
             LOG.info("    Total Shortcuts: Valid = {}, Created = {}", valid, created);
 
+            SessionManager.session.readFrom(rootElement);
+
             // get the recent files list
 
             LOG.info("  Checking for <RecentFiles> key in EditorConfig.xml");
@@ -622,6 +625,9 @@ public class EditorXML {
                 recentFile.appendChild(entryElement);
             }
             rootElement.appendChild(recentFile);
+
+            // Store the session: reopen option, last opened file and per-file map views
+            SessionManager.session.writeTo(doc, rootElement);
 
             // store all the known map settings
             Element knownMapList = doc.createElement("KnownMapSettings");
