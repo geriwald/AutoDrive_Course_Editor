@@ -40,4 +40,21 @@ public final class CheckBadges {
         }
         return out;
     }
+
+    /** How opaque a badge stays while the checks are being run again. */
+    public static final float STALE_ALPHA = 0.4f;
+
+    /** The badge while its checks are out of date: grey and translucent. */
+    public static BufferedImage stale(BufferedImage badge) {
+        BufferedImage out = new BufferedImage(badge.getWidth(), badge.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < badge.getHeight(); y++) {
+            for (int x = 0; x < badge.getWidth(); x++) {
+                int argb = badge.getRGB(x, y);
+                int a = Math.round((argb >>> 24) * STALE_ALPHA);
+                int grey = (int) Math.round(0.3 * ((argb >> 16) & 0xff) + 0.59 * ((argb >> 8) & 0xff) + 0.11 * (argb & 0xff));
+                out.setRGB(x, y, a == 0 ? 0 : (a << 24) | (grey << 16) | (grey << 8) | grey);
+            }
+        }
+        return out;
+    }
 }

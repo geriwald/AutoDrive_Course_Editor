@@ -25,9 +25,10 @@ public class ChecksPanel extends JPanel implements Scrollable {
 
     private final EnumMap<CheckGroup, Row> rows = new EnumMap<>(CheckGroup.class);
     private final WrappedText footer = dimText("");
-    private final ChecksRunner runner = new ChecksRunner(this::show);
+    private final ChecksRunner runner = new ChecksRunner(this::show, this::setStale);
     private final JButton fix, deleteIsolated, fixLinks, delete, scan, merge;
     private ChecksRunner.Report last;
+    private String reportFooter = "";
     private final JSpinner distance;
 
     public ChecksPanel() {
@@ -102,10 +103,18 @@ public class ChecksPanel extends JPanel implements Scrollable {
         fixLinks.setEnabled(!report.get(ChecksRunner.Check.LINKS).nodes.isEmpty());
         merge.setEnabled(!report.get(ChecksRunner.Check.OVERLAPS).nodes.isEmpty());
         if (((Number) distance.getValue()).doubleValue() != overlapScanDistance) distance.setValue(overlapScanDistance);
-        footer.setText(String.format(Locale.ROOT, getLocaleString("checks_footer"), report.nodeCount,
-                String.format(Locale.ROOT, "%.0f", report.totalMillis + report.snapshotMillis)));
+        reportFooter = String.format(Locale.ROOT, getLocaleString("checks_footer"), report.nodeCount,
+                String.format(Locale.ROOT, "%.0f", report.totalMillis + report.snapshotMillis));
+        footer.setText(reportFooter);
         revalidate();
         repaint();
+    }
+
+    /** Dims the verdicts while the checks run again after a change, and the map badges with them. */
+    void setStale(boolean stale) {
+        for (Row row : rows.values()) row.setStale(stale);
+        footer.setText(stale ? getLocaleString("checks_rechecking") : reportFooter);
+        getMapPanel().repaint();
     }
 
     private void deleteIsolated() {
@@ -215,6 +224,14 @@ public class ChecksPanel extends JPanel implements Scrollable {
             return b;
         }
 
+        void setStale(boolean stale) {
+            Color fg = UIManager.getColor(stale ? "Label.disabledForeground" : "Label.foreground");
+            for (WrappedText line : lines) line.setForeground(fg);
+            icon.faded = stale;
+            for (StatusIcon i : lineIcons) i.faded = stale;
+            repaint();
+        }
+
         void showWaiting() {
             icon.status = null;
             for (int i = 0; i < lines.size(); i++) {
@@ -254,6 +271,8 @@ public class ChecksPanel extends JPanel implements Scrollable {
         static final Color OK = new Color(0x3a9d5d), INFO = new Color(0x3d7fc4), WARNING = new Color(0xd99a1e), ERROR = new Color(0xd2483e), NONE = new Color(0x9a9a9a);
         private final int size;
         CheckStatus status;
+        // drawn translucent while the checks are out of date
+        boolean faded;
 
         StatusIcon(int size) { this.size = size; }
 
@@ -265,6 +284,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.translate(x, y);
+            if (faded) g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, CheckBadges.STALE_ALPHA));
             // drawn on a 16 px grid, scaled to the icon size
             g2.scale(size / 16.0, size / 16.0);
             if (status == null) {

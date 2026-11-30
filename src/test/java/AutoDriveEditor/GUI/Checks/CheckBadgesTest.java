@@ -40,4 +40,17 @@ public class CheckBadgesTest {
         assertEquals(128, new Color(red.getRGB(3, 0), true).getAlpha());
         assertEquals(0xd2, new Color(red.getRGB(3, 0), true).getRed());
     }
+
+    @Test
+    public void aStaleBadgeIsGreyAndTranslucent() {
+        BufferedImage icon = new BufferedImage(2, 1, BufferedImage.TYPE_INT_ARGB);
+        icon.setRGB(0, 0, CheckBadges.ERROR.getRGB());
+        icon.setRGB(1, 0, 0);
+        BufferedImage stale = CheckBadges.stale(icon);
+        Color c = new Color(stale.getRGB(0, 0), true);
+        assertEquals(c.getRed(), c.getGreen());
+        assertEquals(c.getGreen(), c.getBlue());
+        assertEquals(Math.round(255 * CheckBadges.STALE_ALPHA), c.getAlpha());
+        assertEquals(0, stale.getRGB(1, 0));
+    }
 }

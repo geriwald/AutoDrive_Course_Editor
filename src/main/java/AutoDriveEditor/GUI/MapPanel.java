@@ -113,7 +113,7 @@ public class MapPanel extends JLayeredPane {
     public static BufferedImage controlNodeImage;
     public static BufferedImage radiusNodeImage;
     private static BufferedImage overlapWarningImage;
-    private static BufferedImage errorBadgeImage, infoBadgeImage;
+    private static BufferedImage errorBadgeImage, infoBadgeImage, staleErrorBadgeImage, staleWarningBadgeImage, staleInfoBadgeImage;
     private static BufferedImage negativeHeightWarningImage;
     private static BufferedImage parkingImage;
     private static BufferedImage markerImage;
@@ -228,6 +228,9 @@ public class MapPanel extends JLayeredPane {
         negativeHeightWarningImage = getSVGBufferImage(WARNING_Y_ICON, 20, 20);
         errorBadgeImage = AutoDriveEditor.GUI.Checks.CheckBadges.tint(overlapWarningImage, AutoDriveEditor.GUI.Checks.CheckBadges.ERROR);
         infoBadgeImage = AutoDriveEditor.GUI.Checks.CheckBadges.tint(overlapWarningImage, AutoDriveEditor.GUI.Checks.CheckBadges.INFO);
+        staleErrorBadgeImage = AutoDriveEditor.GUI.Checks.CheckBadges.stale(errorBadgeImage);
+        staleWarningBadgeImage = AutoDriveEditor.GUI.Checks.CheckBadges.stale(overlapWarningImage);
+        staleInfoBadgeImage = AutoDriveEditor.GUI.Checks.CheckBadges.stale(infoBadgeImage);
 
 
         // Not sure if this helps, but does not appear to have a negative effect either
@@ -1105,8 +1108,18 @@ public class MapPanel extends JLayeredPane {
     // Getters for the MapPanel Icons
     public static BufferedImage getOverlapWarningImage() { return overlapWarningImage; }
 
-    /** The node badge for a check severity: red error, the yellow warning icon, blue info. */
+    /**
+     * The node badge for a check severity: red error, the yellow warning icon, blue info; grey
+     * and translucent while the checks are being run again after a change.
+     */
     public static BufferedImage getCheckBadgeImage(AutoDriveEditor.GUI.Checks.CheckStatus severity) {
+        if (AutoDriveEditor.GUI.Checks.ChecksRunner.isStale()) {
+            switch (severity) {
+                case ERROR: return staleErrorBadgeImage;
+                case INFO: return staleInfoBadgeImage;
+                default: return staleWarningBadgeImage;
+            }
+        }
         switch (severity) {
             case ERROR: return errorBadgeImage;
             case INFO: return infoBadgeImage;
