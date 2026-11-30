@@ -189,7 +189,7 @@ public class EditorXML {
     public static boolean bGridSnapSubs = false;
     public static boolean bGridSnapEnabled = false;
     public static boolean bNodeSnapEnabled = true;
-    public static boolean bNodeSnapAxisAlignment = true;
+    public static boolean bNodeSnapAxisAlignment = false;
     public static boolean bShowGrid = false;
     public enum GRID_TYPE {GRID_1x1, GRID_2x2, GRID_4x4, GRID_CUSTOM}
     public static GRID_TYPE gridType = GRID_TYPE.GRID_1x1;
