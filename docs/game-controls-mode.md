@@ -78,7 +78,7 @@ The Select tool leaves left Ctrl, left Alt and right Shift clicks to these gestu
 
 There is no one-way connection between two existing nodes from the Select tool any more (it was the plain click). Use the **Connection** tool, or left Ctrl + left Alt (two-way) / right Shift (reverse) from a pending node.
 
-While a chain is under way, the info panel shows a hint. Esc, a right click and a plain click end it without changing the network. Esc is ignored while a text field or another window has the focus. A right click only ends it when the pointer did not move: a right drag moves a node or pans, and never ends it.
+While a chain is under way, the info panel shows a hint. Esc, a right click and a plain click end it without changing the network. Esc is ignored while a text field or another window has the focus. While a Bézier or arc curve is being edited, Esc ends a pending chain first; the next Esc cancels the curve (Enter applies it). A right click only ends it when the pointer did not move: a right drag moves a node or pans, and never ends it.
 
 Every change is one step in the editor's undo history.
 
