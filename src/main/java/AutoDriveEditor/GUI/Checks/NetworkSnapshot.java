@@ -41,6 +41,31 @@ public final class NetworkSnapshot {
         }
     }
 
+    // a network given by plain coordinates and outgoing links, with no editor node behind it
+    private NetworkSnapshot(double[] x, double[] z, int[][] out) {
+        int n = x.length;
+        this.nodes = new MapNode[n];
+        this.x = x;
+        this.y = new double[n];
+        this.z = z;
+        this.out = out;
+        this.marker = new boolean[n];
+        int[] count = new int[n];
+        for (int[] links : out) for (int j : links) count[j]++;
+        in = new int[n][];
+        for (int i = 0; i < n; i++) in[i] = new int[count[i]];
+        int[] fill = new int[n];
+        for (int i = 0; i < n; i++) for (int j : out[i]) in[j][fill[j]++] = i;
+    }
+
+    /**
+     * A small network built from coordinates (X and Z) and outgoing links as indices, used to
+     * measure a curve that is not in the road network yet.
+     */
+    static NetworkSnapshot ofPoints(double[] x, double[] z, int[][] out) {
+        return new NetworkSnapshot(x, z, out);
+    }
+
     private static int[] indices(List<MapNode> list, Map<MapNode, Integer> index) {
         int[] tmp = new int[list.size()];
         int k = 0;
