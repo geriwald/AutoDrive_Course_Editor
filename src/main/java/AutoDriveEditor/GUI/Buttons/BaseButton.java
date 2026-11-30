@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons;
 
+import AutoDriveEditor.GUI.NodeScreenSize;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Managers.RenderManager.Drawable;
 import AutoDriveEditor.Managers.ShortcutManager;
@@ -296,7 +297,7 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
                     diff = (int) (nodeSizeScaled - lineLength);
                 }
             }
-            double adjustedArrowLength = ((nodeSize * zoomLevel) * 0.7) - (diff / 1.15);
+            double adjustedArrowLength = (NodeScreenSize.arrowBase(nodeSize, zoomLevel) * 0.7) - (diff / 1.15);
 
             // Calculate where the center of the edge closest to the start point is
             double targetPolygonCenterX = targetX + (Math.cos(angleRad) * (adjustedArrowLength));

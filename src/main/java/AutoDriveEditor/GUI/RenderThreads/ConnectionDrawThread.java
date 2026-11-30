@@ -1,6 +1,7 @@
 package AutoDriveEditor.GUI.RenderThreads;
 
 import AutoDriveEditor.Classes.Util_Classes.ProfileUtil;
+import AutoDriveEditor.GUI.NodeScreenSize;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 
@@ -205,7 +206,7 @@ public class ConnectionDrawThread implements Runnable{
 
                 if (maxDistance >= nodeSizeScaled) {
 
-                    double adjustedArrowLength = (nodeSize * zoomLevel * 0.7) - (diff / 1.15);
+                    double adjustedArrowLength = (NodeScreenSize.arrowBase(nodeSize, zoomLevel) * 0.7) - (diff / 1.15);
 
                     double normalizedAngleRad = normalizeAngle(angleRad + arrowLeftAngle);
                     int arrowLeftX = (int) (ex + Math.cos(normalizedAngleRad) * adjustedArrowLength);
