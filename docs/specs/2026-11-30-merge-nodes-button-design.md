@@ -14,7 +14,7 @@ overlap merge of the Checks panel, which needs nodes closer than the overlap dis
   selected; it keeps its position. Two destinations or more are refused with a message, so no
   destination is lost.
 - Links of the other nodes move to the kept node; links between merged nodes and duplicates
-  disappear (`OverlapMerge`, so one undo step that restores nodes, links and ids). The kept
+  disappear (`OverlapMerge`, so one undo step that restores nodes, links and ids). The
   selection is cleared afterwards (undo and redo still select what they change).
 - Greyed with fewer than 2 selected nodes. Shortcut Shift + M (free; M is Move).
 - Help guide (what, steps, game-controls steps), Shortcuts view (Nodes group), short label.
