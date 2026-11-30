@@ -45,9 +45,32 @@ public class LegendModelTest {
     }
 
     @Test
-    public void everyNodeKindIsListedOnce() {
-        List<NodeEntry> entries = LegendModel.nodeEntries(COLOURS);
+    public void everyNodeKindIsListedOnceWhenJunctionsAreShown() {
+        LegendColours withJunction = COLOURS.withJunction(new Color(11, 0, 0));
+        List<NodeEntry> entries = LegendModel.nodeEntries(withJunction);
         assertEquals(NodeKind.values().length, entries.size());
+        NodeEntry junction = null;
+        for (NodeEntry e : entries) if (e.kind == NodeKind.JUNCTION) junction = e;
+        assertNotNull(junction);
+        assertEquals(new Color(11, 0, 0), junction.fill);
+    }
+
+    @Test
+    public void noJunctionEntryWhenJunctionsAreHidden() {
+        for (NodeEntry e : LegendModel.nodeEntries(COLOURS)) assertNotEquals(NodeKind.JUNCTION, e.kind);
+    }
+
+    @Test
+    public void junctionColourFollowsTheSettings() {
+        boolean savedShow = EditorXML.bShowJunctionNodes;
+        try {
+            EditorXML.bShowJunctionNodes = true;
+            assertEquals(EditorXML.colourNodeJunction, LegendColours.fromEditorSettings().nodeJunction);
+            EditorXML.bShowJunctionNodes = false;
+            assertNull(LegendColours.fromEditorSettings().nodeJunction);
+        } finally {
+            EditorXML.bShowJunctionNodes = savedShow;
+        }
     }
 
     @Test

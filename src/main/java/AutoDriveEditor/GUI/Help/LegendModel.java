@@ -11,7 +11,7 @@ import java.util.List;
  */
 public final class LegendModel {
 
-    public enum NodeKind { REGULAR, SUBPRIO, SELECTED, HOVERED, DESTINATION, PARKING, CONTROL }
+    public enum NodeKind { REGULAR, SUBPRIO, JUNCTION, SELECTED, HOVERED, DESTINATION, PARKING, CONTROL }
 
     public enum ConnectionKind { REGULAR, DUAL, REVERSE, SUBPRIO, SUBPRIO_DUAL, SUBPRIO_REVERSE }
 
@@ -55,6 +55,7 @@ public final class LegendModel {
         List<NodeEntry> list = new ArrayList<>();
         list.add(new NodeEntry(NodeKind.REGULAR, "help_legend_node_regular", c.nodeRegular, null));
         list.add(new NodeEntry(NodeKind.SUBPRIO, "help_legend_node_subprio", c.nodeSubprio, null));
+        if (c.nodeJunction != null) list.add(new NodeEntry(NodeKind.JUNCTION, "help_legend_node_junction", c.nodeJunction, null));
         list.add(new NodeEntry(NodeKind.SELECTED, "help_legend_node_selected", c.nodeRegular, c.nodeSelected));
         list.add(new NodeEntry(NodeKind.HOVERED, "help_legend_node_hovered", c.nodeRegular, c.nodeSelected));
         list.add(new NodeEntry(NodeKind.DESTINATION, "help_legend_node_destination", c.nodeRegular, null));
