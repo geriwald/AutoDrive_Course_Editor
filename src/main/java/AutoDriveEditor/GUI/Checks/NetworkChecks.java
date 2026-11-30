@@ -23,11 +23,15 @@ public final class NetworkChecks {
 
     public static CheckResult heightmapScale(boolean heightmapPresent, double scale) {
         if (!heightmapPresent) return new CheckResult(CheckStatus.NOT_APPLICABLE, "checks_scale_no_heightmap", null);
-        if (!Double.isFinite(scale) || scale < 1 || scale > MAX_PLAUSIBLE_SCALE) {
+        if (!isScalePlausible(scale)) {
             return new CheckResult(CheckStatus.ERROR, "checks_scale_broken", null, formatScale(scale));
         }
         if (scale == 1) return new CheckResult(CheckStatus.OK, "checks_scale_ok", null, formatScale(scale));
         return new CheckResult(CheckStatus.WARNING, "checks_scale_legacy", null, formatScale(scale));
+    }
+
+    public static boolean isScalePlausible(double scale) {
+        return Double.isFinite(scale) && scale >= 1 && scale <= MAX_PLAUSIBLE_SCALE;
     }
 
     private static String formatScale(double scale) {

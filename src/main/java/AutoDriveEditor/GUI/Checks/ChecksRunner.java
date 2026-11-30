@@ -98,7 +98,10 @@ public final class ChecksRunner {
         long all = System.nanoTime();
         results.add(timed(() -> NetworkChecks.heightmap(in.heightmapPresent, in.heightmapType, in.heightmapWidth, in.heightmapHeight)));
         results.add(timed(() -> NetworkChecks.heightmapScale(in.heightmapPresent, in.heightmapScale)));
-        results.add(timed(() -> NetworkChecks.nodeHeights(in.snapshot, in.terrain, in.heightmapPresent)));
+        results.add(timed(() -> in.heightmapPresent && !NetworkChecks.isScalePlausible(in.heightmapScale)
+                // terrain heights divided by a broken scale would judge every node wrongly
+                ? new CheckResult(CheckStatus.NOT_APPLICABLE, "checks_heights_bad_scale", null)
+                : NetworkChecks.nodeHeights(in.snapshot, in.terrain, in.heightmapPresent)));
         results.add(timed(() -> NetworkChecks.overlaps(in.snapshot, in.overlapDistance)));
         results.add(timed(() -> NetworkChecks.outOfBounds(in.snapshot, in.halfX, in.halfZ)));
         Report report = new Report(results, in.snapshot.size());

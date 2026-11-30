@@ -34,4 +34,14 @@ public class ChecksRunnerTest {
         assertEquals(CheckStatus.NOT_APPLICABLE, report.get(ChecksRunner.Check.SCALE).status);
         assertEquals(CheckStatus.NOT_APPLICABLE, report.get(ChecksRunner.Check.HEIGHTS).status);
     }
+
+    @Test
+    public void withABrokenScaleTheNodeHeightsAreNotJudged() {
+        ChecksRunner.Inputs in = new ChecksRunner.Inputs(NetworkSnapshot.of(Arrays.asList(new MapNode(1, 0, -1, 0, 0, false))), true, "8-bit RGB",
+                2048, 2048, Integer.MAX_VALUE, 1024, 1024, 0.1, (x, z) -> 50.0);
+        ChecksRunner.Report report = ChecksRunner.compute(in);
+        assertEquals(CheckStatus.ERROR, report.get(ChecksRunner.Check.SCALE).status);
+        assertEquals(CheckStatus.NOT_APPLICABLE, report.get(ChecksRunner.Check.HEIGHTS).status);
+        assertEquals("checks_heights_bad_scale", report.get(ChecksRunner.Check.HEIGHTS).verdictKey);
+    }
 }
