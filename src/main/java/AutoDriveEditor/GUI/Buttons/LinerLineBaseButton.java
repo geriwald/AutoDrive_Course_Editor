@@ -15,6 +15,7 @@ import static AutoDriveEditor.AutoDriveEditor.buttonManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.MapPanel.getNodeAtScreenPosition;
+import static AutoDriveEditor.GUI.MapPanel.screenPosToWorldPos;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogLinearLineInfoMenu.bDebugLogLinearlineInfo;
 import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
@@ -148,9 +149,12 @@ public abstract class LinerLineBaseButton extends BaseButton implements Shortcut
                         }
                     }
                 } else {
-                    // No end node was selected, check if the config option to create end nodes is enabled
+                    // No end node was selected: Ctrl + click always ends the line with a new node at the
+                    // pointer, a plain click only when the config option to create end nodes is enabled
                     if (bDebugLogLinearlineInfo) LOG.info("## LinearLine Debug ## No end node selected");
-                    if (bCreateLinearLineEndNode) {
+                    if (endsWithNewNode(false, e.isControlDown(), bCreateLinearLineEndNode)) {
+                        java.awt.geom.Point2D pointer = screenPosToWorldPos(e.getX(), e.getY());
+                        linearLine.endAtNewNode(pointer.getX(), pointer.getY());
                         if (bDebugLogLinearlineInfo) LOG.info("## LinearLine Debug ## Create end node enabled in preferences");
                         linearLine.commit();
                         if (bContinuousConnections) {
@@ -170,6 +174,16 @@ public abstract class LinerLineBaseButton extends BaseButton implements Shortcut
             showInTextArea(getLocaleString("toolbar_nodes_connection_canceled_infotext"), true, false);
 
         }
+    }
+
+    /**
+     * @param onNode the click is on a node (the line then ends on that node)
+     * @param ctrlDown Ctrl is held
+     * @param createEndNodeSetting the "create linear line end node" setting
+     * @return true when a click ends the line with a new node at the pointer
+     */
+    public static boolean endsWithNewNode(boolean onNode, boolean ctrlDown, boolean createEndNodeSetting) {
+        return !onNode && (ctrlDown || createEndNodeSetting);
     }
 
     /** True while a line has its start node picked and is waiting for the end. */

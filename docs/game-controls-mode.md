@@ -82,6 +82,12 @@ While a chain is under way, the info panel shows a hint and the Help panel switc
 
 Every change is one step in the editor's undo history.
 
+## Ending a line with a new node (not a game gesture)
+
+With a link tool of the **Links** group (one-way, two-way, reverse) and a line in progress (start node picked, translucent preview to the pointer), **Ctrl + click** off the nodes ends the line there: a new end node is created at the pointer (on the grid when grid snapping is on), with the intermediate nodes of the preview, as one undo step. It works whatever the **create linear line end node** setting; a plain click keeps following that setting. With **Continuous connections** on, the new end node starts the next line. A click on a node still ends the line on that node.
+
+Curves do not take this gesture: a Bézier or arc curve already ends on two nodes, and Ctrl is busy with Ctrl + wheel (node spacing) while the curve is edited; the curve panel's apply button commits it.
+
 ## Node spacing wheel (not a game gesture)
 
 **Ctrl + mouse wheel** while a line tool of the **Links** group (one-way, two-way, reverse, secondary) has its start node picked changes the spacing of the nodes inserted along the line, live. With a Bezier or arc curve being edited, it changes the same spacing, and the curve re-spreads its nodes at once: curves place their nodes at the line spacing, at equal distances along the curve. The plain wheel still zooms, and the game gestures above use Ctrl only on clicks, so the two do not clash. These are their own toolbar tools, so the game gestures of the Select tool do not apply while they are active.
