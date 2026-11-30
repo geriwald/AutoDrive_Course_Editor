@@ -1,6 +1,5 @@
 package AutoDriveEditor.GUI.Checks;
 
-import AutoDriveEditor.GUI.Menus.ScanMenu.FixNodesHeightMenu;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
 import java.util.ArrayList;
@@ -38,7 +37,7 @@ public final class NetworkChecks {
 
     /**
      * Nodes whose height the "Fix" action would change, with the rule of
-     * {@link FixNodesHeightMenu#isNodeHeightInvalid}. Arguments: total, Y = -1, other Y &lt;= 0 or
+     * {@link NodeHeightFix#isNodeHeightInvalid}. Arguments: total, Y = -1, other Y &lt;= 0 or
      * not a number, more than the threshold under the terrain.
      */
     public static CheckResult nodeHeights(NetworkSnapshot s, ToDoubleBiFunction<Double, Double> terrain, boolean heightmapPresent) {
@@ -48,7 +47,7 @@ public final class NetworkChecks {
         for (int i = 0; i < s.size(); i++) {
             double y = s.y[i];
             double ground = terrain.applyAsDouble(s.x[i], s.z[i]);
-            if (!FixNodesHeightMenu.isNodeHeightInvalid(y, ground)) continue;
+            if (!NodeHeightFix.isNodeHeightInvalid(y, ground)) continue;
             invalid.add(s.nodes[i]);
             if (y == -1) minusOne++;
             else if (!Double.isFinite(y) || y <= 0) nonPositive++;

@@ -1,6 +1,5 @@
 package AutoDriveEditor.GUI.Checks;
 
-import AutoDriveEditor.GUI.Menus.ScanMenu.FixNodesHeightMenu;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import org.junit.Test;
 
@@ -98,7 +97,7 @@ public class NetworkChecksTest {
         for (int i = 0; i < heights.length; i++) {
             MapNode n = node(i + 1, i, heights[i], 0);
             nodes.add(n);
-            if (FixNodesHeightMenu.isNodeHeightInvalid(heights[i], TERRAIN)) expected.add(n);
+            if (NodeHeightFix.isNodeHeightInvalid(heights[i], TERRAIN)) expected.add(n);
         }
         CheckResult r = NetworkChecks.nodeHeights(NetworkSnapshot.of(nodes), (x, z) -> TERRAIN, true);
         assertEquals(expected, r.nodes);

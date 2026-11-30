@@ -1,4 +1,4 @@
-package AutoDriveEditor.GUI.Menus.ScanMenu;
+package AutoDriveEditor.GUI.Checks;
 
 import AutoDriveEditor.RoadNetwork.MapNode;
 import org.junit.Test;
@@ -6,13 +6,13 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.List;
 
-import static AutoDriveEditor.GUI.Menus.ScanMenu.FixNodesHeightMenu.BELOW_TERRAIN_THRESHOLD;
-import static AutoDriveEditor.GUI.Menus.ScanMenu.FixNodesHeightMenu.isNodeHeightInvalid;
+import static AutoDriveEditor.GUI.Checks.NodeHeightFix.BELOW_TERRAIN_THRESHOLD;
+import static AutoDriveEditor.GUI.Checks.NodeHeightFix.isNodeHeightInvalid;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-public class FixNodesHeightMenuTest {
+public class NodeHeightFixTest {
 
     private static final double TERRAIN = 31.642;
 
@@ -70,11 +70,11 @@ public class FixNodesHeightMenuTest {
     public void fixNodesReturnsOneChangePerFixedNodeAndUndoRestores() {
         MapNode bad = new MapNode(1, 0, -1, 0, 0, false);
         MapNode good = new MapNode(2, 0, TERRAIN, 0, 0, false);
-        List<FixNodesHeightMenu.NodeHeightChange> changes =
-                FixNodesHeightMenu.fixNodes(Arrays.asList(bad, good), (x, z) -> TERRAIN);
+        List<NodeHeightFix.NodeHeightChange> changes =
+                NodeHeightFix.fixNodes(Arrays.asList(bad, good), (x, z) -> TERRAIN);
         assertEquals(1, changes.size());
         assertEquals(TERRAIN, bad.y, 0.0);
-        FixNodesHeightMenu.HeightFixChanger changer = new FixNodesHeightMenu.HeightFixChanger(changes, false);
+        NodeHeightFix.HeightFixChanger changer = new NodeHeightFix.HeightFixChanger(changes, false);
         changer.applyOldHeights();
         assertEquals(-1, bad.y, 0.0);
         changer.applyNewHeights();
