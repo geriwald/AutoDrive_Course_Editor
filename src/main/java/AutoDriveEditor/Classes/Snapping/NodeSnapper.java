@@ -15,9 +15,13 @@ import java.util.Set;
  * <ol>
  *     <li><b>node</b>: within {@code tolerance} of a node, the position lands exactly on it;</li>
  *     <li><b>intersection</b>: within {@code tolerance} of the crossing of a line through two
- *     acquired nodes with another acquired line (pair line, or the X or Z axis of an acquired node);</li>
+ *     acquired nodes with another acquired line: a pair line, the X or Z axis of an acquired node, or
+ *     the perpendicular to a pair line through the third acquired node, whose crossing is the
+ *     orthogonal projection of that node onto the pair line;</li>
  *     <li><b>line</b>: within {@code tolerance} of the line through two acquired nodes, extended
  *     both ways;</li>
+ *     <li><b>perpendicular</b>: within {@code tolerance} of the perpendicular to a pair line
+ *     through another acquired node;</li>
  *     <li><b>acquired axis</b>: X (and independently Z) within {@code tolerance} of the X (Z) of an
  *     acquired node, however far;</li>
  *     <li><b>extension</b>: within {@code tolerance} of the straight extension of a connection,
@@ -48,19 +52,28 @@ public final class NodeSnapper<N> {
 
     static final double CELL_SIZE = 50.0;
 
-    public enum Kind { NONE, NODE, INTERSECTION, LINE, EXTENSION, AXIS }
+    public enum Kind { NONE, NODE, INTERSECTION, LINE, PERPENDICULAR, EXTENSION, AXIS }
 
     /**
      * A guide line to draw: through {@code from} and {@code to} when {@code to} is set (a
      * connection extension or the line through two acquired nodes), otherwise from
-     * {@code from} straight to the snapped position (an alignment).
+     * {@code from} straight to the snapped position (an alignment). When {@code baseFrom} is
+     * set, the guide is the perpendicular from {@code from} to the line through
+     * {@code baseFrom} and {@code baseTo}.
      */
     public static final class Guide<N> {
         public final N from, to;
+        public final N baseFrom, baseTo;
 
         Guide(N from, N to) {
+            this(from, to, null, null);
+        }
+
+        Guide(N from, N to, N baseFrom, N baseTo) {
             this.from = from;
             this.to = to;
+            this.baseFrom = baseFrom;
+            this.baseTo = baseTo;
         }
     }
 
@@ -173,7 +186,9 @@ public final class NodeSnapper<N> {
             List<Line<N>> lines = acquiredLines(refs);
             r = snapIntersection(x, z, tolerance, lines);
             if (r != null) return r;
-            r = snapPairLine(x, z, tolerance, lines);
+            r = snapLine(x, z, tolerance, lines, LineType.PAIR, Kind.LINE);
+            if (r != null) return r;
+            r = snapLine(x, z, tolerance, lines, LineType.PERPENDICULAR, Kind.PERPENDICULAR);
             if (r != null) return r;
             r = snapAcquiredAxis(x, z, tolerance, refs);
             if (r != null) return r;
@@ -189,18 +204,20 @@ public final class NodeSnapper<N> {
         return r != null ? r.target : null;
     }
 
+    private enum LineType { AXIS, PAIR, PERPENDICULAR }
+
     // a line through (px, pz) along the unit vector (dx, dz)
     private static final class Line<N> {
         final double px, pz, dx, dz;
-        final boolean pair;
+        final LineType type;
         final Guide<N> guide;
 
-        Line(double px, double pz, double dx, double dz, boolean pair, Guide<N> guide) {
+        Line(double px, double pz, double dx, double dz, LineType type, Guide<N> guide) {
             this.px = px;
             this.pz = pz;
             this.dx = dx;
             this.dz = dz;
-            this.pair = pair;
+            this.type = type;
             this.guide = guide;
         }
     }
@@ -215,13 +232,26 @@ public final class NodeSnapper<N> {
                 double dx = geometry.x(b) - ax, dz = geometry.z(b) - az;
                 double len = Math.sqrt(dx * dx + dz * dz);
                 if (len < 1e-6) continue;
-                lines.add(new Line<>(ax, az, dx / len, dz / len, true, new Guide<>(a, b)));
+                lines.add(new Line<>(ax, az, dx / len, dz / len, LineType.PAIR, new Guide<>(a, b)));
+            }
+        }
+        // the perpendicular to each pair line through each other acquired node, unless it lies on it
+        int pairs = lines.size();
+        for (int i = 0; i < pairs; i++) {
+            Line<N> pair = lines.get(i);
+            for (N p : refs) {
+                if (p == pair.guide.from || p == pair.guide.to) continue;
+                double px = geometry.x(p), pz = geometry.z(p);
+                double offset = (px - pair.px) * pair.dz - (pz - pair.pz) * pair.dx;
+                if (Math.abs(offset) < 1e-6) continue;
+                lines.add(new Line<>(px, pz, -pair.dz, pair.dx, LineType.PERPENDICULAR,
+                        new Guide<>(p, null, pair.guide.from, pair.guide.to)));
             }
         }
         for (N a : refs) {
             double ax = geometry.x(a), az = geometry.z(a);
-            lines.add(new Line<>(ax, az, 0, 1, false, new Guide<>(a, null)));
-            lines.add(new Line<>(ax, az, 1, 0, false, new Guide<>(a, null)));
+            lines.add(new Line<>(ax, az, 0, 1, LineType.AXIS, new Guide<>(a, null)));
+            lines.add(new Line<>(ax, az, 1, 0, LineType.AXIS, new Guide<>(a, null)));
         }
         return lines;
     }
@@ -235,7 +265,7 @@ public final class NodeSnapper<N> {
             for (int j = i + 1; j < lines.size(); j++) {
                 Line<N> b = lines.get(j);
                 // two axis lines cross at an acquired-axis point, handled by the axis rule
-                if (!a.pair && !b.pair) continue;
+                if (a.type == LineType.AXIS && b.type == LineType.AXIS) continue;
                 double cross = a.dx * b.dz - a.dz * b.dx;
                 if (Math.abs(cross) < 1e-9) continue;
                 double t = ((b.px - a.px) * b.dz - (b.pz - a.pz) * b.dx) / cross;
@@ -257,11 +287,11 @@ public final class NodeSnapper<N> {
         return new SnapResult<>(Kind.INTERSECTION, bestX, bestZ, null, null, null, null, null, true, true, true, guides);
     }
 
-    private SnapResult<N> snapPairLine(double x, double z, double tolerance, List<Line<N>> lines) {
+    private SnapResult<N> snapLine(double x, double z, double tolerance, List<Line<N>> lines, LineType type, Kind kind) {
         double bestPerp = tolerance;
         Line<N> best = null;
         for (Line<N> l : lines) {
-            if (!l.pair) continue;
+            if (l.type != type) continue;
             double perp = Math.abs((x - l.px) * l.dz - (z - l.pz) * l.dx);
             if (perp <= bestPerp) {
                 bestPerp = perp;
@@ -270,7 +300,7 @@ public final class NodeSnapper<N> {
         }
         if (best == null) return null;
         double t = (x - best.px) * best.dx + (z - best.pz) * best.dz;
-        return new SnapResult<>(Kind.LINE, best.px + t * best.dx, best.pz + t * best.dz, null,
+        return new SnapResult<>(kind, best.px + t * best.dx, best.pz + t * best.dz, null,
                 best.guide.from, best.guide.to, null, null, true, true, true, Collections.singletonList(best.guide));
     }
 
