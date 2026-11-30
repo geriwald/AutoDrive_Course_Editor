@@ -46,7 +46,6 @@ abstract class CurveBase implements CurveInterface {
 
     private final LinkedList<MapNode> curvePreviewNodesList;
     private final ArrayList<Connection> curvePreviewConnectionList;
-    protected MapNode selectedControlPoint;
     private int curvePriority;
     private Connection.ConnectionType curveType;
     private int numInterpolations;
@@ -82,8 +81,6 @@ abstract class CurveBase implements CurveInterface {
     // The CurveBase class does not use most of the mouse events by design, it is implemented
     // here to allow the extended classes to override them and add functionality if needed.
     //
-    // NOTE: Any extended classes that uses mouseMoved() must call super() or the
-    // highlight on hover for control nodes won't occur.
     @Override
     public void mousePressed(MouseEvent e) {}
 
@@ -99,12 +96,8 @@ abstract class CurveBase implements CurveInterface {
     @Override
     public void mouseWheelMoved(MouseWheelEvent e) {}
 
-    // if an extended class overwrites mouseHover(), they should call super.mouseMoved(e) to ensure
-    // the hover selection of the control points works
-     @Override
-    public void mouseMoved(MouseEvent e) {
-        selectedControlPoint = getControlPointAtScreenPosition(e.getX(), e.getY());
-    }
+    @Override
+    public void mouseMoved(MouseEvent e) {}
 
     /**
      * <p>Basic checks are performed before the interpolation points
@@ -340,23 +333,11 @@ abstract class CurveBase implements CurveInterface {
             controlPointsMap.entrySet().stream().limit(numCurrentControlPoints).forEach(entry -> {
                 MapNode controlNode = entry.getValue();
                 Point nodePos = worldPosToScreenPos(controlNode.x, controlNode.z);
-                g2d.setColor(Color.WHITE);
-                if (curveManager.getCurrentCurve() == this && controlNode.isControlNode()) {
-                    int num = entry.getKey();
-                    g2d.drawString("CP_" + (num + 1), (int) nodePos.getX() - 10, (int) nodePos.getY() - 15);
-                }
-
+                // drawn the same whether selected or hovered: the move cursor is the hover feedback
                 if (controlNode.isControlNode()) {
                     drawHandle(g2d, controlNodeImage, nodePos);
-                    if (controlNode.isSelected() || /*controlNode.getPreviewNodeSelectionChange() ||*/ selectedControlPoint == controlNode ) {
-                        drawHandle(g2d, controlNodeSelectedImage, nodePos);
-                    }
                 } else if (controlNode.isRotationNode()) {
-                    if (controlNode.isSelected() || /*controlNode.getPreviewNodeSelectionChange() ||*/ selectedControlPoint == controlNode ) {
-                        drawHandle(g2d, rotationNodeSelectedImage, nodePos);
-                    } else {
-                        drawHandle(g2d, rotationNodeImage, nodePos);
-                    }
+                    drawHandle(g2d, rotationNodeImage, nodePos);
                 }
             });
             g2d.dispose();
@@ -374,7 +355,9 @@ abstract class CurveBase implements CurveInterface {
 
     private static final Color CONTROL_POLYGON_COLOUR = new Color(255, 255, 255, 110);
 
-    /** Draws the control polygon as a thin translucent white line. */
+    private static final BasicStroke CONTROL_POLYGON_STROKE = new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[]{6f, 4f}, 0f);
+
+    /** Draws the control polygon as a thin, dashed, translucent white line. */
     protected void drawControlPolygon(Graphics2D g) {
         List<Point2D> polygon = getControlPolygon();
         if (polygon.size() < 2) return;
@@ -382,7 +365,7 @@ abstract class CurveBase implements CurveInterface {
         g2d.setComposite(AlphaComposite.SrcOver);
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2d.setColor(CONTROL_POLYGON_COLOUR);
-        g2d.setStroke(new BasicStroke(1f));
+        g2d.setStroke(CONTROL_POLYGON_STROKE);
         Path2D path = new Path2D.Double();
         for (int i = 0; i < polygon.size(); i++) {
             Point p = worldPosToScreenPos(polygon.get(i).getX(), polygon.get(i).getY());

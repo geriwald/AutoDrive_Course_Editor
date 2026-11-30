@@ -596,16 +596,11 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
                 } else {
                     g2d.setComposite(AlphaComposite.SrcOver.derive(0.55f));
                 }
+                // drawn the same whether selected or hovered: the move cursor is the hover feedback
                 if (node.isControlNode()) {
                     drawHandle(g2d, controlNodeImage, nodePos);
-                    if (selectedControlPoint == node || node.isSelected() || node.getPreviewNodeSelectionChange()) {
-                        drawHandle(g2d, controlNodeSelectedImage, nodePos);
-                    }
                 } else if (node.isRotationNode()) {
                     drawHandle(g2d, rotationNodeImage, nodePos);
-                    if (selectedControlPoint == node || node.isSelected()|| node.getPreviewNodeSelectionChange()) {
-                        drawHandle(g2d, rotationNodeSelectedImage, nodePos);
-                    }
                 } else if (node.isSpecialNode()) {
                     // draw a dashed line between the centre node, the radius adjust node and the start angle node
                     Point2D centreNodeScreenPos = worldPosToScreenPos(centreNode.getX(), centreNode.getZ());

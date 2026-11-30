@@ -42,25 +42,25 @@ public class ControlPointGesturesTest {
         assertEquals(-1, ControlPointGestures.hitIndex(Collections.emptyList(), 0, 0, 5));
     }
 
-    // press decision
+    // press decision: the same in every mode and with every tool
 
     @Test
-    public void leftPressOnAControlPointDragsIt() {
+    public void leftAndRightPressesOnAControlPointDragIt() {
         assertEquals(PressAction.DRAG_CONTROL_POINT, ControlPointGestures.decidePress(MouseEvent.BUTTON1, PressTarget.CONTROL_POINT));
+        assertEquals(PressAction.DRAG_CONTROL_POINT, ControlPointGestures.decidePress(MouseEvent.BUTTON3, PressTarget.CONTROL_POINT));
     }
 
     @Test
-    public void leftPressOnANodeOrEmptySpaceKeepsTheDefaultBehaviour() {
-        assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON1, PressTarget.NODE));
-        assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON1, PressTarget.EMPTY));
+    public void middlePressOnAControlPointKeepsTheDefault() {
+        assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON2, PressTarget.CONTROL_POINT));
     }
 
     @Test
-    public void middleAndRightPressesKeepTheDefaultBehaviourEverywhere() {
-        for (int button : new int[]{MouseEvent.BUTTON2, MouseEvent.BUTTON3}) {
-            for (PressTarget target : PressTarget.values()) {
-                assertEquals(button + " on " + target, PressAction.DEFAULT, ControlPointGestures.decidePress(button, target));
-            }
+    public void pressesOffAControlPointKeepTheDefaultForEveryButton() {
+        // area selection, pan, node moves and tool clicks are left to the usual handlers
+        for (int button : new int[]{MouseEvent.BUTTON1, MouseEvent.BUTTON2, MouseEvent.BUTTON3}) {
+            assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(button, PressTarget.NODE));
+            assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(button, PressTarget.EMPTY));
         }
     }
 
@@ -68,34 +68,5 @@ public class ControlPointGesturesTest {
     public void dragStartsOnlyPastTheThreshold() {
         assertFalse(ControlPointGestures.isPastDragThreshold(10, 10, 11, 11));
         assertTrue(ControlPointGestures.isPastDragThreshold(10, 10, 10 + ControlPointGestures.DRAG_THRESHOLD, 10));
-    }
-
-    // game-controls mode
-
-    @Test
-    public void gameModeRightPressOnAControlPointDragsIt() {
-        assertEquals(PressAction.DRAG_CONTROL_POINT, ControlPointGestures.decidePress(MouseEvent.BUTTON3, PressTarget.CONTROL_POINT, true));
-    }
-
-    @Test
-    public void gameModeRightPressOffAControlPointKeepsTheDefault() {
-        // on a node the right drag moves the node, on empty ground it keeps its usual meaning
-        assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON3, PressTarget.NODE, true));
-        assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON3, PressTarget.EMPTY, true));
-    }
-
-    @Test
-    public void gameModeLeftPressNeverDragsAndMiddleKeepsTheDefault() {
-        // in game-controls mode the right button moves things; the left one keeps the tool's meaning
-        assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON1, PressTarget.CONTROL_POINT, true));
-        assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON1, PressTarget.NODE, true));
-        for (PressTarget target : PressTarget.values()) {
-            assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON2, target, true));
-        }
-    }
-
-    @Test
-    public void withoutGameModeTheRightButtonNeverDragsAControlPoint() {
-        assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON3, PressTarget.CONTROL_POINT, false));
     }
 }
