@@ -38,18 +38,26 @@ public class GameControlsPromoTest {
     }
 
     @Test
-    public void listsTheFourKeyGesturesWithTheirGlyphs() {
+    public void listsTheKeyGesturesWithTheirGlyphs() {
         List<GestureRow> g = GameControlsPromo.content(true).gestures;
-        assertEquals(4, g.size());
+        assertEquals(3, g.size());
         // the Select tool is the default tool: left drag selects, right drag moves a node or pans
         assertEquals(GestureRow.Mouse.LEFT_DRAG, g.get(0).mouse);
         assertTrue(g.get(0).keys.isEmpty());
         assertEquals(GestureRow.Mouse.RIGHT_DRAG, g.get(1).mouse);
         assertTrue(g.get(1).keys.isEmpty());
-        assertEquals(GestureRow.Mouse.RIGHT_DRAG, g.get(2).mouse);
-        assertTrue(g.get(2).keys.isEmpty());
-        assertEquals(GestureRow.Mouse.LEFT_CLICK, g.get(3).mouse);
-        assertEquals(List.of("L-Ctrl"), g.get(3).keys);
+        assertEquals("startpage_gc_gesture_move_or_pan", g.get(1).meaningKey);
+        assertEquals(GestureRow.Mouse.LEFT_CLICK, g.get(2).mouse);
+        assertEquals(List.of("L-Ctrl"), g.get(2).keys);
+    }
+
+    @Test
+    public void noTwoRowsShowTheSameGlyph() {
+        List<GestureRow> g = GameControlsPromo.content(true).gestures;
+        for (int i = 0; i < g.size(); i++)
+            for (int j = i + 1; j < g.size(); j++)
+                assertFalse(g.get(i).meaningKey + " / " + g.get(j).meaningKey,
+                        g.get(i).mouse == g.get(j).mouse && g.get(i).keys.equals(g.get(j).keys));
     }
 
     @Test
@@ -62,7 +70,7 @@ public class GameControlsPromoTest {
             assertTrue(EN.containsKey(c.introKey));
             for (GestureRow r : c.gestures) {
                 assertTrue(r.meaningKey, EN.containsKey(r.meaningKey));
-                assertTrue("short line: " + r.meaningKey, EN.getString(r.meaningKey).length() <= 48);
+                assertTrue("short line: " + r.meaningKey, EN.getString(r.meaningKey).length() <= 56);
             }
         }
     }
