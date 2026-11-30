@@ -95,4 +95,16 @@ public final class MouseGestures {
     public static boolean holdsPressUntilClick(MouseButton pressed, MouseButton panButton) {
         return pressed == panButton;
     }
+
+    /**
+     * In game-controls mode with no tool, the left drag pans; with left Shift held and
+     * starting on empty ground it draws the area selection instead, like left Shift + click selects.
+     *
+     * @param gameControlsWithoutTool game-controls mode is on and no toolbar tool is selected
+     * @param leftShiftOnly left Shift is the only modifier held
+     * @param onNode the press is on a node
+     */
+    public static boolean shiftDragSelects(MouseButton pressed, boolean gameControlsWithoutTool, boolean leftShiftOnly, boolean onNode) {
+        return pressed == MouseButton.LEFT && gameControlsWithoutTool && leftShiftOnly && !onNode;
+    }
 }
