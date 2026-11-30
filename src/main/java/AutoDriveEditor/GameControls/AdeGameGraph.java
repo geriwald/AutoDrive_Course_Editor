@@ -188,7 +188,8 @@ public class AdeGameGraph implements GameGraph<MapNode> {
     @Override
     public void moveNode(MapNode node, double worldX, double worldZ, boolean keepHeight) {
         if (nodeSnapper != null) {
-            nodeSnap = nodeSnapper.snap(worldX, worldZ, MapNodeSnapping.toleranceWorld(), nodeSnapBypass);
+            MapNodeSnapping.track(nodeSnapper, worldX, worldZ, nodeSnapBypass);
+            nodeSnap = nodeSnapper.snap(worldX, worldZ, MapNodeSnapping.toleranceWorld(), nodeSnapBypass, MapNodeSnapping.acquired());
             worldX = nodeSnap.x;
             worldZ = nodeSnap.z;
         }
@@ -222,6 +223,7 @@ public class AdeGameGraph implements GameGraph<MapNode> {
     public void finishMove(MapNode node) {
         nodeSnapper = null;
         nodeSnap = null;
+        MapNodeSnapping.endGesture();
         boolean moved = false;
         for (int i = 0; i < moveNodes.size(); i++) {
             MapNode n = moveNodes.get(i);

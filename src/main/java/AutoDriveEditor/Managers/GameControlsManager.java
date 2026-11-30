@@ -1,6 +1,7 @@
 package AutoDriveEditor.Managers;
 
 import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
+import AutoDriveEditor.Classes.Snapping.NodeSnapper;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MoveNodeButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 import AutoDriveEditor.GameControls.AdeGameGraph;
@@ -38,6 +39,9 @@ public class GameControlsManager extends RenderManager.Drawable {
     private static final int DRAG_THRESHOLD = 3;
 
     private final AdeGameGraph graph = new AdeGameGraph();
+    // snap of the node a left Ctrl click would create, and whether that gesture is running
+    private NodeSnapper.SnapResult<MapNode> createSnap;
+    private boolean creatingGesture;
     private final GameControlsController<MapNode> controller = new GameControlsController<>(graph);
     private final ModifierKeyTracker keyTracker = new ModifierKeyTracker();
     private Point pressPoint;
@@ -167,6 +171,7 @@ public class GameControlsManager extends RenderManager.Drawable {
             return null;
         }
         controller.cancelMove();
+        MapNodeSnapping.endGesture();
         dragging = false;
         return press;
     }
@@ -196,13 +201,43 @@ public class GameControlsManager extends RenderManager.Drawable {
         pressPoint = null;
         if (button == null) return;
         Point2D world = screenPosToWorldPos(e.getX(), e.getY());
+        // left Ctrl + click on empty ground creates a node: at the snapped position
+        if (button == GameMouseButton.LEFT && MapNodeSnapping.isActive(createSnap) && modifiers(e).contains(GameModifier.LEFT_CTRL)) {
+            world = new Point2D.Double(createSnap.x, createSnap.z);
+        }
         controller.mouseReleased(button, modifiers(e), nodeAt(e), world.getX(), world.getY());
         updateHint();
         getMapPanel().repaint();
     }
 
     public void mouseMoved(MouseEvent e) {
+        updateCreateSnap(e);
         if (controller.getSelected() != null && isActive()) getMapPanel().repaint();
+    }
+
+    /**
+     * While left Ctrl is held (node creation), snaps the future node like the add node tools
+     * and runs the hover acquisition. Alt is a creation modifier here (dual connection), so it
+     * does not bypass the snapping; turn Snap to nodes off to place freely.
+     */
+    private void updateCreateSnap(MouseEvent e) {
+        boolean creating = bNodeSnapEnabled && isActive() && modifiers(e).contains(GameModifier.LEFT_CTRL);
+        if (!creating) {
+            if (createSnap != null || creatingGesture) {
+                createSnap = null;
+                creatingGesture = false;
+                MapNodeSnapping.endGesture();
+                getMapPanel().repaint();
+            }
+            return;
+        }
+        creatingGesture = true;
+        Point2D raw = screenPosToWorldPos(e.getX(), e.getY());
+        NodeSnapper<MapNode> snapper = MapNodeSnapping.creationSnapper();
+        MapNodeSnapping.track(snapper, raw.getX(), raw.getY(), false);
+        createSnap = nodeAt(e) != null ? null
+                : snapper.snap(raw.getX(), raw.getY(), MapNodeSnapping.toleranceWorld(), false, MapNodeSnapping.acquired());
+        getMapPanel().repaint();
     }
 
     /** Draws the selected node and a line from it to the mouse, like the game's editor. */
@@ -212,6 +247,7 @@ public class GameControlsManager extends RenderManager.Drawable {
         // a node move also runs with the Select tool
         if (controller.isMoving()) MapNodeSnapping.drawGuides(g, graph.getNodeSnap());
         if (buttonManager.getCurrentButton() != null) return;
+        if (creatingGesture && !controller.isMoving()) MapNodeSnapping.drawGuides(g, createSnap);
         MapNode selected = controller.getSelected();
         if (selected == null) return;
         Graphics2D g2d = (Graphics2D) g.create();
