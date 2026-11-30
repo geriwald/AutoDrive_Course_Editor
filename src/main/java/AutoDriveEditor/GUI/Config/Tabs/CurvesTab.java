@@ -93,8 +93,6 @@ public class CurvesTab extends JPanel implements ItemListener {
                     defaultCurveNodesSlider.setValue(curveIterationsDefault);
                     defaultCurveNodesTextField.setText(curveIterationsDefault + " Nodes");
                 }
-                // set the maximum number of iterations in the curve panel
-                numIterationsSlider.setMaximum(curveSliderMax);
                 maxCurveNodesTextField.setText(curveSliderMax + " Nodes");
             }
         });

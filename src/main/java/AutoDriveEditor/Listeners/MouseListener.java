@@ -1,6 +1,5 @@
 package AutoDriveEditor.Listeners;
 
-import AutoDriveEditor.Classes.Interfaces.CurveInterface;
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 import AutoDriveEditor.GUI.Buttons.LinerLineBaseButton;
 import AutoDriveEditor.GUI.MapPanel;
@@ -19,8 +18,6 @@ import static AutoDriveEditor.GUI.MapPanel.bIsShiftPressed;
 import static AutoDriveEditor.GUI.MapPanel.screenPosToWorldPos;
 import static AutoDriveEditor.Listeners.MouseGestures.*;
 import static AutoDriveEditor.XMLConfig.EditorXML.bMiddleMouseMove;
-import static AutoDriveEditor.XMLConfig.EditorXML.curveIterationsDefault;
-import static AutoDriveEditor.XMLConfig.EditorXML.curveSliderMax;
 import static AutoDriveEditor.XMLConfig.EditorXML.linearLineNodeDistance;
 
 public class MouseListener implements MouseMotionListener, MouseWheelListener, java.awt.event.MouseListener {
@@ -226,8 +223,9 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
 
 
     /**
-     * Ctrl + wheel while a line or curve is being drawn changes the node spacing (or node count for a
-     * curve) instead of zooming. Returns true when the event was consumed.
+     * Ctrl + wheel while a line or curve is being drawn changes the node spacing instead of zooming.
+     * Curves use the same spacing as lines and re-spread their nodes at once.
+     * Returns true when the event was consumed.
      */
     private boolean adjustNodeSpacing(MouseWheelEvent e) {
         NodeSpacing.Target target = NodeSpacing.decide(e.isControlDown(),
@@ -238,11 +236,9 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
             linearLineNodeDistance = NodeSpacing.adjust(linearLineNodeDistance, rotation);
             LinerLineBaseButton.refreshLinePreview();
         } else {
-            CurveInterface curve = curveManager.getCurrentCurve();
-            if (curve == null) return false;
-            curveIterationsDefault = NodeSpacing.adjustCount(curve.getNumInterpolations(), rotation, curveSliderMax);
-            curveManager.setNumInterpolationPoints(curveIterationsDefault);
-            curveManager.getCurvePanel().updateCurvePanel(curve);
+            if (curveManager.getCurrentCurve() == null) return false;
+            linearLineNodeDistance = NodeSpacing.adjust(linearLineNodeDistance, rotation);
+            curveManager.updateAllCurves();
             SpacingOverlay.flash();
         }
         getMapPanel().repaint();

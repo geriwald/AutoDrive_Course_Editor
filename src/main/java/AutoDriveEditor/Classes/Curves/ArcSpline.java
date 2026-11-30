@@ -402,7 +402,7 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
     @Override
     protected void generateInterpolationPoints() {
         getCurvePreviewNodesList().clear();
-        generateArcPoints(centreNode.getX(), centreNode.getZ(), initialRadius, getNumInterpolations() + 2);
+        generateArcPoints(centreNode.getX(), centreNode.getZ(), initialRadius);
         generateConnections();
     }
 
@@ -412,9 +412,8 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
      * @param centerX   The x-coordinate of the arc's center.
      * @param centerY   The y-coordinate of the arc's center.
      * @param radius    The radius of the arc.
-     * @param numPoints The number of points to generate along the arc.
      */
-    private void generateArcPoints(double centerX, double centerY, double radius, int numPoints) {
+    private void generateArcPoints(double centerX, double centerY, double radius) {
         getCurvePreviewNodesList().clear();
         int id = 0;
 
@@ -429,7 +428,11 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
 
         double startRad = Math.toRadians(startNodeAngle - 90);
         double endRad = Math.toRadians(endNodeAngle - 90);
-        double angleStep = (endRad - startRad) / (numPoints - 1);
+        // equal angle steps are equal distances on a circle: space them like a straight line
+        int segments = CurveSpacing.segmentCount(radius * (endRad - startRad), getNodeSpacing());
+        int numPoints = segments + 1;
+        setNumInterpolations(segments - 1);
+        double angleStep = (endRad - startRad) / segments;
 
         for (int i = 0; i < numPoints; i++) {
             double angle = startRad + i * angleStep;
