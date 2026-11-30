@@ -36,10 +36,10 @@ public class MapLabelLayoutTest {
     }
 
     @Test
-    public void pinTipLandsOnTheNode() {
-        java.awt.geom.Point2D c = markerPinCentre(100, 200, 25);
+    public void pinTipLandsOnTheTopEdgeOfTheNode() {
+        java.awt.geom.Point2D c = markerPinCentre(100, 200, 25, 6);
         assertEquals(100, c.getX(), EPS);
-        assertEquals(200, c.getY() + 25 * PIN_TIP_RATIO, EPS);
+        assertEquals(194, c.getY() + 25 * PIN_TIP_RATIO, EPS);
         assertTrue("the pin is drawn above its node", c.getY() < 200);
     }
 
