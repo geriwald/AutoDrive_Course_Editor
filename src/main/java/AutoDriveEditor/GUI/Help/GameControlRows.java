@@ -31,9 +31,11 @@ public final class GameControlRows {
     public static List<GestureRow> selectRows() {
         List<GestureRow> rows = new ArrayList<>();
         rows.add(new GestureRow(LEFT_CLICK, "help_game_select_click"));
+        rows.add(new GestureRow(LEFT_CLICK, "help_game_select_click", L_SHIFT));
         rows.add(new GestureRow(LEFT_DRAG, "help_game_select_drag"));
         rows.add(new GestureRow(RIGHT_DRAG, "help_game_right_drag_node"));
         rows.add(new GestureRow(RIGHT_DRAG, "help_game_shift_drag_node", L_SHIFT));
+        rows.add(new GestureRow(RIGHT_DRAG, "help_game_alt_drag_node", L_ALT));
         rows.add(new GestureRow(LEFT_CLICK, "help_game_chain_start", L_CTRL));
         rows.add(new GestureRow(RIGHT_CLICK, "help_game_clear_selection"));
         return rows;
@@ -49,6 +51,7 @@ public final class GameControlRows {
         rows.add(new GestureRow(LEFT_CLICK, "help_chain_reverse_to_node", R_SHIFT));
         rows.add(new GestureRow(LEFT_CLICK, "help_chain_select", L_SHIFT));
         rows.add(new GestureRow(LEFT_CLICK, "help_chain_end"));
+        rows.add(new GestureRow(RIGHT_CLICK, "help_chain_end_right_click"));
         return rows;
     }
 

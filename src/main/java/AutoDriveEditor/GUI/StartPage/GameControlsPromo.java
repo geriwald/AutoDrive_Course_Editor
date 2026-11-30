@@ -84,8 +84,12 @@ public final class GameControlsPromo {
             // glyph column, then what the gesture does
             JPanel gestures = new JPanel(new MigLayout("insets 0, gap 10 3", "[right][left]"));
             gestures.setOpaque(false);
-            for (GestureRow r : c.gestures) {
-                GestureGlyph glyph = new GestureGlyph(r);
+            java.util.List<GestureGlyph> glyphs = new java.util.ArrayList<>();
+            for (GestureRow r : c.gestures) glyphs.add(new GestureGlyph(r));
+            GestureGlyph.alignMice(glyphs);
+            for (int i = 0; i < c.gestures.size(); i++) {
+                GestureRow r = c.gestures.get(i);
+                GestureGlyph glyph = glyphs.get(i);
                 gestures.add(glyph, glyph.columnAlignment());
                 JLabel meaning = new JLabel(getLocaleString(r.meaningKey));
                 meaning.setForeground(secondary);

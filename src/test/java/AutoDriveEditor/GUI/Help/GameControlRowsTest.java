@@ -127,4 +127,18 @@ public class GameControlRowsTest {
         }
         assertEquals("help_game_destination_delete", find(ToolGuides.gameRows("DeleteMarkerButton"), RIGHT_CLICK, "L-Alt").meaningKey);
     }
+
+    @Test
+    public void everyModifierVariantHasItsOwnRow() {
+        AutoDriveEditor.Locale.LocaleManager.setLocale();
+        List<GestureRow> rows = new ArrayList<>(GameControlRows.selectRows());
+        rows.addAll(GameControlRows.chainRows());
+        for (GestureRow r : rows) {
+            String text = AutoDriveEditor.Locale.LocaleManager.getLocaleString(r.meaningKey);
+            assertFalse(r.meaningKey + ": " + text, text.matches("(?is).*\\b(left |right )?(shift|ctrl|alt)\\b.*|.*right click.*"));
+        }
+        assertEquals("help_game_alt_drag_node", find(GameControlRows.selectRows(), RIGHT_DRAG, GameControlRows.L_ALT).meaningKey);
+        assertNotNull(find(GameControlRows.selectRows(), LEFT_CLICK, GameControlRows.L_SHIFT));
+        assertEquals("help_chain_end_right_click", find(GameControlRows.chainRows(), RIGHT_CLICK).meaningKey);
+    }
 }

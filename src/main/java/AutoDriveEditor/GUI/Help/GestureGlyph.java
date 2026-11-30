@@ -1,30 +1,71 @@
 package AutoDriveEditor.GUI.Help;
 
+import net.miginfocom.swing.MigLayout;
+
 import javax.swing.*;
 import java.awt.*;
 
 /**
- * A gesture drawn with glyphs only: the key caps held, then the mouse with its button coloured.
+ * A gesture drawn with glyphs only: the key caps held, stacked one under the other on the left,
+ * then the mouse with its button coloured, the stack centred on the mouse.
  * Shared by the Help panel, the Shortcuts view and the start page card.
  */
 public class GestureGlyph extends JPanel {
 
+    private static final int KEYS_GAP = 3;
+
     private final boolean mouseOnly;
+    private final JComponent keys;
+    private final JLabel mouse;
 
     public GestureGlyph(GestureRow row) {
-        // the mouse, with the keys to hold on one line under it
-        super(new net.miginfocom.swing.MigLayout("wrap 1, insets 0, gap 0 1", "[center]"));
         setOpaque(false);
         mouseOnly = row.keys.isEmpty();
-        JLabel mouse = new JLabel(LegendSymbols.mouse(row.mouse));
+        keys = new JPanel(new MigLayout("wrap 1, insets 0, gap 0 1", "[center]"));
+        keys.setOpaque(false);
+        for (String k : row.keys) {
+            keys.add(new LegendSymbols.KeyCaps(java.util.Collections.singletonList(k)).compact().withoutPlus());
+        }
+        mouse = new JLabel(LegendSymbols.mouse(row.mouse));
         mouse.setToolTipText(row.mouse.name().toLowerCase().replace('_', ' '));
-        add(mouse);
-        if (!row.keys.isEmpty()) add(new LegendSymbols.KeyCaps(row.keys).compact().withoutPlus());
+        setColumns(keys.getPreferredSize().width, mouse.getPreferredSize().width);
     }
 
-    /** @return true when the glyph is the mouse alone: it is centred in its column */
+    /**
+     * Fixes the width of the key stack and of the mouse, so glyphs that share a column put their mice
+     * at the same x. A key width of 0 drops the key column.
+     */
+    public void setColumns(int keysWidth, int mouseWidth) {
+        removeAll();
+        String mouseColumn = "[" + mouseWidth + "!, center]";
+        if (keysWidth <= 0) {
+            setLayout(new MigLayout("insets 0, gap 0", mouseColumn, "[center]"));
+            add(mouse);
+        } else {
+            setLayout(new MigLayout("insets 0, gap " + KEYS_GAP + " 0", "[" + keysWidth + "!, center]" + mouseColumn, "[center]"));
+            add(keys);
+            add(mouse);
+        }
+        revalidate();
+    }
+
+    /** Lines the mice of these glyphs up: every key stack and every mouse gets the width of the widest one. */
+    public static void alignMice(java.util.List<GestureGlyph> glyphs) {
+        int keysWidth = 0, mouseWidth = 0;
+        for (GestureGlyph g : glyphs) {
+            if (!g.mouseOnly) keysWidth = Math.max(keysWidth, g.keys.getPreferredSize().width);
+            mouseWidth = Math.max(mouseWidth, g.mouse.getPreferredSize().width);
+        }
+        for (GestureGlyph g : glyphs) g.setColumns(keysWidth, mouseWidth);
+    }
+
+    /** @return true when the glyph is the mouse alone */
     public boolean isMouseOnly() { return mouseOnly; }
 
-    /** The layout constraint that centres the glyph in a glyph column. */
-    public String columnAlignment() { return "alignx center"; }
+    JComponent keys() { return keys; }
+
+    JLabel mouse() { return mouse; }
+
+    /** The layout constraint for the glyph in a glyph column: aligned glyphs all have the same width. */
+    public String columnAlignment() { return "alignx left"; }
 }
