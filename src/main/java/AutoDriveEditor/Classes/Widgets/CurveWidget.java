@@ -17,6 +17,11 @@ import static AutoDriveEditor.Managers.MultiSelectManager.multiSelectList;
 
 public class CurveWidget extends MoveWidget {
 
+    // control points are not network nodes: no snap to nodes
+    @Override
+    protected boolean usesNodeSnapping() { return false; }
+
+
     public CurveWidget() {
         super();
     }

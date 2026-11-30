@@ -2,6 +2,8 @@ package AutoDriveEditor.Classes.Widgets;
 
 import AutoDriveEditor.Classes.Interfaces.CurveInterface;
 import AutoDriveEditor.Classes.Interfaces.SelectorInterface;
+import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
+import AutoDriveEditor.Classes.Snapping.NodeSnapper;
 import AutoDriveEditor.Classes.Widgets.Selectors.MoveSelector;
 import AutoDriveEditor.Classes.Widgets.Selectors.SelectorBase;
 import AutoDriveEditor.Managers.ChangeManager;
@@ -36,6 +38,11 @@ public class MoveWidget extends WidgetBase {
     protected SelectorBase.SELECTED_AXIS lastUsedDirectionAxis = SelectorBase.SELECTED_AXIS.NONE;
     protected SelectorBase.SELECTED_AXIS directionAxis = SelectorBase.SELECTED_AXIS.NONE;
 
+    // snap to nodes: built when a drag starts, without the moving selection
+    private NodeSnapper<MapNode> nodeSnapper;
+    private NodeSnapper.SnapResult<MapNode> nodeSnap;
+    private boolean nodeSnapBypass;
+
     public MoveWidget() {}
 
     @Override
@@ -61,6 +68,8 @@ public class MoveWidget extends WidgetBase {
                     widgetPosY = currentAnchor.getZ();
                     moveDiffX = 0;
                     moveDiffY = 0;
+                    nodeSnap = null;
+                    nodeSnapper = (bNodeSnapEnabled && usesNodeSnapping()) ? MapNodeSnapping.build(multiSelectList) : null;
                     if (bDebugLogMoveWidget) LOG.info("## {}.mousePressed() ## Mouse on widget, starting {} axis drag", instanceName, directionAxis);
                 }
             } else {
@@ -74,9 +83,20 @@ public class MoveWidget extends WidgetBase {
         MapNode releaseNode = getNodeAtScreenPosition(e.getX(), e.getY());
         if (e.getButton() == MouseEvent.BUTTON1) {
             if (isDraggingWidget) {
-                changeManager.addChangeable(new MoveWidgetChanger(multiSelectList, moveDiffX, moveDiffY));
+                MapNode heightNode = null;
+                double oldY = 0, newY = 0;
+                if (MapNodeSnapping.isActive(nodeSnap) && currentAnchor != null) {
+                    // a snapped node takes the height of its target, or of the terrain under it
+                    heightNode = currentAnchor;
+                    oldY = currentAnchor.y;
+                    newY = MapNodeSnapping.heightFor(nodeSnap, currentAnchor.x, currentAnchor.z, oldY);
+                    currentAnchor.y = newY;
+                }
+                changeManager.addChangeable(new MoveWidgetChanger(multiSelectList, moveDiffX, moveDiffY, heightNode, oldY, newY));
                 setStale(true);
                 isDraggingWidget = false;
+                nodeSnapper = null;
+                nodeSnap = null;
             } else {
                 // get the MapNode at the button press position ( if any )
                 if (currentSelector.checkSelectedAxis(e.getPoint()) == MoveSelector.SELECTED_AXIS.NONE && releaseNode != null) {
@@ -132,6 +152,7 @@ public class MoveWidget extends WidgetBase {
     public void mouseDragged(MouseEvent e) {
         if (isDraggingWidget) {
             // calculate the move difference from the last stored position
+            nodeSnapBypass = e.isAltDown();
             Point2D diff = calcMoveOffset(e.getPoint());
             moveDiffX += diff.getX();
             moveDiffY += diff.getY();
@@ -182,7 +203,38 @@ public class MoveWidget extends WidgetBase {
                 stepDiffY = stepY;
             }
         }
-        return calcGridSnapOffset(currentAnchor.getWorldPosition2D(), stepDiffX, stepDiffY);
+        Point2D gridDiff = calcGridSnapOffset(currentAnchor.getWorldPosition2D(), stepDiffX, stepDiffY);
+        return applyNodeSnap(gridDiff, stepDiffX, stepDiffY);
+    }
+
+    /** Subclasses that move something other than network nodes (curve control points) opt out. */
+    protected boolean usesNodeSnapping() { return true; }
+
+    // node snapping wins over the grid on every axis it snaps; the grid keeps the other axis
+    private Point2D applyNodeSnap(Point2D gridDiff, double stepDiffX, double stepDiffY) {
+        if (nodeSnapper == null) return gridDiff;
+        double anchorX = currentAnchor.getX();
+        double anchorZ = currentAnchor.getZ();
+        double targetX = anchorX + stepDiffX;
+        double targetZ = anchorZ + stepDiffY;
+        double tolerance = MapNodeSnapping.toleranceWorld();
+        if (directionAxis == MoveSelector.SELECTED_AXIS.BOTH) {
+            nodeSnap = nodeSnapper.snap(targetX, targetZ, tolerance, nodeSnapBypass);
+        } else {
+            // a move locked to one axis can only align on that axis
+            nodeSnap = nodeSnapper.snapAxisOnly(targetX, targetZ, tolerance, nodeSnapBypass,
+                    directionAxis == MoveSelector.SELECTED_AXIS.X, directionAxis == MoveSelector.SELECTED_AXIS.Y);
+        }
+        if (!MapNodeSnapping.isActive(nodeSnap)) return gridDiff;
+        return new Point2D.Double(
+                nodeSnap.snappedX ? nodeSnap.x - anchorX : gridDiff.getX(),
+                nodeSnap.snappedZ ? nodeSnap.z - anchorZ : gridDiff.getY());
+    }
+
+    @Override
+    public void drawToScreen(Graphics g) {
+        super.drawToScreen(g);
+        if (isDraggingWidget) MapNodeSnapping.drawGuides(g, nodeSnap);
     }
 
 
@@ -338,9 +390,20 @@ public class MoveWidget extends WidgetBase {
         private final double diffY;
         private final boolean isStale;
         private final Point2D widgetPos;
+        // the node whose height a snap changed, if any
+        private final MapNode heightNode;
+        private final double oldY;
+        private final double newY;
 
         public MoveWidgetChanger(ArrayList<MapNode> mapNodesMoved, double movedX, double movedY){
+            this(mapNodesMoved, movedX, movedY, null, 0, 0);
+        }
+
+        public MoveWidgetChanger(ArrayList<MapNode> mapNodesMoved, double movedX, double movedY, MapNode heightNode, double oldY, double newY){
             super();
+            this.heightNode = heightNode;
+            this.oldY = oldY;
+            this.newY = newY;
             this.moveNodes = new ArrayList<>();
             this.diffX = limitDoubleToDecimalPlaces(movedX, 3, RoundingMode.HALF_UP);
             this.diffY = limitDoubleToDecimalPlaces(movedY, 3, RoundingMode.HALF_UP);
@@ -359,6 +422,7 @@ public class MoveWidget extends WidgetBase {
         public void undo(){
             suspendAutoSaving();
             moveNodesBy(-this.diffX, -this.diffY, moveNodes);
+            if (this.heightNode != null) this.heightNode.y = this.oldY;
             setWidgetWorldPosition(widgetPos.getX(), widgetPos.getY());
             for (MapNode node : this.moveNodes) {
                 checkAreaForNodeOverlap(node);
@@ -372,6 +436,7 @@ public class MoveWidget extends WidgetBase {
         public void redo(){
             suspendAutoSaving();
             moveNodesBy(this.diffX, this.diffY, moveNodes);
+            if (this.heightNode != null) this.heightNode.y = this.newY;
             setWidgetWorldPosition(this.widgetPos.getX()+this.diffX, this.widgetPos.getY()+this.diffY);
             for (MapNode node : this.moveNodes) {
                 checkAreaForNodeOverlap(node);

@@ -4,6 +4,8 @@ import AutoDriveEditor.Classes.CircularList;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.KeyBinds.ShortcutGroup;
 import AutoDriveEditor.Classes.SnapShot;
+import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
+import AutoDriveEditor.Classes.Snapping.NodeSnapper;
 import AutoDriveEditor.Classes.Util_Classes.ExceptionUtils;
 import AutoDriveEditor.Managers.ButtonManager;
 import AutoDriveEditor.Managers.ChangeManager;
@@ -31,12 +33,14 @@ import static AutoDriveEditor.XMLConfig.AutoSave.resumeAutoSaving;
 import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
 import static AutoDriveEditor.XMLConfig.EditorXML.bGridSnapEnabled;
 import static AutoDriveEditor.XMLConfig.EditorXML.bGridSnapSubs;
+import static AutoDriveEditor.XMLConfig.EditorXML.bNodeSnapEnabled;
 
 public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutGroup.ShortcutGroups {
 
     protected int nodeType;
     private boolean isActive = false;
     protected static Point2D previewWorldPos;
+    protected static NodeSnapper.SnapResult<MapNode> previewSnap;
     protected static ShortcutGroup addNodeShortcutGroup;
 
     @Override
@@ -69,11 +73,14 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
     @Override
     public void onButtonSelect() {
         isActive = true;
-        calcPosition(currentMouseX, currentMouseY);
+        calcPosition(currentMouseX, currentMouseY, false);
     }
 
     @Override
-    public void onButtonDeselect() { isActive = false; }
+    public void onButtonDeselect() {
+        isActive = false;
+        previewSnap = null;
+    }
 
     @Override
     public ShortcutGroup getGroup() { return addNodeShortcutGroup; }
@@ -83,21 +90,25 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
 
     @Override
     public void mouseMoved(MouseEvent e) {
-        if (isActive) calcPosition(e.getX(), e.getY());
+        if (isActive) calcPosition(e.getX(), e.getY(), e.isAltDown());
     }
 
     @Override
     public void mouseReleased(MouseEvent e) {
         if (e.getButton() == MouseEvent.BUTTON1) {
             if (isActive) {
-                double y = limitDoubleToDecimalPlaces(getYValueFromHeightMap(previewWorldPos.getX(), previewWorldPos.getY()), 3, RoundingMode.HALF_UP);
+                // the preview may be stale if the mouse did not move since the last click
+                calcPosition(e.getX(), e.getY(), e.isAltDown());
+                double terrainY = getYValueFromHeightMap(previewWorldPos.getX(), previewWorldPos.getY());
+                double y = limitDoubleToDecimalPlaces(MapNodeSnapping.heightFor(previewSnap, previewWorldPos.getX(), previewWorldPos.getY(), terrainY), 3, RoundingMode.HALF_UP);
                 MapNode newNode = createNode(previewWorldPos.getX(), y, previewWorldPos.getY(), nodeType);
                 checkAreaForNodeOverlap(newNode);
             }
         }
     }
 
-    private void calcPosition(int screenPosX, int screenPosY) {
+    private void calcPosition(int screenPosX, int screenPosY, boolean bypassNodeSnap) {
+        previewSnap = null;
         if (bGridSnapEnabled) {
             if (bIsShiftPressed) {
                 previewWorldPos = screenPosToWorldPos(screenPosX, screenPosY);
@@ -109,6 +120,17 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
                 previewWorldPos = calcWorldSnapPosition(screenPosX, screenPosY);
             } else {
                 previewWorldPos = screenPosToWorldPos(screenPosX, screenPosY);
+            }
+        }
+        if (bNodeSnapEnabled) {
+            // node snapping wins over the grid on every axis it snaps; the grid keeps the other axis
+            Point2D raw = screenPosToWorldPos(screenPosX, screenPosY);
+            NodeSnapper.SnapResult<MapNode> snap = MapNodeSnapping.creationSnapper().snap(raw.getX(), raw.getY(), MapNodeSnapping.toleranceWorld(), bypassNodeSnap);
+            if (MapNodeSnapping.isActive(snap)) {
+                previewSnap = snap;
+                previewWorldPos = new Point2D.Double(
+                        snap.snappedX ? snap.x : previewWorldPos.getX(),
+                        snap.snappedZ ? snap.z : previewWorldPos.getY());
             }
         }
         getMapPanel().repaint();
@@ -143,6 +165,7 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
             Graphics2D g2d = (Graphics2D) g.create();
             g2d.setComposite(AlphaComposite.SrcOver.derive(0.5f));
             if (previewWorldPos != null) {
+                MapNodeSnapping.drawGuides(g, previewSnap);
                 Point2D screenPos = worldPosToScreenPos(previewWorldPos);
                 if (nodeType == NODE_FLAG_REGULAR) {
                     g2d.drawImage(regularNodeImage, (int) (screenPos.getX() - (double) (regularNodeImage.getWidth()-1) / 2), (int) (screenPos.getY() - (double) (regularNodeImage.getHeight()-1) / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);

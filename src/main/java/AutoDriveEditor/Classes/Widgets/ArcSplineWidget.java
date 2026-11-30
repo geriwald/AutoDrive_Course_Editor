@@ -20,6 +20,11 @@ import static AutoDriveEditor.GUI.MapPanel.getNodeAtScreenPosition;
 
 public class ArcSplineWidget extends MoveWidget {
 
+    // control points are not network nodes: no snap to nodes
+    @Override
+    protected boolean usesNodeSnapping() { return false; }
+
+
 
     public ArcSplineWidget() {
         super();

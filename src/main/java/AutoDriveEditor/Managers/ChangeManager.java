@@ -32,6 +32,8 @@ public class ChangeManager {
     private Node currentIndex;
     //the parent node far left node.
     private final Node parentNode = new Node();
+    // bumped on every add, undo, redo and clear, so caches of the network can tell it changed
+    private long version;
 
     /**
      * Creates a new ChangeManager object which is initially empty.
@@ -53,6 +55,7 @@ public class ChangeManager {
     @SuppressWarnings("unused")
     public void clear(){
         currentIndex = parentNode;
+        version++;
         menu_Undo.setEnabled(false);
         menu_Redo.setEnabled(false);
     }
@@ -64,11 +67,14 @@ public class ChangeManager {
         currentIndex.right = node;
         node.left = currentIndex;
         currentIndex = node;
+        version++;
         if (bDebugLogUndoRedoInfo) LOG.info("## ChangeManager.addChangeable() ## Adding Changable for {} : {}", changeable.getClass().getSimpleName(), changeable);
         menu_Undo.setEnabled(true);
     }
 
      // Return if undo can be performed.
+
+    public long getVersion() { return version; }
 
     public boolean canUndo() { return currentIndex != parentNode;}
 
@@ -109,6 +115,7 @@ public class ChangeManager {
             throw new IllegalStateException("Internal index set to null.");
         }
         currentIndex = currentIndex.left;
+        version++;
         menu_Undo.setEnabled(canUndo());
         menu_Redo.setEnabled(canRedo());
 
@@ -124,6 +131,7 @@ public class ChangeManager {
             throw new IllegalStateException("Internal index set to null.");
         }
         currentIndex = currentIndex.right;
+        version++;
         menu_Undo.setEnabled(canUndo());
         menu_Redo.setEnabled(canRedo());
     }
