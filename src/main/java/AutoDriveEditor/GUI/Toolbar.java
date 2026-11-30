@@ -116,6 +116,8 @@ public class Toolbar extends JPanel {
             //addToolbarButton(new BoundaryButton(experimentalPanel));
         }
 
+        // every shortcut group is complete now: rebuild the tooltips that name it
+        for (BaseButton toolbarButton : toolbarButtons) toolbarButton.updateTooltip();
         setLabelsShown(bToolbarLabels);
 
         // Calculate toolbar location
