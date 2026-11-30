@@ -448,4 +448,28 @@ public class GameControlsControllerTest {
         click(RIGHT, null);
         assertNull(controller.getSelected());
     }
+
+    // the "+" insert indicator follows the same rule as the click that creates a node
+
+    @Test
+    public void leftCtrlOffNodesWouldCreateANode() {
+        assertTrue(controller.wouldCreateNode(mods(LEFT_CTRL), null));
+        assertTrue(controller.wouldCreateNode(mods(LEFT_CTRL, LEFT_SHIFT), null));
+        assertTrue(controller.wouldCreateNode(mods(LEFT_CTRL, RIGHT_SHIFT), null));
+    }
+
+    @Test
+    public void noCreationOnANodeOrWithoutLeftCtrl() {
+        assertFalse(controller.wouldCreateNode(mods(LEFT_CTRL), a));
+        assertFalse(controller.wouldCreateNode(mods(), null));
+        assertFalse(controller.wouldCreateNode(mods(LEFT_SHIFT), null));
+    }
+
+    @Test
+    public void wouldCreateNodeMatchesTheClick() {
+        int before = graph.nodes.size();
+        assertTrue(controller.wouldCreateNode(mods(LEFT_CTRL, LEFT_ALT), null));
+        leftClick(null, LEFT_CTRL, LEFT_ALT);
+        assertEquals(before + 1, graph.nodes.size());
+    }
 }

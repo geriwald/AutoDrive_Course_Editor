@@ -165,6 +165,11 @@ public class GameControlsController<N> {
         return true;
     }
 
+    /** True when a left click with these keys, on this node or on empty ground (null), creates a node. */
+    public boolean wouldCreateNode(Set<GameModifier> mods, N hovered) {
+        return hovered == null && mods.contains(LEFT_CTRL);
+    }
+
     private boolean leftClick(Set<GameModifier> mods, N hovered, double worldX, double worldZ) {
         boolean lShift = mods.contains(LEFT_SHIFT);
         boolean lCtrl = mods.contains(LEFT_CTRL);
@@ -221,7 +226,7 @@ public class GameControlsController<N> {
         }
 
         // mouseEventCreateWaypoint(): left Ctrl on empty ground
-        if (hovered == null && lCtrl) {
+        if (wouldCreateNode(mods, hovered)) {
             boolean subprio = lShift && !rShift;
             boolean dual = lAlt && !rShift;
             N from = (chainAnchor != null && selected == chainAnchor) ? chainAnchor : null;
