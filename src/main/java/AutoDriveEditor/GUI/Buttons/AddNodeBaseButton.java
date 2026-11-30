@@ -7,6 +7,7 @@ import AutoDriveEditor.Classes.SnapShot;
 import AutoDriveEditor.Classes.Util_Classes.ExceptionUtils;
 import AutoDriveEditor.Managers.ButtonManager;
 import AutoDriveEditor.Managers.ChangeManager;
+import AutoDriveEditor.RoadNetwork.ConnectionSplitter;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
 import javax.swing.*;
@@ -26,6 +27,7 @@ import static AutoDriveEditor.Managers.ShortcutManager.*;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.NEW_NODE_SHORTCUT;
 import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_REGULAR;
 import static AutoDriveEditor.RoadNetwork.MapNode.createNewNetworkNode;
+import static AutoDriveEditor.RoadNetwork.RoadMap.networkNodesList;
 import static AutoDriveEditor.RoadNetwork.RoadMap.showMismatchedIDError;
 import static AutoDriveEditor.XMLConfig.AutoSave.resumeAutoSaving;
 import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
@@ -37,7 +39,12 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
     protected int nodeType;
     private boolean isActive = false;
     protected static Point2D previewWorldPos;
+    // the connection the node will be inserted on, null when the click creates a free node
+    protected static ConnectionSplitter.Hit previewHit;
     protected static ShortcutGroup addNodeShortcutGroup;
+
+    /** How close to a connection, in screen pixels, a click inserts the node on it. */
+    public static final int SPLIT_TOLERANCE_PIXELS = 6;
 
     @Override
     public void onButtonCreation() {
@@ -73,7 +80,10 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
     }
 
     @Override
-    public void onButtonDeselect() { isActive = false; }
+    public void onButtonDeselect() {
+        isActive = false;
+        previewHit = null;
+    }
 
     @Override
     public ShortcutGroup getGroup() { return addNodeShortcutGroup; }
@@ -90,9 +100,14 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
     public void mouseReleased(MouseEvent e) {
         if (e.getButton() == MouseEvent.BUTTON1) {
             if (isActive) {
-                double y = limitDoubleToDecimalPlaces(getYValueFromHeightMap(previewWorldPos.getX(), previewWorldPos.getY()), 3, RoundingMode.HALF_UP);
-                MapNode newNode = createNode(previewWorldPos.getX(), y, previewWorldPos.getY(), nodeType);
-                checkAreaForNodeOverlap(newNode);
+                calcPosition(e.getX(), e.getY());
+                if (previewHit != null) {
+                    insertNodeOnConnection(previewHit, nodeType);
+                } else {
+                    double y = limitDoubleToDecimalPlaces(getYValueFromHeightMap(previewWorldPos.getX(), previewWorldPos.getY()), 3, RoundingMode.HALF_UP);
+                    MapNode newNode = createNode(previewWorldPos.getX(), y, previewWorldPos.getY(), nodeType);
+                    checkAreaForNodeOverlap(newNode);
+                }
             }
         }
     }
@@ -111,7 +126,24 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
                 previewWorldPos = screenPosToWorldPos(screenPosX, screenPosY);
             }
         }
+        // on a connection the node goes exactly on it, the grid does not apply
+        previewHit = null;
+        if (roadMap != null && getNodeAtScreenPosition(screenPosX, screenPosY) == null) {
+            Point2D raw = screenPosToWorldPos(screenPosX, screenPosY);
+            previewHit = connectionHitAt(raw.getX(), raw.getY());
+            if (previewHit != null) previewWorldPos = new Point2D.Double(previewHit.x, previewHit.z);
+        }
         getMapPanel().repaint();
+    }
+
+    /**
+     * The connection closest to the world position, within {@link #SPLIT_TOLERANCE_PIXELS}
+     * at the current zoom, or null. The caller checks that the position is not on a node.
+     */
+    public static ConnectionSplitter.Hit connectionHitAt(double worldX, double worldZ) {
+        if (roadMap == null || networkNodesList == null) return null;
+        double worldPerPixel = mapScale / zoomLevel;
+        return ConnectionSplitter.findClosest(networkNodesList, worldX, worldZ, SPLIT_TOLERANCE_PIXELS * worldPerPixel);
     }
 
     Point2D calcWorldSnapPosition(int screenPosX, int screenPosY) {
@@ -135,6 +167,27 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
             return newNode;
         }
         return null;
+    }
+
+    /**
+     * Creates a node on the connection of the hit and splits the connection through it:
+     * each half keeps the type of the original connection. The height is interpolated
+     * between the two nodes, so a node inserted on a bridge or a ramp stays on it.
+     * One undo step restores the original connection.
+     */
+    public static MapNode insertNodeOnConnection(ConnectionSplitter.Hit hit, int flag) {
+        if (roadMap == null) return null;
+        suspendAutoSaving();
+        double y = limitDoubleToDecimalPlaces(hit.y(), 3, RoundingMode.HALF_UP);
+        MapNode newNode = createNewNetworkNode(hit.x, y, hit.z, flag, false);
+        AddNodeChanger addNode = new AddNodeChanger(newNode);
+        ConnectionSplitter.Split split = ConnectionSplitter.split(hit.start, hit.end, newNode);
+        changeManager.addChangeable(new InsertNodeChanger(addNode, split));
+        checkAreaForNodeOverlap(newNode);
+        setStale(true);
+        resumeAutoSaving();
+        getMapPanel().repaint();
+        return newNode;
     }
 
     @Override
@@ -189,6 +242,34 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
                 showMismatchedIDError("AddNodeChanger redo()", e);
             }
 
+        }
+    }
+
+    //
+    // Insert node on connection changer
+    //
+
+    public static class InsertNodeChanger implements ChangeManager.Changeable {
+        private final AddNodeChanger addNode;
+        private final ConnectionSplitter.Split split;
+        private final boolean isStale;
+
+        public InsertNodeChanger(AddNodeChanger addNode, ConnectionSplitter.Split split) {
+            this.addNode = addNode;
+            this.split = split;
+            this.isStale = isStale();
+        }
+
+        public void undo() {
+            split.undo();
+            addNode.undo();
+            setStale(this.isStale);
+        }
+
+        public void redo() {
+            addNode.redo();
+            split.redo();
+            getMapPanel().repaint();
         }
     }
 }
