@@ -1,6 +1,10 @@
 package AutoDriveEditor.Listeners;
 
+import AutoDriveEditor.Classes.Interfaces.CurveInterface;
+import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
+import AutoDriveEditor.GUI.Buttons.LinerLineBaseButton;
 import AutoDriveEditor.GUI.MapPanel;
+import AutoDriveEditor.GUI.SpacingOverlay;
 import AutoDriveEditor.Managers.MultiSelectManager;
 
 import java.awt.event.MouseEvent;
@@ -15,6 +19,9 @@ import static AutoDriveEditor.GUI.MapPanel.bIsShiftPressed;
 import static AutoDriveEditor.GUI.MapPanel.screenPosToWorldPos;
 import static AutoDriveEditor.Listeners.MouseGestures.*;
 import static AutoDriveEditor.XMLConfig.EditorXML.bMiddleMouseMove;
+import static AutoDriveEditor.XMLConfig.EditorXML.curveIterationsDefault;
+import static AutoDriveEditor.XMLConfig.EditorXML.curveSliderMax;
+import static AutoDriveEditor.XMLConfig.EditorXML.linearLineNodeDistance;
 
 public class MouseListener implements MouseMotionListener, MouseWheelListener, java.awt.event.MouseListener {
 
@@ -155,6 +162,7 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
 
     @Override
     public void mouseWheelMoved(MouseWheelEvent e) {
+        if (adjustNodeSpacing(e)) return;
         int num = Math.min(Math.max(e.getWheelRotation(), -1), 1);
         if (!bIsShiftPressed && pdaImage != null)  getMapPanel().setNewZoomLevel(num);
         widgetManager.mouseWheelMoved(e);
@@ -162,6 +170,30 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         curveManager.mouseWheelMoved(e);
     }
 
+
+    /**
+     * Ctrl + wheel while a line or curve is being drawn changes the node spacing (or node count for a
+     * curve) instead of zooming. Returns true when the event was consumed.
+     */
+    private boolean adjustNodeSpacing(MouseWheelEvent e) {
+        NodeSpacing.Target target = NodeSpacing.decide(e.isControlDown(),
+                LinerLineBaseButton.isLineInProgress(), curveManager.isCurvePreviewCreated());
+        int rotation = e.getWheelRotation();
+        if (target == NodeSpacing.Target.NONE || rotation == 0) return false;
+        if (target == NodeSpacing.Target.LINE) {
+            linearLineNodeDistance = NodeSpacing.adjust(linearLineNodeDistance, rotation);
+            LinerLineBaseButton.refreshLinePreview();
+        } else {
+            CurveInterface curve = curveManager.getCurrentCurve();
+            if (curve == null) return false;
+            curveIterationsDefault = NodeSpacing.adjustCount(curve.getNumInterpolations(), rotation, curveSliderMax);
+            curveManager.setNumInterpolationPoints(curveIterationsDefault);
+            curveManager.getCurvePanel().updateCurvePanel(curve);
+            SpacingOverlay.flash();
+        }
+        getMapPanel().repaint();
+        return true;
+    }
 
     private void storeCurrentMousePos(int x, int y) {
         currentMouseX = x;

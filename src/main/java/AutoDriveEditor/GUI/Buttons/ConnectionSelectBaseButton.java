@@ -24,7 +24,7 @@ import static AutoDriveEditor.XMLConfig.EditorXML.linearLineNodeDistance;
 public abstract class ConnectionSelectBaseButton extends BaseButton implements ButtonManager.ToolTipBuilder {
 
     public static final ArrayList<Connection> connectionsList = new ArrayList<>();
-    public final int padding = linearLineNodeDistance * 2;
+    public final int padding = (int) (linearLineNodeDistance * 2);
     public MapNode lastDetected;
     protected Connection.ConnectionType connectionTypeFilter = Connection.ConnectionType.NONE;
 

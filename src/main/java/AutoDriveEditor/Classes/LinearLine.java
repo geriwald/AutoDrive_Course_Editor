@@ -1,6 +1,7 @@
 package AutoDriveEditor.Classes;
 
 import AutoDriveEditor.Classes.Util_Classes.ExceptionUtils;
+import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 import AutoDriveEditor.Managers.ChangeManager;
 import AutoDriveEditor.Managers.RenderManager;
 import AutoDriveEditor.RoadNetwork.Connection;
@@ -109,6 +110,14 @@ public class LinearLine extends RenderManager.Drawable implements MouseMotionLis
         Point2D pointerPos = screenPosToWorldPos(e.getX(), e.getY());
         updateLineEndLocation(pointerPos.getX(), pointerPos.getY());
         getMapPanel().repaint();
+    }
+
+    /** Rebuilds the preview after the node spacing changed, keeping the line end where it is. */
+    public void refreshPreview() {
+        if (startNode != null) {
+            createLinerLinePreview();
+            getMapPanel().repaint();
+        }
     }
 
     /**
@@ -515,6 +524,7 @@ public class LinearLine extends RenderManager.Drawable implements MouseMotionLis
             }
             // dispose of the graphics context
             g2d.dispose();
+            AutoDriveEditor.GUI.SpacingOverlay.draw(g, NodeSpacing.format(linearLineNodeDistance), currentMouseX, currentMouseY);
         }
     }
 

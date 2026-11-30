@@ -357,6 +357,9 @@ abstract class CurveBase implements CurveInterface {
                 }
             });
             g2d.dispose();
+            if (curveManager.getCurrentCurve() == this && AutoDriveEditor.GUI.SpacingOverlay.isFlashing()) {
+                AutoDriveEditor.GUI.SpacingOverlay.draw(g, numInterpolations + (numInterpolations == 1 ? " node" : " nodes"), AutoDriveEditor.Listeners.MouseListener.currentMouseX, AutoDriveEditor.Listeners.MouseListener.currentMouseY);
+            }
         }
     }
 

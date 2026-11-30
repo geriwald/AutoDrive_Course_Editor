@@ -8,6 +8,8 @@ import java.awt.event.ItemEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 
+import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
+
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Classes.Util_Classes.GUIUtils.makeCheckBox;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
@@ -68,28 +70,23 @@ public class ConnectionsTab extends JPanel {
         JSlider linearLineLengthSlider = new JSlider(SwingConstants.HORIZONTAL);
         JTextField linearLineLengthTextField = new JTextField();
 
-        linearLineLengthTextField.setText(linearLineNodeDistance + "m");
+        linearLineLengthTextField.setText(NodeSpacing.format(linearLineNodeDistance));
         linearLineLengthTextField.setEditable(false);
 
         linearLineLengthSlider.setOpaque(false);
         linearLineLengthSlider.setSnapToTicks(false);
         linearLineLengthSlider.setMajorTickSpacing(10);
         linearLineLengthSlider.setMinorTickSpacing(5);
-        linearLineLengthSlider.setMinimum(0);
-        linearLineLengthSlider.setMaximum(50);
-        linearLineLengthSlider.setValue(linearLineNodeDistance);
+        linearLineLengthSlider.setMinimum((int) NodeSpacing.MIN);
+        linearLineLengthSlider.setMaximum((int) NodeSpacing.MAX);
+        linearLineLengthSlider.setValue((int) Math.round(linearLineNodeDistance));
 
 
         linearLineLengthSlider.addChangeListener(e -> {
             JSlider source = (JSlider) e.getSource();
             if (source.getValueIsAdjusting()) {
-                if (linearLineLengthSlider.getValue() > 5 ) {
-                    linearLineNodeDistance = linearLineLengthSlider.getValue();
-                } else {
-                    linearLineNodeDistance = 5;
-                    linearLineLengthSlider.setValue(5);
-                }
-                linearLineLengthTextField.setText(linearLineNodeDistance + "m");
+                linearLineNodeDistance = NodeSpacing.clamp(linearLineLengthSlider.getValue());
+                linearLineLengthTextField.setText(NodeSpacing.format(linearLineNodeDistance));
             }
         });
 
