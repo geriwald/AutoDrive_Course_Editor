@@ -58,6 +58,19 @@ public class MergeNodesButtonTest {
     }
 
     @Test
+    public void mergingClearsTheSelection() {
+        boolean wasStale = MapPanel.stale;
+        // no editor window: an already changed config keeps setStale() from retitling it
+        MapPanel.stale = true;
+        AutoDriveEditor.AutoDriveEditor.changeManager.clear();
+        MultiSelectManager.selectOnly(Arrays.asList(a, b));
+        button().doClick();
+        MapPanel.stale = wasStale;
+        assertEquals(Collections.singletonList(a), RoadMap.networkNodesList);
+        assertTrue(MultiSelectManager.multiSelectList.isEmpty());
+    }
+
+    @Test
     public void theTooltipNamesTheShortcut() {
         String tip = button().getToolTipText();
         assertTrue(tip, tip.contains("Shift") && tip.contains(">M<"));

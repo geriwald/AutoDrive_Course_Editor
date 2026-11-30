@@ -11,7 +11,6 @@ import AutoDriveEditor.RoadNetwork.RoadMap;
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.util.ArrayList;
-import java.util.Collections;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
@@ -19,7 +18,7 @@ import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.Managers.MultiSelectManager.multiSelectList;
-import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
+import static AutoDriveEditor.Managers.MultiSelectManager.clearMultiSelection;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.MERGE_NODES_SHORTCUT;
 import static AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID;
 import static AutoDriveEditor.Managers.ShortcutManager.registerShortcut;
@@ -101,7 +100,8 @@ public final class MergeNodesButton extends BaseButton implements MultiSelectMan
         int merged = plan.merge.getRemovedNodes().size() + 1;
         LOG.info("Merged {} nodes into node {}", merged, plan.keeper.id);
         showInTextArea(String.format(getLocaleString("toolbar_nodes_merge_done"), merged, plan.keeper.id), true, false);
-        selectOnly(Collections.singletonList(plan.keeper));
+        // the merge is done: nothing stays selected (undo and redo still select what they change)
+        clearMultiSelection();
         getMapPanel().repaint();
     }
 
