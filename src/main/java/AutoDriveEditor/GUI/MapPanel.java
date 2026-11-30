@@ -657,6 +657,7 @@ public class MapPanel extends JLayeredPane {
     }
 
     public static double getYValueFromHeightMap(double worldX, double worldZ) {
+        MapImage.awaitHeightMap();
         if (heightMapImage != null) {
             int x = worldToHeightMapPixel(worldX, (double) pdaImage.getWidth() * mapScale, heightMapImage.getWidth());
             int y = worldToHeightMapPixel(worldZ, (double) pdaImage.getHeight() * mapScale, heightMapImage.getHeight());

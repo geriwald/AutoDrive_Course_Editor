@@ -2,6 +2,7 @@ package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.Classes.SimpleImageInfo;
+import AutoDriveEditor.Classes.Util_Classes.AsyncLoader;
 import AutoDriveEditor.Classes.Util_Classes.FSUtils;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
@@ -19,6 +20,8 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.LinkedList;
 import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import static AutoDriveEditor.AutoDriveEditor.editor;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
@@ -60,8 +63,89 @@ public class MapImage {
     public static DataBufferUShort heightMapDataBuffer;
     public static short[] heightMapPixelData;
 
+    // The map image and the heightmap are 4-5 MB PNGs; decoding them on the EDT froze the
+    // editor for about 0.4 s on each config load. They now decode on this worker, the
+    // network shows at once on a neutral background, and the images swap in when ready.
+    private static final ExecutorService IMAGE_WORKER = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "MapImage Loader");
+        t.setDaemon(true);
+        return t;
+    });
+    private static final AsyncLoader<BufferedImage> mapImageLoader = new AsyncLoader<>(IMAGE_WORKER, SwingUtilities::invokeLater);
+    private static final AsyncLoader<LoadedHeightMap> heightMapLoader = new AsyncLoader<>(IMAGE_WORKER, SwingUtilities::invokeLater);
+    private static final Color PLACEHOLDER_COLOUR = new Color(0x55, 0x58, 0x5A);
+
+    private static final class LoadedHeightMap {
+        final HeightmapFormat format;
+        final BufferedImage display;
+        final BufferedImage raw16;
+
+        LoadedHeightMap(HeightmapFormat format, BufferedImage display, BufferedImage raw16) {
+            this.format = format;
+            this.display = display;
+            this.raw16 = raw16;
+        }
+    }
+
+    /**
+     * Height lookups call this first: while the heightmap of the loaded config is still
+     * decoding, the lookup waits for it instead of reading the previous or no heightmap.
+     */
+    public static void awaitHeightMap() {
+        if (heightMapLoader.getState() != AsyncLoader.State.LOADING) return;
+        if (SwingUtilities.isEventDispatchThread()) {
+            heightMapLoader.awaitAndApply();
+        } else {
+            try {
+                SwingUtilities.invokeAndWait(heightMapLoader::awaitAndApply);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                LOG.error("Failed to finish loading the heightmap", e);
+            }
+        }
+    }
+
+    private static BufferedImage decodeMapImage(File file) throws IOException {
+        long start = System.currentTimeMillis();
+        BufferedImage loaded = ImageIO.read(file);
+        if (loaded == null) throw new IOException("Unreadable image " + file);
+        BufferedImage image = getNewBufferImage(loaded.getWidth(), loaded.getHeight(), Transparency.OPAQUE);
+        Graphics2D g = (Graphics2D) image.getGraphics();
+        g.drawImage(loaded, 0, 0, loaded.getWidth(), loaded.getHeight(), null);
+        g.dispose();
+        LOG.info("Decoded map image off the EDT in {} ms", System.currentTimeMillis() - start);
+        return image;
+    }
+
+    private static LoadedHeightMap decodeHeightMap(File file) throws IOException {
+        long start = System.currentTimeMillis();
+        BufferedImage loaded = ImageIO.read(file);
+        if (loaded == null) throw new IOException("Unreadable heightmap " + file);
+        boolean is16bit = loaded.getType() == BufferedImage.TYPE_USHORT_GRAY;
+        BufferedImage display = getNewBufferImage(loaded.getWidth(), loaded.getHeight(), Transparency.OPAQUE);
+        Graphics2D g = (Graphics2D) display.getGraphics();
+        g.drawImage(loaded, 0, 0, loaded.getWidth(), loaded.getHeight(), null);
+        g.dispose();
+        LOG.info("Decoded heightmap off the EDT in {} ms", System.currentTimeMillis() - start);
+        return new LoadedHeightMap(is16bit ? HeightmapFormat.USHORT_GREY : HeightmapFormat.BYTE, display, is16bit ? loaded : null);
+    }
+
+    /** A plain image of the map's size, so the network can show before the real image is decoded. */
+    private static void showMapImagePlaceholder(int width, int height) {
+        BufferedImage placeholder = getNewBufferImage(width, height, Transparency.OPAQUE);
+        Graphics2D g = placeholder.createGraphics();
+        g.setColor(PLACEHOLDER_COLOUR);
+        g.fillRect(0, 0, width, height);
+        g.dispose();
+        pdaImage = placeholder;
+        mapPanelImage = placeholder;
+    }
+
     public static void loadMapImage(String mapName) {
         String location;
+        // a load still running for the previous config must not land on this one
+        mapImageLoader.cancel();
 
         if (mapName != null) {
             LOG.info("-----------------------------------------");
@@ -71,20 +155,16 @@ public class MapImage {
             location = findImageLocationFor(mapName,"");
 
             if (location != null) {
-                BufferedImage loadedImage;
-                SimpleImageInfo imageInfo;
-
                 try {
-                    imageInfo = new SimpleImageInfo(new File(location));
-                    pdaImage = getNewBufferImage(imageInfo.getWidth(), imageInfo.getHeight(), Transparency.OPAQUE);
-                    try {
-                        loadedImage = ImageIO.read(new File(location));
-                        Graphics2D g = (Graphics2D) pdaImage.getGraphics();
-                        g.drawImage(loadedImage, 0, 0, loadedImage.getWidth(), loadedImage.getHeight(), null);
-                        g.dispose();
+                    SimpleImageInfo imageInfo = new SimpleImageInfo(new File(location));
+                    showMapImagePlaceholder(imageInfo.getWidth(), imageInfo.getHeight());
+                    File file = new File(location);
+                    mapImageLoader.request(() -> decodeMapImage(file), image -> {
+                        pdaImage = image;
                         setMapImageLabel(LOADED);
                         setMapPanelImage(pdaImage, false);
-                    } catch (IOException ignored) {}
+                        getMapPanel().repaint();
+                    }, e -> LOG.info("Failed to decode map image {}: {}", location, e.getMessage()));
                 } catch (IOException ignored) {}
             } else {
                 LOG.info("could not find map image on disk or online, using default background");
@@ -102,6 +182,7 @@ public class MapImage {
     }
 
     public static void setPDAImage(BufferedImage image) {
+        mapImageLoader.cancel();
         if (image != null) {
             LOG.info("Set PDA Image, required size {} x {}",image.getWidth(), image.getHeight());
 
@@ -126,6 +207,7 @@ public class MapImage {
     }
 
     public static void manualLoadHeightMap(File path) {
+        heightMapLoader.cancel();
         BufferedImage loadedImage;
         try {
             loadedImage = ImageIO.read(path);
@@ -164,6 +246,7 @@ public class MapImage {
     public static void loadHeightMap(String mapName) {
         String location;
         String configPath;
+        heightMapLoader.cancel();
 
         if (mapName != null) {
             LOG.info("-----------------------------------------");
@@ -193,33 +276,30 @@ public class MapImage {
 //                        heightMapImage = getNewBufferImage(imageInfo.getWidth(), imageInfo.getHeight(), Transparency.OPAQUE);
 //                    }
 
-                try {
-                    BufferedImage loadedImage = ImageIO.read(new File(location));
-                    if (loadedImage.getType() != BufferedImage.TYPE_USHORT_GRAY) {
-                        LOG.info("Heightmap Type = 8bit RGB ( {} )", HeightmapFormat.BYTE);
-                        heightMapImage = getNewBufferImage(loadedImage.getWidth(), loadedImage.getHeight(), Transparency.OPAQUE);
-                        heightmapType = HeightmapFormat.BYTE;
-                    } else {
+                String heightMapPath = location;
+                File file = new File(heightMapPath);
+                String loadedFor = mapName;
+                heightMapLoader.request(() -> decodeHeightMap(file), loaded -> {
+                    heightmapType = loaded.format;
+                    heightMapImage = loaded.display;
+                    if (loaded.raw16 != null) {
                         LOG.info("HeightMap Type = 16-bit Grayscale ( {} )", HeightmapFormat.USHORT_GREY);
-                        heightMapImage = getNewBufferImage(loadedImage.getWidth(), loadedImage.getHeight(), Transparency.OPAQUE);
-                        heightMapImage16bit = loadedImage;
-                        heightMapDataBuffer = (DataBufferUShort) loadedImage.getRaster().getDataBuffer();
+                        heightMapImage16bit = loaded.raw16;
+                        heightMapDataBuffer = (DataBufferUShort) loaded.raw16.getRaster().getDataBuffer();
                         heightMapPixelData = heightMapDataBuffer.getData();
-                        heightmapType = HeightmapFormat.USHORT_GREY;
+                    } else {
+                        LOG.info("Heightmap Type = 8bit RGB ( {} )", HeightmapFormat.BYTE);
                     }
-                    Graphics2D g = (Graphics2D) heightMapImage.getGraphics();
-                    g.drawImage(loadedImage, 0, 0, loadedImage.getWidth(), loadedImage.getHeight(), null);
-                    g.dispose();
                     setHeightmapImageLabel(LOADED);
-
                     heightmapMenuEnabled(true);
-                    heightMapHeightScale = getStoredHeightScaleFor(mapName);
+                    heightMapHeightScale = getStoredHeightScaleFor(loadedFor);
                     heightMapScale = calculateHeightMapScaling();
                     LOG.info("HeightMap size = {} x {}", heightMapImage.getWidth(), heightMapImage.getHeight());
                     LOG.info("HeightMap Scale = {}", heightMapScale);
                     if (heightmapType == HeightmapFormat.USHORT_GREY) LOG.info("HeightMap Height Scale = {}", heightMapHeightScale);
                     LOG.info("-----------------------------------------");
-                } catch (IOException ignored) {}
+                    getMapPanel().repaint();
+                }, e -> LOG.info("Failed to decode heightmap {}: {}", heightMapPath, e.getMessage()));
             } else {
                 LOG.info("Failed to load HeightMap");
                 heightMapScale = 1;
@@ -407,6 +487,7 @@ public class MapImage {
     }
 
     public static void useDefaultMapImage() {
+        mapImageLoader.cancel();
         String fullPath = "/mapImages/Blank.png";
         URL url = AutoDriveEditor.class.getResource(fullPath);
         if (url != null) {
