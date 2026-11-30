@@ -46,31 +46,39 @@ public class GestureRowsTest {
     }
 
     @Test
-    public void theKeysSitOnOneLineUnderTheMouse() {
+    public void theKeysStackLeftOfTheMouseCentredOnIt() {
         GestureGlyph three = new GestureGlyph(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_mouse_pan", "L-Shift", "L-Ctrl", "L-Alt"));
+        GestureGlyph one = new GestureGlyph(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_mouse_pan", "L-Shift"));
+        // stacked: three keys are taller than one, and no wider
+        assertTrue(three.getPreferredSize().height > one.getPreferredSize().height);
+        assertEquals(one.getPreferredSize().width, three.getPreferredSize().width);
         Dimension d = three.getPreferredSize();
-        GestureGlyph one = new GestureGlyph(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_mouse_pan", "L-Ctrl"));
-        // three keys take no more height than one: they are side by side
-        assertEquals(one.getPreferredSize().height, d.height);
-        assertTrue(d.height > new GestureGlyph(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_mouse_pan")).getPreferredSize().height);
+        three.setSize(d);
+        three.doLayout();
+        java.awt.Component keys = three.keys(), mouse = three.mouse();
+        assertTrue("keys left of the mouse", keys.getX() + keys.getWidth() <= mouse.getX());
+        int keysMid = keys.getY() + keys.getHeight() / 2, mouseMid = mouse.getY() + mouse.getHeight() / 2;
+        assertTrue("stack centred on the mouse: " + keysMid + " vs " + mouseMid, Math.abs(keysMid - mouseMid) <= 1);
     }
 
     @Test
-    public void miceAreCentredInTheGlyphColumn() {
-        java.util.List<GestureRow> rows = MouseControls.rows(false, true);
+    public void miceLineUpInTheGlyphColumn() {
+        java.util.List<GestureRow> rows = new java.util.ArrayList<>(MouseControls.rows(false, true));
+        rows.addAll(GameControlRows.rows(true));
         javax.swing.JComponent grid = GuidePanel.gestureRows(rows);
-        grid.setSize(300, 600);
+        grid.setSize(300, 2000);
         for (int i = 0; i < 3; i++) { grid.doLayout(); for (java.awt.Component c : grid.getComponents()) c.doLayout(); }
-        int column = 0;
-        for (java.awt.Component c : grid.getComponents()) if (c instanceof GestureGlyph) column = Math.max(column, c.getX() + c.getWidth());
-        int checked = 0;
+        Integer centre = null;
+        int checked = 0, withKeys = 0;
         for (java.awt.Component c : grid.getComponents()) {
-            if (c instanceof GestureGlyph && ((GestureGlyph) c).isMouseOnly()) {
-                int centre = c.getX() + c.getWidth() / 2;
-                assertTrue("centre " + centre + " vs column " + column, Math.abs(centre - column / 2) <= 2);
-                checked++;
-            }
+            if (!(c instanceof GestureGlyph)) continue;
+            GestureGlyph g = (GestureGlyph) c;
+            int x = g.getX() + g.mouse().getX() + g.mouse().getWidth() / 2;
+            if (centre == null) centre = x;
+            assertTrue("mouse centre " + x + " vs " + centre, Math.abs(x - centre) <= 1);
+            checked++;
+            if (!g.isMouseOnly()) withKeys++;
         }
-        assertTrue(checked >= 3);
+        assertTrue(checked >= 6 && withKeys >= 2);
     }
 }

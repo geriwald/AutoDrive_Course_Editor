@@ -263,9 +263,9 @@ public class GuidePanel extends JPanel implements Scrollable {
     public static JComponent gestureRows(java.util.List<GestureRow> rows) {
         java.util.List<GestureGlyph> glyphs = new java.util.ArrayList<>();
         int column = 22;
-        for (GestureRow r : rows) {
-            GestureGlyph glyph = new GestureGlyph(r);
-            glyphs.add(glyph);
+        for (GestureRow r : rows) glyphs.add(new GestureGlyph(r));
+        GestureGlyph.alignMice(glyphs);
+        for (GestureGlyph glyph : glyphs) {
             int w = glyph.getPreferredSize().width;
             if (w <= GLYPH_COLUMN_MAX) column = Math.max(column, w);
         }
@@ -278,7 +278,7 @@ public class GuidePanel extends JPanel implements Scrollable {
                 grid.add(glyph, "span 2, gaptop 2");
                 grid.add(wrapped(getLocaleString(r.meaningKey)), "skip 1");
             } else {
-                // the mice are centred in the column (option B)
+                // the glyphs share one width, so the mice line up
                 grid.add(glyph, "aligny top, " + glyph.columnAlignment());
                 grid.add(wrapped(getLocaleString(r.meaningKey)));
             }
