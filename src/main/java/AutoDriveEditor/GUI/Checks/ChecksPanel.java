@@ -12,7 +12,6 @@ import java.util.*;
 import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
-import static AutoDriveEditor.GUI.MapPanel.setStale;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
 import static AutoDriveEditor.XMLConfig.EditorXML.overlapScanDistance;
@@ -102,11 +101,9 @@ public class ChecksPanel extends JPanel implements Scrollable {
     }
 
     private void merge() {
-        int before = RoadMap.networkNodesList.size();
         // the merge folds the nodes the scan marked, so mark them with the current distance first
         ScanManager.scanNetworkForOverlapNodes(overlapScanDistance);
         ScanManager.mergeOverlappingNodes();
-        if (RoadMap.networkNodesList.size() != before) setStale(true);
         getMapPanel().repaint();
         runner.recheck();
     }

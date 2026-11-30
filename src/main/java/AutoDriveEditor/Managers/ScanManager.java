@@ -7,8 +7,7 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 
 import javax.swing.*;
-import java.util.Collection;
-import java.util.LinkedList;
+import java.util.*;
 import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
@@ -181,114 +180,47 @@ public class ScanManager {
     }
 
     @SuppressWarnings("LoggingSimilarMessage")
+    /** Asks for confirmation, saves a backup, then merges the marked nodes as one undo step. */
     public static void  mergeOverlappingNodes() {
         int response = JOptionPane.showConfirmDialog(AutoDriveEditor.editor, getLocaleString("dialog_merge_confirm"), "AutoDrive Editor", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-        if (response == JOptionPane.YES_OPTION) {
-            saveMergeBackupConfigFile();
-            suspendAutoSaving();
-            LinkedList<MapNode> mergedIncoming = new LinkedList<>();
-            LinkedList<MapNode> mergedOutgoing = new LinkedList<>();
-            LinkedList<MapNode> deleteNodeList = new LinkedList<>();
-            LinkedList<MapNode> mergeNodeList = new LinkedList<>();
+        if (response != JOptionPane.YES_OPTION) return;
+        OverlapMerge merge = planMergeOfMarkedNodes();
+        if (merge.isEmpty()) return;
+        saveMergeBackupConfigFile();
+        suspendAutoSaving();
+        merge.applyAsAction();
+        AutoDriveEditor.changeManager.addChangeable(merge);
+        showInTextArea("Merging nodes completed - Removed " + merge.getRemovedNodes().size() + " nodes", true, true);
+        getMapPanel().repaint();
+        resumeAutoSaving();
+    }
 
-            LOG.info("Running merge nodes");
-            for (MapNode mapNode : RoadMap.networkNodesList) {
-                if (mapNode.hasWarning() && !mapNode.isScheduledToBeDeleted()) {
-
-                    if (bDebugLogMerge) LOG.info("Merging overlapping nodes into ID {}", mapNode.id);
-
-                    for (MapNode overlapNode : mapNode.getWarningNodes()) {
-
-                        if (bDebugLogMerge) LOG.info("Storing incoming for {}", overlapNode.id);
-
-                        for (MapNode overlapNodeIncoming : overlapNode.incoming) {
-                            if (overlapNodeIncoming != mapNode && !mergedIncoming.contains(overlapNodeIncoming)) {
-                                if (bDebugLogMerge) LOG.info("adding {} to mergedIncoming", overlapNodeIncoming.id);
-                                mergedIncoming.add(overlapNodeIncoming);
-                            }
-                            if (overlapNodeIncoming.outgoing.contains(overlapNode)) {
-                                if (!overlapNodeIncoming.outgoing.contains(mapNode)) {
-                                    if (bDebugLogMerge) LOG.info("adding {} to {}.outgoing", mapNode.id, overlapNodeIncoming.id);
-                                    overlapNodeIncoming.outgoing.add(mapNode);
-                                }
-                            }
-                        }
-
-                        if (bDebugLogMerge) LOG.info("Storing outgoing for {}", overlapNode.id);
-
-                        for (MapNode outgoingNode : overlapNode.outgoing) {
-                            if (!mergedOutgoing.contains(outgoingNode)) {
-                                if (bDebugLogMerge) LOG.info("adding {} to mergedOutgoing", outgoingNode.id);
-                                if (outgoingNode != mapNode) mergedOutgoing.add(outgoingNode);
-                            }
-                            if (outgoingNode.incoming.contains(overlapNode)) {
-                                if (bDebugLogMerge) LOG.info("adding {} to {}.outgoing", mapNode.id, outgoingNode.id);
-                                if (!outgoingNode.incoming.contains(mapNode)) outgoingNode.incoming.add(mapNode);
-                            }
-                        }
-
-                        for (MapNode reverseNode : RoadMap.networkNodesList) {
-                            if (reverseNode.outgoing.contains(overlapNode) && !overlapNode.incoming.contains(reverseNode)) {
-                                if (bDebugLogMerge) LOG.info("#### reverse incoming Connection from {}", reverseNode.id);
-                                if (!reverseNode.outgoing.contains(mapNode)) reverseNode.outgoing.add(mapNode);
-                            }
-                            if (reverseNode.incoming.contains(overlapNode)) {
-                                if (bDebugLogMerge) LOG.info("#### reverse incoming Connection from {}", reverseNode.id);
-                                if (!reverseNode.incoming.contains(mapNode)) reverseNode.incoming.add(mapNode);
-                            }
-                        }
-
-                        // edge case #1 - removeOriginalNodes self references
-                        for (MapNode node : mapNode.incoming) {
-                            if (node == mapNode) mapNode.incoming.remove(mapNode);
-                        }
-                        for (MapNode node : mapNode.outgoing) {
-                            if (node == mapNode) mapNode.outgoing.remove(mapNode);
-                        }
-
-                        if (bDebugLogMerge) LOG.info("stored Connections - Deleting node {}", overlapNode.id);
-                        overlapNode.setScheduledToBeDeleted(true);
-                        deleteNodeList.add(overlapNode);
-                    }
-                    if (bDebugLogMerge) LOG.info("Adding all connections to mapNode {}", mapNode.id);
-
-                    for (MapNode node : mapNode.incoming) {
-                        if (!mergedIncoming.contains(node) && !node.isScheduledToBeDeleted()) mergedIncoming.add(node);
-                    }
-                    for (MapNode node : mapNode.outgoing) {
-                        if (!mergedOutgoing.contains(node) && !node.isScheduledToBeDeleted()) mergedOutgoing.add(node);
-                    }
-                    mapNode.incoming.clear();
-                    mapNode.outgoing.clear();
-                    mapNode.incoming.addAll(mergedIncoming);
-                    mapNode.outgoing.addAll(mergedOutgoing);
-                    mergeNodeList.add(mapNode);
-                    mergedIncoming.clear();
-                    mergedOutgoing.clear();
-                }
+    /**
+     * Plans the merge of the nodes marked by the last overlap scan: each group of nodes marked
+     * as overlapping each other becomes one node.
+     */
+    public static OverlapMerge planMergeOfMarkedNodes() {
+        List<List<MapNode>> groups = new ArrayList<>();
+        Set<MapNode> seen = new HashSet<>();
+        for (MapNode start : RoadMap.networkNodesList) {
+            if (!start.hasWarning() || start.getWarningNodes().isEmpty() || !seen.add(start)) continue;
+            List<MapNode> group = new ArrayList<>();
+            Deque<MapNode> todo = new ArrayDeque<>(Collections.singletonList(start));
+            while (!todo.isEmpty()) {
+                MapNode n = todo.poll();
+                group.add(n);
+                for (MapNode o : n.getWarningNodes()) if (seen.add(o)) todo.add(o);
             }
-            String text = "Merging nodes completed - Removing " + deleteNodeList.size() + " nodes";
-            showInTextArea(text, true, true);
-            for (MapNode nodeToDelete : deleteNodeList) {
-                removeMapNode(nodeToDelete);
-            }
-
-            for (MapNode mergedNode : mergeNodeList) {
-                if (checkAreaForNodeOverlap(mergedNode) == 0) {
-                    mergedNode.clearWarningNodes();
-                    getMapPanel().repaint();
-                } else {
-                    LOG.info("mapNode is still overlapping");
-                }
-            }
-
-            for (MapNode node : RoadMap.networkNodesList) {
-                if ( node.incoming.size() >10 || node.outgoing.size() > 10 ) {
-                    LOG.info(" #### HIGH CONNECTION COUNT #### ID {} -- incoming {} , outgoing {}", node.id, node.incoming.size(), node.outgoing.size());
-                }
-            }
-            resumeAutoSaving();
+            groups.add(group);
         }
+        return new OverlapMerge(RoadMap.networkNodesList, groups);
+    }
+
+    /** Merges the nodes marked by the last overlap scan, without asking; returns the undo step. */
+    public static OverlapMerge mergeMarkedNodes() {
+        OverlapMerge merge = planMergeOfMarkedNodes();
+        merge.apply();
+        return merge;
     }
 
     public static void saveMergeBackupConfigFile() {
