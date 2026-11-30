@@ -22,6 +22,7 @@ public final class ArrowHead {
      */
     public static double[] compute(double sx, double sy, double ex, double ey, double nodeRadius, double arrowLength, boolean dual) {
         double distance = Math.hypot(sx - ex, sy - ey);
+        if (!arrowVisible(distance, arrowLength)) return null;
         double room = distance - 2 * (nodeRadius + TIP_GAP);
         if (dual) room /= 2;
         double length = Math.min(arrowLength, room);
@@ -35,5 +36,12 @@ public final class ArrowHead {
                 tipX, tipY,
                 tipX + (ux * cos - uy * sin) * length, tipY + (ux * sin + uy * cos) * length,
                 tipX + (ux * cos + uy * sin) * length, tipY + (-ux * sin + uy * cos) * length};
+    }
+
+    /** Links shorter than this many arrow lengths get no arrow: far out they would only be specks. */
+    public static final double MIN_LINK_IN_ARROWS = 3;
+
+    public static boolean arrowVisible(double linkLength, double arrowLength) {
+        return linkLength >= MIN_LINK_IN_ARROWS * arrowLength;
     }
 }
