@@ -91,9 +91,9 @@ public class RoadMap {
             return Connection.ConnectionType.DUAL;
         } else if (isReverse(startNode, endNode)) {
             return Connection.ConnectionType.REVERSE;
-        } else if (isRegular(startNode, endNode) && MapNode.isSubprio(startNode.getFlag())) {
+        } else if (isRegular(startNode, endNode) && MapNode.isSubprio(endNode.getFlag())) {
             return Connection.ConnectionType.SUBPRIO;
-        } else if (isRegular(startNode, endNode) && !MapNode.isSubprio(startNode.getFlag())) {
+        } else if (isRegular(startNode, endNode) && !MapNode.isSubprio(endNode.getFlag())) {
             return Connection.ConnectionType.REGULAR;
         } else {
             return Connection.ConnectionType.UNKNOWN;

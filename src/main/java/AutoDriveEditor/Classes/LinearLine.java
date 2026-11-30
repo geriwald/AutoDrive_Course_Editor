@@ -493,7 +493,7 @@ public class LinearLine extends RenderManager.Drawable implements MouseMotionLis
         if (startNode != null) {
             Graphics2D g2d = (Graphics2D) g.create();
             g2d.setComposite(AlphaComposite.SrcOver.derive(0.55f));
-            Color arrowColor = (connectionType != null) ? connectionType.getColor(startNode) : Color.WHITE;
+            Color arrowColor = (connectionType != null) ? connectionType.getColor(nodeFlagType) : Color.WHITE;
 
             // draw the preview nodes
             if (!linePreviewNodeList.isEmpty()) {
@@ -505,7 +505,7 @@ public class LinearLine extends RenderManager.Drawable implements MouseMotionLis
                 }
                 // draw the preview connections
                 for (Connection c : linePreviewConnectionList) {
-                    drawArrowBetween(g2d, c.getStartNode().getScreenPosition2D(), c.getEndNode().getScreenPosition2D(), c.isDual(), c.getColor());
+                    drawArrowBetween(g2d, c.getStartNode().getScreenPosition2D(), c.getEndNode().getScreenPosition2D(), c.isDual(), c.getColor(), c.getStartColor());
                 }
                 // if end node selected, draw arrow between the last preview node and the selected end node
                 if (endNode != null) {

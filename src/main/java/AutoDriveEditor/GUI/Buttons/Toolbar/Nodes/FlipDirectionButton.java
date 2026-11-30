@@ -266,7 +266,8 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
                 for (Connection connection : connectionsList) {
                     Point p1 = worldPosToScreenPos(connection.getStartNode().getX(), connection.getStartNode().getZ());
                     Point p2 = worldPosToScreenPos(connection.getEndNode().getX(), connection.getEndNode().getZ());
-                    drawArrowBetween(g1, p2, p1, isDual, connection.getColor());
+                    // flipped: the link will lead into its start node
+                    drawArrowBetween(g1, p2, p1, isDual, connection.getConnectionType().getColor(connection.getStartNode()), connection.getColor());
                 }
                 g1.dispose();
             }

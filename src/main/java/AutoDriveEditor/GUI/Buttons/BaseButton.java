@@ -448,6 +448,22 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
      * @param targetNode End point of the connection arrow
      * @param dualConnection Should it be drawn as a dual connection
      */
+    /**
+     * Same as {@link #drawArrowBetween(Graphics, Point2D, Point2D, boolean, Color)}, with the half
+     * of a two-way link next to the start node drawn in startHalfColour, since each half is
+     * coloured by the node it leads into.
+     */
+    public static void drawArrowBetween(Graphics g, Point2D startNode, Point2D targetNode, boolean dualConnection, Color colour, Color startHalfColour) {
+        drawArrowBetween(g, startNode, targetNode, dualConnection, colour);
+        if (!dualConnection || startHalfColour.equals(colour)) return;
+        Graphics2D gHalf = (Graphics2D) g.create();
+        double angleRad = Math.atan2(startNode.getY() - targetNode.getY(), startNode.getX() - targetNode.getX());
+        gHalf.setColor(startHalfColour);
+        gHalf.drawLine((int) (startNode.getX() - nodeSizeScaledHalf * Math.cos(angleRad)), (int) (startNode.getY() - nodeSizeScaledHalf * Math.sin(angleRad)),
+                (int) ((startNode.getX() + targetNode.getX()) / 2), (int) ((startNode.getY() + targetNode.getY()) / 2));
+        gHalf.dispose();
+    }
+
     public static void drawArrowBetween(Graphics g, Point2D startNode, Point2D targetNode, boolean dualConnection, Color colour) {
 
         Graphics2D gTrans = (Graphics2D) g.create();
@@ -496,16 +512,8 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
         }
     }
 
+    /** Colour of a link leading into endNode, see ConnectionDrawThread.regularColour(). */
     public static Color getConnectionColour(MapNode startNode, MapNode endNode, Connection.ConnectionType type) {
-        // same rule as the map: secondary when one of the two nodes is secondary
-        int startFlag = startNode.getFlag(), endFlag = endNode.getFlag();
-        if (type == Connection.ConnectionType.DUAL) {
-            return ConnectionDrawThread.dualColour(startFlag, endFlag);
-        } else if (type == Connection.ConnectionType.REVERSE || type == Connection.ConnectionType.CROSSED_REVERSE) {
-            return ConnectionDrawThread.reverseColour(startFlag, endFlag);
-        } else if (type == Connection.ConnectionType.REGULAR || type == Connection.ConnectionType.CROSSED_REGULAR || type == Connection.ConnectionType.SUBPRIO) {
-            return ConnectionDrawThread.regularColour(startFlag, endFlag);
-        }
-        return Color.WHITE;
+        return type.getColor(endNode);
     }
 }

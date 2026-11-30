@@ -124,8 +124,9 @@ public class ConnectionSplitterTest {
         MapNode n = node(5, 0, 0, NODE_FLAG_REGULAR);
         oneWay(a, b);
         ConnectionSplitter.split(a, b, n);
-        assertEquals(Connection.ConnectionType.SUBPRIO, RoadMap.getConnection(a, n));
-        assertEquals(Connection.ConnectionType.REGULAR, RoadMap.getConnection(n, b));
+        // a link is secondary when it leads into a secondary node
+        assertEquals(Connection.ConnectionType.REGULAR, RoadMap.getConnection(a, n));
+        assertEquals(Connection.ConnectionType.SUBPRIO, RoadMap.getConnection(n, b));
         assertEquals(NODE_FLAG_REGULAR, n.flag);
     }
 
