@@ -13,18 +13,19 @@ import static AutoDriveEditor.GameControls.GameModifier.*;
  * one click can, like in the game, select a node and then act on it.
  * docs/game-controls-mode.md lists every gesture.
  * <p>
- * Differences with the game, all on purpose:
+ * Differences with the game, all on purpose (the gestures run in the editor's Select tool):
  * <ul>
+ *     <li>a plain click belongs to the Select tool: it neither starts nor ends a
+ *     connection; a node becomes pending with left Ctrl + click (a chain start);</li>
  *     <li>a right drag on a selected node moves the whole selection; the left
- *     button pans the map;</li>
+ *     button selects, the right drag pans from empty space;</li>
  *     <li>left Ctrl + right click adds or edits a destination, left Alt + right
  *     click removes it (the game only does this from HUD buttons, on the
  *     waypoint closest to the vehicle).</li>
- *     <li>left Shift + click on a node selects it, with the pending node if any, in the
- *     Select tool; it replaces the game's subprio toggles (single node and section);</li>
- *     <li>Escape (see {@link #cancel()}), a plain right click, and a plain left click
- *     on empty ground drop the selected node; the game only has the second click on
- *     the same node.</li>
+ *     <li>left Shift + click is a selection click; with a chain under way its node joins
+ *     the selection. It replaces the game's subprio toggles (single node and section);</li>
+ *     <li>Escape (see {@link #cancel()}), a plain right click and a plain left click
+ *     drop the pending node.</li>
  * </ul>
  *
  * @param <N> the node type
@@ -178,13 +179,14 @@ public class GameControlsController<N> {
         boolean acted = false;
         boolean adjustedPaths = false;
 
-        // editor addition, in place of the game's subprio toggles: left Shift + click on a node
-        // drops the pending node and selects both with the Select tool
+        // editor addition, in place of the game's subprio toggles: in the Select tool a left Shift + click
+        // selects; the tool toggles the clicked node itself, this drops the pending node into the selection
         if (only(mods, LEFT_SHIFT) && hovered != null) {
-            List<N> nodes = (selected != null && selected != hovered) ? List.of(selected, hovered) : List.of(hovered);
+            if (selected == null) return false;
+            N pending = selected;
             selected = null;
             chainAnchor = null;
-            graph.selectNodes(nodes);
+            if (pending != hovered) graph.selectNodes(List.of(pending));
             return true;
         }
 
@@ -195,25 +197,22 @@ public class GameControlsController<N> {
             acted = true;
         }
 
-        // editor addition: a plain click on empty ground also drops a pending node
-        if (mods.isEmpty() && hovered == null && selected != null) {
+        // editor rule: a plain click belongs to the Select tool; it ends the pending node
+        if (mods.isEmpty() && selected != null) {
             selected = null;
             chainAnchor = null;
-            acted = true;
+            return true;
         }
 
-        if (hovered != null) {
-            // mouseEventSelectOrConnectWaypoint()
-            boolean connectOneWay = !lShift && !lCtrl && !lAlt;
+        if (hovered != null && selected != null) {
+            // mouseEventSelectOrConnectWaypoint(), from a node made pending by left Ctrl + click:
+            // right Shift connects in reverse, left Ctrl + left Alt dual. Nothing starts a connection here.
+            boolean connectReverse = only(mods, RIGHT_SHIFT);
             boolean connectDual = !lShift && lCtrl && lAlt;
-            if (connectOneWay || connectDual) {
-                if (selected != null) {
-                    if (selected != hovered) graph.toggleConnection(selected, hovered, rShift, connectDual);
-                    selected = null;
-                    adjustedPaths = true;
-                } else {
-                    selected = hovered;
-                }
+            if (connectReverse || connectDual) {
+                if (selected != hovered) graph.toggleConnection(selected, hovered, rShift, connectDual);
+                selected = null;
+                adjustedPaths = true;
                 acted = true;
             }
         }

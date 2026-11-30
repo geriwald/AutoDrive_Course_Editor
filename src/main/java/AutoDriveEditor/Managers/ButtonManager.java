@@ -1,5 +1,6 @@
 package AutoDriveEditor.Managers;
 
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import static AutoDriveEditor.XMLConfig.EditorXML.bGameControls;
 import static AutoDriveEditor.AutoDriveEditor.curveManager;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogButtonManagerInfoMenu.bDebugLogButtonManagerInfo;
@@ -380,6 +382,16 @@ public class ButtonManager implements MultiSelectManager.MultiSelectEventListene
         }
     }
 
+    /** Makes the Select tool the active tool, the default tool of game-controls mode. */
+    public void selectDefaultTool() {
+        for (ButtonNode node : buttonList) {
+            if (node.buttonInterface instanceof MultiSelectButton) {
+                if (currentButton != node) makeCurrent(node);
+                return;
+            }
+        }
+    }
+
     /**
      * deSelectAll() - de-select all buttons
      * triggers onButtonDeselect() for every button the ButtonManager manages
@@ -392,6 +404,8 @@ public class ButtonManager implements MultiSelectManager.MultiSelectEventListene
         }
         currentButton = null;
         if (bDebugLogButtonManagerInfo) LOG.info("## ButtonManager.deSelectAll() ##  Deselecting all");
+        // game-controls mode has no "no tool" state: turning a tool off returns to the Select tool
+        if (DefaultToolRules.selectWhenNoTool(bGameControls, true)) selectDefaultTool();
 
     }
 

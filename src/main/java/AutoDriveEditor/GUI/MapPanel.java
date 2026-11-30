@@ -1,5 +1,7 @@
 package AutoDriveEditor.GUI;
 
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
+
 import AutoDriveEditor.Classes.Curves.CurveHandleDisplay;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.Util_Classes.ColourUtils;
@@ -883,7 +885,10 @@ public class MapPanel extends JLayeredPane {
     public void mouseButtonClicked(MouseEvent e) {
         // a click on a destination pin or its name label edits the marker when no tool is active;
         // a click on a node keeps its usual meaning, even where the pin overlaps it
-        if (e.getButton() != MouseEvent.BUTTON1 || e.getClickCount() != 1 || ButtonManager.currentButton != null) return;
+        // (in game-controls mode the Select tool stands for "no tool")
+        boolean noTool = ButtonManager.currentButton == null
+                || (bGameControls && ButtonManager.currentButton.buttonInterface instanceof MultiSelectButton);
+        if (e.getButton() != MouseEvent.BUTTON1 || e.getClickCount() != 1 || !noTool) return;
         if (getNodeAtScreenPosition(e.getX(), e.getY()) != null) return;
         MapNode marker = MapLabelLayout.markerAt(NodeDrawThread.getMarkerHits(), e.getX(), e.getY());
         if (marker != null && marker.hasMapMarker()) EditMarkerButton.editMarker(marker);

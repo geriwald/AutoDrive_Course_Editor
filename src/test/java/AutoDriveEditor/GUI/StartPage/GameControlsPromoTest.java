@@ -41,10 +41,11 @@ public class GameControlsPromoTest {
     public void listsTheFourKeyGesturesWithTheirGlyphs() {
         List<GestureRow> g = GameControlsPromo.content(true).gestures;
         assertEquals(4, g.size());
+        // the Select tool is the default tool: left drag selects, right drag moves a node or pans
         assertEquals(GestureRow.Mouse.LEFT_DRAG, g.get(0).mouse);
         assertTrue(g.get(0).keys.isEmpty());
-        assertEquals(GestureRow.Mouse.LEFT_DRAG, g.get(1).mouse);
-        assertEquals(List.of("L-Shift"), g.get(1).keys);
+        assertEquals(GestureRow.Mouse.RIGHT_DRAG, g.get(1).mouse);
+        assertTrue(g.get(1).keys.isEmpty());
         assertEquals(GestureRow.Mouse.RIGHT_DRAG, g.get(2).mouse);
         assertTrue(g.get(2).keys.isEmpty());
         assertEquals(GestureRow.Mouse.LEFT_CLICK, g.get(3).mouse);

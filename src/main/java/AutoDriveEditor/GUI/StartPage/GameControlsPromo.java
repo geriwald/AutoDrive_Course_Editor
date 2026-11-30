@@ -26,9 +26,9 @@ public final class GameControlsPromo {
         public final String introKey = "startpage_gc_line_game";
         // the same mouse glyphs and key caps as the Help panel
         public final List<GestureRow> gestures = Arrays.asList(
-                new GestureRow(GestureRow.Mouse.LEFT_DRAG, "startpage_gc_gesture_pan"),
-                new GestureRow(GestureRow.Mouse.LEFT_DRAG, "startpage_gc_gesture_select", "L-Shift"),
+                new GestureRow(GestureRow.Mouse.LEFT_DRAG, "startpage_gc_gesture_select"),
                 new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "startpage_gc_gesture_move"),
+                new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "startpage_gc_gesture_pan"),
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "startpage_gc_gesture_add", "L-Ctrl"));
         public final String statusKey;
         public final String actionKey;

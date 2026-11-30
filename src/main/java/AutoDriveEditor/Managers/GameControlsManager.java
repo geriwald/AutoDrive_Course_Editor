@@ -5,6 +5,7 @@ import AutoDriveEditor.GUI.StartPage.StartPage;
 import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
 import AutoDriveEditor.Classes.Snapping.NodeSnapper;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton;
+import AutoDriveEditor.GUI.Buttons.LinerLineBaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MoveNodeButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 import AutoDriveEditor.GameControls.AdeGameGraph;
@@ -12,7 +13,6 @@ import AutoDriveEditor.GameControls.GameControlsController;
 import AutoDriveEditor.GameControls.GameModifier;
 import AutoDriveEditor.GameControls.GameMouseButton;
 import AutoDriveEditor.GameControls.ModifierKeyTracker;
-import AutoDriveEditor.Listeners.MouseGestures;
 import AutoDriveEditor.RoadNetwork.ConnectionSplitter;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
@@ -24,6 +24,8 @@ import java.awt.geom.Point2D;
 import java.util.Set;
 
 import static AutoDriveEditor.AutoDriveEditor.buttonManager;
+import static AutoDriveEditor.AutoDriveEditor.curveManager;
+import static AutoDriveEditor.Managers.MultiSelectManager.multiSelectList;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.MapPanel.*;
@@ -34,9 +36,9 @@ import static AutoDriveEditor.Listeners.MouseListener.currentMouseY;
 import static AutoDriveEditor.XMLConfig.EditorXML.*;
 
 /**
- * Game-controls mode: when it is on and no toolbar tool is selected, the map
- * reacts to the mouse gestures of AutoDrive's in-game editor. A selected
- * toolbar tool always takes precedence. See docs/game-controls-mode.md.
+ * Game-controls mode: the Select tool is the default tool, and in it the map also
+ * reacts to the modified mouse gestures of AutoDrive's in-game editor. Any other
+ * toolbar tool keeps its own behaviour. See docs/game-controls-mode.md.
  */
 public class GameControlsManager extends RenderManager.Drawable {
 
@@ -76,10 +78,12 @@ public class GameControlsManager extends RenderManager.Drawable {
         for (ButtonManager.ButtonInterface b : buttonManager.getPanelGroup("Nodes")) {
             if (b instanceof MoveNodeButton) ((MoveNodeButton) b).showInToolbar(!bGameControls);
         }
+        // the Select tool is the default tool of the mode
+        if (DefaultToolRules.selectWhenNoTool(bGameControls, buttonManager.getCurrentButton() == null)) buttonManager.selectDefaultTool();
     }
 
     private boolean isActive() {
-        if (bGameControls && roadMap != null && buttonManager.getCurrentButton() == null) return true;
+        if (bGameControls && roadMap != null && isSelectToolOrNone(buttonManager.getCurrentButton())) return true;
         // a tool or the settings took over: forget the half-done gesture
         if (controller.getSelected() != null || controller.isMoving()) controller.reset();
         updateHint();
@@ -122,11 +126,41 @@ public class GameControlsManager extends RenderManager.Drawable {
         return keyTracker.modifiersFor(e.getModifiersEx());
     }
 
-    /** Nodes move with a right drag when no tool is selected, and with the Select tool too. */
+    /**
+     * Call before a right click reaches the tools: they may cancel something with it.
+     *
+     * @return true when the click finds nothing to cancel, so the Select tool must take over after it
+     */
+    public boolean rightClickReturnsToSelect(MouseEvent e) {
+        if (e.getButton() != MouseEvent.BUTTON3 || buttonManager == null) return false;
+        ButtonManager.ButtonInterface tool = buttonManager.getCurrentButton();
+        boolean somethingToCancel = LinerLineBaseButton.isLineInProgress()
+                || (curveManager != null && curveManager.isCurvePreviewCreated())
+                || controller.getSelected() != null
+                || (tool != null && tool.useMultiSelection() && !multiSelectList.isEmpty());
+        boolean modifierHeld = e.isControlDown() || e.isAltDown() || e.isShiftDown();
+        return DefaultToolRules.rightClickReturnsToSelect(bGameControls, tool instanceof MultiSelectButton, somethingToCancel, modifierHeld);
+    }
+
+    /** The game gestures live in the Select tool, the default tool of the mode (none only for a moment). */
+    private static boolean isSelectToolOrNone(ButtonManager.ButtonInterface tool) {
+        return tool == null || tool instanceof MultiSelectButton;
+    }
+
+    /** Nodes move with a right drag in the Select tool. */
     private boolean canMoveNodes() {
         if (!bGameControls || roadMap == null || buttonManager == null) return false;
-        ButtonManager.ButtonInterface tool = buttonManager.getCurrentButton();
-        return tool == null || tool instanceof MultiSelectButton;
+        return isSelectToolOrNone(buttonManager.getCurrentButton());
+    }
+
+    /**
+     * In the Select tool, left Ctrl, left Alt and right Shift clicks are game gestures
+     * (chain, delete, connect), so the tool must not also toggle the node.
+     */
+    public boolean isGameModifierClick(MouseEvent e) {
+        if (!bGameControls) return false;
+        Set<GameModifier> mods = modifiers(e);
+        return mods.contains(GameModifier.LEFT_CTRL) || mods.contains(GameModifier.LEFT_ALT) || mods.contains(GameModifier.RIGHT_SHIFT);
     }
 
     /**
@@ -182,22 +216,6 @@ public class GameControlsManager extends RenderManager.Drawable {
         MapNodeSnapping.endGesture();
         dragging = false;
         return press;
-    }
-
-    /** @return true when a left press may start a left Shift area selection (see MouseGestures.shiftDragSelects) */
-    public boolean isShiftSelectPress(MouseEvent e) {
-        boolean noTool = bGameControls && roadMap != null && buttonManager.getCurrentButton() == null;
-        Set<GameModifier> mods = modifiers(e);
-        boolean leftShiftOnly = mods.size() == 1 && mods.contains(GameModifier.LEFT_SHIFT);
-        return MouseGestures.shiftDragSelects(MouseGestures.MouseButton.fromAwt(e.getButton()), noTool, leftShiftOnly,
-                getNodeAtScreenPosition(e.getX(), e.getY()) != null);
-    }
-
-    /** Opens the Select tool, keeping the current selection; a pending node is dropped. */
-    public void openSelectTool() {
-        controller.cancel();
-        updateHint();
-        graph.selectNodes(java.util.Collections.emptyList());
     }
 
     /** @return true when the press belongs to a node move, so the map must not pan */
@@ -285,7 +303,7 @@ public class GameControlsManager extends RenderManager.Drawable {
         if (!bGameControls || buttonManager == null) return;
         // a node move also runs with the Select tool
         if (controller.isMoving()) MapNodeSnapping.drawGuides(g, graph.getNodeSnap());
-        if (buttonManager.getCurrentButton() != null) return;
+        if (!isSelectToolOrNone(buttonManager.getCurrentButton())) return;
         if (creatingGesture && !controller.isMoving()) MapNodeSnapping.drawGuides(g, createSnap);
         if (insertHit != null && !controller.isMoving()) AddNodeBaseButton.drawInsertIndicator(g, insertHit);
         MapNode selected = controller.getSelected();

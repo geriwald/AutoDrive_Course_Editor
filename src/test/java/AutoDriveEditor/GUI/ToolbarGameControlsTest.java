@@ -49,12 +49,12 @@ public class ToolbarGameControlsTest {
     }
 
     @Test
-    public void hidingTheMoveToolDeselectsIt() {
+    public void hidingTheMoveToolFallsBackToTheSelectTool() {
         // makeCurrent() would build the move widget, which needs a loaded map
         ButtonManager.currentButton = moveButton.buttonNode;
         assertSame(moveButton, buttonManager.getCurrentButton());
         GameControlsManager.setGameControls(true);
-        assertNull(buttonManager.getCurrentButton());
+        assertSame(SharedToolbar.byId("MultiSelectButton"), buttonManager.getCurrentButton());
     }
 
     @Test

@@ -18,7 +18,6 @@ import static AutoDriveEditor.GUI.MapImage.pdaImage;
 import static AutoDriveEditor.GUI.MapPanel.bIsShiftPressed;
 import static AutoDriveEditor.GUI.MapPanel.screenPosToWorldPos;
 import static AutoDriveEditor.Listeners.MouseGestures.*;
-import static AutoDriveEditor.XMLConfig.EditorXML.bGameControls;
 import static AutoDriveEditor.XMLConfig.EditorXML.bMiddleMouseMove;
 import static AutoDriveEditor.XMLConfig.EditorXML.curveIterationsDefault;
 import static AutoDriveEditor.XMLConfig.EditorXML.curveSliderMax;
@@ -36,8 +35,6 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
     // a pan button press, held back from the tools until we know it is a click
     private MouseEvent heldPanPress;
     private boolean heldPanPressDragged;
-    // the held press is a left Shift press on empty ground in game-controls mode: a drag selects
-    private boolean heldPressSelects;
     private int swallowClickButton = MouseEvent.NOBUTTON;
 
     public MouseListener(MapPanel mapPanel) {
@@ -50,7 +47,7 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
 
     /** @return the mouse button that pans the map when dragged */
     public static MouseButton currentPanButton() {
-        return panButton(bMiddleMouseMove, bGameControls && buttonManager != null && buttonManager.getCurrentButton() == null);
+        return panButton(bMiddleMouseMove);
     }
 
     @Override
@@ -61,11 +58,14 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
             return;
         }
         storeCurrentMousePos(e.getX(), e.getY());
+        // game-controls mode: a right click that has nothing to cancel returns to the Select tool
+        boolean backToSelect = gameControlsManager.rightClickReturnsToSelect(e);
         multiSelectManager.mouseClicked(e);
         widgetManager.mouseClicked(e);
         buttonManager.mouseClicked(e);
         curveManager.mouseClicked(e);
         getMapPanel().mouseButtonClicked(e);
+        if (backToSelect) buttonManager.selectDefaultTool();
         storePreviousMousePos(e.getX(), e.getY());
 
     }
@@ -90,9 +90,7 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
             // so only the release tells if this press was a click
             heldPanPress = e;
             heldPanPressDragged = false;
-            // left Shift on empty ground: the drag will select, so the map does not pan
-            heldPressSelects = gameControlsManager.isShiftSelectPress(e);
-            if (!heldPressSelects) getMapPanel().mouseButtonPressed(e);
+            getMapPanel().mouseButtonPressed(e);
         } else {
             // a press that grabs a node in game-controls mode must not pan the map
             if (!deliverPressedToTools(e)) getMapPanel().mouseButtonPressed(e);
@@ -143,7 +141,6 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         if (heldPanPress != null && e.getButton() == heldPanPress.getButton()) {
             MouseEvent press = heldPanPress;
             heldPanPress = null;
-            heldPressSelects = false;
             if (heldPanPressDragged) {
                 swallowClickButton = e.getButton();
                 storeCurrentMousePos(e.getX(), e.getY());
@@ -187,17 +184,6 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
             gameControlsManager.capturedMouseDragged(e);
             storePreviousMousePos(e.getX(), e.getY());
             return;
-        }
-        if (heldPanPress != null && heldPressSelects) {
-            if (!isPastDragThreshold(heldPanPress.getX(), heldPanPress.getY(), e.getX(), e.getY())) return;
-            // left Shift + left drag: open the Select tool and let it draw the area selection from the press
-            MouseEvent press = heldPanPress;
-            heldPanPress = null;
-            heldPressSelects = false;
-            gameControlsManager.openSelectTool();
-            storeCurrentMousePos(press.getX(), press.getY());
-            deliverPressedToTools(press);
-            storeCurrentMousePos(e.getX(), e.getY());
         }
         if (heldPanPress != null) {
             // a pan drag only moves the map
