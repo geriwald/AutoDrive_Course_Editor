@@ -182,7 +182,7 @@ public class AdeGameGraph implements GameGraph<MapNode> {
             moveStart[i] = new double[]{n.x, n.y, n.z};
         }
         nodeSnap = null;
-        nodeSnapper = bNodeSnapEnabled ? MapNodeSnapping.build(moveNodes) : null;
+        nodeSnapper = bNodeSnapEnabled ? MapNodeSnapping.build(moveNodes).setMovingNode(node) : null;
     }
 
     @Override

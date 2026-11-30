@@ -187,6 +187,7 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
                 break;
             case EXTENSION:
             case LINE:
+            case NEIGHBOURS:
                 candidates.add(ConnectionSplitter.intersect(hit, snap.lineFrom.x, snap.lineFrom.z,
                         snap.lineTo.x - snap.lineFrom.x, snap.lineTo.z - snap.lineFrom.z));
                 break;
