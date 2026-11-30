@@ -68,6 +68,8 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
         curveOptionsPanel.setBorderWidth(2);
         curveOptionsPanel.setBorderRadius(12);
         curveOptionsPanel.setAnchorComponent(getMapPanel());
+        // stay inside the map, at its bottom, above the screen edge and the taskbar
+        curveOptionsPanel.setDockedAtAnchorBottom(true);
         curveOptionsPanel.setAnchorPositionY(-25);
         getMapPanel().add(curveOptionsPanel, POPUP_LAYER);
 
