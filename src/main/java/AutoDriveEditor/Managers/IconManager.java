@@ -136,6 +136,7 @@ public class IconManager {
 
     public static final String BUTTON_SWAP_PRIORITY_ICON = "Swap_Priority_Icon";
     public static final String BUTTON_FLIP_CONNECTION_ICON = "Swap_Direction_Icon";
+    public static final String BUTTON_CYCLE_CONNECTION_TYPE_ICON = "Cycle_Connection_Type_Icon";
     public static final String CURVEPANEL_SWAP_DIRECTION_ICON = "Swap_Direction_Icon2";
 
     public static final String BUTTON_ROTATE_NODE_ICON = "Rotate_Node_Icon";
@@ -314,6 +315,7 @@ public class IconManager {
         iconList.add(new EditorIcon(BUTTON_ADD_SUBPRIO_REVERSE_CONNECTION_ICON, "editor/toolbar/buttons/connection_reverse_alt_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_SWAP_PRIORITY_ICON, "editor/toolbar/buttons/swap_priority_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_FLIP_CONNECTION_ICON, "editor/toolbar/buttons/swap_direction_icon.svg", 20, 20));
+        iconList.add(new EditorIcon(BUTTON_CYCLE_CONNECTION_TYPE_ICON, "editor/toolbar/buttons/cycle_connection_type_icon.svg", 20, 20));
         iconList.add(new EditorIcon(CURVEPANEL_SWAP_DIRECTION_ICON, "editor/toolbar/buttons/curve_swap_direction.svg", 20, 20));
 
         iconList.add(new EditorIcon(BUTTON_ROTATE_NODE_ICON, "editor/toolbar/buttons/rotate_node_icon.svg", 20, 20));

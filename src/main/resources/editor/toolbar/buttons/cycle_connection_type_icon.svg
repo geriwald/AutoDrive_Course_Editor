@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Cycle connection type: single (green), dual (blue), reverse (cyan) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 20 20" text-rendering="geometricPrecision" shape-rendering="geometricPrecision" fill="none">
+  <path d="M1.042,-5.909A6.0,6.0 0 0 1 5.977,0.523" stroke="#1e6d12" stroke-width="3.6" stroke-linecap="butt"/>
+  <path d="M1.042,-5.909A6.0,6.0 0 0 1 5.977,0.523" stroke="#1ddd00" stroke-width="2.2" stroke-linecap="butt"/>
+  <path d="M8.966,0.784L5.663,4.109L2.989,0.261z" fill="#1ddd00" stroke="#1e6d12" stroke-width="0.6" stroke-linejoin="round"/>
+  <path d="M4.596,3.857A6.0,6.0 0 0 1 -3.441,4.915" stroke="#00096c" stroke-width="3.6" stroke-linecap="butt"/>
+  <path d="M4.596,3.857A6.0,6.0 0 0 1 -3.441,4.915" stroke="#2626ff" stroke-width="2.2" stroke-linecap="butt"/>
+  <path d="M-5.162,7.372L-6.390,2.850L-1.721,2.457z" fill="#2626ff" stroke="#00096c" stroke-width="0.6" stroke-linejoin="round"/>
+  <path d="M-5.638,2.052A6.0,6.0 0 0 1 -2.536,-5.438" stroke="#008090" stroke-width="3.6" stroke-linecap="butt"/>
+  <path d="M-5.638,2.052A6.0,6.0 0 0 1 -2.536,-5.438" stroke="#00fffe" stroke-width="2.2" stroke-linecap="butt"/>
+  <path d="M-3.804,-8.157L0.727,-6.959L-1.268,-2.719z" fill="#00fffe" stroke="#008090" stroke-width="0.6" stroke-linejoin="round"/>
+</svg>

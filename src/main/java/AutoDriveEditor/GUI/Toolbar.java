@@ -46,6 +46,7 @@ public class Toolbar extends JPanel {
         buttonManager.addButton(new ReverseConnectionButton(nodePanel));
         buttonManager.addButton(new SwapNodePriorityButton(nodePanel));
         buttonManager.addButton(new FlipDirectionButton(nodePanel));
+        buttonManager.addButton(new CycleConnectionTypeButton(nodePanel));
         buttonManager.addButton(new RotationButton(nodePanel));
         buttonManager.addButton(new DeleteNodeButton(nodePanel));
 
