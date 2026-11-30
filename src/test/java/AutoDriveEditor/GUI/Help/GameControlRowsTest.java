@@ -48,6 +48,7 @@ public class GameControlRowsTest {
         assertNotNull(find(rows, RIGHT_DRAG));
         assertNotNull(find(rows, LEFT_CLICK, "L-Shift"));
         assertNull("the left drag pans, it no longer moves a node", find(rows, LEFT_DRAG));
+        assertNotNull("left Shift + left drag selects", find(rows, LEFT_DRAG, "L-Shift"));
         assertNotNull(find(rows, RIGHT_CLICK, "L-Ctrl"));
         assertNotNull(find(rows, RIGHT_CLICK, "L-Alt"));
         for (GestureRow r : rows) assertTrue(r.meaningKey, EN.containsKey(r.meaningKey));
@@ -73,6 +74,7 @@ public class GameControlRowsTest {
         assertNotNull(find(ToolGuides.gameRows("MoveNodeButton"), RIGHT_DRAG));
         assertNull(find(ToolGuides.gameRows("MoveNodeButton"), LEFT_DRAG));
         assertNotNull(find(ToolGuides.gameRows("MultiSelectButton"), LEFT_CLICK, "L-Shift"));
+        assertNotNull(find(ToolGuides.gameRows("MultiSelectButton"), LEFT_DRAG, "L-Shift"));
         assertTrue("left Shift no longer swaps the priority", ToolGuides.gameRows("SwapNodePriorityButton").isEmpty());
         assertNotNull(find(ToolGuides.gameRows("DeleteMarkerButton"), RIGHT_CLICK, "L-Alt"));
         assertTrue(ToolGuides.gameRows("BezierCurveButton").isEmpty());

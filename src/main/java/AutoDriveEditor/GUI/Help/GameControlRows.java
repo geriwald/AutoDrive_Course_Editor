@@ -40,6 +40,7 @@ public final class GameControlRows {
         rows.add(new GestureRow(LEFT_CLICK, "help_game_ctrl_shift_click", L_CTRL, L_SHIFT));
         rows.add(new GestureRow(LEFT_CLICK, "help_game_ctrl_rshift_click", L_CTRL, R_SHIFT));
         rows.add(new GestureRow(LEFT_CLICK, "help_game_section_delete", L_SHIFT, L_CTRL, L_ALT));
+        rows.add(new GestureRow(LEFT_DRAG, "help_game_shift_drag_select", L_SHIFT));
         rows.add(new GestureRow(RIGHT_DRAG, "help_game_right_drag_node"));
         rows.add(new GestureRow(RIGHT_DRAG, "help_game_shift_drag_node", L_SHIFT));
         rows.add(new GestureRow(RIGHT_CLICK, "help_game_destination_edit", L_CTRL));

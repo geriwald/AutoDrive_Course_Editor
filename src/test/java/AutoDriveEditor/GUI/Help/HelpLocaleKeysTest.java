@@ -34,8 +34,8 @@ public class HelpLocaleKeysTest {
     @Test
     public void mouseAndGameKeysExist() {
         List<GestureRow> rows = new ArrayList<>();
-        rows.addAll(MouseControls.rows(false));
-        rows.addAll(MouseControls.rows(true));
+        rows.addAll(MouseControls.rows(false, false));
+        rows.addAll(MouseControls.rows(true, false));
         rows.addAll(MouseControls.rows(false, true));
         rows.addAll(MouseControls.rows(true, true));
         rows.addAll(GameControlRows.rows(true));
