@@ -26,6 +26,7 @@ public class RecentFilesMenu extends JMenuBase {
     private static ActionListener recentMenuItemListener;
     private static ActionListener clearListListener;
     private static JMenu recentSubMenu;
+    private static Runnable recentFilesChangedListener;
 
     public RecentFilesMenu() {
         recentSubMenu = makeSubMenu("menu_file_recent", true);
@@ -33,15 +34,7 @@ public class RecentFilesMenu extends JMenuBase {
         // create the shared actionListener used by all the previous file menus
         recentMenuItemListener = e -> {
             RecentJMenuItem menuItem = (RecentJMenuItem) e.getSource();
-            String filePath = menuItem.getConfigPath();
-            checkIfConfigIsStaleAndConfirmSave();
-            curveManager.cancelAllCurves();
-            if (menuItem.getConfigType() == CONFIG_SAVEGAME) {
-                loadGameConfig(new File(filePath));
-            } else if (menuItem.getConfigType() == CONFIG_ROUTEMANAGER) {
-                loadRouteManagerXML(new File(filePath), false, null);
-            }
-
+            openRecentConfig(menuItem.getConfigPath(), menuItem.getConfigType());
         };
 
         // create an actionListener for the clear list menu item.
@@ -50,20 +43,44 @@ public class RecentFilesMenu extends JMenuBase {
             if (result == JOptionPane.OK_OPTION) {
                 recentFilesList.clear();
                 recentSubMenu.removeAll();
+                notifyRecentFilesChanged();
             }
         };
         if (!recentFilesList.isEmpty()) recreateRecentFilesMenu();
     }
 
+    public static void openRecentConfig(String filePath, int configType) {
+        checkIfConfigIsStaleAndConfirmSave();
+        curveManager.cancelAllCurves();
+        if (configType == CONFIG_SAVEGAME) {
+            loadGameConfig(new File(filePath));
+        } else if (configType == CONFIG_ROUTEMANAGER) {
+            loadRouteManagerXML(new File(filePath), false, null);
+        }
+    }
+
+    // Called whenever the list changes, so the start page can redraw its cards
+    public static void setRecentFilesChangedListener(Runnable listener) {
+        recentFilesChangedListener = listener;
+    }
+
+    private static void notifyRecentFilesChanged() {
+        if (recentFilesChangedListener != null) recentFilesChangedListener.run();
+    }
+
+    public static void removeFromRecentFiles(String path) {
+        if (recentFilesList.removeIf(entry -> entry.path.equals(path))) {
+            LOG.info("Removed {} from recent files", path);
+            recreateRecentFilesMenu();
+            notifyRecentFilesChanged();
+        }
+    }
+
     public static void addToRecentFiles(String newPath, int configType) {
 
-        // Check if the path is already on the recent list, if it is, return, doing nothing
-        boolean found = false;
-        for (RecentEntry entry : recentFilesList) {
-            if (entry.path.equals(newPath)) {
-                LOG.info("Config Filename is already in recent files list");
-                return;
-            }
+        // A config that is already on the list moves back to the top with a fresh date
+        if (recentFilesList.removeIf(entry -> entry.path.equals(newPath))) {
+            LOG.info("Config Filename is already in recent files list, moving it to the top");
         }
 
         String typeString;
@@ -82,12 +99,15 @@ public class RecentFilesMenu extends JMenuBase {
         }
 
         // Add the new path to the top of the list
-        recentFilesList.addFirst(new RecentEntry(newPath, configType));
+        recentFilesList.addFirst(new RecentEntry(newPath, configType, System.currentTimeMillis()));
         // removeOriginalNodes the old menu items and re-make them to the new list order
         recreateRecentFilesMenu();
+        notifyRecentFilesChanged();
     }
 
     private static void recreateRecentFilesMenu() {
+        // the menu does not exist before the menu bar is built
+        if (recentSubMenu == null) return;
         recentSubMenu.removeAll();
         if (!recentFilesList.isEmpty()) {
             JMenuItem removeMenuItem = new JMenuItem();
@@ -119,21 +139,30 @@ public class RecentFilesMenu extends JMenuBase {
     public static class RecentEntry {
         private int configType;
         private String path;
+        // epoch millis of the last opening, 0 when unknown (entries saved by older versions)
+        private long lastOpened;
 
         public RecentEntry(String path, int configType) {
+            this(path, configType, 0L);
+        }
+
+        public RecentEntry(String path, int configType, long lastOpened) {
             this.configType = configType;
             this.path = path;
+            this.lastOpened = lastOpened;
         }
 
         // getters
 
         public String getConfigPath() { return this.path; }
         public int getConfigType() { return this.configType; }
+        public long getLastOpened() { return this.lastOpened; }
 
         // setters
 
         public void setConfigPath(String path) { this.path = path; }
         public void setConfigType(int configType) { this.configType = configType; }
+        public void setLastOpened(long lastOpened) { this.lastOpened = lastOpened; }
     }
 
     private static class RecentJMenuItem extends JMenuItem {

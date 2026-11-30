@@ -2,6 +2,7 @@ package AutoDriveEditor;
 
 import AutoDriveEditor.GUI.ActionBar;
 import AutoDriveEditor.GUI.MapPanel;
+import AutoDriveEditor.GUI.StartPage.StartPage;
 import AutoDriveEditor.GUI.Menus.EditorMenu;
 import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
 import AutoDriveEditor.GUI.RenderThreads.NodeDrawThread;
@@ -148,6 +149,7 @@ public class AutoDriveEditor extends JFrame {
 
         MapPanel mapPanel = new MapPanel();
         mapPanel.putClientProperty("Panel.insets", "0 0 0 0");
+        StartPage.install(mapPanel, false);
         TextPanel textPanel = new TextPanel();
         textPanel.setVisible(bTextPanelVisible);
 

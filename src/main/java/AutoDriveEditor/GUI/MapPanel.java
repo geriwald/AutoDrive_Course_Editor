@@ -8,6 +8,7 @@ import AutoDriveEditor.GUI.Labels.MapLabelRenderer.HoverRow;
 import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
 import AutoDriveEditor.GUI.RenderThreads.NodeDrawThread;
 import AutoDriveEditor.Listeners.MouseGestures;
+import AutoDriveEditor.GUI.StartPage.StartPage;
 import AutoDriveEditor.Listeners.MouseListener;
 import AutoDriveEditor.Managers.ButtonManager;
 import AutoDriveEditor.Managers.RenderManager;
@@ -1037,7 +1038,10 @@ public class MapPanel extends JLayeredPane {
     // setters
     //
 
-   public void setRoadMap(RoadMap roadMap) { MapPanel.roadMap = roadMap; }
+   public void setRoadMap(RoadMap roadMap) {
+       MapPanel.roadMap = roadMap;
+       StartPage.setConfigLoaded(roadMap != null);
+   }
 
    public void setMapScale(int newMapScale) { MapPanel.mapScale = newMapScale; }
 

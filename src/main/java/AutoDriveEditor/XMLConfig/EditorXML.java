@@ -371,12 +371,13 @@ public class EditorXML {
                         Element entryElement = (Element) recentEntries.item(i);
                         String path = entryElement.getAttribute("Path");
                         String typeStr = entryElement.getAttribute("Type");
+                        long lastOpened = parseLastOpened(entryElement.getAttribute("LastOpened"));
                         if (!path.isEmpty() && !typeStr.isEmpty()) {
                             try {
                                 int type = Integer.parseInt(typeStr);
                                 if (type == 1 || type == 2) {
                                     if (bDebugLogXMLInfo) LOG.info("Adding {} to list", path);
-                                    recentFilesList.addLast(new RecentFilesMenu.RecentEntry(path, type));
+                                    recentFilesList.addLast(new RecentFilesMenu.RecentEntry(path, type, lastOpened));
                                 } else {
                                     LOG.info("      Skipping Entry {} -> <Type> is invalid", i + 1);
                                 }
@@ -660,6 +661,7 @@ public class EditorXML {
                 Element entryElement = doc.createElement("Recent");
                 entryElement.setAttribute("Path", entry.getConfigPath());
                 entryElement.setAttribute("Type", String.valueOf(entry.getConfigType()));
+                if (entry.getLastOpened() > 0) entryElement.setAttribute("LastOpened", String.valueOf(entry.getLastOpened()));
                 recentFile.appendChild(entryElement);
             }
             rootElement.appendChild(recentFile);
@@ -888,6 +890,16 @@ public class EditorXML {
                 }
             }
             getMapPanel().repaint();
+        }
+    }
+
+    // LastOpened is optional, entries written by older versions have none
+    static long parseLastOpened(String value) {
+        if (value == null || value.isEmpty()) return 0L;
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            return 0L;
         }
     }
 }

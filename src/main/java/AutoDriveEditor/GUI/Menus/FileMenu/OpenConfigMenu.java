@@ -27,6 +27,11 @@ public class OpenConfigMenu extends JMenuItemBase {
     @Override
     public void actionPerformed(ActionEvent e) {
         super.actionPerformed(e);
+        chooseAndOpenConfig();
+    }
+
+    // Shared with the start page's "Open config" card
+    public static void chooseAndOpenConfig() {
         // check if the current config has been changed a confirm save before loading a new config
         checkIfConfigIsStaleAndConfirmSave();
 
