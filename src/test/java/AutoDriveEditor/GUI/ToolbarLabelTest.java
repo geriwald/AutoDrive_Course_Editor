@@ -55,20 +55,23 @@ public class ToolbarLabelTest {
     }
 
     @Test
-    public void htmlPutsTheShortcutOnItsOwnLine() {
-        assertEquals("<html><div style='text-align:center;width:70px'>Move nodes<br><b>M</b></div></html>",
-                ToolbarLabel.fromTooltip("Move nodes\n\n( Shortcut: M )").toHtml(70));
+    public void rowPutsTheShortcutGreyedAtTheRightEdge() {
+        assertEquals("<html><table cellpadding=0 cellspacing=0 width=118><tr><td nowrap>Move</td>"
+                        + "<td align=right nowrap><font color=#8c8c8c>M</font></td></tr></table></html>",
+                ToolbarLabel.fromTooltip("Move nodes\n\n( Shortcut: M )").toRowHtml("Move", 118, "#8c8c8c"));
     }
 
     @Test
-    public void htmlWithoutShortcutHasOneBlock() {
-        assertEquals("<html><div style='text-align:center;width:70px'>Show/Hide nodes</div></html>",
-                ToolbarLabel.fromTooltip("Show/Hide nodes").toHtml(70));
+    public void rowWithoutShortcutHasAnEmptyRightCell() {
+        assertEquals("<html><table cellpadding=0 cellspacing=0 width=118><tr><td nowrap>Nodes</td>"
+                        + "<td align=right nowrap><font color=#8c8c8c></font></td></tr></table></html>",
+                ToolbarLabel.fromTooltip("Show/Hide nodes").toRowHtml("Nodes", 118, "#8c8c8c"));
     }
 
     @Test
-    public void htmlEscapesSpecialCharacters() {
-        assertEquals("<html><div style='text-align:center;width:50px'>A &lt;&amp;&gt; B</div></html>",
-                ToolbarLabel.fromTooltip("A <&> B").toHtml(50));
+    public void rowEscapesSpecialCharacters() {
+        assertEquals("<html><table cellpadding=0 cellspacing=0 width=90><tr><td nowrap>A &lt;&amp;&gt; B</td>"
+                        + "<td align=right nowrap><font color=#000000>Shift + &lt;</font></td></tr></table></html>",
+                ToolbarLabel.fromTooltip("x\n\n( Shortcut: Shift + < )").toRowHtml("A <&> B", 90, "#000000"));
     }
 }

@@ -47,14 +47,13 @@ public final class ToolbarLabel {
     }
 
     /**
-     * The label as button text: the title, wrapped to the given width, and
-     * the shortcut in bold on its own line.
+     * The label as a toolbar row: the short label on the left, the shortcut
+     * greyed at the right edge.
      */
-    public String toHtml(int widthPx) {
-        StringBuilder html = new StringBuilder("<html><div style='text-align:center;width:")
-                .append(widthPx).append("px'>").append(escape(title));
-        if (!shortcut.isEmpty()) html.append("<br><b>").append(escape(shortcut)).append("</b>");
-        return html.append("</div></html>").toString();
+    public String toRowHtml(String label, int widthPx, String shortcutColor) {
+        return "<html><table cellpadding=0 cellspacing=0 width=" + widthPx + "><tr><td nowrap>" + escape(label)
+                + "</td><td align=right nowrap><font color=" + shortcutColor + ">" + escape(shortcut)
+                + "</font></td></tr></table></html>";
     }
 
     private static String escape(String s) {

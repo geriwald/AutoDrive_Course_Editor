@@ -20,6 +20,7 @@ public class LocaleManager {
 
     // ResourceBundle to hold the localized strings.
     public static ResourceBundle localeString;
+    private static ResourceBundle englishStrings;
     // Locale object to hold the current locale.
     public static Locale locale;
 
@@ -104,6 +105,17 @@ public class LocaleManager {
      * @param key The key for the desired localized string.
      * @return The localized string corresponding to the key.
      */
+    /** The string in the current language, else in English, else null. */
+    public static String getLocaleStringOrEnglish(String key) {
+        if (englishStrings == null) englishStrings = ResourceBundle.getBundle("locale.AutoDriveEditor", Locale.US);
+        return lookup(localeString, englishStrings, key);
+    }
+
+    static String lookup(ResourceBundle current, ResourceBundle english, String key) {
+        if (current != null && current.containsKey(key)) return current.getString(key);
+        return english.containsKey(key) ? english.getString(key) : null;
+    }
+
     public static String getLocaleString(String key) {
         try {
             return localeString.getString(key);

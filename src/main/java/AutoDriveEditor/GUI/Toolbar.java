@@ -18,22 +18,36 @@ import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.ArrayList;
+import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
-import static AutoDriveEditor.Managers.IconManager.*;
+import static AutoDriveEditor.XMLConfig.EditorXML.bToolbarLabels;
 
 public class Toolbar extends JPanel {
 
-    // width of the label under each button, in pixels
-    private static final int LABEL_WIDTH = 64;
-    private static final int BUTTON_COLUMNS = 4;
+    private static final int GRID_COLUMNS = 4;
+
+    private final JToggleButton labelToggle;
+    private final List<JPanel> groupPanels = new ArrayList<>();
+    private final List<BaseButton> toolbarButtons = new ArrayList<>();
 
     public Toolbar() {
 
         // Constructor
-        setLayout(new MigLayout("hidemode 3, wrap 1, gap 0 2"));
+        setLayout(new MigLayout("hidemode 3, wrap 1, insets 4, gap 0 1", "[fill]"));
         setOpaque(false);
+
+        // Icons only by default; the toggle shows a labelled row per tool
+        labelToggle = new JToggleButton("Aa", bToolbarLabels);
+        labelToggle.putClientProperty("JButton.buttonType", "toolBarButton");
+        labelToggle.putClientProperty("FlatLaf.style", "font: -2 bold");
+        labelToggle.setMargin(new Insets(1, 4, 1, 4));
+        labelToggle.setFocusable(false);
+        labelToggle.setToolTipText(getLocaleString("toolbar_labels_tooltip"));
+        labelToggle.addActionListener(e -> setLabelsShown(labelToggle.isSelected()));
+        add(labelToggle, "growx 0, gapbottom 1");
 
         // Add the toolbar panel to the JLayeredPane
         JLayeredPane layeredPane = getMapPanel().getRootPane().getLayeredPane();
@@ -43,7 +57,7 @@ public class Toolbar extends JPanel {
         // Node panel
         //
 
-        JPanel nodePanel = addButtonPanel("toolbar_nodes", NODE_PANEL_ICON);
+        JPanel nodePanel = addButtonPanel("toolbar_nodes");
         addToolbarButton(new MultiSelectButton(nodePanel));
         addToolbarButton(new MoveNodeButton(nodePanel));
         addToolbarButton(new NormalConnectionButton(nodePanel));
@@ -60,14 +74,14 @@ public class Toolbar extends JPanel {
         // Curve panel
         //
 
-        JPanel curvesPanel = addButtonPanel("toolbar_curves", CURVE_PANEL_ICON);
+        JPanel curvesPanel = addButtonPanel("toolbar_curves");
         addToolbarButton(new BezierCurveButton(curvesPanel));
 
         //
         // Marker panel
         //
 
-        JPanel markerPanel = addButtonPanel("toolbar_markers", MARKER_PANEL_ICON);
+        JPanel markerPanel = addButtonPanel("toolbar_markers");
         addToolbarButton(new AddMarkerButton(markerPanel));
         addToolbarButton(new EditMarkerButton(markerPanel));
         addToolbarButton(new DeleteMarkerButton(markerPanel));
@@ -76,7 +90,7 @@ public class Toolbar extends JPanel {
         // Alignment panel
         //
 
-        JPanel alignPanel = addButtonPanel("toolbar_align", ALIGNMENT_PANEL_ICON);
+        JPanel alignPanel = addButtonPanel("toolbar_align");
         addToolbarButton(new HorizontalAlignButton(alignPanel));
         addToolbarButton(new VerticalAlignButton(alignPanel));
         addToolbarButton(new DepthAlignButton(alignPanel));
@@ -87,7 +101,7 @@ public class Toolbar extends JPanel {
         // Node/Connection visibility panel
         //
 
-        JPanel visibilityPanel = addButtonPanel("toolbar_display", VISIBILITY_PANEL_ICON);
+        JPanel visibilityPanel = addButtonPanel("toolbar_display");
         addToolbarButton(new HideNodeButton(visibilityPanel));
         addToolbarButton(new HideRegularConnectionsButton(visibilityPanel));
         addToolbarButton(new HideSubprioConnectionsButton(visibilityPanel));
@@ -98,7 +112,7 @@ public class Toolbar extends JPanel {
         // Early testing, may not make it into release..
         //
         if (EXPERIMENTAL) {
-            JPanel experimentalPanel = addButtonPanel("toolbar_experimental", EXPERIMENTAL_PANEL_ICON);
+            JPanel experimentalPanel = addButtonPanel("toolbar_experimental");
             addToolbarButton(new ArcSplineButton(experimentalPanel));
             addToolbarButton(new TestButton(experimentalPanel));
             addToolbarButton(new RoadConnection(experimentalPanel));
@@ -106,11 +120,11 @@ public class Toolbar extends JPanel {
             //addToolbarButton(new BoundaryButton(experimentalPanel));
         }
 
+        setLabelsShown(bToolbarLabels);
         GameControlsManager.updateToolbar();
 
         // Calculate toolbar location
 
-        setSize(getPreferredSize());
         Point mapPanelLocation = SwingUtilities.convertPoint(getMapPanel(), getMapPanel().getLocation(), layeredPane);
 
         // Set the initial position of the toolbar panel on the left-hand side, centered vertically
@@ -118,22 +132,62 @@ public class Toolbar extends JPanel {
 
     }
 
-    // Every group stays open: a header, then its buttons with their labels.
-    private JPanel addButtonPanel(String title, String icon) {
-        JLabel header = new JLabel(getLocaleString(title), getSVGIcon(icon), SwingConstants.LEADING);
-        header.putClientProperty("FlatLaf.style", "font: bold");
-        add(header, "gaptop 4");
+    JToggleButton getLabelToggle() { return labelToggle; }
 
-        JPanel subPanel = new JPanel(new MigLayout("hidemode 3, wrap " + BUTTON_COLUMNS + ", insets 0 4 0 0, gap 2 2", "[fill, sizegroup toolbar]"));
+    List<BaseButton> getToolbarButtons() { return toolbarButtons; }
+
+    /** Switches every group between the icon grid and the labelled rows. */
+    private void setLabelsShown(boolean shown) {
+        bToolbarLabels = shown;
+        for (JPanel groupPanel : groupPanels) {
+            groupPanel.setLayout(shown
+                    ? new MigLayout("hidemode 3, wrap 1, insets 0, gap 0 0", "[fill]")
+                    : new MigLayout("hidemode 3, wrap " + GRID_COLUMNS + ", insets 0, gap 2 2", "[fill, sizegroup toolbar]"));
+        }
+        for (BaseButton toolbarButton : toolbarButtons) toolbarButton.showLabel(shown);
+        // measure the new layout now: revalidate() only defers it off the EDT
+        invalidateTree(this);
+        setSize(getPreferredSize());
+        revalidate();
+        repaint();
+    }
+
+    private static void invalidateTree(Container container) {
+        container.invalidate();
+        for (Component child : container.getComponents()) {
+            if (child instanceof Container) invalidateTree((Container) child);
+        }
+    }
+
+    // Every group stays open: a slim header line, then its buttons.
+    private JPanel addButtonPanel(String title) {
+        JLabel header = new JLabel(getLocaleString(title));
+        header.putClientProperty("FlatLaf.style", "font: -2 bold; foreground: $Label.disabledForeground");
+        add(header, "split 2, growx 0, gaptop 3");
+        add(new JSeparator(), "growx, gaptop 3");
+
+        JPanel subPanel = new JPanel();
         subPanel.setOpaque(false);
         add(subPanel);
+        groupPanels.add(subPanel);
         return subPanel;
     }
 
     private void addToolbarButton(BaseButton toolbarButton) {
         buttonManager.addButton(toolbarButton);
-        toolbarButton.showLabel(LABEL_WIDTH);
-        AbstractButton button = toolbarButton.getButton();
-        if (button != null) button.setMargin(new Insets(2, 2, 2, 2));
+        toolbarButtons.add(toolbarButton);
+    }
+
+    // A plate in the theme's panel colour keeps the headers and labels readable on any map.
+    @Override
+    protected void paintComponent(Graphics g) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        Color background = UIManager.getColor("Panel.background");
+        g2.setColor(new Color(background.getRed(), background.getGreen(), background.getBlue(), 235));
+        g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+        g2.setColor(UIManager.getColor("Component.borderColor"));
+        g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+        g2.dispose();
     }
 }
