@@ -39,17 +39,22 @@ public abstract class AlignBaseButton extends BaseButton implements ButtonManage
         super.mouseClicked(e);
         if (e.getButton() == MouseEvent.BUTTON1 && !releaseEndedAreaSelection()) {
             MapNode clickedNode = getNodeAtScreenPosition(e.getX(), e.getY());
-            if (!multiSelectList.isEmpty() && isMultipleSelected &&  clickedNode != null) {
-                suspendAutoSaving();
-                adjustNodesTo(clickedNode);
-                if (curveManager.isCurvePreviewCreated()) curveManager.updateAllCurves();
-                setStale(true);
-                clearMultiSelection();
-                getMapPanel().repaint();
-                resumeAutoSaving();
-                drawLine = false;
-            }
+            if (!multiSelectList.isEmpty() && isMultipleSelected &&  clickedNode != null) alignTo(clickedNode);
         }
+    }
+
+    /**
+     * Applies the tool to the selection, using the clicked node as reference. The aligned nodes stay
+     * selected, so another alignment (typically distribute after align on line) can follow at once.
+     */
+    public void alignTo(MapNode clickedNode) {
+        suspendAutoSaving();
+        adjustNodesTo(clickedNode);
+        if (curveManager.isCurvePreviewCreated()) curveManager.updateAllCurves();
+        setStale(true);
+        getMapPanel().repaint();
+        resumeAutoSaving();
+        drawLine = false;
     }
 
     @Override
