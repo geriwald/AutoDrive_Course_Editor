@@ -3,7 +3,6 @@ package AutoDriveEditor.GUI;
 import AutoDriveEditor.GUI.Buttons.ActionBar.ChangePanel.*;
 import AutoDriveEditor.GUI.Buttons.ActionBar.ConfigPanel.*;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
-import AutoDriveEditor.GUI.Help.ControlsToggle;
 import AutoDriveEditor.GUI.View.ViewItem;
 import AutoDriveEditor.GUI.View.ViewState;
 import AutoDriveEditor.Managers.IconManager;
@@ -29,7 +28,6 @@ public class ActionBar extends JPanel {
     private final JPanel historyPanel;
     private final JPanel clipPanel;
     private final List<BaseButton> barButtons = new ArrayList<>();
-    private JToggleButton helpToggle;
     private JToggleButton labelsToggle;
     private JLabel snapCaption;
     private static ActionBar instance;
@@ -110,8 +108,6 @@ public class ActionBar extends JPanel {
         labelsToggle.setFocusable(false);
         labelsToggle.addActionListener(e -> Toolbar.setLabels(labelsToggle.isSelected()));
         configPanel.add(labelsToggle);
-        helpToggle = ControlsToggle.create();
-        configPanel.add(helpToggle);
 
         // the View menu shows and hides the bars and the text panel
         ViewState.setApplier(ViewItem.TEXT_PANEL, shown -> {
@@ -151,8 +147,7 @@ public class ActionBar extends JPanel {
     public static void setLabelsShown(boolean shown) {
         if (instance == null) return;
         for (BaseButton button : instance.barButtons) button.showBarLabel(shown);
-        // the help and Aa toggles show text instead of an icon
-        BaseButton.showBarLabel(instance.helpToggle, shown ? "? " + getLocaleString("actionbar_label_HelpToggle") : "?");
+        // the Aa toggle shows text instead of an icon
         BaseButton.showBarLabel(instance.labelsToggle, "Aa");
         instance.snapCaption.setVisible(shown);
         instance.labelsToggle.setSelected(shown);

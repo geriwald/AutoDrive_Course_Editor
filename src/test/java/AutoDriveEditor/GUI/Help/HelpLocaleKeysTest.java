@@ -20,7 +20,7 @@ public class HelpLocaleKeysTest {
         for (String id : new String[]{"UndoButton", "RedoButton", "CutButton", "CopyButton", "PasteButton", "MapInfoButton",
                 "AutosaveButton", "SelectHiddenButton", "DisplayGridButton", "GridSnapSelectButton", "NodeSnapButton",
                 "NodeSizeUpButton", "NodeSizeDownButton", "RotationSnapButton", "ContinuousConnectButton", "OpenConfigButton",
-                "HelpToggle"}) assertKey("actionbar_label_" + id);
+                }) assertKey("actionbar_label_" + id);
         assertKey("actionbar_group_snap");
     }
 
