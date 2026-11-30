@@ -196,7 +196,7 @@ public class ConnectionDrawThread implements Runnable{
             gTrans.setColor(mapNode.colour);
             // drawn first so the arrows and the line stay on top of it
             if (mapNode.isHighlighted) {
-                SelectionHighlight.drawLinkCasing(gTrans, new Line2D.Double(sx - offsetX, sy - offsetY, ex + offsetX, ey + offsetY), nodeSizeScaled, colourNodeSelected);
+                SelectionHighlight.drawLinkCasing(gTrans, new Line2D.Double(sx - offsetX, sy - offsetY, ex + offsetX, ey + offsetY), nodeSizeScaled, colourNodeSelected, mapNode.colour);
             }
 
             if (nodeSizeScaled >= 2.0) {

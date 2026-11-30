@@ -8,7 +8,7 @@ import java.awt.image.BufferedImage;
 /**
  * How selected nodes and the links between them stand out on the map: a thick ring
  * in the selection colour with a dark edge around each node, and a cased line along
- * every connection whose two ends are selected.
+ * every connection whose two ends are selected, which keeps its own colour.
  */
 public final class SelectionHighlight {
 
@@ -44,12 +44,23 @@ public final class SelectionHighlight {
         return (int) Math.ceil(2 * outer) + 2;
     }
 
-    public static double casingOuterWidth(double nodeSize) {
-        return Math.max(5, nodeSize * 0.45);
+    /** Width of a selected link drawn in its own connection colour. */
+    public static double linkCoreWidth(double nodeSize) {
+        return Math.max(3, nodeSize * 0.4);
     }
 
-    public static double casingInnerWidth(double nodeSize) {
-        return Math.max(3, nodeSize * 0.3);
+    /** Thin selection-colour outline on each side of the core. */
+    public static double linkOutlineWidth(double nodeSize) {
+        return Math.max(1, nodeSize * 0.1);
+    }
+
+    public static double linkOutlineStroke(double nodeSize) {
+        return linkCoreWidth(nodeSize) + 2 * linkOutlineWidth(nodeSize);
+    }
+
+    /** Dark edge one pixel wide around the outline, so a light selection colour reads on light ground. */
+    public static double linkEdgeStroke(double nodeSize) {
+        return linkOutlineStroke(nodeSize) + 2;
     }
 
     /** The ring drawn over a selected node, centred in its image. */
@@ -72,15 +83,21 @@ public final class SelectionHighlight {
         return image;
     }
 
-    /** Dark casing with a core in the selection colour, drawn under a selected link. */
-    public static void drawLinkCasing(Graphics2D g, Line2D line, double nodeSize, Color colour) {
+    /**
+     * Draws a selected link: a thick core in the link's own colour, wrapped in a thin
+     * outline in the selection colour and a dark edge.
+     */
+    public static void drawLinkCasing(Graphics2D g, Line2D line, double nodeSize, Color selection, Color link) {
         Stroke previous = g.getStroke();
         Color previousColour = g.getColor();
-        g.setStroke(new BasicStroke((float) casingOuterWidth(nodeSize), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setStroke(new BasicStroke((float) linkEdgeStroke(nodeSize), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.setColor(CASING);
         g.draw(line);
-        g.setStroke(new BasicStroke((float) casingInnerWidth(nodeSize), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.setColor(colour);
+        g.setStroke(new BasicStroke((float) linkOutlineStroke(nodeSize), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(selection);
+        g.draw(line);
+        g.setStroke(new BasicStroke((float) linkCoreWidth(nodeSize), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(link);
         g.draw(line);
         g.setStroke(previous);
         g.setColor(previousColour);
