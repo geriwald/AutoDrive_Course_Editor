@@ -3,6 +3,8 @@ package AutoDriveEditor.GUI;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.Util_Classes.ColourUtils;
 import AutoDriveEditor.Classes.Util_Classes.ProfileUtil;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.EditMarkerButton;
+import AutoDriveEditor.GUI.Labels.MapLabelLayout;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer.HoverRow;
 import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
@@ -859,7 +861,14 @@ public class MapPanel extends JLayeredPane {
         isDraggingMap = false;
     }
 
-    public void mouseButtonClicked(MouseEvent ignoredE) {}
+    public void mouseButtonClicked(MouseEvent e) {
+        // a click on a destination pin or its name label edits the marker when no tool is active;
+        // a click on a node keeps its usual meaning, even where the pin overlaps it
+        if (e.getButton() != MouseEvent.BUTTON1 || e.getClickCount() != 1 || ButtonManager.currentButton != null) return;
+        if (getNodeAtScreenPosition(e.getX(), e.getY()) != null) return;
+        MapNode marker = MapLabelLayout.markerAt(NodeDrawThread.getMarkerHits(), e.getX(), e.getY());
+        if (marker != null && marker.hasMapMarker()) EditMarkerButton.editMarker(marker);
+    }
 
     public static void updateNodeScaling() {
         if (pdaImage != null) {

@@ -71,31 +71,32 @@ public class EditMarkerButton extends MarkerBaseButton {
     public void mouseClicked(MouseEvent e) {
         if (e.getButton() == MouseEvent.BUTTON1) {
             MapNode selectedNode = getNodeAtScreenPosition(e.getX(), e.getY());
-            if (selectedNode != null) {
-                if (selectedNode.hasMapMarker()) {
-                    markerDestinationInfo info = showEditMarkerDialog(selectedNode);
-                    if (info != null && info.getName() != null) {
-                        if (bDebugLogMarkerInfo) LOG.info("Modifying marker at node ID {} - Name = {} --> {} , Group = {} --> {}",selectedNode.id, selectedNode.getMarkerName(), info.getName(), selectedNode.getMarkerGroup(), info.getGroup());
-                        changeManager.addChangeable(new MarkerEditChanger(selectedNode, info.getName(), info.getGroup()));
-                        if (configType == CONFIG_ROUTEMANAGER) {
-                            boolean found = false;
-                            for (MarkerGroup marker : markerGroup) {
-                                if (Objects.equals(marker.groupName, info.getGroup())) {
-                                    found = true;
-                                    break;
-                                }
-                            }
-                            if (!found && !info.getGroup().equals("All")) {
-                                LOG.info("Adding new group {} to markerGroup", info.getGroup());
-                                markerGroup.add(new MarkerGroup(markerGroup.size() + 1, info.getGroup()));
-                            }
-                        }
-                        selectedNode.setMarkerName(info.getName());
-                        selectedNode.setMarkerGroup(info.getGroup());
-                        setStale(true);
+            if (selectedNode != null && selectedNode.hasMapMarker()) editMarker(selectedNode);
+        }
+    }
+
+    /** Opens the marker edit dialog for this node and applies the change as an undoable step. */
+    public static void editMarker(MapNode selectedNode) {
+        markerDestinationInfo info = showEditMarkerDialog(selectedNode);
+        if (info != null && info.getName() != null) {
+            if (bDebugLogMarkerInfo) LOG.info("Modifying marker at node ID {} - Name = {} --> {} , Group = {} --> {}",selectedNode.id, selectedNode.getMarkerName(), info.getName(), selectedNode.getMarkerGroup(), info.getGroup());
+            changeManager.addChangeable(new MarkerEditChanger(selectedNode, info.getName(), info.getGroup()));
+            if (configType == CONFIG_ROUTEMANAGER) {
+                boolean found = false;
+                for (MarkerGroup marker : markerGroup) {
+                    if (Objects.equals(marker.groupName, info.getGroup())) {
+                        found = true;
+                        break;
                     }
                 }
+                if (!found && !info.getGroup().equals("All")) {
+                    LOG.info("Adding new group {} to markerGroup", info.getGroup());
+                    markerGroup.add(new MarkerGroup(markerGroup.size() + 1, info.getGroup()));
+                }
             }
+            selectedNode.setMarkerName(info.getName());
+            selectedNode.setMarkerGroup(info.getGroup());
+            setStale(true);
         }
     }
 
@@ -104,7 +105,7 @@ public class EditMarkerButton extends MarkerBaseButton {
     //
 
     @SuppressWarnings({"rawtypes", "unchecked", "Java8ListSort"})
-    private markerDestinationInfo showEditMarkerDialog(MapNode nodeMarkerToEdit) {
+    private static markerDestinationInfo showEditMarkerDialog(MapNode nodeMarkerToEdit) {
 
         String[] group = new String[1];
         int groupIndex = 0;

@@ -2,7 +2,9 @@ package AutoDriveEditor.GUI.RenderThreads;
 
 import AutoDriveEditor.Classes.Util_Classes.ProfileUtil;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer;
+import AutoDriveEditor.GUI.Labels.MarkerHit;
 import static AutoDriveEditor.GUI.Labels.MapLabelLayout.markerPinCentre;
+import static AutoDriveEditor.GUI.Labels.MapLabelLayout.pinHitBounds;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer.Segment;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
@@ -11,6 +13,7 @@ import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.buttonManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
@@ -40,6 +43,11 @@ public class NodeDrawThread implements Runnable {
 
     private static ArrayList<MapNode> visibleNodes;
 
+    // pins and name labels of the markers drawn in the last frame, read by the mouse click on the EDT
+    private static volatile List<MarkerHit<MapNode>> markerHits = new ArrayList<>();
+
+    public static List<MarkerHit<MapNode>> getMarkerHits() { return markerHits; }
+
     public static void setVisibleNodes(ArrayList<MapNode> nodes) {
         visibleNodes = nodes;
     }
@@ -57,6 +65,7 @@ public class NodeDrawThread implements Runnable {
         ArrayList<NodeDisplayList> nodeDrawArray = new ArrayList<>();
         ArrayList<ImageDisplayList> imageDrawArray = new ArrayList<>();
         ArrayList<TextDisplayStore> textDrawArray = new ArrayList<>();
+        ArrayList<MarkerHit<MapNode>> frameMarkerHits = new ArrayList<>();
 
         while ( !isStopped ) {
 
@@ -64,6 +73,7 @@ public class NodeDrawThread implements Runnable {
                 nodeDrawArray.clear();
                 imageDrawArray.clear();
                 textDrawArray.clear();
+                frameMarkerHits = new ArrayList<>();
                 this.wait();
             } catch (InterruptedException e) {
 
@@ -135,13 +145,16 @@ public class NodeDrawThread implements Runnable {
                         if (hasName) {
                             // the pin tip sits on the node at every zoom; the label goes beside the pin,
                             // or beside the node when pins are hidden
-                            Point2D pinPos = markerPinCentre(nodePos.getX(), nodePos.getY(), getMarkerImage().getHeight(), nodeSizeScaledHalf);
+                            int pinSize = getMarkerImage().getHeight();
+                            Point2D pinPos = markerPinCentre(nodePos.getX(), nodePos.getY(), pinSize, nodeSizeScaledHalf);
+                            MarkerHit<MapNode> hit = new MarkerHit<>(mapNode, bShowMarkerIcons ? pinHitBounds(pinPos.getX(), pinPos.getY(), pinSize) : null);
+                            frameMarkerHits.add(hit);
                             if (showLabel) {
                                 Point2D anchor = bShowMarkerIcons ? pinPos : nodePos;
                                 Segment name = Segment.strong(mapNode.getMarkerName());
                                 textDrawArray.add(mapNode == getMapPanel().hoveredNode
-                                        ? TextDisplayStore.marker(anchor, showParking, name, Segment.muted("  " + mapNode.getMarkerGroup()))
-                                        : TextDisplayStore.marker(anchor, showParking, name));
+                                        ? TextDisplayStore.marker(anchor, showParking, hit, name, Segment.muted("  " + mapNode.getMarkerGroup()))
+                                        : TextDisplayStore.marker(anchor, showParking, hit, name));
                             }
                             if (bShowMarkerIcons) {
                                 imageDrawArray.add(new ImageDisplayList(getMarkerImage(), (int) Math.round(pinPos.getX()), (int) Math.round(pinPos.getY())));
@@ -173,6 +186,7 @@ public class NodeDrawThread implements Runnable {
                     if (bDebugShowRenderProfileInfo) imageDrawTimer.stopTimer();
                     if (bDebugShowRenderProfileInfo) textDrawTimer.startTimer();
                     if (!textDrawArray.isEmpty()) drawText(renderGraphics, textDrawArray);
+                    markerHits = frameMarkerHits;
                     if (bDebugShowRenderProfileInfo) textDrawTimer.stopTimer();
                 } catch (InterruptedException ex) {
                     ex.printStackTrace();
@@ -223,7 +237,7 @@ public class NodeDrawThread implements Runnable {
         ArrayList<Rectangle2D> placed = new ArrayList<>();
         for (TextDisplayStore entry : textList) {
             if (entry.isMarker) {
-                MapLabelRenderer.drawMarkerLabel(gText, entry.position.getX(), entry.position.getY(), placed, entry.parking, entry.segments);
+                entry.hit.setLabel(MapLabelRenderer.drawMarkerLabel(gText, entry.position.getX(), entry.position.getY(), placed, entry.parking, entry.segments));
             } else {
                 MapLabelRenderer.drawCentredLabel(gText, entry.position.getX(), entry.position.getY(), entry.segments);
             }
@@ -263,16 +277,18 @@ public class NodeDrawThread implements Runnable {
         final Point2D position;
         final boolean isMarker;
         final boolean parking;
+        final MarkerHit<MapNode> hit;
         final Segment[] segments;
 
-        private TextDisplayStore(Point2D position, boolean isMarker, boolean parking, Segment... segments) {
+        private TextDisplayStore(Point2D position, boolean isMarker, boolean parking, MarkerHit<MapNode> hit, Segment... segments) {
             this.position = position;
             this.isMarker = isMarker;
             this.parking = parking;
+            this.hit = hit;
             this.segments = segments;
         }
 
-        static TextDisplayStore marker(Point2D pinPos, boolean parking, Segment... segments) { return new TextDisplayStore(pinPos, true, parking, segments); }
-        static TextDisplayStore centred(Point2D pos, Segment... segments) { return new TextDisplayStore(pos, false, false, segments); }
+        static TextDisplayStore marker(Point2D pinPos, boolean parking, MarkerHit<MapNode> hit, Segment... segments) { return new TextDisplayStore(pinPos, true, parking, hit, segments); }
+        static TextDisplayStore centred(Point2D pos, Segment... segments) { return new TextDisplayStore(pos, false, false, null, segments); }
     }
 }
