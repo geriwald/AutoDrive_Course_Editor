@@ -94,6 +94,7 @@ public class MapPanel extends JLayeredPane {
     public static BufferedImage rotationNodeImage;
     public static BufferedImage rotationNodeSelectedImage;
     public static BufferedImage subprioNodeImage;
+    public static BufferedImage junctionNodeImage;
     public static BufferedImage selectedNodeOverlayImage;
     public static BufferedImage controlNodeImage;
     public static BufferedImage controlNodeSelectedImage;
@@ -955,6 +956,11 @@ public class MapPanel extends JLayeredPane {
                 addColourFilter(nodeSubprio, new Color(128, 128, 128), colourNodeSubprio);
                 subprioNodeImage = getSVGBufferImage(nodeSubprio, (int) nodeSizeScaled, (int) nodeSizeScaled, null);
 
+                // Create the junction (right-of-way centre) node image
+                FlatSVGIcon nodeJunction = getSVGIcon(NODE_ICON);
+                addColourFilter(nodeJunction, new Color(128, 128, 128), colourNodeJunction);
+                junctionNodeImage = getSVGBufferImage(nodeJunction, (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+
                 FlatSVGIcon nodeSelectRing = getSVGIcon(NODE_SELECTION_ICON);
                 addColourFilter(nodeSelectRing, new Color(175, 175, 175), colourNodeSelected);
                 selectedNodeOverlayImage = getSVGBufferImage(nodeSelectRing, (int) nodeSizeScaled, (int) nodeSizeScaled, null);
@@ -1007,6 +1013,13 @@ public class MapPanel extends JLayeredPane {
                 g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
                 g.setColor(colourNodeSubprio);
                 //g.drawImage(image, 0, 0, (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                g.fillArc(0, 0, (int) nodeSizeScaled, (int) nodeSizeScaled, 0, 360);
+                g.dispose();
+
+                junctionNodeImage = getNewBufferImage((int) nodeSizeScaled, (int) nodeSizeScaled, Transparency.BITMASK);
+                g = (Graphics2D) junctionNodeImage.getGraphics();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setColor(colourNodeJunction);
                 g.fillArc(0, 0, (int) nodeSizeScaled, (int) nodeSizeScaled, 0, 360);
                 g.dispose();
 
