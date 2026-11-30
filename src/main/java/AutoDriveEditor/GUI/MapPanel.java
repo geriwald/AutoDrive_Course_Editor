@@ -30,7 +30,6 @@ import com.formdev.flatlaf.extras.FlatSVGIcon;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
-import java.awt.geom.AffineTransform;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
@@ -554,11 +553,8 @@ public class MapPanel extends JLayeredPane {
             double offsetX = relativeCentreX * pdaImage.getWidth() - (this.getWidth() / zoomLevel) / 2;
             double offsetY = relativeCentreY * pdaImage.getHeight() - (this.getHeight() / zoomLevel) / 2;
 
-            // Apply transformations and draw the image
-            AffineTransform transform = new AffineTransform();
-            transform.scale(zoomLevel, zoomLevel);
-            transform.translate(-offsetX, -offsetY);
-            g2.drawImage(mapPanelImage, transform, null);
+            // draws only the visible part at high zoom, see MapBackground
+            MapBackground.draw(g2, mapPanelImage, zoomLevel, offsetX, offsetY, this.getWidth(), this.getHeight());
         }
     }
 
