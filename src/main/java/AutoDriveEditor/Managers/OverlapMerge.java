@@ -20,8 +20,18 @@ public final class OverlapMerge implements ChangeManager.Changeable {
     private boolean wasStale;
 
     /** Plans the merge; nothing changes until {@link #apply()}. */
-    @SuppressWarnings("unchecked")
     public OverlapMerge(LinkedList<MapNode> network, Collection<? extends Collection<MapNode>> groups) {
+        this(network, groups, null);
+    }
+
+    /** Plans the merge of one group into the node {@code keeper}, which must be one of them. */
+    public static OverlapMerge into(LinkedList<MapNode> network, Collection<MapNode> group, MapNode keeper) {
+        return new OverlapMerge(network, Collections.singletonList(group), keeper);
+    }
+
+    /** @param fixedKeeper the node to keep, or null for the default rule */
+    @SuppressWarnings("unchecked")
+    private OverlapMerge(LinkedList<MapNode> network, Collection<? extends Collection<MapNode>> groups, MapNode fixedKeeper) {
         this.network = network;
         Map<MapNode, Integer> order = new HashMap<>();
         int i = 0;
@@ -34,6 +44,7 @@ public final class OverlapMerge implements ChangeManager.Changeable {
             members.sort(Comparator.comparingInt(order::get));
             MapNode keeper = members.get(0);
             for (MapNode n : members) if (n.hasMapMarker()) { keeper = n; break; }
+            if (fixedKeeper != null && members.contains(fixedKeeper)) keeper = fixedKeeper;
             kept.add(keeper);
             for (MapNode n : members) {
                 keeperOf.put(n, keeper);
