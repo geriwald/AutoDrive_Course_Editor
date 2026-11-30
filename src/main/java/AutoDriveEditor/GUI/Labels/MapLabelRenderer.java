@@ -50,10 +50,17 @@ public final class MapLabelRenderer {
         final Segment[] segments;
         final boolean header;
         final Color accent;
+        final boolean parking;
 
         public HoverRow(boolean header, Color accent, Segment... segments) {
+            this(header, accent, false, segments);
+        }
+
+        /** @param parking true to start the row with the parking badge */
+        public HoverRow(boolean header, Color accent, boolean parking, Segment... segments) {
             this.header = header;
             this.accent = accent;
+            this.parking = parking;
             this.segments = segments;
         }
     }
@@ -172,20 +179,24 @@ public final class MapLabelRenderer {
         return new Segment[]{header ? Segment.strong(parts[0]) : Segment.plain(parts[0])};
     }
 
-    public static void drawHoverBox(Graphics2D g, List<HoverRow> rows, double nodeX, double nodeY, double nodeHalf, int panelW, int panelH) {
+    /**
+     * @param avoid labels drawn in this frame; the box is placed so it does not cover them
+     */
+    public static void drawHoverBox(Graphics2D g, List<HoverRow> rows, double nodeX, double nodeY, double nodeHalf, int panelW, int panelH, List<Rectangle2D> avoid) {
         if (rows.isEmpty()) return;
         FontMetrics fm = g.getFontMetrics();
         int lineH = fm.getHeight();
+        int iconSize = fm.getAscent() + fm.getDescent() - 2;
         boolean anyAccent = false;
         double maxW = 0;
         for (HoverRow row : rows) {
-            maxW = Math.max(maxW, segmentsWidth(g, row.segments));
+            maxW = Math.max(maxW, segmentsWidth(g, row.segments) + (row.parking ? iconSize + ICON_GAP : 0));
             anyAccent |= row.accent != null;
         }
         double indent = anyAccent ? ACCENT_WIDTH + 5 : 0;
         double w = chipWidth(maxW + indent);
         double h = lineH * rows.size() + 2 * CHIP_PAD_Y;
-        Rectangle2D box = hoverBoxBounds(nodeX, nodeY, nodeHalf, w, h, panelW, panelH);
+        Rectangle2D box = hoverBoxBounds(nodeX, nodeY, nodeHalf, w, h, panelW, panelH, avoid);
         drawCard(g, box);
 
         Font base = g.getFont();
@@ -201,7 +212,12 @@ public final class MapLabelRenderer {
                 g.setColor(row.accent);
                 g.fillRect((int) (box.getX() + CHIP_PAD_X - 2), (int) y + 2, ACCENT_WIDTH, lineH - 4);
             }
-            drawSegments(g, row.segments, (float) textX, (float) (y + fm.getAscent()));
+            double rowX = textX;
+            if (row.parking) {
+                g.drawImage(parkingImage(iconSize), (int) Math.round(rowX), (int) Math.round(y + (lineH - iconSize) / 2.0), null);
+                rowX += iconSize + ICON_GAP;
+            }
+            drawSegments(g, row.segments, (float) rowX, (float) (y + fm.getAscent()));
             g.setFont(base);
             y += lineH;
         }

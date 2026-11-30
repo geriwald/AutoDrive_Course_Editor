@@ -11,6 +11,8 @@ import AutoDriveEditor.GUI.Labels.MapLabelLayout;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer;
 import AutoDriveEditor.GUI.Labels.NodeDragLabelHider;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer.HoverRow;
+import AutoDriveEditor.GUI.Labels.MapLabelRenderer.Segment;
+import AutoDriveEditor.GUI.Labels.MarkerHit;
 import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
 import AutoDriveEditor.GUI.RenderThreads.NodeDrawThread;
 import AutoDriveEditor.Listeners.MouseGestures;
@@ -30,6 +32,7 @@ import java.awt.*;
 import java.awt.event.*;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.RasterFormatException;
 import java.math.BigDecimal;
@@ -510,10 +513,16 @@ public class MapPanel extends JLayeredPane {
                 }
             }
 
-            if (!infoList.isEmpty()) {
+            // a hovered destination shows its name here instead of in its own label
+            boolean showsMarker = hoveredNode.hasMapMarker() && hoveredNode.getMarkerName() != null;
+            if (!infoList.isEmpty() || showsMarker) {
                 // light card in the UI font: muted headers, bold values, and a colour
                 // stripe for the sections whose header colour carries a meaning
                 ArrayList<HoverRow> rows = new ArrayList<>();
+                if (showsMarker) {
+                    rows.add(new HoverRow(true, null, hoveredNode.isParkDestination() && bShowParkingIcons,
+                            Segment.strong(hoveredNode.getMarkerName()), Segment.muted("  " + hoveredNode.getMarkerGroup())));
+                }
                 Color sectionAccent = null;
                 for (NodeHoverTextList infoEntry : infoList) {
                     boolean header = infoEntry.type == TYPE_HEADER;
@@ -522,7 +531,11 @@ public class MapPanel extends JLayeredPane {
                 }
                 Point2D screenPos = worldPosToScreenPos(hoveredNode.x, hoveredNode.z);
                 Graphics2D gLabel = MapLabelRenderer.labelGraphics(g2);
-                MapLabelRenderer.drawHoverBox(gLabel, rows, screenPos.getX(), screenPos.getY(), nodeSizeScaledHalf, getMapPanel().getWidth(), getMapPanel().getHeight());
+                ArrayList<Rectangle2D> labels = new ArrayList<>();
+                for (MarkerHit<MapNode> hit : NodeDrawThread.getMarkerHits()) {
+                    if (hit.getLabel() != null) labels.add(hit.getLabel());
+                }
+                MapLabelRenderer.drawHoverBox(gLabel, rows, screenPos.getX(), screenPos.getY(), nodeSizeScaledHalf, getMapPanel().getWidth(), getMapPanel().getHeight(), labels);
                 gLabel.dispose();
             }
         }

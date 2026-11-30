@@ -53,11 +53,6 @@ public final class NodeSpacing {
         return Math.min(MAX, Math.max(MIN, value));
     }
 
-    /** Curves have a node count instead of a spacing: one node per notch. */
-    public static int adjustCount(int current, int wheelRotation, int max) {
-        return Math.min(max, Math.max(1, current - wheelRotation));
-    }
-
     public static String format(double spacing) {
         return String.format(Locale.ROOT, "%.1f m", spacing);
     }

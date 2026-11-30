@@ -59,14 +59,6 @@ public class NodeSpacingTest {
     }
 
     @Test
-    public void curveNodeCountMovesByOneAndIsClamped() {
-        assertEquals(7, NodeSpacing.adjustCount(6, -1, 50));
-        assertEquals(5, NodeSpacing.adjustCount(6, 1, 50));
-        assertEquals(1, NodeSpacing.adjustCount(1, 1, 50));
-        assertEquals(50, NodeSpacing.adjustCount(50, -1, 50));
-    }
-
-    @Test
     public void modifierWheelDuringALineAdjustsTheLine() {
         assertEquals(LINE, NodeSpacing.decide(true, true, false));
     }

@@ -87,6 +87,37 @@ public final class MapLabelLayout {
     }
 
     /**
+     * Hover box that avoids the labels drawn in this frame: right of the node, else left,
+     * below, above; when every place overlaps a label, the least covered one.
+     */
+    public static Rectangle2D hoverBoxBounds(double nodeX, double nodeY, double nodeHalf, double w, double h, double panelW, double panelH, List<Rectangle2D> avoid) {
+        double gap = nodeHalf + HOVER_GAP;
+        double[][] places = {
+                {nodeX + gap, nodeY - h / 2},
+                {nodeX - gap - w, nodeY - h / 2},
+                {nodeX - w / 2, nodeY + gap},
+                {nodeX - w / 2, nodeY - gap - h}};
+        Rectangle2D best = null;
+        double bestCover = Double.MAX_VALUE;
+        for (double[] place : places) {
+            double x = Math.max(0, Math.min(place[0], panelW - w));
+            double y = Math.max(0, Math.min(place[1], panelH - h));
+            Rectangle2D box = new Rectangle2D.Double(x, y, w, h);
+            double cover = 0;
+            for (Rectangle2D label : avoid) {
+                Rectangle2D inter = box.createIntersection(label);
+                if (!inter.isEmpty()) cover += inter.getWidth() * inter.getHeight();
+            }
+            if (cover == 0) return box;
+            if (cover < bestCover) {
+                bestCover = cover;
+                best = box;
+            }
+        }
+        return best;
+    }
+
+    /**
      * Splits a hover line into a header and a value, so the header can be drawn
      * muted and the value bold: "X: 12.5" gives {"X:", "12.5"}, "Node ID 10454"
      * gives {"Node ID", "10454"}. Text without either shape comes back whole.
