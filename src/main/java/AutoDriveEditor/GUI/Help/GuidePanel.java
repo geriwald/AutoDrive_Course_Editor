@@ -1,5 +1,7 @@
 package AutoDriveEditor.GUI.Help;
 
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
+
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaledIcon;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
@@ -106,11 +108,11 @@ public class GuidePanel extends JPanel implements Scrollable {
         // of the rest of the tooltip, only the shortcut line is worth repeating
         for (String s : tooltip) if (s.contains("Shortcut")) add(dim(wrapped(s)));
 
-        // only the steps of the active mode: in Game Controls mode, the in-game gestures that
-        // need no tool, then what the tool still adds when it is selected
+        // only the steps of the active mode: in Game Controls mode, the in-game gestures (they work
+        // in the Select tool), then what this tool adds
         List<GestureRow> gameRows = game ? ToolGuides.gameRows(tool.getButtonID()) : Collections.emptyList();
         if (!gameRows.isEmpty()) {
-            add(title(getLocaleString("help_steps_no_tool")), "gaptop 8");
+            add(title(getLocaleString(tool instanceof MultiSelectButton ? "help_steps_game" : "help_steps_game_in_select")), "gaptop 8");
             add(gestureRows(gameRows));
             String label = tool instanceof BaseButton ? ((BaseButton) tool).getToolbarLabel() : name;
             add(title(getLocaleString("help_steps_with_tool").replace("{tool}", label)), "gaptop 8");

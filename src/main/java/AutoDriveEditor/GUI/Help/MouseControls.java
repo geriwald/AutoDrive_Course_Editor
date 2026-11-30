@@ -22,31 +22,27 @@ public final class MouseControls {
     }
 
     /**
-     * The pan row follows {@link MouseGestures#panButton(boolean, boolean)}, the rule the map
-     * itself uses. In game-controls mode (rows shown with no tool selected) the right button
-     * moves nodes, and left Shift + left drag from empty ground selects.
+     * The pan row follows {@link MouseGestures#panButton(boolean)}, the rule the map itself uses.
+     * In game-controls mode the Select tool is the default tool: the left drag selects, the right
+     * drag moves the node under it or pans from empty space, and a right click with nothing to
+     * cancel returns to the Select tool.
      *
      * @param middleMouseMove the "Pan the map with the middle button" setting
      * @param gameControls the Game Controls setting
      */
     public static List<GestureRow> rows(boolean middleMouseMove, boolean gameControls) {
-        MouseGestures.MouseButton pan = MouseGestures.panButton(middleMouseMove, gameControls);
+        MouseGestures.MouseButton pan = MouseGestures.panButton(middleMouseMove);
         List<GestureRow> rows = new ArrayList<>();
         rows.add(new GestureRow(LEFT_CLICK, "help_mouse_left_click_tool"));
-        rows.add(new GestureRow(LEFT_CLICK, "help_mouse_left_click_marker"));
-        if (pan == MouseGestures.MouseButton.LEFT) {
-            rows.add(new GestureRow(LEFT_DRAG, "help_mouse_left_drag_pan_game"));
-        } else {
-            rows.add(new GestureRow(LEFT_DRAG, "help_mouse_left_drag_select"));
-        }
-        if (gameControls) rows.add(new GestureRow(LEFT_DRAG, "help_mouse_shift_drag_select_game", GameControlRows.L_SHIFT));
+        rows.add(new GestureRow(LEFT_CLICK, gameControls ? "help_mouse_left_click_marker_game" : "help_mouse_left_click_marker"));
+        rows.add(new GestureRow(LEFT_DRAG, "help_mouse_left_drag_select"));
         if (pan == MouseGestures.MouseButton.MIDDLE) rows.add(new GestureRow(MIDDLE_DRAG, "help_mouse_pan"));
         if (gameControls) {
             rows.add(new GestureRow(RIGHT_DRAG, pan == MouseGestures.MouseButton.MIDDLE ? "help_mouse_right_drag_move_game_middle" : "help_mouse_right_drag_move_game"));
         } else {
             rows.add(new GestureRow(RIGHT_DRAG, pan == MouseGestures.MouseButton.RIGHT ? "help_mouse_pan" : "help_mouse_right_drag_select"));
         }
-        rows.add(new GestureRow(RIGHT_CLICK, "help_mouse_right_click"));
+        rows.add(new GestureRow(RIGHT_CLICK, gameControls ? "help_mouse_right_click_game" : "help_mouse_right_click"));
         rows.add(new GestureRow(WHEEL, "help_mouse_wheel_zoom"));
         return rows;
     }

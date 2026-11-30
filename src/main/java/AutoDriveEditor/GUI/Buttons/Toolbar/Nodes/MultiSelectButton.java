@@ -9,6 +9,7 @@ import javax.swing.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
+import static AutoDriveEditor.AutoDriveEditor.gameControlsManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.GUI.MapPanel.getNodeAtScreenPosition;
 import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
@@ -67,6 +68,8 @@ public class MultiSelectButton extends BaseButton {
 
     @Override
     public void mousePressed(MouseEvent e) {
+        // game-controls mode: left Ctrl, left Alt and right Shift clicks are game gestures, not selection clicks
+        if (gameControlsManager != null && gameControlsManager.isGameModifierClick(e)) return;
         MapNode selectedNode = getNodeAtScreenPosition(e.getX(), e.getY());
         if (selectedNode != null ) {
             if (selectedNode.isSelectable()) {

@@ -23,28 +23,6 @@ public class MouseGesturesTest {
     }
 
     @Test
-    public void gameControlsWithoutAToolPanWithTheLeftButton() {
-        assertEquals(MouseButton.LEFT, panButton(false, true));
-    }
-
-    @Test
-    public void aSelectedToolKeepsTheRightButtonPan() {
-        assertEquals(MouseButton.RIGHT, panButton(false, false));
-    }
-
-    @Test
-    public void middleMouseMoveWinsOverTheGameControlsLeftPan() {
-        assertEquals(MouseButton.MIDDLE, panButton(true, true));
-        assertEquals(MouseButton.MIDDLE, panButton(true, false));
-    }
-
-    @Test
-    public void theLeftPanPressWaitsToKnowIfItIsAClick() {
-        assertTrue(holdsPressUntilClick(MouseButton.LEFT, MouseButton.LEFT));
-        assertFalse(holdsPressUntilClick(MouseButton.RIGHT, MouseButton.LEFT));
-    }
-
-    @Test
     public void awtButtonsMapToMouseButtons() {
         assertEquals(MouseButton.LEFT, MouseButton.fromAwt(MouseEvent.BUTTON1));
         assertEquals(MouseButton.MIDDLE, MouseButton.fromAwt(MouseEvent.BUTTON2));
@@ -126,19 +104,4 @@ public class MouseGesturesTest {
         assertFalse(holdsPressUntilClick(MouseButton.RIGHT, MouseButton.MIDDLE));
     }
 
-    // --- game controls: left Shift + left drag selects ---
-
-    @Test
-    public void leftShiftLeftPressOnEmptyGroundWithoutToolCanStartASelection() {
-        assertTrue(shiftDragSelects(MouseButton.LEFT, true, true, false));
-    }
-
-    @Test
-    public void shiftDragSelectionNeedsGameControlsWithoutToolLeftShiftAndEmptyGround() {
-        assertFalse("a tool keeps its own rules", shiftDragSelects(MouseButton.LEFT, false, true, false));
-        assertFalse("a plain left drag pans", shiftDragSelects(MouseButton.LEFT, true, false, false));
-        assertFalse("on a node the left drag pans", shiftDragSelects(MouseButton.LEFT, true, true, true));
-        assertFalse(shiftDragSelects(MouseButton.RIGHT, true, true, false));
-        assertFalse(shiftDragSelects(MouseButton.MIDDLE, true, true, false));
-    }
 }

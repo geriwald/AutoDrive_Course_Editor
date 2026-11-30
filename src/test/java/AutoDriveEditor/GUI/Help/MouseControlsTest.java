@@ -4,13 +4,16 @@ import AutoDriveEditor.Listeners.MouseGestures;
 import AutoDriveEditor.XMLConfig.EditorXML;
 import org.junit.Test;
 
-import java.util.Arrays;
+import java.util.Locale;
+import java.util.ResourceBundle;
 import java.util.List;
 
 import static AutoDriveEditor.GUI.Help.GestureRow.Mouse.*;
 import static org.junit.Assert.*;
 
 public class MouseControlsTest {
+
+    private static final ResourceBundle EN = ResourceBundle.getBundle("locale.AutoDriveEditor", new Locale("en", "US"));
 
     private static String meaningOf(List<GestureRow> rows, GestureRow.Mouse mouse) {
         for (GestureRow r : rows) if (r.mouse == mouse && r.keys.isEmpty()) return r.meaningKey;
@@ -52,55 +55,43 @@ public class MouseControlsTest {
     }
 
     @Test
-    public void gameControlsPanWithTheLeftButtonAndMoveWithTheRightOne() {
+    public void gameControlsSelectWithTheLeftDragAndMoveOrPanWithTheRightOne() {
         List<GestureRow> rows = MouseControls.rows(false, true);
-        assertEquals("help_mouse_left_drag_pan_game", meaningOf(rows, LEFT_DRAG));
+        assertEquals("help_mouse_left_drag_select", meaningOf(rows, LEFT_DRAG));
         assertEquals("help_mouse_right_drag_move_game", meaningOf(rows, RIGHT_DRAG));
+        assertEquals("help_mouse_right_click_game", meaningOf(rows, RIGHT_CLICK));
         assertNull(meaningOf(rows, MIDDLE_DRAG));
     }
 
     @Test
-    public void gameControlsWithMiddleMouseMoveKeepTheLeftDragSelection() {
+    public void gameControlsWithMiddleMouseMovePanWithTheMiddleButton() {
         List<GestureRow> rows = MouseControls.rows(true, true);
         assertEquals("help_mouse_pan", meaningOf(rows, MIDDLE_DRAG));
         assertEquals("help_mouse_left_drag_select", meaningOf(rows, LEFT_DRAG));
         assertEquals("help_mouse_right_drag_move_game_middle", meaningOf(rows, RIGHT_DRAG));
     }
 
-    @Test
-    public void withoutGameControlsTheRowsDoNotChange() {
-        assertEquals("help_mouse_pan", meaningOf(MouseControls.rows(false, false), RIGHT_DRAG));
-    }
-
     private static GestureRow.Mouse dragOf(MouseGestures.MouseButton b) {
-        switch (b) {
-            case LEFT: return LEFT_DRAG;
-            case MIDDLE: return MIDDLE_DRAG;
-            default: return RIGHT_DRAG;
-        }
+        return b == MouseGestures.MouseButton.MIDDLE ? MIDDLE_DRAG : RIGHT_DRAG;
     }
 
     @Test
     public void thePanRowUsesTheButtonOfTheGestureRules() {
         for (boolean middle : new boolean[]{false, true}) {
             for (boolean game : new boolean[]{false, true}) {
-                GestureRow.Mouse expected = dragOf(MouseGestures.panButton(middle, game));
-                String meaning = meaningOf(MouseControls.rows(middle, game), expected);
-                assertTrue(middle + "/" + game + ": " + meaning, meaning != null && meaning.contains("pan"));
+                String meaning = meaningOf(MouseControls.rows(middle, game), dragOf(MouseGestures.panButton(middle)));
+                assertTrue(middle + "/" + game + ": " + meaning, meaning != null && EN.getString(meaning).toLowerCase().contains("pan"));
             }
         }
     }
 
     @Test
-    public void gameControlsListTheLeftShiftDragSelection() {
+    public void noRowTalksAboutTheNoToolState() {
         for (boolean middle : new boolean[]{false, true}) {
-            boolean found = false;
             for (GestureRow r : MouseControls.rows(middle, true)) {
-                if (r.mouse == LEFT_DRAG && r.keys.equals(Arrays.asList("L-Shift"))) found = true;
+                assertFalse(r.meaningKey, EN.getString(r.meaningKey).toLowerCase().contains("no tool"));
             }
-            assertTrue(found);
         }
-        for (GestureRow r : MouseControls.rows(false, false)) assertTrue(r.keys.isEmpty());
     }
 
     @Test

@@ -178,13 +178,14 @@ public class GameControlsController<N> {
         boolean acted = false;
         boolean adjustedPaths = false;
 
-        // editor addition, in place of the game's subprio toggles: left Shift + click on a node
-        // drops the pending node and selects both with the Select tool
+        // editor addition, in place of the game's subprio toggles: in the Select tool a left Shift + click
+        // selects; the tool toggles the clicked node itself, this drops the pending node into the selection
         if (only(mods, LEFT_SHIFT) && hovered != null) {
-            List<N> nodes = (selected != null && selected != hovered) ? List.of(selected, hovered) : List.of(hovered);
+            if (selected == null) return false;
+            N pending = selected;
             selected = null;
             chainAnchor = null;
-            graph.selectNodes(nodes);
+            if (pending != hovered) graph.selectNodes(List.of(pending));
             return true;
         }
 
@@ -195,25 +196,22 @@ public class GameControlsController<N> {
             acted = true;
         }
 
-        // editor addition: a plain click on empty ground also drops a pending node
-        if (mods.isEmpty() && hovered == null && selected != null) {
+        // editor rule: a plain click belongs to the Select tool; it ends the pending node
+        if (mods.isEmpty() && selected != null) {
             selected = null;
             chainAnchor = null;
-            acted = true;
+            return true;
         }
 
-        if (hovered != null) {
-            // mouseEventSelectOrConnectWaypoint()
-            boolean connectOneWay = !lShift && !lCtrl && !lAlt;
+        if (hovered != null && selected != null) {
+            // mouseEventSelectOrConnectWaypoint(), from a node made pending by left Ctrl + click:
+            // right Shift connects in reverse, left Ctrl + left Alt dual. Nothing starts a connection here.
+            boolean connectReverse = only(mods, RIGHT_SHIFT);
             boolean connectDual = !lShift && lCtrl && lAlt;
-            if (connectOneWay || connectDual) {
-                if (selected != null) {
-                    if (selected != hovered) graph.toggleConnection(selected, hovered, rShift, connectDual);
-                    selected = null;
-                    adjustedPaths = true;
-                } else {
-                    selected = hovered;
-                }
+            if (connectReverse || connectDual) {
+                if (selected != hovered) graph.toggleConnection(selected, hovered, rShift, connectDual);
+                selected = null;
+                adjustedPaths = true;
                 acted = true;
             }
         }

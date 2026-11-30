@@ -43,43 +43,27 @@ public class GameControlsControllerTest {
 
     private void leftClick(Node hovered, GameModifier... m) { click(LEFT, hovered, m); }
 
+    // the Select tool is active: a plain click selects nodes there, it no longer starts or ends a connection
+
     @Test
-    public void clickSelectsANode() {
+    public void plainClickOnANodeHasNoGameMeaning() {
         leftClick(a);
-        assertSame(a, controller.getSelected());
+        assertNull(controller.getSelected());
         assertTrue(graph.log.isEmpty());
     }
 
     @Test
-    public void clickSecondNodeConnectsOneWayAndUnselects() {
-        leftClick(a);
+    public void plainClickOnASecondNodeEndsThePendingNodeWithoutConnecting() {
+        leftClick(a, LEFT_CTRL);
         leftClick(b);
-        assertEquals(List.of("toggle A->B"), graph.log);
-        assertEquals(List.of(b), a.out);
-        assertEquals(List.of(a), b.in);
         assertNull(controller.getSelected());
-    }
-
-    @Test
-    public void clickingAnExistingConnectionAgainRemovesIt() {
-        graph.link(a, b);
-        leftClick(a);
-        leftClick(b);
+        assertTrue(graph.log.isEmpty());
         assertTrue(a.out.isEmpty());
-        assertTrue(b.in.isEmpty());
     }
 
     @Test
-    public void clickSameNodeTwiceUnselectsWithoutConnecting() {
-        leftClick(a);
-        leftClick(a);
-        assertNull(controller.getSelected());
-        assertTrue(graph.log.isEmpty());
-    }
-
-    @Test
-    public void ctrlAltClickConnectsDual() {
-        leftClick(a);
+    public void ctrlAltClickConnectsDualFromThePendingNode() {
+        leftClick(a, LEFT_CTRL);
         leftClick(b, LEFT_CTRL, LEFT_ALT);
         assertEquals(List.of("toggle A->B dual"), graph.log);
         assertEquals(List.of(b), a.out);
@@ -87,14 +71,15 @@ public class GameControlsControllerTest {
     }
 
     @Test
-    public void ctrlAltClickAlsoSelectsTheFirstNode() {
+    public void ctrlAltClickWithNothingPendingStartsNothing() {
         leftClick(a, LEFT_CTRL, LEFT_ALT);
-        assertSame(a, controller.getSelected());
+        assertNull(controller.getSelected());
+        assertTrue(graph.log.isEmpty());
     }
 
     @Test
-    public void rightShiftClickConnectsReverse() {
-        leftClick(a);
+    public void rightShiftClickConnectsReverseFromThePendingNode() {
+        leftClick(a, LEFT_CTRL);
         leftClick(b, RIGHT_SHIFT);
         assertEquals(List.of("toggle A->B reverse"), graph.log);
         assertEquals(List.of(b), a.out);
@@ -102,41 +87,39 @@ public class GameControlsControllerTest {
     }
 
     @Test
-    public void leftShiftClickOnANodeSelectsItWithTheSelectTool() {
+    public void rightShiftClickWithNothingPendingStartsNothing() {
+        leftClick(a, RIGHT_SHIFT);
+        assertNull(controller.getSelected());
+    }
+
+    @Test
+    public void leftShiftClickWithoutPendingNodeIsLeftToTheSelectTool() {
         leftClick(a, LEFT_SHIFT);
-        assertEquals(List.of("select [A]"), graph.log);
-        assertFalse("no longer the game's subprio toggle", a.subprio);
-        assertNull(controller.getSelected());
+        assertTrue("the Select tool toggles the node itself", graph.log.isEmpty());
+        assertFalse(a.subprio);
     }
 
     @Test
-    public void leftShiftClickWithAPendingNodeCancelsItAndSelectsBoth() {
-        leftClick(a);
-        leftClick(b, LEFT_SHIFT);
-        assertEquals(List.of("select [A, B]"), graph.log);
-        assertTrue("no connection", a.out.isEmpty());
-        assertNull(controller.getSelected());
-    }
-
-    @Test
-    public void leftShiftClickOnThePendingNodeSelectsItOnce() {
-        leftClick(a);
-        leftClick(a, LEFT_SHIFT);
-        assertEquals(List.of("select [A]"), graph.log);
-        assertNull(controller.getSelected());
-    }
-
-    @Test
-    public void leftShiftClickEndsAChainAndSelectsItsLastNodeWithTheClickedOne() {
+    public void leftShiftClickWithAPendingNodeAddsItToTheSelection() {
         leftClick(a, LEFT_CTRL);
         leftClick(b, LEFT_SHIFT);
-        assertEquals(List.of("select [A, B]"), graph.log);
+        assertEquals("the Select tool adds B itself", List.of("select [A]"), graph.log);
+        assertTrue("no connection", a.out.isEmpty());
+        assertNull(controller.getSelected());
         assertFalse(controller.isChaining());
     }
 
     @Test
+    public void leftShiftClickOnThePendingNodeEndsItOnly() {
+        leftClick(a, LEFT_CTRL);
+        leftClick(a, LEFT_SHIFT);
+        assertTrue(graph.log.isEmpty());
+        assertNull(controller.getSelected());
+    }
+
+    @Test
     public void leftShiftClickOnEmptyGroundDoesNothing() {
-        leftClick(a);
+        leftClick(a, LEFT_CTRL);
         leftClick(null, LEFT_SHIFT);
         assertTrue(graph.log.isEmpty());
         assertSame(a, controller.getSelected());
@@ -189,13 +172,6 @@ public class GameControlsControllerTest {
         leftClick(a, LEFT_CTRL);
         leftClick(null, LEFT_CTRL, LEFT_SHIFT, LEFT_ALT, RIGHT_SHIFT);
         assertEquals(List.of("create new1 from A reverse"), graph.log);
-    }
-
-    @Test
-    public void ctrlClickAfterAPlainSelectionCreatesAnUnconnectedNode() {
-        leftClick(a);
-        leftClick(null, LEFT_CTRL);
-        assertEquals(List.of("create new1"), graph.log);
     }
 
     @Test
@@ -304,10 +280,10 @@ public class GameControlsControllerTest {
 
     @Test
     public void aSelectionRemovedByUndoIsDropped() {
-        leftClick(a);
+        leftClick(a, LEFT_CTRL);
         graph.nodes.remove(a);
-        leftClick(b);
-        assertSame("B is selected, nothing is connected to the removed node", b, controller.getSelected());
+        leftClick(b, LEFT_CTRL);
+        assertSame("B starts a chain, nothing is connected to the removed node", b, controller.getSelected());
         assertTrue(graph.log.isEmpty());
     }
 
@@ -332,7 +308,7 @@ public class GameControlsControllerTest {
     @Test
     public void ctrlClickOnASectionCyclesItsDirection() {
         Node[] s = section();
-        leftClick(s[0]);
+        leftClick(s[0], LEFT_CTRL);
         leftClick(s[1], LEFT_CTRL);
         assertEquals(List.of("section [J1, s1, s2, J2] direction 2"), graph.log);
         assertTrue("s1 now leads back to J1", s[1].out.contains(s[0]));
@@ -341,17 +317,17 @@ public class GameControlsControllerTest {
     }
 
     @Test
-    public void shiftClickFromAJunctionSelectsBothNodesInsteadOfTheSectionSubprio() {
+    public void shiftClickFromAJunctionAddsItToTheSelectionInsteadOfTheSectionSubprio() {
         Node[] s = section();
-        leftClick(s[0]);
+        leftClick(s[0], LEFT_CTRL);
         leftClick(s[1], LEFT_SHIFT);
-        assertEquals(List.of("select [J1, s1]"), graph.log);
+        assertEquals(List.of("select [J1]"), graph.log);
     }
 
     @Test
     public void shiftCtrlAltClickOnASectionDeletesItsInnerNodes() {
         Node[] s = section();
-        leftClick(s[0]);
+        leftClick(s[0], LEFT_CTRL);
         leftClick(s[1], LEFT_SHIFT, LEFT_CTRL, LEFT_ALT);
         assertEquals(List.of("delete [s1, s2]"), graph.log);
     }
@@ -360,11 +336,11 @@ public class GameControlsControllerTest {
 
     @Test
     public void cancelClearsThePendingNode() {
-        leftClick(a);
+        leftClick(a, LEFT_CTRL);
         assertTrue(controller.cancel());
         assertNull(controller.getSelected());
-        leftClick(b);
-        assertSame("B starts a new connection, nothing was connected", b, controller.getSelected());
+        leftClick(b, LEFT_CTRL);
+        assertSame("B starts a new chain, nothing was connected", b, controller.getSelected());
         assertTrue(graph.log.isEmpty());
     }
 
@@ -384,7 +360,7 @@ public class GameControlsControllerTest {
 
     @Test
     public void plainRightClickOnEmptyGroundCancels() {
-        leftClick(a);
+        leftClick(a, LEFT_CTRL);
         click(RIGHT, null);
         assertNull(controller.getSelected());
         assertTrue(graph.log.isEmpty());
@@ -392,7 +368,7 @@ public class GameControlsControllerTest {
 
     @Test
     public void plainRightClickOnAnotherNodeCancels() {
-        leftClick(a);
+        leftClick(a, LEFT_CTRL);
         click(RIGHT, b);
         assertNull(controller.getSelected());
         assertTrue(graph.log.isEmpty());
@@ -400,14 +376,14 @@ public class GameControlsControllerTest {
 
     @Test
     public void rightClickWithModifierDoesNotCancel() {
-        leftClick(a);
+        leftClick(a, LEFT_CTRL);
         click(RIGHT, b, LEFT_CTRL);
         assertSame(a, controller.getSelected());
     }
 
     @Test
     public void rightDragOnEmptyGroundDoesNotCancel() {
-        leftClick(a);
+        leftClick(a, LEFT_CTRL);
         assertFalse(controller.mousePressed(RIGHT, mods(), null, true));
         controller.mouseDragged(mods(), 5, 6);
         controller.mouseReleased(RIGHT, mods(), null, 5, 6);
@@ -416,7 +392,7 @@ public class GameControlsControllerTest {
 
     @Test
     public void leftDragOnEmptyGroundDoesNotCancel() {
-        leftClick(a);
+        leftClick(a, LEFT_CTRL);
         controller.mousePressed(LEFT, mods(), null, true);
         controller.mouseDragged(mods(), 5, 6);
         controller.mouseReleased(LEFT, mods(), null, 5, 6);
@@ -425,7 +401,7 @@ public class GameControlsControllerTest {
 
     @Test
     public void plainLeftClickOnEmptyGroundCancels() {
-        leftClick(a);
+        leftClick(a, LEFT_CTRL);
         leftClick(null);
         assertNull(controller.getSelected());
         assertTrue(graph.log.isEmpty());
@@ -441,7 +417,7 @@ public class GameControlsControllerTest {
 
     @Test
     public void aNextPressAfterADragIsAClickAgain() {
-        leftClick(a);
+        leftClick(a, LEFT_CTRL);
         controller.mousePressed(RIGHT, mods(), null, true);
         controller.mouseDragged(mods(), 5, 6);
         controller.mouseReleased(RIGHT, mods(), null, 5, 6);

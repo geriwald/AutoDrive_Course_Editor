@@ -13,7 +13,6 @@ import AutoDriveEditor.GameControls.GameControlsController;
 import AutoDriveEditor.GameControls.GameModifier;
 import AutoDriveEditor.GameControls.GameMouseButton;
 import AutoDriveEditor.GameControls.ModifierKeyTracker;
-import AutoDriveEditor.Listeners.MouseGestures;
 import AutoDriveEditor.RoadNetwork.ConnectionSplitter;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
@@ -84,7 +83,7 @@ public class GameControlsManager extends RenderManager.Drawable {
     }
 
     private boolean isActive() {
-        if (bGameControls && roadMap != null && buttonManager.getCurrentButton() == null) return true;
+        if (bGameControls && roadMap != null && isSelectToolOrNone(buttonManager.getCurrentButton())) return true;
         // a tool or the settings took over: forget the half-done gesture
         if (controller.getSelected() != null || controller.isMoving()) controller.reset();
         updateHint();
@@ -143,11 +142,25 @@ public class GameControlsManager extends RenderManager.Drawable {
         return DefaultToolRules.rightClickReturnsToSelect(bGameControls, tool instanceof MultiSelectButton, somethingToCancel, modifierHeld);
     }
 
-    /** Nodes move with a right drag when no tool is selected, and with the Select tool too. */
+    /** The game gestures live in the Select tool, the default tool of the mode (none only for a moment). */
+    private static boolean isSelectToolOrNone(ButtonManager.ButtonInterface tool) {
+        return tool == null || tool instanceof MultiSelectButton;
+    }
+
+    /** Nodes move with a right drag in the Select tool. */
     private boolean canMoveNodes() {
         if (!bGameControls || roadMap == null || buttonManager == null) return false;
-        ButtonManager.ButtonInterface tool = buttonManager.getCurrentButton();
-        return tool == null || tool instanceof MultiSelectButton;
+        return isSelectToolOrNone(buttonManager.getCurrentButton());
+    }
+
+    /**
+     * In the Select tool, left Ctrl, left Alt and right Shift clicks are game gestures
+     * (chain, delete, connect), so the tool must not also toggle the node.
+     */
+    public boolean isGameModifierClick(MouseEvent e) {
+        if (!bGameControls) return false;
+        Set<GameModifier> mods = modifiers(e);
+        return mods.contains(GameModifier.LEFT_CTRL) || mods.contains(GameModifier.LEFT_ALT) || mods.contains(GameModifier.RIGHT_SHIFT);
     }
 
     /**
@@ -203,22 +216,6 @@ public class GameControlsManager extends RenderManager.Drawable {
         MapNodeSnapping.endGesture();
         dragging = false;
         return press;
-    }
-
-    /** @return true when a left press may start a left Shift area selection (see MouseGestures.shiftDragSelects) */
-    public boolean isShiftSelectPress(MouseEvent e) {
-        boolean noTool = bGameControls && roadMap != null && buttonManager.getCurrentButton() == null;
-        Set<GameModifier> mods = modifiers(e);
-        boolean leftShiftOnly = mods.size() == 1 && mods.contains(GameModifier.LEFT_SHIFT);
-        return MouseGestures.shiftDragSelects(MouseGestures.MouseButton.fromAwt(e.getButton()), noTool, leftShiftOnly,
-                getNodeAtScreenPosition(e.getX(), e.getY()) != null);
-    }
-
-    /** Opens the Select tool, keeping the current selection; a pending node is dropped. */
-    public void openSelectTool() {
-        controller.cancel();
-        updateHint();
-        graph.selectNodes(java.util.Collections.emptyList());
     }
 
     /** @return true when the press belongs to a node move, so the map must not pan */
@@ -306,7 +303,7 @@ public class GameControlsManager extends RenderManager.Drawable {
         if (!bGameControls || buttonManager == null) return;
         // a node move also runs with the Select tool
         if (controller.isMoving()) MapNodeSnapping.drawGuides(g, graph.getNodeSnap());
-        if (buttonManager.getCurrentButton() != null) return;
+        if (!isSelectToolOrNone(buttonManager.getCurrentButton())) return;
         if (creatingGesture && !controller.isMoving()) MapNodeSnapping.drawGuides(g, createSnap);
         if (insertHit != null && !controller.isMoving()) AddNodeBaseButton.drawInsertIndicator(g, insertHit);
         MapNode selected = controller.getSelected();

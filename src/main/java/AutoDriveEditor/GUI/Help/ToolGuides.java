@@ -54,8 +54,6 @@ public final class ToolGuides {
         GAME_ROWS.put("MoveNodeButton", Arrays.asList(
                 new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_game_right_drag_node"),
                 new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_game_shift_drag_node", shift)));
-        GAME_ROWS.put("NormalConnectionButton", Collections.singletonList(
-                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_connect_oneway")));
         GAME_ROWS.put("DualConnectionButton", Collections.singletonList(
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_connect_keys", ctrl, alt)));
         GAME_ROWS.put("ReverseConnectionButton", Collections.singletonList(
@@ -64,9 +62,8 @@ public final class ToolGuides {
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_node", ctrl)));
         GAME_ROWS.put("AddSecondaryNodeButton", Collections.singletonList(
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_subprio", ctrl, shift)));
-        GAME_ROWS.put("MultiSelectButton", Arrays.asList(
-                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_select", shift),
-                new GestureRow(GestureRow.Mouse.LEFT_DRAG, "help_game_shift_drag_select", shift)));
+        // the Select tool is where the game gestures live
+        GAME_ROWS.put("MultiSelectButton", GameControlRows.rows(true));
         GAME_ROWS.put("FlipDirectionButton", Collections.singletonList(
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_flip", ctrl)));
         // the game cycles a whole section between junctions, the closest gesture to the Cycle tool
