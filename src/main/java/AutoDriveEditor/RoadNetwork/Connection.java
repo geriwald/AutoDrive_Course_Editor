@@ -1,5 +1,6 @@
 package AutoDriveEditor.RoadNetwork;
 
+import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
 import java.awt.*;
 import java.awt.geom.Point2D;
 import java.util.Objects;
@@ -98,27 +99,18 @@ public class Connection {
             case MULTIPLE:
                 c = Color.RED;
                 break;
+            // same rule as the map: secondary when one of the two nodes is secondary
             case CROSSED_REGULAR:
             case REGULAR:
-                c = colourConnectRegular;
-                break;
             case SUBPRIO:
-                c = colourConnectSubprio;
+                c = ConnectionDrawThread.regularColour(startNode.getFlag(), endNode.getFlag());
                 break;
             case DUAL:
-                if (MapNode.isSubprio(startNode.getFlag()) || MapNode.isSubprio(endNode.getFlag())) {
-                    c = colourConnectDualSubprio;
-                } else {
-                    c = colourConnectDual;
-                }
+                c = ConnectionDrawThread.dualColour(startNode.getFlag(), endNode.getFlag());
                 break;
             case CROSSED_REVERSE:
             case REVERSE:
-                if (!MapNode.isSubprio(startNode.getFlag())) {
-                    c = colourConnectReverse;
-                } else {
-                    c = colourConnectReverseSubprio;
-                }
+                c = ConnectionDrawThread.reverseColour(startNode.getFlag(), endNode.getFlag());
                 break;
             default:
                 c = Color.WHITE;

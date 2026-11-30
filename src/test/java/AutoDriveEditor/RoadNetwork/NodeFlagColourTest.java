@@ -21,15 +21,24 @@ public class NodeFlagColourTest {
     }
 
     @Test
-    public void mapLinkColoursFollowTheSubprioBitOnly() {
-        assertEquals(colourConnectRegular, ConnectionDrawThread.regularColour(0));
-        assertEquals(colourConnectSubprio, ConnectionDrawThread.regularColour(1));
-        assertEquals(colourConnectRegular, ConnectionDrawThread.regularColour(2));
-        assertEquals(colourConnectSubprio, ConnectionDrawThread.regularColour(3));
+    public void aLinkIsSecondaryWhenOneOfItsNodesIs() {
+        // fork display rule: either end, for one-way, two-way and reverse alike
+        assertEquals(colourConnectRegular, ConnectionDrawThread.regularColour(0, 2));
+        assertEquals(colourConnectSubprio, ConnectionDrawThread.regularColour(1, 0));
+        assertEquals(colourConnectSubprio, ConnectionDrawThread.regularColour(0, 3));
         assertEquals(colourConnectDual, ConnectionDrawThread.dualColour(2, 0));
         assertEquals(colourConnectDualSubprio, ConnectionDrawThread.dualColour(0, 3));
-        assertEquals(colourConnectReverse, ConnectionDrawThread.reverseColour(2));
-        assertEquals(colourConnectReverseSubprio, ConnectionDrawThread.reverseColour(3));
+        assertEquals(colourConnectReverse, ConnectionDrawThread.reverseColour(2, 4));
+        assertEquals(colourConnectReverseSubprio, ConnectionDrawThread.reverseColour(0, 1));
+        assertEquals(colourConnectReverseSubprio, ConnectionDrawThread.reverseColour(3, 0));
+    }
+
+    @Test
+    public void previewColourUsesTheSameRule() {
+        MapNode a = node(1, 0), b = node(2, 3);
+        assertEquals(colourConnectSubprio, BaseButton.getConnectionColour(a, b, Connection.ConnectionType.REGULAR));
+        assertEquals(colourConnectReverseSubprio, BaseButton.getConnectionColour(a, b, Connection.ConnectionType.REVERSE));
+        assertEquals(colourConnectRegular, BaseButton.getConnectionColour(node(3, 2), node(4, 0), Connection.ConnectionType.REGULAR));
     }
 
     @Test
@@ -38,8 +47,6 @@ public class NodeFlagColourTest {
             MapNode[] n = oneWay(flag);
             boolean sub = (flag & 1) != 0;
             assertEquals("flag " + flag, sub ? Connection.ConnectionType.SUBPRIO : Connection.ConnectionType.REGULAR, RoadMap.getConnection(n[0], n[1]));
-            assertEquals("flag " + flag, sub ? colourConnectSubprio : colourConnectRegular,
-                    BaseButton.getConnectionColour(n[0], n[1], Connection.ConnectionType.REGULAR));
         }
     }
 }

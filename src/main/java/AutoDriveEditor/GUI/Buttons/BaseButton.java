@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons;
 
+import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
 import AutoDriveEditor.GUI.ArrowHead;
 import AutoDriveEditor.GUI.NodeScreenSize;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
@@ -490,28 +491,15 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
     }
 
     public static Color getConnectionColour(MapNode startNode, MapNode endNode, Connection.ConnectionType type) {
-        Color colour;
+        // same rule as the map: secondary when one of the two nodes is secondary
+        int startFlag = startNode.getFlag(), endFlag = endNode.getFlag();
         if (type == Connection.ConnectionType.DUAL) {
-            if (MapNode.isSubprio(startNode.getFlag()) || MapNode.isSubprio(endNode.getFlag())) {
-                colour = colourConnectDualSubprio;
-            } else {
-                colour = colourConnectDual;
-            }
+            return ConnectionDrawThread.dualColour(startFlag, endFlag);
         } else if (type == Connection.ConnectionType.REVERSE || type == Connection.ConnectionType.CROSSED_REVERSE) {
-            if (!MapNode.isSubprio(startNode.getFlag())) {
-                colour = colourConnectReverse;
-            } else {
-                colour = colourConnectReverseSubprio;
-            }
+            return ConnectionDrawThread.reverseColour(startFlag, endFlag);
         } else if (type == Connection.ConnectionType.REGULAR || type == Connection.ConnectionType.CROSSED_REGULAR || type == Connection.ConnectionType.SUBPRIO) {
-            if (!MapNode.isSubprio(startNode.getFlag())) {
-                colour = colourConnectRegular;
-            } else {
-                colour = colourConnectSubprio;
-            }
-        } else {
-            colour = Color.WHITE;
+            return ConnectionDrawThread.regularColour(startFlag, endFlag);
         }
-        return colour;
+        return Color.WHITE;
     }
 }

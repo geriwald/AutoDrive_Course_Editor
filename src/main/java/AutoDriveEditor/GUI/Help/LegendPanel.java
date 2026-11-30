@@ -47,6 +47,7 @@ public class LegendPanel extends JPanel implements Scrollable {
             connections.add(new JLabel(LegendSymbols.connection(row.secondary)));
         }
         add(connections);
+        add(dim(getLocaleString("help_legend_secondary_rule")), "gaptop 4");
         revalidate();
         repaint();
     }

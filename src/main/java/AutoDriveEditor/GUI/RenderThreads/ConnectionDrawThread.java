@@ -53,17 +53,19 @@ public class ConnectionDrawThread implements Runnable{
         }
     }
 
-    // colours by priority; only the subprio bit counts, see MapNode.isSubprio()
-    public static Color regularColour(int startFlag) {
-        return isSubprio(startFlag) ? colourConnectSubprio : colourConnectRegular;
+    // colours by priority; only the subprio bit counts, see MapNode.isSubprio().
+    // Local display rule: a link is drawn secondary when one of its two nodes is secondary
+    // (AutoDrive itself colours by the target node and never colours reverse links).
+    public static Color regularColour(int startFlag, int endFlag) {
+        return isSubprio(startFlag) || isSubprio(endFlag) ? colourConnectSubprio : colourConnectRegular;
     }
 
     public static Color dualColour(int startFlag, int endFlag) {
         return isSubprio(startFlag) || isSubprio(endFlag) ? colourConnectDualSubprio : colourConnectDual;
     }
 
-    public static Color reverseColour(int startFlag) {
-        return isSubprio(startFlag) ? colourConnectReverseSubprio : colourConnectReverse;
+    public static Color reverseColour(int startFlag, int endFlag) {
+        return isSubprio(startFlag) || isSubprio(endFlag) ? colourConnectReverseSubprio : colourConnectReverse;
     }
 
     public static void setVisibleNodes(ArrayList<MapNode> nodeList) {
@@ -110,7 +112,7 @@ public class ConnectionDrawThread implements Runnable{
                                 boolean endSelected = SelectionHighlight.isShownSelected(outgoing.isSelected(), outgoing.getPreviewNodeSelectionChange());
                                 if (RoadMap.isRegular(mapNode, outgoing)) {
                                     if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
-                                        drawList.add(new ConnectionDrawList(nodePos, outPos, regularColour(mapNodeFlag), false, hidden, endSelected));
+                                        drawList.add(new ConnectionDrawList(nodePos, outPos, regularColour(mapNodeFlag, outFlag), false, hidden, endSelected));
                                     }
                                 } else if (RoadMap.isDual(mapNode, outgoing)) {
                                     if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
@@ -119,7 +121,7 @@ public class ConnectionDrawThread implements Runnable{
                                     }
                                 } else if (RoadMap.isReverse(mapNode, outgoing) || RoadMap.isCrossedReverse(mapNode, outgoing)) {
                                     if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
-                                        drawList.add(new ConnectionDrawList(nodePos, outPos, reverseColour(mapNodeFlag), false, hidden, endSelected));
+                                        drawList.add(new ConnectionDrawList(nodePos, outPos, reverseColour(mapNodeFlag, outFlag), false, hidden, endSelected));
                                     }
                                 }
                             }

@@ -31,6 +31,7 @@ public class HelpLocaleKeysTest {
         for (LegendModel.ConnectionRow r : LegendModel.connectionRows(c)) assertKey(r.labelKey);
         assertKey("help_legend_column_main");
         assertKey("help_legend_column_secondary");
+        assertKey("help_legend_secondary_rule");
     }
 
     @Test
