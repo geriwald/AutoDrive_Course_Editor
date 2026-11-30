@@ -21,6 +21,7 @@ public class HelpLocaleKeysTest {
                 "AutosaveButton", "SelectHiddenButton", "DisplayGridButton", "GridSnapSelectButton", "NodeSnapButton",
                 "NodeSizeUpButton", "NodeSizeDownButton", "RotationSnapButton", "ContinuousConnectButton", "OpenConfigButton",
                 "HelpToggle"}) assertKey("actionbar_label_" + id);
+        assertKey("actionbar_group_snap");
     }
 
     @Test

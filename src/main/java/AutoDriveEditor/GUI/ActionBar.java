@@ -31,6 +31,7 @@ public class ActionBar extends JPanel {
     private final List<BaseButton> barButtons = new ArrayList<>();
     private JToggleButton helpToggle;
     private JToggleButton labelsToggle;
+    private JLabel snapCaption;
     private static ActionBar instance;
 
     public ActionBar() {
@@ -88,12 +89,19 @@ public class ActionBar extends JPanel {
         configPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)));
         addBarButton(new SelectHiddenButton(configPanel));
         addBarButton(new GridDisplayButton(configPanel));
-        addBarButton(new GridSnapButton(configPanel));
-        addBarButton(new NodeSnapButton(configPanel));
         addBarButton(new NodeSizeUpButton(configPanel));
         addBarButton(new NodeSizeDownButton(configPanel));
-        addBarButton(new RotationSnapButton(configPanel));
         addBarButton(new ContinuousConnectButton(configPanel));
+        // the three snapping toggles side by side, under a "Snap" caption when labelled,
+        // so their short labels (Grid, Rotate, Nodes) read unambiguously
+        configPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)));
+        snapCaption = new JLabel(getLocaleString("actionbar_group_snap"));
+        snapCaption.putClientProperty("FlatLaf.style", "font: -2");
+        snapCaption.setForeground(UIManager.getColor("Label.disabledForeground"));
+        configPanel.add(snapCaption, "gapright 2, hidemode 3");
+        addBarButton(new GridSnapButton(configPanel));
+        addBarButton(new RotationSnapButton(configPanel));
+        addBarButton(new NodeSnapButton(configPanel));
         configPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)));
         addBarButton(new ConfigButton(configPanel));
         // Aa: labels on the action bar and on the toolbar rows
@@ -140,6 +148,7 @@ public class ActionBar extends JPanel {
         // the help and Aa toggles show text instead of an icon
         BaseButton.showBarLabel(instance.helpToggle, shown ? "? " + getLocaleString("actionbar_label_HelpToggle") : "?");
         BaseButton.showBarLabel(instance.labelsToggle, "Aa");
+        instance.snapCaption.setVisible(shown);
         instance.labelsToggle.setSelected(shown);
         instance.revalidate();
         instance.repaint();
