@@ -114,7 +114,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
         for (MapNode n : nodes) if (alive.contains(n)) present.add(n);
         if (present.isEmpty()) return;
         selectOnly(present);
-        getMapPanel().centreNodeInMapPanel(present.get(0));
+        getMapPanel().showNodes(present);
     }
 
     private static JButton actionButton(String textKey, String tooltipKey, Runnable action) {
