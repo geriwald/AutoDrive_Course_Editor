@@ -69,6 +69,8 @@ public class EditorXML {
     public static final PanelState curvePanelState = new PanelState("CurvePanel");
     public static final boolean DEFAULT_CHECKS_PANEL_VISIBLE = true;
     public static final PanelState checksPanelState = new PanelState("ChecksPanel", DEFAULT_CHECKS_PANEL_VISIBLE);
+    public static final boolean DEFAULT_SHOW_CHECK_BADGES = true;
+    public static boolean bShowCheckBadges = DEFAULT_SHOW_CHECK_BADGES;
 
 
     //public static boolean bNoSavedWindowPosition;
@@ -267,6 +269,7 @@ public class EditorXML {
             legendPanelState.read(rootElement);
             curvePanelState.read(rootElement);
             checksPanelState.read(rootElement);
+            bShowCheckBadges = getBooleanValue(rootElement, "ShowCheckBadges", DEFAULT_SHOW_CHECK_BADGES);
 //            public static boolean bCopyPasteVisible = true;
             bUseOnlineMapImages = getBooleanValue(rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
             bContinuousConnections = getBooleanValue(rootElement, "Continuous_Connection", bContinuousConnections);
@@ -596,6 +599,7 @@ public class EditorXML {
             legendPanelState.write(doc, rootElement);
             curvePanelState.write(doc, rootElement);
             checksPanelState.write(doc, rootElement);
+            setBooleanValue(doc, rootElement, "ShowCheckBadges", bShowCheckBadges);
 //            bCopyPasteVisible
             setBooleanValue(doc, rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
             setBooleanValue(doc, rootElement, "Continuous_Connection", bContinuousConnections);

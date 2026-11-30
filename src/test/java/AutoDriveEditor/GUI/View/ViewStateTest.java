@@ -41,7 +41,7 @@ public class ViewStateTest {
 
     @Test
     public void theMenuListsThePanelsFirstThenTheBars() {
-        assertEquals(Arrays.asList(ViewItem.HELP_PANEL, ViewItem.LEGEND_PANEL, ViewItem.CHECKS_PANEL, ViewItem.ACTION_BAR, ViewItem.TOOL_BAR,
+        assertEquals(Arrays.asList(ViewItem.HELP_PANEL, ViewItem.LEGEND_PANEL, ViewItem.CHECKS_PANEL, ViewItem.CHECK_BADGES, ViewItem.ACTION_BAR, ViewItem.TOOL_BAR,
                 ViewItem.TEXT_PANEL, ViewItem.UNDO_REDO, ViewItem.COPY_PASTE), Arrays.asList(ViewItem.values()));
     }
 
@@ -122,6 +122,20 @@ public class ViewStateTest {
     public void theChecksPanelIsShownByDefaultAndSavedUnderItsOwnKeys() {
         assertTrue(EditorXML.DEFAULT_CHECKS_PANEL_VISIBLE);
         assertEquals("ChecksPanel", EditorXML.checksPanelState.prefix);
+    }
+
+    @Test
+    public void theCheckBadgesAreShownByDefaultAndKeepTheirFlag() {
+        boolean saved = EditorXML.bShowCheckBadges;
+        try {
+            assertTrue(EditorXML.DEFAULT_SHOW_CHECK_BADGES);
+            ViewState.setShown(ViewItem.CHECK_BADGES, false);
+            assertFalse(EditorXML.bShowCheckBadges);
+            ViewState.toggle(ViewItem.CHECK_BADGES);
+            assertTrue(EditorXML.bShowCheckBadges);
+        } finally {
+            EditorXML.bShowCheckBadges = saved;
+        }
     }
 
     @Test

@@ -28,6 +28,7 @@ public final class ViewState {
             case HELP_PANEL: return helpPanelState.visible;
             case LEGEND_PANEL: return legendPanelState.visible;
             case CHECKS_PANEL: return checksPanelState.visible;
+            case CHECK_BADGES: return bShowCheckBadges;
             case ACTION_BAR: return bActionBarVisible;
             case TOOL_BAR: return bToolBarVisible;
             case TEXT_PANEL: return bTextPanelVisible;
@@ -41,6 +42,7 @@ public final class ViewState {
             case HELP_PANEL: helpPanelState.visible = shown; break;
             case LEGEND_PANEL: legendPanelState.visible = shown; break;
             case CHECKS_PANEL: checksPanelState.visible = shown; break;
+            case CHECK_BADGES: bShowCheckBadges = shown; break;
             case ACTION_BAR: bActionBarVisible = shown; break;
             case TOOL_BAR: bToolBarVisible = shown; break;
             case TEXT_PANEL: bTextPanelVisible = shown; break;

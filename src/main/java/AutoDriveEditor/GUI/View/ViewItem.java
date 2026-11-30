@@ -5,6 +5,7 @@ public enum ViewItem {
     HELP_PANEL("menu_view_help_panel"),
     LEGEND_PANEL("menu_view_legend_panel"),
     CHECKS_PANEL("menu_view_checks_panel"),
+    CHECK_BADGES("menu_view_check_badges"),
     ACTION_BAR("menu_view_action_bar"),
     TOOL_BAR("menu_view_tool_bar"),
     TEXT_PANEL("menu_view_text_panel"),
