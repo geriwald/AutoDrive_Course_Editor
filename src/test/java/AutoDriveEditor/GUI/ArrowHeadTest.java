@@ -39,10 +39,9 @@ public class ArrowHeadTest {
     }
 
     @Test
-    public void arrowsNeedALinkOfFiveArrowLengthsAndBigEnoughNodes() {
-        assertTrue(arrowVisible(47.5, 9.5, MIN_ARROW_NODE_SIZE));
-        assertFalse(arrowVisible(47.4, 9.5, MIN_ARROW_NODE_SIZE));
-        assertFalse(arrowVisible(500, 9.5, MIN_ARROW_NODE_SIZE - 2));
+    public void arrowsDependOnTheNodeSizeOnly() {
+        assertTrue(arrowVisible(MIN_ARROW_NODE_SIZE));
+        assertFalse(arrowVisible(MIN_ARROW_NODE_SIZE - 2));
     }
 
     @Test
@@ -60,9 +59,12 @@ public class ArrowHeadTest {
     }
 
     @Test
-    public void noArrowWhenThereIsNoRoom() {
-        assertNull(compute(0, 0, 13, 0, 5.5, 9.5, false));
-        assertNull(compute(0, 0, 0, 0, 5.5, 9.5, false));
+    public void aVeryShortLinkKeepsASmallArrow() {
+        // never hidden for length: shrunk to the room left, down to a minimum size
+        double[] a = compute(0, 0, 13, 0, 5.5, 9.5, false);
+        assertNotNull(a);
+        assertEquals(2, arrowLength(a), EPS);
+        assertNull("no direction without length", compute(0, 0, 0, 0, 5.5, 9.5, false));
     }
 
     private static double arrowLength(double[] a) { return dist(a[0], a[1], a[2], a[3]); }

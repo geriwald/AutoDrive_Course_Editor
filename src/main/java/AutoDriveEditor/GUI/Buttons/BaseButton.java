@@ -268,7 +268,7 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
 
         // same arrowheads as the map (ConnectionDrawThread), so the preview matches the result
         double arrowLength = NodeScreenSize.arrowBase(nodeSize, zoomLevel) * 0.7;
-        if (ArrowHead.arrowVisible(Math.hypot(targetX - startX, targetY - startY), arrowLength, nodeSizeScaled)) {
+        if (ArrowHead.arrowVisible(nodeSizeScaled)) {
             drawArrowHead(gTrans, p, ArrowHead.compute(startX, startY, targetX, targetY, nodeSizeScaledHalf, arrowLength, dualConnection));
             if (dualConnection) {
                 drawArrowHead(gTrans, p, ArrowHead.compute(targetX, targetY, startX, startY, nodeSizeScaledHalf, arrowLength, true));

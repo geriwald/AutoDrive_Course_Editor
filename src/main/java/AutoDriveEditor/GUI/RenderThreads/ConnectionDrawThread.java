@@ -189,7 +189,7 @@ public class ConnectionDrawThread implements Runnable{
             gTrans.setColor(mapNode.colour);
 
             double arrowLength = NodeScreenSize.arrowBase(nodeSize, zoomLevel) * 0.7;
-            if (ArrowHead.arrowVisible(maxDistance, arrowLength, nodeSizeScaled)) {
+            if (ArrowHead.arrowVisible(nodeSizeScaled)) {
                 double[] arrow = ArrowHead.compute(sx, sy, ex, ey, nodeSizeScaledHalf, arrowLength, mapNode.isDual);
                 if (arrow != null) {
                     if (bFilledArrows) {
