@@ -149,6 +149,16 @@ public abstract class LinerLineBaseButton extends BaseButton implements Shortcut
         }
     }
 
+    /** True while a line has its start node picked and is waiting for the end. */
+    public static boolean isLineInProgress() {
+        return linearLine != null && linearLine.getStartNode() != null;
+    }
+
+    /** Rebuilds the line preview, used after the node spacing was changed with the wheel. */
+    public static void refreshLinePreview() {
+        if (linearLine != null) linearLine.refreshPreview();
+    }
+
     private void resetLinearLine() {
         //startNode = null;
         isSelectingEndPoint = false;

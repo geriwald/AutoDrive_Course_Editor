@@ -22,6 +22,8 @@ import java.io.IOException;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 
+import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
+
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.Classes.Util_Classes.MathUtils.limitFloatToDecimalPlaces;
@@ -96,7 +98,7 @@ public class EditorXML {
 
     public static Boolean bCreateLinearLineEndNode = false;
     public static Boolean bFilledArrows = true;
-    public static int linearLineNodeDistance = 12;
+    public static double linearLineNodeDistance = 12;
     public static float hiddenNodesTransparencyLevel = 1f;
 
     //
@@ -237,7 +239,7 @@ public class EditorXML {
             bFilledArrows = getBooleanValue(rootElement, "FilledConnectionArrows", bFilledArrows);
             hiddenNodesTransparencyLevel = getFloatValue(rootElement, "HiddenNodeTransparency", hiddenNodesTransparencyLevel);
             bCreateLinearLineEndNode = getBooleanValue(rootElement, "CreateLinearLineEndNode", bCreateLinearLineEndNode);
-            linearLineNodeDistance = getIntegerValue(rootElement, "LinearLineNodeDistance", linearLineNodeDistance);
+            linearLineNodeDistance = NodeSpacing.clamp(getFloatValue(rootElement, "LinearLineNodeDistance", (float) linearLineNodeDistance));
             bUseRectangularSelection = getBooleanValue(rootElement, "UseRectangularSelection", bUseRectangularSelection);
             bRotationSnapEnabled = getBooleanValue(rootElement, "RotationSnapEnabled", bRotationSnapEnabled);
             bShowMarkerNames = getBooleanValue(rootElement, "ShowMarkerNames", bShowMarkerNames);
@@ -541,7 +543,7 @@ public class EditorXML {
             setBooleanValue(doc, rootElement, "FilledConnectionArrows", bFilledArrows);
             setFloatValue(doc, rootElement, "HiddenNodeTransparency", hiddenNodesTransparencyLevel);
             setBooleanValue(doc, rootElement, "CreateLinearLineEndNode", bCreateLinearLineEndNode);
-            setIntegerValue(doc, rootElement, "LinearLineNodeDistance", linearLineNodeDistance);
+            setFloatValue(doc, rootElement, "LinearLineNodeDistance", (float) linearLineNodeDistance);
             setBooleanValue(doc, rootElement, "UseRectangularSelection", bUseRectangularSelection);
             setBooleanValue(doc, rootElement, "ShowMarkerNames", bShowMarkerNames);
             setBooleanValue(doc, rootElement, "ShowSelectedNodeID", bShowSelectedNodeID);
