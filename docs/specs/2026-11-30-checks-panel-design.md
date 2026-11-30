@@ -28,7 +28,11 @@ the only distance is the field in the scan dialog, and it is ignored.
 1. **A "Checks" panel**, a `DockablePanel` like Help and Legend (`ViewItem.CHECKS_PANEL`,
    `PanelState("ChecksPanel", visible by default)`, a View menu checkbox, hidden on the
    start page).
-2. **Five checks**, each one row: status icon (ok / warning / error / not applicable), a
+2. **Three groups by need** (revised the same day at Géraud's request): « Node heights »
+   gathers checks 1 to 3 below, with one status for the group (the worst of the three: error,
+   then warning, then ok), one verdict line per check with its own small icon, and the Fix
+   button; « Overlapping nodes » holds check 4; « Nodes outside the map » holds check 5.
+   The five checks themselves, each with status icon (ok / warning / error / not applicable), a
    one-line verdict, a short plain explanation, an action button where one exists, and a
    clickable count that selects the offending nodes and centres the view on the first one.
    1. *Heightmap*: present or not, 8-bit RGB or 16-bit grey, pixel size. Error when missing.
@@ -45,7 +49,7 @@ the only distance is the field in the scan dialog, and it is ignored.
       already do follows the same value. Buttons "Scan" (mark the overlaps on the map) and
       "Merge" (scan, then the existing merge with its confirm and backup) side by side.
    5. *Out-of-bounds nodes*: count, the two-sentence explanation of the table above,
-      buttons "Centre" (the existing undoable move) and "Delete" (removes the nodes and
+      button "Delete" (removes the nodes and
       their connections after a confirmation, one undo step).
 3. **Automatic runs.** A 250 ms Swing timer watches a fingerprint of everything the checks
    read: the road map, the node list and its size, the ChangeManager version, the map image
@@ -69,7 +73,7 @@ the only distance is the field in the scan dialog, and it is ignored.
 
 - AC1 The View menu has a "Checks" checkbox; the panel is shown by default, docks and
   floats like Help and Legend, and its state is saved under `ChecksPanel*` keys.
-- AC2 After a config load the five rows fill in without any click; after the heightmap
+- AC2 After a config load the three groups fill in without any click; after the heightmap
   finishes loading the heightmap rows update.
 - AC3 Any undoable edit, undo or redo, and a merge, refresh the counts within about a
   second; nothing runs while the network is unchanged.
@@ -83,9 +87,10 @@ the only distance is the field in the scan dialog, and it is ignored.
 - AC9 Clicking a non-zero count selects those nodes, centres the view on them and zooms so
   they all fit; for nodes beyond the map edge the view may leave the map image (neutral
   ground around it) until the next config load.
-- AC13 The out-of-bounds check also offers Delete (confirmation, one undo step).
-- AC10 The Scan menu is gone; Fix / Centre / Merge still ask the same confirmations and
-  Fix / Centre stay undoable.
+- AC13 Nodes outside the map offer Select and Delete only (confirmation, one undo step).
+  The old « Centre » move is dropped: piling stray nodes at the map centre fixed nothing.
+- AC14 The panel shows three groups; a group's icon is the worst status of its checks.
+- AC10 The Scan menu is gone; Fix and Merge ask for confirmation and are undoable.
 - AC12 Merge never throws on connected overlapping nodes (it used to stop half-way with a
   ConcurrentModificationException, a bug inherited from upstream): it is planned first,
   applied in one go and undone in one step.
