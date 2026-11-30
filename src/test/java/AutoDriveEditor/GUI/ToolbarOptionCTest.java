@@ -61,6 +61,13 @@ public class ToolbarOptionCTest {
 
     private static int y(int i) { return nodeButtons.get(i).getButton().getY(); }
 
+    private static BaseButton byId(String id) {
+        for (BaseButton b : toolbar.getToolbarButtons()) if (b.getButtonID().equals(id)) return b;
+        throw new AssertionError("no button " + id);
+    }
+
+    private static String rowText(String id) { return byId(id).getButton().getText(); }
+
     @Test
     public void defaultIsIconsOnlyFourPerRow() {
         assertFalse(EditorXML.bToolbarLabels);
@@ -107,5 +114,41 @@ public class ToolbarOptionCTest {
         for (BaseButton b : toolbar.getToolbarButtons()) {
             assertTrue("toolbar_label_" + b.getButtonID(), english.containsKey("toolbar_label_" + b.getButtonID()));
         }
+    }
+
+    @Test
+    public void sharedShortcutRowsShowTheCycleInGroupOrder() {
+        toolbar.getLabelToggle().doClick();
+        assertTrue(rowText("NormalConnectionButton"), rowText("NormalConnectionButton").contains(">L 1/3<"));
+        assertTrue(rowText("DualConnectionButton"), rowText("DualConnectionButton").contains(">L 2/3<"));
+        assertTrue(rowText("ReverseConnectionButton"), rowText("ReverseConnectionButton").contains(">L 3/3<"));
+        assertTrue(rowText("AddPrimaryNodeButton"), rowText("AddPrimaryNodeButton").contains(">N 1/2<"));
+        assertTrue(rowText("AddSecondaryNodeButton"), rowText("AddSecondaryNodeButton").contains(">N 2/2<"));
+        assertTrue(rowText("MoveNodeButton"), rowText("MoveNodeButton").contains(">M<"));
+    }
+
+    @Test
+    public void sharedShortcutTooltipExplainsTheCycle() {
+        String tooltip = byId("DualConnectionButton").getButton().getToolTipText();
+        assertTrue(tooltip, tooltip.contains("Connect \u2192 Dual \u2192 Reverse"));
+        assertTrue(tooltip, tooltip.contains("each further press"));
+        String move = byId("MoveNodeButton").getButton().getToolTipText();
+        assertFalse(move, move.contains("each further press"));
+    }
+
+    @Test
+    public void labelsAndShortcutsFitTheirColumns() {
+        toolbar.getLabelToggle().doClick();
+        for (BaseButton b : toolbar.getToolbarButtons()) {
+            FontMetrics fm = b.getButton().getFontMetrics(b.getButton().getFont());
+            assertTrue(b.getToolbarLabel(), fm.stringWidth(b.getToolbarLabel()) <= BaseButton.ROW_LABEL_WIDTH);
+            assertTrue(b.getRowShortcut(), fm.stringWidth(b.getRowShortcut()) <= BaseButton.ROW_SHORTCUT_WIDTH);
+        }
+    }
+
+    @Test
+    public void toolbarKeepsAMarginFromTheMapEdge() {
+        assertTrue("x " + toolbar.getX(), toolbar.getX() >= 6);
+        assertTrue("y " + toolbar.getY(), toolbar.getY() >= 6);
     }
 }

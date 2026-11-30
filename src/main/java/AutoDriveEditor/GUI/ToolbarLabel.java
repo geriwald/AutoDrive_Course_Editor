@@ -47,13 +47,23 @@ public final class ToolbarLabel {
     }
 
     /**
-     * The label as a toolbar row: the short label on the left, the shortcut
-     * greyed at the right edge.
+     * A toolbar row: the short label and the shortcut in two fixed columns,
+     * the shortcut greyed and right-aligned, so they never run into each other.
      */
-    public String toRowHtml(String label, int widthPx, String shortcutColor) {
-        return "<html><table cellpadding=0 cellspacing=0 width=" + widthPx + "><tr><td nowrap>" + escape(label)
-                + "</td><td align=right nowrap><font color=" + shortcutColor + ">" + escape(shortcut)
-                + "</font></td></tr></table></html>";
+    public static String toRowHtml(String label, String shortcut, int labelWidth, int shortcutWidth, String shortcutColor) {
+        return "<html><table cellpadding=0 cellspacing=0><tr><td nowrap width=" + labelWidth + ">" + escape(label)
+                + "</td><td align=right nowrap width=" + shortcutWidth + "><font color=" + shortcutColor + ">"
+                + escape(shortcut) + "</font></td></tr></table></html>";
+    }
+
+    /** A shortcut written short enough for the row: Shift becomes \u21e7, Delete becomes Del. */
+    public static String compactShortcut(String shortcut) {
+        return shortcut.replace("Shift + ", "\u21e7").replace(" + ", "+").replace("Delete", "Del");
+    }
+
+    /** A key shared by a cycle of tools, with the tool's place in the cycle: "L 2/3". */
+    public static String cycleShortcut(String key, int position, int size) {
+        return key + " " + position + "/" + size;
     }
 
     private static String escape(String s) {

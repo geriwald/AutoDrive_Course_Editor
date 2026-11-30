@@ -1,6 +1,7 @@
 package AutoDriveEditor.GUI.Buttons;
 
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
+import AutoDriveEditor.Classes.KeyBinds.ShortcutGroup;
 import AutoDriveEditor.Classes.UI_Components.ScaledIcon;
 import AutoDriveEditor.GUI.ToolbarLabel;
 import AutoDriveEditor.Managers.RenderManager.Drawable;
@@ -13,6 +14,7 @@ import java.awt.*;
 import java.awt.event.*;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
+import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.buttonManager;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
@@ -32,6 +34,8 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
     protected AbstractButton button;
     // labelShown is null until the toolbar manages the button label
     private Boolean labelShown = null;
+    // the tooltip as the button built it, before the shortcut cycle hint
+    private String rawTooltip;
     private static BaseButton instance;
 
     //
@@ -196,23 +200,52 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
      * (2) Can be called at any time.
     **/
     public void updateTooltip() {
-        String tooltip = buildToolTip();
-        button.setToolTipText(tooltip);
-        button.getAccessibleContext().setAccessibleDescription(tooltip);
-        updateLabel(tooltip);
+        setTooltip(buildToolTip());
     }
 
     /** setToolTip() - Manually set the tooltip, can be called anytime
      * @param tooltip - The tooltip text to set
      **/
     public void setTooltip(String tooltip) {
-        button.setToolTipText(tooltip);
-        button.getAccessibleContext().setAccessibleDescription(tooltip);
-        updateLabel(tooltip);
+        rawTooltip = tooltip;
+        String shown = withShortcutCycle(tooltip);
+        button.setToolTipText(shown);
+        button.getAccessibleContext().setAccessibleDescription(shown);
+        updateLabel();
     }
 
-    // width of the label column of a labelled toolbar row, in pixels
-    private static final int ROW_LABEL_WIDTH = 118;
+    /** Position (from 1) and size of the cycle this button's shared shortcut runs through, or null. */
+    private int[] shortcutCycle() {
+        if (!(this instanceof ShortcutGroup.ShortcutGroups)) return null;
+        ShortcutGroup group = ((ShortcutGroup.ShortcutGroups) this).getGroup();
+        if (group == null || group.getButtonNodeList().getSize() < 2) return null;
+        int position = 0;
+        for (BaseButton member : group.getButtonNodeList()) {
+            position++;
+            if (member == this) return new int[]{position, group.getButtonNodeList().getSize()};
+        }
+        return null;
+    }
+
+    // A shared shortcut cycles through its group: the tooltip says how.
+    private String withShortcutCycle(String tooltip) {
+        String key = ToolbarLabel.fromTooltip(tooltip).getShortcut();
+        if (shortcutCycle() == null || key.isEmpty()) return tooltip;
+        List<String> tools = new ArrayList<>();
+        for (BaseButton member : ((ShortcutGroup.ShortcutGroups) this).getGroup().getButtonNodeList()) tools.add(member.getToolbarLabel());
+        String hint = getLocaleStringOrEnglish("toolbar_shortcut_cycle_tooltip")
+                .replace("{key}", key)
+                .replace("{tools}", String.join(" \u2192 ", tools))
+                .replace("{first}", tools.get(0));
+        String body = tooltip.regionMatches(true, 0, "<html>", 0, 6)
+                ? tooltip.substring(6).replaceAll("(?i)</html>\\s*$", "")
+                : tooltip.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>");
+        return "<html>" + body + "<hr>" + hint + "</html>";
+    }
+
+    // widths of the label and shortcut columns of a labelled toolbar row, in pixels
+    public static final int ROW_LABEL_WIDTH = 84;
+    public static final int ROW_SHORTCUT_WIDTH = 34;
     // icon size in a labelled row, smaller so every row fits the map height
     private static final int ROW_ICON_SIZE = 18;
 
@@ -231,16 +264,23 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
         Icon icon = button.getIcon();
         if (icon instanceof ScaledIcon) icon = ((ScaledIcon) icon).getIcon();
         button.setIcon(shown && icon != null ? new ScaledIcon(icon, ROW_ICON_SIZE) : icon);
-        updateLabel(button.getToolTipText());
+        updateLabel();
     }
 
     /** The short label of the button, from the locale key toolbar_label_[buttonID]. */
     public String getToolbarLabel() {
         String label = getLocaleStringOrEnglish("toolbar_label_" + getButtonID());
-        return label != null ? label : ToolbarLabel.fromTooltip(button.getToolTipText()).getTitle();
+        return label != null ? label : ToolbarLabel.fromTooltip(rawTooltip).getTitle();
     }
 
-    private void updateLabel(String tooltip) {
+    /** The shortcut as a labelled row shows it: short, and with its place when the key is shared. */
+    public String getRowShortcut() {
+        String key = ToolbarLabel.compactShortcut(ToolbarLabel.fromTooltip(rawTooltip).getShortcut());
+        int[] cycle = shortcutCycle();
+        return cycle == null || key.isEmpty() ? key : ToolbarLabel.cycleShortcut(key, cycle[0], cycle[1]);
+    }
+
+    private void updateLabel() {
         if (labelShown == null) return;
         if (!labelShown) {
             button.setText(null);
@@ -248,7 +288,7 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
         }
         Color grey = UIManager.getColor("Label.disabledForeground");
         String greyHex = String.format("#%02x%02x%02x", grey.getRed(), grey.getGreen(), grey.getBlue());
-        button.setText(ToolbarLabel.fromTooltip(tooltip).toRowHtml(getToolbarLabel(), ROW_LABEL_WIDTH, greyHex));
+        button.setText(ToolbarLabel.toRowHtml(getToolbarLabel(), getRowShortcut(), ROW_LABEL_WIDTH, ROW_SHORTCUT_WIDTH, greyHex));
     }
 
     public void setToolTipStale() {

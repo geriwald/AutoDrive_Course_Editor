@@ -54,24 +54,33 @@ public class ToolbarLabelTest {
         assertEquals("", ToolbarLabel.fromTooltip("").getShortcut());
     }
 
-    @Test
-    public void rowPutsTheShortcutGreyedAtTheRightEdge() {
-        assertEquals("<html><table cellpadding=0 cellspacing=0 width=118><tr><td nowrap>Move</td>"
-                        + "<td align=right nowrap><font color=#8c8c8c>M</font></td></tr></table></html>",
-                ToolbarLabel.fromTooltip("Move nodes\n\n( Shortcut: M )").toRowHtml("Move", 118, "#8c8c8c"));
-    }
 
     @Test
-    public void rowWithoutShortcutHasAnEmptyRightCell() {
-        assertEquals("<html><table cellpadding=0 cellspacing=0 width=118><tr><td nowrap>Nodes</td>"
-                        + "<td align=right nowrap><font color=#8c8c8c></font></td></tr></table></html>",
-                ToolbarLabel.fromTooltip("Show/Hide nodes").toRowHtml("Nodes", 118, "#8c8c8c"));
+    public void rowGivesLabelAndShortcutTheirOwnColumns() {
+        assertEquals("<html><table cellpadding=0 cellspacing=0><tr><td nowrap width=84>Move</td>"
+                        + "<td align=right nowrap width=34><font color=#8c8c8c>M</font></td></tr></table></html>",
+                ToolbarLabel.toRowHtml("Move", "M", 84, 34, "#8c8c8c"));
     }
 
     @Test
     public void rowEscapesSpecialCharacters() {
-        assertEquals("<html><table cellpadding=0 cellspacing=0 width=90><tr><td nowrap>A &lt;&amp;&gt; B</td>"
-                        + "<td align=right nowrap><font color=#000000>Shift + &lt;</font></td></tr></table></html>",
-                ToolbarLabel.fromTooltip("x\n\n( Shortcut: Shift + < )").toRowHtml("A <&> B", 90, "#000000"));
+        assertEquals("<html><table cellpadding=0 cellspacing=0><tr><td nowrap width=60>A &lt;&amp;&gt; B</td>"
+                        + "<td align=right nowrap width=30><font color=#000000>&lt;</font></td></tr></table></html>",
+                ToolbarLabel.toRowHtml("A <&> B", "<", 60, 30, "#000000"));
+    }
+
+    @Test
+    public void compactShortcutUsesTheShiftSymbol() {
+        assertEquals("\u21e7D", ToolbarLabel.compactShortcut("Shift + D"));
+        assertEquals("Ctrl+\u21e7Z", ToolbarLabel.compactShortcut("Ctrl + Shift + Z"));
+        assertEquals("Alt+X", ToolbarLabel.compactShortcut("Alt + X"));
+        assertEquals("Del", ToolbarLabel.compactShortcut("Delete"));
+        assertEquals("M", ToolbarLabel.compactShortcut("M"));
+        assertEquals("", ToolbarLabel.compactShortcut(""));
+    }
+
+    @Test
+    public void sharedShortcutShowsItsPlaceInTheCycle() {
+        assertEquals("L 2/3", ToolbarLabel.cycleShortcut("L", 2, 3));
     }
 }

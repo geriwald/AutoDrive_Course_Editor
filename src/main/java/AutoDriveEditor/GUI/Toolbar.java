@@ -29,6 +29,8 @@ import static AutoDriveEditor.XMLConfig.EditorXML.bToolbarLabels;
 public class Toolbar extends JPanel {
 
     private static final int GRID_COLUMNS = 4;
+    // gap between the map edges and the toolbar plate, so no window edge clips it
+    private static final int MAP_MARGIN = 6;
 
     private final JToggleButton labelToggle;
     private final List<JPanel> groupPanels = new ArrayList<>();
@@ -122,6 +124,8 @@ public class Toolbar extends JPanel {
             //addToolbarButton(new BoundaryButton(experimentalPanel));
         }
 
+        // every shortcut group is complete now: rebuild the tooltips that name it
+        for (BaseButton toolbarButton : toolbarButtons) toolbarButton.updateTooltip();
         setLabelsShown(bToolbarLabels);
         GameControlsManager.updateToolbar();
 
@@ -130,7 +134,7 @@ public class Toolbar extends JPanel {
         Point mapPanelLocation = SwingUtilities.convertPoint(getMapPanel(), getMapPanel().getLocation(), layeredPane);
 
         // Set the initial position of the toolbar panel on the left-hand side, centered vertically
-        setLocation(mapPanelLocation);
+        setLocation(mapPanelLocation.x + MAP_MARGIN, mapPanelLocation.y + MAP_MARGIN);
 
     }
 
