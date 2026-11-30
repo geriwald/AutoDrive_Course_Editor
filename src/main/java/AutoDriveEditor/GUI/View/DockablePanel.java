@@ -120,7 +120,8 @@ public class DockablePanel {
                 window.validate();
                 window.setVisible(true);
             } else {
-                dock().add(frame, fillsDock ? "grow, pushy" : "growx");
+                // the panels that fill the column share the height left by the others evenly; those keep their height
+                dock().add(frame, fillsDock ? "grow, pushy, h 160:160" : "growx, hmin pref");
             }
         }
         updateDock();
