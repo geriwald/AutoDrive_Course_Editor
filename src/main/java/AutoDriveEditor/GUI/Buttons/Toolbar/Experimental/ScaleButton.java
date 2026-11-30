@@ -51,7 +51,7 @@ public final class ScaleButton extends BaseButton {
     public void mouseReleased(MouseEvent e) {
         super.mouseReleased(e);
 
-        if (e.getButton() == MouseEvent.BUTTON3) {
+        if (releaseEndedAreaSelection()) {
             if (!multiSelectList.isEmpty()) {
                 updateSelectionRectangles();
                 getMapPanel().repaint();

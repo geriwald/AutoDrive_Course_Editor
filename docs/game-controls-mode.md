@@ -6,7 +6,7 @@ The mode is on by default. Turn it off in the settings window (the gear button o
 
 A toolbar tool always wins. While a tool is selected, the map behaves as before. Deselect the tool (click it again) to get the game gestures back.
 
-Map panning does not change. It stays on the button chosen with **Middle Mouse Move**, and the game gestures never take that button over.
+Map panning does not change. It stays on the right button, or on the middle button when **Pan the map with the middle button** is checked, and the game gestures never take a pan drag over.
 
 The gestures come from FS25_AutoDrive 3.0.1.4: `scripts/Hud.lua` (`AutoDriveHud:mouseEvent()` and the `mouseEvent*` steps it calls), `scripts/Manager/GraphManager.lua` (connection and section rules) and `scripts/Hud/HudButton.lua`. The code is in `src/main/java/AutoDriveEditor/GameControls/`.
 
@@ -37,10 +37,10 @@ The game tells left and right keys apart and uses only four of them: **left Shif
 | Select a junction node, then left Ctrl + left click on the next node of a section | Cycle the direction of the whole section, up to the next junction: one-way, backward, dual | Same |
 | Select a junction node, then left Shift + left click on the next node of a section | Toggle subprio on the inner nodes of the section | Same |
 | Select a junction node, then left Shift + left Ctrl + left Alt + left click on the next node | Delete the inner nodes of the section, and its last node if it is a dead end | Same |
-| Right or middle button drag on a node | Move the node; the height follows the terrain | Same, except that the middle button pans when it is the pan button |
+| Right or middle button drag on a node | Move the node; the height follows the terrain | Same, except that the pan button (right by default, or middle) pans instead |
 | ... with left Shift held while dragging | Move the node and keep its height | Same |
 | (not in game) Left button drag on a node | (no editor action in the game) | Move the node, like a right drag. No Move tool and no move widget are needed |
-| (not in game) Left button drag on empty ground | (no editor action in the game) | Nothing, unless the left button is the pan button |
+| (not in game) Left button drag on empty ground | (no editor action in the game) | Nothing (a selected tool draws its area selection there) |
 | (not in game) Left Ctrl + right click on a node | (destinations are made with the HUD **Create Target** button, on the waypoint closest to the vehicle) | Create a destination on the node, or edit it if it has one. Opens the editor's destination dialog |
 | (not in game) Left Alt + right click on a node | (HUD **Remove Waypoint** button, right click: remove the destination of the closest waypoint) | Delete the destination of the node |
 
@@ -50,7 +50,7 @@ Every change is one step in the editor's undo history.
 
 | Game gesture | Why it is not mapped |
 |---|---|
-| Left Alt + mouse wheel with a node selected, then left Alt + left click | The game grows a selection circle around the selected node and deletes every waypoint in it. The editor uses the wheel to zoom, and its own area selection (a toolbar tool, right drag, then Delete) does the same job. |
+| Left Alt + mouse wheel with a node selected, then left Alt + left click | The game grows a selection circle around the selected node and deletes every waypoint in it. The editor uses the wheel to zoom, and its own area selection (a toolbar tool, left drag from empty space, then Delete) does the same job. |
 | Curved connection preview between the selected and the hovered node (`createSplineInterpolationBetween`) | The game bends the new connection along a spline computed from the neighbouring waypoints. The editor connects with a straight line; its Bézier and arc tools make curves. |
 | Record button: left click (one-way), right click (dual), left Shift + click (subprio), left Ctrl + click (two lanes), left Ctrl + left Shift + click (subprio lanes) | Recording drops waypoints behind a driving vehicle. The editor has no vehicle. |
 | Park button **P**: left Ctrl + right click sets the park destination, left Alt + right click deletes it | Park destinations belong to vehicles and tools. The editor shows them but does not edit them. |

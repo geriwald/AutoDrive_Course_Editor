@@ -13,6 +13,7 @@ import static AutoDriveEditor.GUI.MapPanel.getNodeAtScreenPosition;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.Managers.MultiSelectManager.getSelectedNodes;
+import static AutoDriveEditor.Managers.MultiSelectManager.releaseEndedAreaSelection;
 
 public class HideNodeButton extends BaseButton {
 
@@ -54,7 +55,7 @@ public class HideNodeButton extends BaseButton {
 
     @Override
     public void mouseReleased(MouseEvent e) {
-        if (e.getButton() == MouseEvent.BUTTON3) {
+        if (releaseEndedAreaSelection()) {
             if (getSelectedNodes().size() >0 ) {
                 for (MapNode nodeList: getSelectedNodes()) {
                     nodeList.setNodeHidden(!nodeList.isNodeHidden());

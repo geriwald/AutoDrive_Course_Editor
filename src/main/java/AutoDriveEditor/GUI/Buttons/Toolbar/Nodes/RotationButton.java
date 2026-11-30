@@ -26,6 +26,7 @@ import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.Managers.MultiSelectManager.multiSelectList;
+import static AutoDriveEditor.Managers.MultiSelectManager.releaseEndedAreaSelection;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.ROTATE_NODES_SHORTCUT;
 import static AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID;
 import static AutoDriveEditor.Managers.ShortcutManager.registerShortcut;
@@ -102,7 +103,9 @@ public final class RotationButton extends BaseButton {
     public void mousePressed(MouseEvent e) {
         super.mousePressed(e);
         if (e.getButton() == MouseEvent.BUTTON1) {
-            /*if ( getMapPanel().hoveredNode == rotation.getControlNode())*/ isControlNodeSelected = true;
+            // only a drag from the rotation handle rotates; a drag from empty space is an area selection
+            Point2D pressWorld = screenPosToWorldPos(e.getX(), e.getY());
+            isControlNodeSelected = getNodeAtWorldPosition(pressWorld.getX(), pressWorld.getY()) == rotation.getControlNode();
             totalAngle = 0;
         }
     }
@@ -110,7 +113,7 @@ public final class RotationButton extends BaseButton {
     @Override
     public void mouseReleased(MouseEvent e) {
         super.mouseReleased(e);
-        if (e.getButton() == MouseEvent.BUTTON3 && e.getSource() == getMapPanel()) {
+        if (releaseEndedAreaSelection() && e.getSource() == getMapPanel()) {
             updateSelection();
             getMapPanel().repaint();
         }

@@ -24,6 +24,7 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.Managers.MultiSelectManager.clearMultiSelection;
 import static AutoDriveEditor.Managers.MultiSelectManager.multiSelectList;
+import static AutoDriveEditor.Managers.MultiSelectManager.releaseEndedAreaSelection;
 import static AutoDriveEditor.Managers.ScanManager.checkAreaForNodeOverlap;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.DELETE_SHORTCUT;
 import static AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID;
@@ -75,7 +76,7 @@ public class DeleteNodeButton extends BaseButton {
     @Override
     public void mouseReleased(MouseEvent e) {
         super.mouseReleased(e);
-        if (e.getButton() == MouseEvent.BUTTON1) {
+        if (e.getButton() == MouseEvent.BUTTON1 && !releaseEndedAreaSelection()) {
             MapNode toDeleteNode = getNodeAtScreenPosition(e.getX(), e.getY());
             if (toDeleteNode != null && toDeleteNode.canDelete()) {
                 removeNode(toDeleteNode);

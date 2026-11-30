@@ -35,7 +35,7 @@ public abstract class AlignBaseButton extends BaseButton implements ButtonManage
     @Override
     public void mouseClicked(MouseEvent e) {
         super.mouseClicked(e);
-        if (e.getButton() == MouseEvent.BUTTON1) {
+        if (e.getButton() == MouseEvent.BUTTON1 && !releaseEndedAreaSelection()) {
             MapNode clickedNode = getNodeAtScreenPosition(e.getX(), e.getY());
             if (!multiSelectList.isEmpty() && isMultipleSelected &&  clickedNode != null) {
                 suspendAutoSaving();

@@ -5,6 +5,7 @@ import AutoDriveEditor.Classes.Util_Classes.ColourUtils;
 import AutoDriveEditor.Classes.Util_Classes.ProfileUtil;
 import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
 import AutoDriveEditor.GUI.RenderThreads.NodeDrawThread;
+import AutoDriveEditor.Listeners.MouseGestures;
 import AutoDriveEditor.Listeners.MouseListener;
 import AutoDriveEditor.Managers.ButtonManager;
 import AutoDriveEditor.Managers.RenderManager;
@@ -56,6 +57,7 @@ import static AutoDriveEditor.GUI.Menus.FileMenu.SaveConfigMenu.menu_SaveConfig;
 import static AutoDriveEditor.GUI.Menus.RoutesMenu.SaveRoutesXML.menu_SaveRoutesXML;
 import static AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread.*;
 import static AutoDriveEditor.GUI.RenderThreads.NodeDrawThread.*;
+import static AutoDriveEditor.Listeners.MouseListener.currentPanButton;
 import static AutoDriveEditor.Listeners.MouseListener.prevMousePosX;
 import static AutoDriveEditor.Listeners.MouseListener.prevMousePosY;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
@@ -904,17 +906,18 @@ public class MapPanel extends JLayeredPane {
     }
 
     //
-    // Left mouse button click/pressed/released states
+    // Mouse button click/pressed/released states (the pan button drags the map)
     //
     public void mouseButtonPressed(MouseEvent e) {
-        if (e.getButton() == MouseEvent.BUTTON2 && bMiddleMouseMove ||
-                e.getButton() == MouseEvent.BUTTON1 && !bMiddleMouseMove) {
+        if (MouseGestures.MouseButton.fromAwt(e.getButton()) == currentPanButton()) {
             isDraggingMap = true;
         }
     }
 
-    public void mouseButtonReleased(MouseEvent ignoredE) {
-        isDraggingMap = false;
+    public void mouseButtonReleased(MouseEvent e) {
+        if (MouseGestures.MouseButton.fromAwt(e.getButton()) == currentPanButton()) {
+            isDraggingMap = false;
+        }
     }
 
     public void mouseButtonClicked(MouseEvent ignoredE) {}

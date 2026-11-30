@@ -59,7 +59,7 @@ public class ToolbarSelectionTest {
         String tooltip = selectButton.buildToolTip();
         assertFalse(tooltip, tooltip.contains("{"));
         assertTrue(tooltip, tooltip.contains("click a node"));
-        assertTrue(tooltip, tooltip.contains("right mouse"));
+        assertTrue(tooltip, tooltip.contains("left mouse button and drag"));
         assertTrue(tooltip, tooltip.contains("freeform"));
     }
 
