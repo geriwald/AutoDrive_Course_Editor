@@ -42,6 +42,7 @@ public class ShortcutManager {
         ALIGN_NODES_HORIZONTALLY_SHORTCUT("ALIGN_HORIZ"),
         ALIGN_NODES_VERTICALLY_SHORTCUT("ALIGN_VERT"),
         ALIGN_NODES_ON_LINE_SHORTCUT("ALIGN_LINE"),
+        DISTRIBUTE_NODES_EVENLY_SHORTCUT("DISTRIBUTE_EVENLY"),
         FOCUS_NODE_SHORTCUT("FOCUS_NODE"),
         CUT_SHORTCUT("CUT"),
         COPY_SHORTCUT("COPY"),
@@ -99,6 +100,7 @@ public class ShortcutManager {
         defaultShortcutList.add(new Shortcut(ALIGN_NODES_HORIZONTALLY_SHORTCUT, "panel_config_tab_keybinds_shortcut_align_nodes_horizontally", KeyEvent.VK_X, KeyEvent.SHIFT_DOWN_MASK));
         defaultShortcutList.add(new Shortcut(ALIGN_NODES_VERTICALLY_SHORTCUT, "panel_config_tab_keybinds_shortcut_align_nodes_vertically", KeyEvent.VK_Y, KeyEvent.SHIFT_DOWN_MASK));
         defaultShortcutList.add(new Shortcut(ALIGN_NODES_ON_LINE_SHORTCUT, "panel_config_tab_keybinds_shortcut_align_nodes_on_line", KeyEvent.VK_L, KeyEvent.SHIFT_DOWN_MASK));
+        defaultShortcutList.add(new Shortcut(DISTRIBUTE_NODES_EVENLY_SHORTCUT, "panel_config_tab_keybinds_shortcut_distribute_nodes_evenly", KeyEvent.VK_E, KeyEvent.SHIFT_DOWN_MASK));
         defaultShortcutList.add(new Shortcut(FOCUS_NODE_SHORTCUT, "panel_config_tab_keybinds_shortcut_focus_node", KeyEvent.VK_F, KeyEvent.SHIFT_DOWN_MASK));
         defaultShortcutList.add(new Shortcut(CUT_SHORTCUT, "panel_config_tab_keybinds_shortcut_cut", KeyEvent.VK_X, KeyEvent.CTRL_DOWN_MASK));
         defaultShortcutList.add(new Shortcut(COPY_SHORTCUT, "panel_config_tab_keybinds_shortcut_copy", KeyEvent.VK_C, KeyEvent.CTRL_DOWN_MASK));
