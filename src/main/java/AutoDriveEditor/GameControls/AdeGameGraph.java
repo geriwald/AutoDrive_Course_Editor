@@ -5,7 +5,7 @@ import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
 import AutoDriveEditor.Classes.Snapping.NodeSnapper;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton.AddNodeChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.DeleteNodeButton.DeleteNodeChanger;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SwapNodePriorityButton.NodePriorityChanger;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 import AutoDriveEditor.Managers.ButtonManager;
 import AutoDriveEditor.Managers.ChangeManager;
 import AutoDriveEditor.RoadNetwork.MapNode;
@@ -27,6 +27,8 @@ import static AutoDriveEditor.AutoDriveEditor.changeManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Classes.Util_Classes.MathUtils.limitDoubleToDecimalPlaces;
 import static AutoDriveEditor.GUI.MapPanel.*;
+import static AutoDriveEditor.GUI.Menus.EditorMenu.updateEditMenu;
+import static AutoDriveEditor.Managers.MultiSelectManager.addToMultiSelectList;
 import static AutoDriveEditor.Managers.MultiSelectManager.multiSelectList;
 import static AutoDriveEditor.Managers.ScanManager.checkAreaForNodeOverlap;
 import static AutoDriveEditor.RoadNetwork.MapNode.*;
@@ -65,9 +67,6 @@ public class AdeGameGraph implements GameGraph<MapNode> {
     public boolean exists(MapNode node) {
         return RoadMap.networkNodesList != null && RoadMap.networkNodesList.contains(node);
     }
-
-    @Override
-    public boolean isSubprio(MapNode node) { return node.flag == NODE_FLAG_SUBPRIO; }
 
     @Override
     public void toggleConnection(MapNode start, MapNode end, boolean reverse, boolean dual) {
@@ -112,23 +111,16 @@ public class AdeGameGraph implements GameGraph<MapNode> {
     }
 
     @Override
-    public void toggleSubprio(MapNode node) {
-        if (!node.isMapNode()) return;
-        node.flag = 1 - node.flag;
-        commit(new NodePriorityChanger(node));
-    }
-
-    @Override
-    public void setSubprio(List<MapNode> nodes, boolean subprio) {
-        ArrayList<MapNode> changed = new ArrayList<>();
-        int wanted = subprio ? NODE_FLAG_SUBPRIO : NODE_FLAG_REGULAR;
-        for (MapNode node : nodes) {
-            if (node.isMapNode() && node.flag != wanted) {
-                node.flag = wanted;
-                changed.add(node);
+    public void selectNodes(List<MapNode> nodes) {
+        for (ButtonManager.ButtonInterface b : buttonManager.getPanelGroup("Nodes")) {
+            if (b instanceof MultiSelectButton) {
+                if (buttonManager.getCurrentButton() != b) buttonManager.makeCurrent(((MultiSelectButton) b).buttonNode);
+                break;
             }
         }
-        if (!changed.isEmpty()) commit(new NodePriorityChanger(changed));
+        for (MapNode node : nodes) if (node.isSelectable()) addToMultiSelectList(node);
+        updateEditMenu();
+        getMapPanel().repaint();
     }
 
     @Override

@@ -20,6 +20,8 @@ import static AutoDriveEditor.GameControls.GameModifier.*;
  *     <li>left Ctrl + right click adds or edits a destination, left Alt + right
  *     click removes it (the game only does this from HUD buttons, on the
  *     waypoint closest to the vehicle).</li>
+ *     <li>left Shift + click on a node selects it, with the pending node if any, in the
+ *     Select tool; it replaces the game's subprio toggles (single node and section);</li>
  *     <li>Escape (see {@link #cancel()}), a plain right click, and a plain left click
  *     on empty ground drop the selected node; the game only has the second click on
  *     the same node.</li>
@@ -171,6 +173,16 @@ public class GameControlsController<N> {
         boolean acted = false;
         boolean adjustedPaths = false;
 
+        // editor addition, in place of the game's subprio toggles: left Shift + click on a node
+        // drops the pending node and selects both with the Select tool
+        if (only(mods, LEFT_SHIFT) && hovered != null) {
+            List<N> nodes = (selected != null && selected != hovered) ? List.of(selected, hovered) : List.of(hovered);
+            selected = null;
+            chainAnchor = null;
+            graph.selectNodes(nodes);
+            return true;
+        }
+
         // mouseEventResetSelectedNode(): a plain click ends a chain of new nodes
         if (mods.isEmpty() && chainAnchor != null && selected == chainAnchor) {
             selected = null;
@@ -208,12 +220,6 @@ public class GameControlsController<N> {
             acted = true;
         }
 
-        // mouseEventToggleWaypointPriority()
-        if (only(mods, LEFT_SHIFT) && hovered != null && selected == null && !adjustedPaths) {
-            graph.toggleSubprio(hovered);
-            acted = true;
-        }
-
         // mouseEventCreateWaypoint(): left Ctrl on empty ground
         if (hovered == null && lCtrl) {
             boolean subprio = lShift && !rShift;
@@ -243,13 +249,6 @@ public class GameControlsController<N> {
                     int next = direction + 1;
                     if (next > GameConnections.DUAL) next = GameConnections.AHEAD;
                     if (section.size() > 2) graph.setSectionDirection(section, next);
-                    selected = null;
-                    acted = true;
-                }
-                if (only(mods, LEFT_SHIFT) && section.size() > 2) {
-                    // the second node is the first one inside the section
-                    boolean subprio = graph.isSubprio(section.get(1));
-                    graph.setSubprio(GameConnections.innerNodes(section), !subprio);
                     selected = null;
                     acted = true;
                 }

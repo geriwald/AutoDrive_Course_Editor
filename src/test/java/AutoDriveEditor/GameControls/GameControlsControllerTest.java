@@ -102,18 +102,44 @@ public class GameControlsControllerTest {
     }
 
     @Test
-    public void leftShiftClickTogglesSubprio() {
+    public void leftShiftClickOnANodeSelectsItWithTheSelectTool() {
         leftClick(a, LEFT_SHIFT);
-        assertTrue(a.subprio);
+        assertEquals(List.of("select [A]"), graph.log);
+        assertFalse("no longer the game's subprio toggle", a.subprio);
         assertNull(controller.getSelected());
     }
 
     @Test
-    public void leftShiftClickDoesNotConnectFromASelectedNode() {
+    public void leftShiftClickWithAPendingNodeCancelsItAndSelectsBoth() {
         leftClick(a);
         leftClick(b, LEFT_SHIFT);
-        assertFalse(b.subprio);
-        assertTrue(a.out.isEmpty());
+        assertEquals(List.of("select [A, B]"), graph.log);
+        assertTrue("no connection", a.out.isEmpty());
+        assertNull(controller.getSelected());
+    }
+
+    @Test
+    public void leftShiftClickOnThePendingNodeSelectsItOnce() {
+        leftClick(a);
+        leftClick(a, LEFT_SHIFT);
+        assertEquals(List.of("select [A]"), graph.log);
+        assertNull(controller.getSelected());
+    }
+
+    @Test
+    public void leftShiftClickEndsAChainAndSelectsItsLastNodeWithTheClickedOne() {
+        leftClick(a, LEFT_CTRL);
+        leftClick(b, LEFT_SHIFT);
+        assertEquals(List.of("select [A, B]"), graph.log);
+        assertFalse(controller.isChaining());
+    }
+
+    @Test
+    public void leftShiftClickOnEmptyGroundDoesNothing() {
+        leftClick(a);
+        leftClick(null, LEFT_SHIFT);
+        assertTrue(graph.log.isEmpty());
+        assertSame(a, controller.getSelected());
     }
 
     @Test
@@ -315,12 +341,11 @@ public class GameControlsControllerTest {
     }
 
     @Test
-    public void shiftClickOnASectionTogglesSubprioOfItsInnerNodes() {
+    public void shiftClickFromAJunctionSelectsBothNodesInsteadOfTheSectionSubprio() {
         Node[] s = section();
         leftClick(s[0]);
         leftClick(s[1], LEFT_SHIFT);
-        assertEquals(List.of("subprio [s1, s2] true"), graph.log);
-        assertFalse("junctions keep their priority", s[0].subprio || s[3].subprio);
+        assertEquals(List.of("select [J1, s1]"), graph.log);
     }
 
     @Test
