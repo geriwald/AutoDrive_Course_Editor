@@ -55,7 +55,7 @@ public class ColoursTab extends JPanel {
             if (response == JOptionPane.YES_OPTION) {
                 colourNodeRegular = Color.RED;
                 colourNodeSubprio = Color.ORANGE;
-                colourNodeSelected = Color.WHITE;
+                colourNodeSelected = DEFAULT_COLOUR_NODE_SELECTED;
                 colourNodeControl = Color.MAGENTA;
                 colourConnectRegular = Color.GREEN;
                 colourConnectSubprio =  Color.ORANGE;

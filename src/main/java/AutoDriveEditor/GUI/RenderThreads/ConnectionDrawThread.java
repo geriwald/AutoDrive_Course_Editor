@@ -5,6 +5,7 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 
 import java.awt.*;
+import java.awt.geom.Line2D;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
 
@@ -40,13 +41,15 @@ public class ConnectionDrawThread implements Runnable{
         final Color colour;
         final boolean isDual;
         final boolean isHidden;
+        final boolean isHighlighted;
 
-        public ConnectionDrawList(Point2D start, Point2D end, Color colour, boolean dual, boolean hidden) {
+        public ConnectionDrawList(Point2D start, Point2D end, Color colour, boolean dual, boolean hidden, boolean highlighted) {
             this.startPos = start;
             this.endPos = end;
             this.colour = colour;
             this.isDual = dual;
             this.isHidden = hidden;
+            this.isHighlighted = highlighted;
         }
     }
 
@@ -92,12 +95,15 @@ public class ConnectionDrawThread implements Runnable{
                                 int mapNodeFlag = (mapNode.getPreviewNodeFlagChange())? 1 - mapNode.flag : mapNode.flag;
                                 int outFlag = (outgoing.getPreviewNodeFlagChange())? 1 - outgoing.flag : outgoing.flag;
                                 boolean hidden = mapNode.getPreviewConnectionHiddenList().contains(outgoing) != mapNode.isConnectionHidden(outgoing);
+                                boolean highlighted = SelectionHighlight.isHighlightedLink(
+                                        SelectionHighlight.isShownSelected(mapNode.isSelected(), mapNode.getPreviewNodeSelectionChange()),
+                                        SelectionHighlight.isShownSelected(outgoing.isSelected(), outgoing.getPreviewNodeSelectionChange()));
                                 if (RoadMap.isRegular(mapNode, outgoing)) {
                                     if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
                                         if (mapNodeFlag == NODE_FLAG_SUBPRIO) {
-                                            drawList.add(new ConnectionDrawList(nodePos, outPos, colourConnectSubprio, false, hidden));
+                                            drawList.add(new ConnectionDrawList(nodePos, outPos, colourConnectSubprio, false, hidden, highlighted));
                                         } else {
-                                            drawList.add(new ConnectionDrawList(nodePos, outPos, colourConnectRegular, false, hidden));
+                                            drawList.add(new ConnectionDrawList(nodePos, outPos, colourConnectRegular, false, hidden, highlighted));
                                         }
                                     }
                                 } else if (RoadMap.isDual(mapNode, outgoing)) {
@@ -108,7 +114,7 @@ public class ConnectionDrawThread implements Runnable{
                                         } else {
                                             colour = colourConnectDualSubprio;
                                         }
-                                        drawList.add(new ConnectionDrawList(nodePos, outPos, colour, true, hidden));
+                                        drawList.add(new ConnectionDrawList(nodePos, outPos, colour, true, hidden, highlighted));
                                     }
                                 } else if (RoadMap.isReverse(mapNode, outgoing) || RoadMap.isCrossedReverse(mapNode, outgoing)) {
                                     if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
@@ -117,7 +123,7 @@ public class ConnectionDrawThread implements Runnable{
                                         } else {
                                             colour = colourConnectReverseSubprio;
                                         }
-                                        drawList.add(new ConnectionDrawList(nodePos, outPos, colour, false, hidden));
+                                        drawList.add(new ConnectionDrawList(nodePos, outPos, colour, false, hidden, highlighted));
                                     }
                                 }
                             }
@@ -188,6 +194,10 @@ public class ConnectionDrawThread implements Runnable{
 
             gTrans.setComposite(AlphaComposite.SrcOver.derive(mapNode.isHidden ? hiddenNodesTransparencyLevel : 1f));
             gTrans.setColor(mapNode.colour);
+            // drawn first so the arrows and the line stay on top of it
+            if (mapNode.isHighlighted) {
+                SelectionHighlight.drawLinkCasing(gTrans, new Line2D.Double(sx - offsetX, sy - offsetY, ex + offsetX, ey + offsetY), nodeSizeScaled, colourNodeSelected);
+            }
 
             if (nodeSizeScaled >= 2.0) {
                 double lineLength = maxDistance - nodeSizeScaled;
