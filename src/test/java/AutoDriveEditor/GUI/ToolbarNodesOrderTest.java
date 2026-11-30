@@ -24,7 +24,7 @@ public class ToolbarNodesOrderTest {
     // everything about links: draw them, fix them, then curves
     private static final List<String> LINKS_ORDER = Arrays.asList(
             "NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton",
-            "CycleConnectionTypeButton", "FlipDirectionButton", "BezierCurveButton");
+            "CycleConnectionTypeButton", "FlipDirectionButton", "CutLinkButton", "BezierCurveButton");
 
     private JPanel nodePanel;
 

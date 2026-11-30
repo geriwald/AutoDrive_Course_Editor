@@ -86,6 +86,10 @@ Every change is one step in the editor's undo history.
 
 **Ctrl + mouse wheel** while a line tool of the **Links** group (one-way, two-way, reverse, secondary) has its start node picked changes the spacing of the nodes inserted along the line, live. With a Bezier or arc curve being edited, it changes the same spacing, and the curve re-spreads its nodes at once: curves place their nodes at the line spacing, at equal distances along the curve. The plain wheel still zooms, and the game gestures above use Ctrl only on clicks, so the two do not clash. These are their own toolbar tools, so the game gestures of the Select tool do not apply while they are active.
 
+## Cut links (not a game gesture)
+
+The game removes a link by clicking its two nodes again. The editor adds the **Cut** tool to the **Links** group (scissors, shortcut **X**): click a link to remove it whatever its type (one-way, reverse, or both directions of a two-way link), or draw an area to cut every link it crosses. The links to be cut show dashed in red until you release; the nodes stay, and one undo step puts the links back. It is a toolbar tool, so the Select tool's game gestures do not apply while it is on.
+
 ## Gestures with no editor equivalent
 
 | Game gesture | Why it is not mapped |

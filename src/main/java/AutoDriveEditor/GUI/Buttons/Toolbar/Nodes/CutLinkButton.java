@@ -17,6 +17,7 @@ import java.util.List;
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
+import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
 import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.CUT_LINK_SHORTCUT;
 import static AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID;
@@ -91,6 +92,8 @@ public final class CutLinkButton extends ConnectionSelectBaseButton {
         ConnectionCutter.cut(selection);
         changer.after = new ConnectionCutter.LinkSnapshot(nodes);
         changeManager.addChangeable(changer);
+        // the cut links' ends become the selection, as after Flip
+        selectOnly(new ArrayList<>(nodes));
         setStale(true);
         getMapPanel().repaint();
     }
@@ -133,6 +136,9 @@ public final class CutLinkButton extends ConnectionSelectBaseButton {
             this.after = after;
             this.isStale = isStale();
         }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() { return before.getNodes(); }
 
         public void undo() {
             suspendAutoSaving();

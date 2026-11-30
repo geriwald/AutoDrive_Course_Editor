@@ -39,6 +39,12 @@ public class ToolGuidesTest {
     }
 
     @Test
+    public void theCutToolHasAGuideForBothModes() {
+        assertNotNull(ToolGuides.forButton("CutLinkButton"));
+        assertTrue(EN.containsKey("help_tool_CutLinkButton_game_steps"));
+    }
+
+    @Test
     public void unknownToolsHaveNoGuide() {
         assertNull(ToolGuides.forButton("NoSuchButton"));
         assertNull(ToolGuides.forButton(null));
