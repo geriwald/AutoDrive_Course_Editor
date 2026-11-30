@@ -28,7 +28,7 @@ public class MultiSelectButton extends BaseButton {
     public String getButtonPanel() { return "Nodes"; }
 
     @Override
-    public String getInfoText() { return getLocaleString("actionbar_copypaste_select_rectangular_infotext"); }
+    public String getInfoText() { return getLocaleString("toolbar_nodes_select_infotext"); }
 
     @Override
     public Boolean useMultiSelection() { return true; }
@@ -84,9 +84,9 @@ public class MultiSelectButton extends BaseButton {
 
     @Override
     public String buildToolTip() {
-        String snapCurrent = useRectangularSelection ? getLocaleString("actionbar_copypaste_select_rectangular") : getLocaleString("actionbar_copypaste_select_freeform");
-        String snapNext = !useFreeformSelection ? getLocaleString("actionbar_copypaste_select_freeform").toLowerCase() : getLocaleString("actionbar_copypaste_select_rectangular").toLowerCase();
-        String statusLine = getLocaleString("actionbar_copypaste_select_tooltip").replace("{current}", snapCurrent).replace("{next}", snapNext);
+        String snapCurrent = useRectangularSelection ? getLocaleString("toolbar_nodes_select_rectangular") : getLocaleString("toolbar_nodes_select_freeform");
+        String snapNext = !useFreeformSelection ? getLocaleString("toolbar_nodes_select_freeform").toLowerCase() : getLocaleString("toolbar_nodes_select_rectangular").toLowerCase();
+        String statusLine = getLocaleString("toolbar_nodes_select_tooltip").replace("{current}", snapCurrent).replace("{next}", snapNext);
         return String.format("<html>%s</html>", statusLine);
     }
 }

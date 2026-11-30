@@ -53,4 +53,20 @@ public class ToolbarSelectionTest {
         assertSame(nodePanel, selectButton.getButton().getParent());
         assertSame(selectButton.getButton(), nodePanel.getComponent(0));
     }
+
+    @Test
+    public void tooltipExplainsTheGestures() {
+        String tooltip = selectButton.buildToolTip();
+        assertFalse(tooltip, tooltip.contains("{"));
+        assertTrue(tooltip, tooltip.contains("click a node"));
+        assertTrue(tooltip, tooltip.contains("right mouse"));
+        assertTrue(tooltip, tooltip.contains("freeform"));
+    }
+
+    @Test
+    public void infoTextExplainsSelectionMode() {
+        String info = selectButton.getInfoText();
+        assertTrue(info, info.startsWith("Selection mode"));
+        assertTrue(info, info.contains("Right click this button"));
+    }
 }
