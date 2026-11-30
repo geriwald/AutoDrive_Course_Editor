@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Config.Tabs;
 
+import AutoDriveEditor.Classes.UI_Components.SliderTicks;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import net.miginfocom.swing.MigLayout;
 
@@ -80,6 +81,7 @@ public class ConnectionsTab extends JPanel {
         linearLineLengthSlider.setMinimum((int) NodeSpacing.MIN);
         linearLineLengthSlider.setMaximum((int) NodeSpacing.MAX);
         linearLineLengthSlider.setValue((int) Math.round(linearLineNodeDistance));
+        SliderTicks.apply(linearLineLengthSlider, 10, 5);
 
 
         linearLineLengthSlider.addChangeListener(e -> {
@@ -143,6 +145,8 @@ public class ConnectionsTab extends JPanel {
         hiddenNodesTransparencySlider.setMaximum(100);
         hiddenNodesTransparencySlider.setValue((int)(hiddenNodesTransparencyLevel*100));
         hiddenNodesTransparencySlider.setOpaque(false);
+        // snaps to the major spacing of 10, so ticks are drawn every 10 and labelled every 50
+        SliderTicks.apply(hiddenNodesTransparencySlider, 10, 0, SliderTicks.labelsAt("%", 0, 50, 100));
 
         transparencyPanel.add(transparencyIconLabel, "span 1 2, gap 15 0 0 0");
         transparencyPanel.add(hiddenNodesTransparencyLabel, "center, span, wrap");

@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Config.Tabs;
 
+import AutoDriveEditor.Classes.UI_Components.SliderTicks;
 import AutoDriveEditor.RoadNetwork.Connection;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import net.miginfocom.swing.MigLayout;
@@ -62,6 +63,7 @@ public class CurvesTab extends JPanel implements ItemListener {
         maxCurveNodesSlider.setMinimum(0);
         maxCurveNodesSlider.setMaximum(50);
         maxCurveNodesSlider.setValue(curveSliderMax);
+        SliderTicks.apply(maxCurveNodesSlider, 10, 5);
 
         curvesPanel.add(curveIconLabel, "span 1 4");
 
@@ -118,6 +120,7 @@ public class CurvesTab extends JPanel implements ItemListener {
         defaultCurveNodesSlider.setMinimum(0);
         defaultCurveNodesSlider.setMaximum(50);
         defaultCurveNodesSlider.setValue(curveIterationsDefault);
+        SliderTicks.apply(defaultCurveNodesSlider, 10, 5);
 
 
         curvesPanel.add(defaultCurveNodesLabel,"center, span 3 1, gap 0 " + curveIcon.getWidth() + " 0 0, wrap");
@@ -170,6 +173,7 @@ public class CurvesTab extends JPanel implements ItemListener {
         curveControlPointScalerSlider.setMinimum(1);
         curveControlPointScalerSlider.setMaximum(10);
         curveControlPointScalerSlider.setValue(controlPointMoveScaler);
+        SliderTicks.apply(curveControlPointScalerSlider, 3, 1);
 
         JTextField curveControlPointScalerTextField = new JTextField();
         curveControlPointScalerTextField.setText("x " + controlPointMoveScaler);
