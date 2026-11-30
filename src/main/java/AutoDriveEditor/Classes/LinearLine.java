@@ -490,7 +490,7 @@ public class LinearLine extends RenderManager.Drawable implements MouseMotionLis
                 // Draw the preview nodes
                 for (MapNode node : linePreviewNodeList) {
                     Point2D nodeScreenPos = worldPosToScreenPos(node.getX(), node.getZ());
-                    g2d.setColor((node.getFlag() == NODE_FLAG_REGULAR) ? lighten(colourNodeRegular,50) : colourNodeSubprio);
+                    g2d.setColor((!MapNode.isSubprio(node.getFlag())) ? lighten(colourNodeRegular,50) : colourNodeSubprio);
                     g2d.fillArc((int) (nodeScreenPos.getX() - nodeSizeScaledHalf), (int) (nodeScreenPos.getY() - nodeSizeScaledHalf), (int) nodeSizeScaled, (int) nodeSizeScaled, 0, 360);
                 }
                 // draw the preview connections
@@ -507,7 +507,7 @@ public class LinearLine extends RenderManager.Drawable implements MouseMotionLis
                     drawArrowBetween(g2d, startNode.getScreenPosition2D(), endNode.getScreenPosition2D(), connectionType == DUAL, arrowColor);
                 } else {
                     // draw the preview node at the mouse position
-                    g2d.setColor((startNode.getFlag() == NODE_FLAG_REGULAR) ? lighten(colourNodeRegular,50) : colourNodeSubprio);
+                    g2d.setColor((!MapNode.isSubprio(startNode.getFlag())) ? lighten(colourNodeRegular,50) : colourNodeSubprio);
                     g2d.fillArc((int) (currentMouseX - nodeSizeScaledHalf), (int) (currentMouseY - nodeSizeScaledHalf), (int) nodeSizeScaled, (int) nodeSizeScaled, 0, 360);
                     // draw the arrow between the start node and the mouse position
                     drawArrowBetween(g2d, startNode.getScreenPosition2D(), new Point2D.Double(currentMouseX, currentMouseY), connectionType == DUAL, arrowColor);

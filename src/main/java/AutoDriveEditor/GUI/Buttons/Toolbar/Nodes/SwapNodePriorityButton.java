@@ -90,7 +90,7 @@ public class SwapNodePriorityButton extends BaseButton {
     public void swapNodePriority(MapNode nodeToChange) {
         if (nodeToChange != null) {
             suspendAutoSaving();
-            nodeToChange.flag = 1 - nodeToChange.flag;
+            nodeToChange.flag = MapNode.toggleSubprio(nodeToChange.flag);
             changeManager.addChangeable( new NodePriorityChanger(nodeToChange));
             setStale(true);
             resumeAutoSaving();
@@ -103,7 +103,7 @@ public class SwapNodePriorityButton extends BaseButton {
             suspendAutoSaving();
             changeManager.addChangeable( new NodePriorityChanger(nodeList));
             for (MapNode node : nodeList) {
-                node.flag = 1 - node.flag;
+                node.flag = MapNode.toggleSubprio(node.flag);
                 node.setPreviewNodeFlagChange(false);
             }
             setStale(true);
@@ -152,7 +152,7 @@ public class SwapNodePriorityButton extends BaseButton {
             suspendAutoSaving();
             for (int i = 0; i <= this.nodesPriorityChanged.size() - 1 ; i++) {
                 MapNode mapNode = this.nodesPriorityChanged.get(i);
-                mapNode.flag = 1 - mapNode.flag;
+                mapNode.flag = MapNode.toggleSubprio(mapNode.flag);
             }
             setStale(this.isStale);
             resumeAutoSaving();
@@ -163,7 +163,7 @@ public class SwapNodePriorityButton extends BaseButton {
             suspendAutoSaving();
             for (int i = 0; i <= this.nodesPriorityChanged.size() - 1 ; i++) {
                 MapNode mapNode = this.nodesPriorityChanged.get(i);
-                mapNode.flag = 1 - mapNode.flag;
+                mapNode.flag = MapNode.toggleSubprio(mapNode.flag);
             }
             setStale(true);
             resumeAutoSaving();

@@ -548,7 +548,7 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
             for (int i = 1; i < getCurvePreviewNodesList().size() - 1; i++) {
                 MapNode node = getCurvePreviewNodesList().get(i);
                 Point2D nodeScreenPos = worldPosToScreenPos(node.getX(), node.getZ());
-                colour = (node.getFlag() == NODE_FLAG_REGULAR) ? colourNodeRegular : colourNodeSubprio;
+                colour = (!MapNode.isSubprio(node.getFlag())) ? colourNodeRegular : colourNodeSubprio;
                 g2d.setColor(lighten(colour, 50));
                 g2d.fillArc((int) (nodeScreenPos.getX() - nodeSizeScaledHalf), (int) (nodeScreenPos.getY() - nodeSizeScaledHalf), (int) nodeSizeScaled, (int) nodeSizeScaled, 0, 360);
             }

@@ -370,19 +370,19 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
     public static Color getConnectionColour(MapNode startNode, MapNode endNode, Connection.ConnectionType type) {
         Color colour;
         if (type == Connection.ConnectionType.DUAL) {
-            if (startNode.getFlag() == NODE_FLAG_SUBPRIO || endNode.getFlag() == NODE_FLAG_SUBPRIO) {
+            if (MapNode.isSubprio(startNode.getFlag()) || MapNode.isSubprio(endNode.getFlag())) {
                 colour = colourConnectDualSubprio;
             } else {
                 colour = colourConnectDual;
             }
         } else if (type == Connection.ConnectionType.REVERSE || type == Connection.ConnectionType.CROSSED_REVERSE) {
-            if (startNode.getFlag() == NODE_FLAG_REGULAR) {
+            if (!MapNode.isSubprio(startNode.getFlag())) {
                 colour = colourConnectReverse;
             } else {
                 colour = colourConnectReverseSubprio;
             }
         } else if (type == Connection.ConnectionType.REGULAR || type == Connection.ConnectionType.CROSSED_REGULAR || type == Connection.ConnectionType.SUBPRIO) {
-            if (startNode.getFlag() == NODE_FLAG_REGULAR) {
+            if (!MapNode.isSubprio(startNode.getFlag())) {
                 colour = colourConnectRegular;
             } else {
                 colour = colourConnectSubprio;

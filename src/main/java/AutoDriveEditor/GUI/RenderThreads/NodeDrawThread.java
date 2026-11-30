@@ -93,7 +93,7 @@ public class NodeDrawThread implements Runnable {
                             if (mapNode != getMapPanel().hoveredNode || !mapNode.isSpecialNode()) {
                                 vis = mapNode.isNodeHidden() == mapNode.getPreviewNodeHiddenChange();
                                 select = mapNode.isSelected() != mapNode.getPreviewNodeSelectionChange();
-                                flag = (mapNode.getPreviewNodeFlagChange())? 1 - mapNode.flag : mapNode.flag;
+                                flag = (mapNode.getPreviewNodeFlagChange())? MapNode.toggleSubprio(mapNode.flag) : mapNode.flag;
                                 nodeDrawArray.add(new NodeDisplayList((int) nodePos.getX(), (int) nodePos.getY(), flag, select, vis));
                             }
                         }
@@ -187,7 +187,7 @@ public class NodeDrawThread implements Runnable {
 
             for (NodeDisplayList node : nodeList) {
                 gTrans.setComposite((node.isVisible) ? visible : hidden);
-                gTrans.drawImage((node.flag == NODE_FLAG_REGULAR) ? regularNodeImage : subprioNodeImage, (int) (node.x - (double) (regularNodeImage.getWidth()-1) / 2), (int) (node.y - (double) (regularNodeImage.getHeight()-1) / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                gTrans.drawImage((!MapNode.isSubprio(node.flag)) ? regularNodeImage : subprioNodeImage, (int) (node.x - (double) (regularNodeImage.getWidth()-1) / 2), (int) (node.y - (double) (regularNodeImage.getHeight()-1) / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
 
                 if (node.isSelected) {
                     gTrans.drawImage(selectedNodeOverlayImage, (int) (node.x - (double) (selectedNodeOverlayImage.getWidth()-1) /2), (int) (node.y - (double) (selectedNodeOverlayImage.getHeight()-1) / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);

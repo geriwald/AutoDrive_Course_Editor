@@ -325,7 +325,7 @@ abstract class CurveBase implements CurveInterface {
             // draw the preview nodes
             for (MapNode node : curvePreviewNodesList) {
                 Point2D nodeScreenPos = worldPosToScreenPos(node.getX(), node.getZ());
-                g2d.setColor((node.getFlag() == NODE_FLAG_REGULAR) ? lighten(colourNodeRegular,50) : colourNodeSubprio);
+                g2d.setColor((!MapNode.isSubprio(node.getFlag())) ? lighten(colourNodeRegular,50) : colourNodeSubprio);
                 g2d.fillArc((int) (nodeScreenPos.getX() - nodeSizeScaledHalf), (int) (nodeScreenPos.getY() - nodeSizeScaledHalf), (int) nodeSizeScaled, (int) nodeSizeScaled, 0, 360);
             }
             // draw the preview connections

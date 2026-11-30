@@ -264,7 +264,7 @@ public class RoadConnection extends BaseButton {
             for (int j = 0; j < primaryLinearLineNodeList.size(); j++) {
                 Point2D primaryNodePos = primaryLinearLineNodeList.get(j).getScreenPosition2D();
                 g2d.setComposite(AlphaComposite.SrcOver.derive(0.5f));
-                if (startNode.flag == NODE_FLAG_REGULAR) {
+                if (!MapNode.isSubprio(startNode.flag)) {
                     g2d.setColor(Color.WHITE);
                 } else {
                     g2d.setColor(colourNodeSubprio);
@@ -278,15 +278,15 @@ public class RoadConnection extends BaseButton {
                     // select the colour of line to drawToScreen
 
                     if (connectionType == Connection.ConnectionType.REGULAR) {
-                        if (secondPrimaryNode.flag ==NODE_FLAG_SUBPRIO) colour = colourConnectSubprio;
+                        if (MapNode.isSubprio(secondPrimaryNode.flag)) colour = colourConnectSubprio;
                     } else if ( connectionType == Connection.ConnectionType.DUAL) {
-                        if (secondPrimaryNode.flag == NODE_FLAG_REGULAR) {
+                        if (!MapNode.isSubprio(secondPrimaryNode.flag)) {
                             colour = colourConnectDual;
                         } else {
                             colour = colourConnectDualSubprio;
                         }
                     } else if ( connectionType == Connection.ConnectionType.REVERSE ) {
-                        if (secondPrimaryNode.flag == NODE_FLAG_REGULAR) {
+                        if (!MapNode.isSubprio(secondPrimaryNode.flag)) {
                             colour = colourConnectReverse;
                         } else {
                             colour = colourConnectReverseSubprio;
@@ -308,7 +308,7 @@ public class RoadConnection extends BaseButton {
 
                 //Shape oldClip = g.getClip();
                 g2d.setComposite(AlphaComposite.SrcOver.derive(0.5f));
-                if (startNode.flag == NODE_FLAG_REGULAR) {
+                if (!MapNode.isSubprio(startNode.flag)) {
                     g2d.setColor(Color.WHITE);
                 } else {
                     g2d.setColor(colourNodeSubprio);
@@ -324,15 +324,15 @@ public class RoadConnection extends BaseButton {
                     // select the colour of line to drawToScreen
 
                     if ( connectionType == Connection.ConnectionType.REGULAR) {
-                        if (secondSecondPos.flag ==NODE_FLAG_SUBPRIO) colour = colourConnectSubprio;
+                        if (MapNode.isSubprio(secondSecondPos.flag)) colour = colourConnectSubprio;
                     } else if ( connectionType == Connection.ConnectionType.DUAL) {
-                        if (secondSecondPos.flag == NODE_FLAG_REGULAR) {
+                        if (!MapNode.isSubprio(secondSecondPos.flag)) {
                             colour = colourConnectDual;
                         } else {
                             colour = colourConnectDualSubprio;
                         }
                     } else if ( connectionType == Connection.ConnectionType.REVERSE) {
-                        if (secondSecondPos.flag == NODE_FLAG_REGULAR) {
+                        if (!MapNode.isSubprio(secondSecondPos.flag)) {
                             colour = colourConnectReverse;
                         } else {
                             colour = colourConnectReverseSubprio;
