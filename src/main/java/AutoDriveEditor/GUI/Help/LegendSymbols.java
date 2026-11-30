@@ -256,6 +256,10 @@ public final class LegendSymbols {
             return new Dimension(w + 1, fm.getHeight() + 6);
         }
 
+        // without this a layout short of room squeezes the caps to nothing
+        @Override
+        public Dimension getMinimumSize() { return getPreferredSize(); }
+
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = prepare(g);
