@@ -34,6 +34,7 @@ public class ShortcutManager {
         NEW_NODE_SHORTCUT("NEW_NODE"),
         NODE_PRIORITY_SHORTCUT("SWAP_PRIORITY"),
         FLIP_CONNECTION_SHORTCUT("FLIP_CONNECT"),
+        CUT_LINK_SHORTCUT("CUT_LINK"),
         ROTATE_NODES_SHORTCUT("ROTATE_NODES"),
         BEZIER_CURVE_SHORTCUT("BEZIER_CURVE"),
         ADD_MARKER_SHORTCUT("ADD_MARKER"),
@@ -90,6 +91,7 @@ public class ShortcutManager {
         defaultShortcutList.add(new Shortcut(NEW_NODE_SHORTCUT, "panel_config_tab_keybinds_shortcut_new_node", KeyEvent.VK_N, 0));
         defaultShortcutList.add(new Shortcut(NODE_PRIORITY_SHORTCUT, "panel_config_tab_keybinds_shortcut_node_priority", KeyEvent.VK_P, 0));
         defaultShortcutList.add(new Shortcut(FLIP_CONNECTION_SHORTCUT, "panel_config_tab_keybinds_shortcut_flip_connection", KeyEvent.VK_F, 0));
+        defaultShortcutList.add(new Shortcut(CUT_LINK_SHORTCUT, "panel_config_tab_keybinds_shortcut_cut_link", KeyEvent.VK_X, 0));
         defaultShortcutList.add(new Shortcut(ROTATE_NODES_SHORTCUT, "panel_config_tab_keybinds_shortcut_rotate_nodes", KeyEvent.VK_R, 0));
         defaultShortcutList.add(new Shortcut(BEZIER_CURVE_SHORTCUT, "panel_config_tab_keybinds_shortcut_create_bezier_curve", KeyEvent.VK_B, 0));
         defaultShortcutList.add(new Shortcut(ADD_MARKER_SHORTCUT, "panel_config_tab_keybinds_shortcut_add_marker", KeyEvent.VK_W, 0));
