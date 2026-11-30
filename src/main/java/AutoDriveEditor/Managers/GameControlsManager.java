@@ -1,5 +1,7 @@
 package AutoDriveEditor.Managers;
 
+import AutoDriveEditor.GUI.StartPage.GameControlsPromo;
+import AutoDriveEditor.GUI.StartPage.StartPage;
 import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
 import AutoDriveEditor.Classes.Snapping.NodeSnapper;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MoveNodeButton;
@@ -55,6 +57,7 @@ public class GameControlsManager extends RenderManager.Drawable {
         keyTracker.install();
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(this::escapeKey);
         setRenderPriority(RenderManager.PRIORITY_HIGH);
+        StartPage.setFooterFactory(GameControlsPromo::create);
     }
 
     /** Turns the mode on or off and updates the toolbar at once. */
