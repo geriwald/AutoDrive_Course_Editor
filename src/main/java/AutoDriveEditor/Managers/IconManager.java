@@ -149,6 +149,7 @@ public class IconManager {
     public static final String BUTTON_ALIGN_VERTICAL_ICON = "Align_Vertical_Icon";
     public static final String BUTTON_ALIGN_TERRAIN_ICON = "Align_Terrain_Icon";
     public static final String BUTTON_ALIGN_EDIT_ICON = "Align_Edit_Icon";
+    public static final String BUTTON_ALIGN_LINE_ICON = "Align_Line_Icon";
     public static final String BUTTON_VISIBILITY_NODE_ICON = "Visibility_Node_Icon";
     public static final String BUTTON_VISIBILITY_CONNECT_REGULAR_ICON = "Visibility_Connect_Regular_Icon";
     public static final String BUTTON_VISIBILITY_CONNECT_SUBPRIO_ICON = "Visibility_Connect_Subprio_Icon";
@@ -327,6 +328,7 @@ public class IconManager {
         iconList.add(new EditorIcon(BUTTON_ALIGN_VERTICAL_ICON, "editor/toolbar/buttons/align_vertical_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_ALIGN_TERRAIN_ICON, "editor/toolbar/buttons/align_terrain_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_ALIGN_EDIT_ICON, "editor/toolbar/buttons/align_edit_icon.svg", 20, 20));
+        iconList.add(new EditorIcon(BUTTON_ALIGN_LINE_ICON, "editor/toolbar/buttons/align_line_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_VISIBILITY_NODE_ICON, "editor/toolbar/buttons/visibility_node_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_VISIBILITY_CONNECT_REGULAR_ICON, "editor/toolbar/buttons/visibility_connect_regular_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_VISIBILITY_CONNECT_SUBPRIO_ICON, "editor/toolbar/buttons/visibility_connect_subprio_icon.svg", 20, 20));

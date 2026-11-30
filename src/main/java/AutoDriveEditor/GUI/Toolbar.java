@@ -5,6 +5,7 @@ import AutoDriveEditor.Classes.UI_Components.ToolbarButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.DepthAlignButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.EditLocationButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.HorizontalAlignButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.LineAlignButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.VerticalAlignButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Experimental.*;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Curves.BezierCurveButton;
@@ -73,6 +74,7 @@ public class Toolbar extends JPanel {
         buttonManager.addButton(new HorizontalAlignButton(alignPanel));
         buttonManager.addButton(new VerticalAlignButton(alignPanel));
         buttonManager.addButton(new DepthAlignButton(alignPanel));
+        buttonManager.addButton(new LineAlignButton(alignPanel));
         buttonManager.addButton(new EditLocationButton(alignPanel));
 
         //
