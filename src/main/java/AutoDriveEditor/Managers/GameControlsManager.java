@@ -1,5 +1,6 @@
 package AutoDriveEditor.Managers;
 
+import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MoveNodeButton;
 import AutoDriveEditor.GameControls.AdeGameGraph;
 import AutoDriveEditor.GameControls.GameControlsController;
@@ -35,7 +36,8 @@ public class GameControlsManager extends RenderManager.Drawable {
     // a press that moves less than this, in pixels, is a click and not a drag
     private static final int DRAG_THRESHOLD = 3;
 
-    private final GameControlsController<MapNode> controller = new GameControlsController<>(new AdeGameGraph());
+    private final AdeGameGraph graph = new AdeGameGraph();
+    private final GameControlsController<MapNode> controller = new GameControlsController<>(graph);
     private final ModifierKeyTracker keyTracker = new ModifierKeyTracker();
     private Point pressPoint;
     private boolean dragging;
@@ -120,6 +122,7 @@ public class GameControlsManager extends RenderManager.Drawable {
         if (!dragging && pressPoint.distance(e.getPoint()) < DRAG_THRESHOLD) return;
         dragging = true;
         Point2D world = screenPosToWorldPos(e.getX(), e.getY());
+        graph.setNodeSnapBypass(e.isAltDown());
         controller.mouseDragged(modifiers(e), world.getX(), world.getY());
     }
 
@@ -142,6 +145,7 @@ public class GameControlsManager extends RenderManager.Drawable {
     @Override
     public void drawToScreen(Graphics g) {
         if (!bGameControls || buttonManager == null || buttonManager.getCurrentButton() != null) return;
+        if (controller.isMoving()) MapNodeSnapping.drawGuides(g, graph.getNodeSnap());
         MapNode selected = controller.getSelected();
         if (selected == null) return;
         Graphics2D g2d = (Graphics2D) g.create();

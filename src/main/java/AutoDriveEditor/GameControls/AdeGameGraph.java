@@ -1,6 +1,8 @@
 package AutoDriveEditor.GameControls;
 
 import AutoDriveEditor.Classes.SnapShot;
+import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
+import AutoDriveEditor.Classes.Snapping.NodeSnapper;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton.AddNodeChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.DeleteNodeButton.DeleteNodeChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SwapNodePriorityButton.NodePriorityChanger;
@@ -26,6 +28,7 @@ import static AutoDriveEditor.Managers.ScanManager.checkAreaForNodeOverlap;
 import static AutoDriveEditor.RoadNetwork.MapNode.*;
 import static AutoDriveEditor.XMLConfig.AutoSave.resumeAutoSaving;
 import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
+import static AutoDriveEditor.XMLConfig.EditorXML.bNodeSnapEnabled;
 
 /**
  * {@link GameGraph} over the editor's road network. Every change records one
@@ -34,6 +37,17 @@ import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
 public class AdeGameGraph implements GameGraph<MapNode> {
 
     private double moveStartX, moveStartY, moveStartZ;
+
+    // snap to nodes during a drag: built when the move starts, without the moving node
+    private NodeSnapper<MapNode> nodeSnapper;
+    private NodeSnapper.SnapResult<MapNode> nodeSnap;
+    private boolean nodeSnapBypass;
+
+    /** Alt held during the drag: place freely. */
+    public void setNodeSnapBypass(boolean bypass) { nodeSnapBypass = bypass; }
+
+    /** The snap applied by the last move step, for the guides; null when none. */
+    public NodeSnapper.SnapResult<MapNode> getNodeSnap() { return nodeSnapper != null ? nodeSnap : null; }
 
     @Override
     public List<MapNode> outgoing(MapNode node) { return node.outgoing; }
@@ -150,20 +164,34 @@ public class AdeGameGraph implements GameGraph<MapNode> {
         moveStartX = node.x;
         moveStartY = node.y;
         moveStartZ = node.z;
+        nodeSnap = null;
+        nodeSnapper = bNodeSnapEnabled ? MapNodeSnapping.build(List.of(node)) : null;
     }
 
     @Override
     public void moveNode(MapNode node, double worldX, double worldZ, boolean keepHeight) {
+        if (nodeSnapper != null) {
+            nodeSnap = nodeSnapper.snap(worldX, worldZ, MapNodeSnapping.toleranceWorld(), nodeSnapBypass);
+            worldX = nodeSnap.x;
+            worldZ = nodeSnap.z;
+        }
         node.x = limitDoubleToDecimalPlaces(worldX, 3, RoundingMode.HALF_UP);
         node.z = limitDoubleToDecimalPlaces(worldZ, 3, RoundingMode.HALF_UP);
-        double terrainY = getYValueFromHeightMap(node.x, node.z);
-        // without a heightmap the editor returns -1: keep the height then
-        node.y = (keepHeight || terrainY == -1) ? moveStartY : limitDoubleToDecimalPlaces(terrainY, 3, RoundingMode.HALF_UP);
+        if (!keepHeight && nodeSnap != null && nodeSnap.kind == NodeSnapper.Kind.NODE) {
+            // superposed on another node: take its height
+            node.y = nodeSnap.target.y;
+        } else {
+            double terrainY = getYValueFromHeightMap(node.x, node.z);
+            // without a heightmap the editor returns -1: keep the height then
+            node.y = (keepHeight || terrainY == -1) ? moveStartY : limitDoubleToDecimalPlaces(terrainY, 3, RoundingMode.HALF_UP);
+        }
         getMapPanel().repaint();
     }
 
     @Override
     public void finishMove(MapNode node) {
+        nodeSnapper = null;
+        nodeSnap = null;
         if (node.x == moveStartX && node.y == moveStartY && node.z == moveStartZ) return;
         checkAreaForNodeOverlap(node);
         commit(new MoveChanger(node, moveStartX, moveStartY, moveStartZ));
