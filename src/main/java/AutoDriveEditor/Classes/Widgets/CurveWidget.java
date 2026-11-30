@@ -14,6 +14,7 @@ import static AutoDriveEditor.GUI.MapPanel.getNodeAtScreenPosition;
 import static AutoDriveEditor.GUI.MapPanel.setStale;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogCurveWidgetMenu.bDebugLogCurveWidget;
 import static AutoDriveEditor.Managers.MultiSelectManager.multiSelectList;
+import static AutoDriveEditor.XMLConfig.EditorXML.bGameControls;
 
 public class CurveWidget extends MoveWidget {
 
@@ -25,6 +26,15 @@ public class CurveWidget extends MoveWidget {
     public CurveWidget() {
         super();
     }
+
+    /**
+     * In game-controls mode control points are dragged directly with the right
+     * button, so the move widget is neither drawn nor grabbed on them.
+     */
+    public static boolean showsSelectorsIn(boolean gameControls) { return !gameControls; }
+
+    @Override
+    public boolean showsSelectors() { return showsSelectorsIn(bGameControls); }
 
     @Override
     public void mouseReleased(MouseEvent e) {

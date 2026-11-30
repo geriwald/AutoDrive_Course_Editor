@@ -17,6 +17,7 @@ import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Curves.ArcSpline.CURVE_TYPE_ARCSPLINE;
 import static AutoDriveEditor.Classes.Util_Classes.MathUtils.roundUpDoubleToDecimalPlaces;
 import static AutoDriveEditor.GUI.MapPanel.getNodeAtScreenPosition;
+import static AutoDriveEditor.XMLConfig.EditorXML.bGameControls;
 
 public class ArcSplineWidget extends MoveWidget {
 
@@ -29,6 +30,10 @@ public class ArcSplineWidget extends MoveWidget {
     public ArcSplineWidget() {
         super();
     }
+
+    // same rule as the Bezier widget: in game-controls mode the handles are dragged directly
+    @Override
+    public boolean showsSelectors() { return CurveWidget.showsSelectorsIn(bGameControls); }
 
     @Override
     public void initSelectors() {

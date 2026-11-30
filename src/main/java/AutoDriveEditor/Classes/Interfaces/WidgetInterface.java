@@ -28,6 +28,9 @@ public interface WidgetInterface {
     Point2D getWidgetPosWorld();
     Point getWidgetPosScreen();
     boolean isEnabled();
+
+    /** @return false when the widget's selectors (move arrows, rotation, radius handles) must be hidden and ignored */
+    default boolean showsSelectors() { return true; }
     boolean isDraggingWidget();
     void updateWidget();
     SelectorInterface getCurrentSelector();

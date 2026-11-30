@@ -31,7 +31,7 @@ public class RotationSelector extends SelectorBase {
      * @return The selected axis where the widget was selected, otherwise NONE.
      */
     public SELECTED_AXIS checkWidgetSelection(MouseEvent e) {
-        if (ownerWidget.isEnabled()) {
+        if (ownerWidget.isEnabled() && ownerWidget.showsSelectors()) {
             SELECTED_AXIS selectedAxis = SELECTED_AXIS.NONE;
             if (arrowShape.contains(e.getX(), e.getY())) {
                 selectedAxis = SELECTED_AXIS.BOTH;
@@ -47,7 +47,7 @@ public class RotationSelector extends SelectorBase {
     }
 
     public SELECTED_AXIS checkSelectedAxis(Point p) {
-        if (ownerWidget.isEnabled()) {
+        if (ownerWidget.isEnabled() && ownerWidget.showsSelectors()) {
             SELECTED_AXIS selectedAxis = SELECTED_AXIS.NONE;
             if (arrowShape.contains(p.getX(), p.getY())) {
                 selectedAxis = SELECTED_AXIS.BOTH;
@@ -148,7 +148,7 @@ public class RotationSelector extends SelectorBase {
     // draw the selectors visual component to the screen
     @Override
     public void drawToScreen(Graphics g) {
-        if (this.isEnabled) {
+        if (this.isEnabled && (ownerWidget == null || ownerWidget.showsSelectors())) {
             Graphics2D g2d = (Graphics2D) g.create();
 
             if (bDebugShowWidgetManagerInfo) {

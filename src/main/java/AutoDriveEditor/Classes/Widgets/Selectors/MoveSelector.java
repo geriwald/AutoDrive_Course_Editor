@@ -77,7 +77,7 @@ public class MoveSelector extends SelectorBase {
 
     // the arrows are only drawn around an anchor; without one their shapes are stale and must not be hit
     private boolean hasVisibleArrows() {
-        return ownerWidget.isEnabled() && ownerWidget.getCurrentAnchor() != null;
+        return ownerWidget.isEnabled() && ownerWidget.showsSelectors() && ownerWidget.getCurrentAnchor() != null;
     }
 
     /**
@@ -185,7 +185,7 @@ public class MoveSelector extends SelectorBase {
 
     @Override
     public void drawToScreen(Graphics g) {
-        if (ownerWidget != null && ownerWidget.getCurrentAnchor() != null && this.isEnabled) {
+        if (ownerWidget != null && ownerWidget.showsSelectors() && ownerWidget.getCurrentAnchor() != null && this.isEnabled) {
             Graphics2D g2d = (Graphics2D) g.create();
 
             if (bDebugShowWidgetManagerInfo) {

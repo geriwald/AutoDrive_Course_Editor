@@ -24,7 +24,7 @@ public class RadiusSelector extends SelectorBase {
     }
 
     public MoveSelector.SELECTED_AXIS checkWidgetSelection(MouseEvent e) {
-        if (ownerWidget.isEnabled()) {
+        if (ownerWidget.isEnabled() && ownerWidget.showsSelectors()) {
             MoveSelector.SELECTED_AXIS selectedAxis = MoveSelector.SELECTED_AXIS.NONE;
             if (radiusShape.contains(e.getX(), e.getY())) {
                 selectedAxis = MoveSelector.SELECTED_AXIS.BOTH;
@@ -35,7 +35,7 @@ public class RadiusSelector extends SelectorBase {
     }
 
     public MoveSelector.SELECTED_AXIS checkSelectedAxis(Point p) {
-        if (ownerWidget.isEnabled()) {
+        if (ownerWidget.isEnabled() && ownerWidget.showsSelectors()) {
             MoveSelector.SELECTED_AXIS selectedAxis = MoveSelector.SELECTED_AXIS.NONE;
             if (getNodeAtScreenPosition((int) p.getX(), (int) p.getY()) != null) {
                 selectedAxis = MoveSelector.SELECTED_AXIS.BOTH;
@@ -108,7 +108,7 @@ public class RadiusSelector extends SelectorBase {
     @Override
     public void drawToScreen(Graphics g) {
         // Draw a circle around the widget position to indicate radius selection
-        if (this.isEnabled) {
+        if (this.isEnabled && (ownerWidget == null || ownerWidget.showsSelectors())) {
             Graphics2D g2d = (Graphics2D) g.create();
 
             Point widgetPos = worldPosToScreenPos(ownerWidget.getCurrentAnchor().getWorldPosition2D());
