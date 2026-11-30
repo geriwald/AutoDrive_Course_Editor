@@ -340,12 +340,6 @@ abstract class CurveBase implements CurveInterface {
             controlPointsMap.entrySet().stream().limit(numCurrentControlPoints).forEach(entry -> {
                 MapNode controlNode = entry.getValue();
                 Point nodePos = worldPosToScreenPos(controlNode.x, controlNode.z);
-                g2d.setColor(Color.WHITE);
-                if (curveManager.getCurrentCurve() == this && controlNode.isControlNode()) {
-                    int num = entry.getKey();
-                    g2d.drawString("CP_" + (num + 1), (int) nodePos.getX() - 10, (int) nodePos.getY() - 15);
-                }
-
                 if (controlNode.isControlNode()) {
                     drawHandle(g2d, controlNodeImage, nodePos);
                     if (controlNode.isSelected() || /*controlNode.getPreviewNodeSelectionChange() ||*/ selectedControlPoint == controlNode ) {
