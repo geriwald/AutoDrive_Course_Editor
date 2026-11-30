@@ -113,6 +113,14 @@ public class WidgetManager extends RenderManager.Drawable implements MultiSelect
         return currentWidget;
     }
 
+    /** @return true when an enabled widget is being dragged, e.g. the move widget's arrows */
+    public boolean isAnyWidgetDragging() {
+        for (WidgetInterface widget : widgetList.keySet()) {
+            if (widget.isEnabled() && widget.isDraggingWidget()) return true;
+        }
+        return false;
+    }
+
     //
     // Mouse events to pass onto the widgets
     //

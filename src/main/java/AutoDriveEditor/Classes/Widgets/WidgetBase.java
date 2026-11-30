@@ -87,6 +87,8 @@ abstract class WidgetBase implements WidgetInterface, Comparable<WidgetBase> {
     //
 
     public boolean isEnabled() { return this.enabled; }
+
+    public boolean isDraggingWidget() { return this.isDraggingWidget; }
     public Point2D getWidgetPosWorld() { return this.widgetPosWorld; }
     public Point getWidgetPosScreen() { return worldPosToScreenPos(this.widgetPosWorld); }
     public MapNode getCurrentAnchor() { return this.currentAnchor; }

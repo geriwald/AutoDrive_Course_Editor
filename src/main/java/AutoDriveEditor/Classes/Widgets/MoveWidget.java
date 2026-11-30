@@ -77,7 +77,7 @@ public class MoveWidget extends WidgetBase {
                 changeManager.addChangeable(new MoveWidgetChanger(multiSelectList, moveDiffX, moveDiffY));
                 setStale(true);
                 isDraggingWidget = false;
-            } else {
+            } else if (!releaseEndedAreaSelection()) {
                 // get the MapNode at the button press position ( if any )
                 if (currentSelector.checkSelectedAxis(e.getPoint()) == MoveSelector.SELECTED_AXIS.NONE && releaseNode != null) {
                     if (multiSelectList.isEmpty()) {

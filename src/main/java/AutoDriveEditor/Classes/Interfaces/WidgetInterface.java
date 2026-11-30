@@ -28,6 +28,7 @@ public interface WidgetInterface {
     Point2D getWidgetPosWorld();
     Point getWidgetPosScreen();
     boolean isEnabled();
+    boolean isDraggingWidget();
     void updateWidget();
     SelectorInterface getCurrentSelector();
     void drawToScreen(Graphics g);

@@ -1,8 +1,10 @@
 package AutoDriveEditor.Managers;
 
+import AutoDriveEditor.Listeners.MouseGestures.MouseButton;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 
+import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
@@ -20,6 +22,8 @@ import static AutoDriveEditor.GUI.MapImage.pdaImage;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogMultiSelectManagerInfoMenu.bDebugLogMultiSelectManagerInfo;
 import static AutoDriveEditor.GUI.Menus.EditorMenu.updateEditMenu;
+import static AutoDriveEditor.Listeners.MouseGestures.*;
+import static AutoDriveEditor.Listeners.MouseListener.currentPanButton;
 import static AutoDriveEditor.XMLConfig.EditorXML.bShowSelectionBounds;
 
 @SuppressWarnings("unused")
@@ -35,6 +39,13 @@ public class MultiSelectManager extends RenderManager.Drawable implements MouseL
     public static final ArrayList<MapNode> selectedNodes = new ArrayList<>();
     public static boolean isMultipleSelected = false;
     public static boolean isMultiSelectDragging;
+    // the button that draws the current area selection
+    private static MouseButton selectionButton;
+    // a left press that becomes an area selection if it is dragged from empty space
+    private static Point pendingLeftPress;
+    private static boolean pendingLeftPressOnNode;
+    // true from the release that ended an area selection until the next press
+    private static boolean releaseEndedAreaSelection;
 
     //
     // Rectangular selection
@@ -87,21 +98,60 @@ public class MultiSelectManager extends RenderManager.Drawable implements MouseL
         }
     }
 
+    /**
+     * Tools whose left click acts on the node under the mouse call this on a
+     * left release, so a release that ends an area selection does not also act
+     * as a click.
+     *
+     * @return true when the last mouse release ended an area selection
+     */
+    public static boolean releaseEndedAreaSelection() { return releaseEndedAreaSelection; }
+
     @Override
     public void mousePressed(MouseEvent e) {
-        if (buttonManager.getCurrentButton() != null) {
-            if (buttonManager.getCurrentButton().useMultiSelection()) {
-                if (e.getButton() == MouseEvent.BUTTON3) {
-                    startMultiSelect(e.getX(), e.getY());
-                }
-            }
+        releaseEndedAreaSelection = false;
+        pendingLeftPress = null;
+        ButtonManager.ButtonInterface currentButton = buttonManager.getCurrentButton();
+        if (currentButton == null || !currentButton.useMultiSelection() || isMultiSelectDragging) return;
+        MouseButton button = MouseButton.fromAwt(e.getButton());
+        if (button == null || !canAreaSelect(button, currentPanButton())) return;
+        if (areaSelectStartsOnPress(button)) {
+            selectionButton = button;
+            startMultiSelect(e.getX(), e.getY());
+        } else {
+            // a left press is a click until it is dragged; on a node it keeps the tool's meaning
+            pendingLeftPress = e.getPoint();
+            pendingLeftPressOnNode = isNodeAt(e.getX(), e.getY());
+        }
+    }
+
+    private static boolean isNodeAt(int screenX, int screenY) {
+        if (getNodeAtScreenPosition(screenX, screenY) != null) return true;
+        // also finds the rotate tool's handle
+        Point2D world = screenPosToWorldPos(screenX, screenY);
+        return getNodeAtWorldPosition(world.getX(), world.getY()) != null;
+    }
+
+    private void startPendingLeftSelection(MouseEvent e) {
+        if (pendingLeftPress == null || isMultiSelectDragging || !SwingUtilities.isLeftMouseButton(e)) return;
+        if (!isPastDragThreshold(pendingLeftPress.x, pendingLeftPress.y, e.getX(), e.getY())) return;
+        Point press = pendingLeftPress;
+        pendingLeftPress = null;
+        // the widgets got the press after us, so only now do we know if one took the drag
+        boolean claimedByTool = widgetManager.isAnyWidgetDragging();
+        if (leftDragStartsAreaSelection(pendingLeftPressOnNode, claimedByTool, true)) {
+            selectionButton = MouseButton.LEFT;
+            startMultiSelect(press.x, press.y);
         }
     }
 
     @Override
     public void mouseReleased(MouseEvent e) {
+        if (e.getButton() == MouseEvent.BUTTON1) pendingLeftPress = null;
         ButtonManager.ButtonInterface currentButton = buttonManager.getCurrentButton();
-        if (currentButton != null && currentButton.useMultiSelection() && e.getButton() == MouseEvent.BUTTON3 && isMultiSelectDragging) {
+        if (currentButton != null && currentButton.useMultiSelection() && MouseButton.fromAwt(e.getButton()) == selectionButton && isMultiSelectDragging) {
+            releaseEndedAreaSelection = true;
+            selectionButton = null;
             // reset the preview flags on all selected nodes
             for (MapNode node : selectedNodes) {
                 node.setPreviewNodeSelectionChange(false);
@@ -159,6 +209,7 @@ public class MultiSelectManager extends RenderManager.Drawable implements MouseL
         if (buttonManager.getCurrentButton() != null) {
             // does the button have multi select active
             if (buttonManager.getCurrentButton().useMultiSelection()) {
+                startPendingLeftSelection(e);
                 // check if a selection started
                 if (selectStart != null && isMultiSelectDragging) {
                     // clear the inSelectionArea flag on the previously selected nodes, if not, the visual preview won't update properly
