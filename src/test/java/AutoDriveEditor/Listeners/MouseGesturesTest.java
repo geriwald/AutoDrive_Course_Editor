@@ -125,4 +125,20 @@ public class MouseGesturesTest {
         assertFalse(holdsPressUntilClick(MouseButton.LEFT, MouseButton.MIDDLE));
         assertFalse(holdsPressUntilClick(MouseButton.RIGHT, MouseButton.MIDDLE));
     }
+
+    // --- game controls: left Shift + left drag selects ---
+
+    @Test
+    public void leftShiftLeftPressOnEmptyGroundWithoutToolCanStartASelection() {
+        assertTrue(shiftDragSelects(MouseButton.LEFT, true, true, false));
+    }
+
+    @Test
+    public void shiftDragSelectionNeedsGameControlsWithoutToolLeftShiftAndEmptyGround() {
+        assertFalse("a tool keeps its own rules", shiftDragSelects(MouseButton.LEFT, false, true, false));
+        assertFalse("a plain left drag pans", shiftDragSelects(MouseButton.LEFT, true, false, false));
+        assertFalse("on a node the left drag pans", shiftDragSelects(MouseButton.LEFT, true, true, true));
+        assertFalse(shiftDragSelects(MouseButton.RIGHT, true, true, false));
+        assertFalse(shiftDragSelects(MouseButton.MIDDLE, true, true, false));
+    }
 }

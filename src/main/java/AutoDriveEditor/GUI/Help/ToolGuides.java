@@ -64,8 +64,9 @@ public final class ToolGuides {
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_node", ctrl)));
         GAME_ROWS.put("AddSecondaryNodeButton", Collections.singletonList(
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_subprio", ctrl, shift)));
-        GAME_ROWS.put("MultiSelectButton", Collections.singletonList(
-                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_select", shift)));
+        GAME_ROWS.put("MultiSelectButton", Arrays.asList(
+                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_select", shift),
+                new GestureRow(GestureRow.Mouse.LEFT_DRAG, "help_game_shift_drag_select", shift)));
         GAME_ROWS.put("FlipDirectionButton", Collections.singletonList(
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_flip", ctrl)));
         // the game cycles a whole section between junctions, the closest gesture to the Cycle tool

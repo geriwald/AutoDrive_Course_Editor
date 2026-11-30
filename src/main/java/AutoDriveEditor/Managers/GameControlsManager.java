@@ -11,6 +11,7 @@ import AutoDriveEditor.GameControls.GameControlsController;
 import AutoDriveEditor.GameControls.GameModifier;
 import AutoDriveEditor.GameControls.GameMouseButton;
 import AutoDriveEditor.GameControls.ModifierKeyTracker;
+import AutoDriveEditor.Listeners.MouseGestures;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
 import javax.swing.*;
@@ -177,6 +178,22 @@ public class GameControlsManager extends RenderManager.Drawable {
         MapNodeSnapping.endGesture();
         dragging = false;
         return press;
+    }
+
+    /** @return true when a left press may start a left Shift area selection (see MouseGestures.shiftDragSelects) */
+    public boolean isShiftSelectPress(MouseEvent e) {
+        boolean noTool = bGameControls && roadMap != null && buttonManager.getCurrentButton() == null;
+        Set<GameModifier> mods = modifiers(e);
+        boolean leftShiftOnly = mods.size() == 1 && mods.contains(GameModifier.LEFT_SHIFT);
+        return MouseGestures.shiftDragSelects(MouseGestures.MouseButton.fromAwt(e.getButton()), noTool, leftShiftOnly,
+                getNodeAtScreenPosition(e.getX(), e.getY()) != null);
+    }
+
+    /** Opens the Select tool, keeping the current selection; a pending node is dropped. */
+    public void openSelectTool() {
+        controller.cancel();
+        updateHint();
+        graph.selectNodes(java.util.Collections.emptyList());
     }
 
     /** @return true when the press belongs to a node move, so the map must not pan */

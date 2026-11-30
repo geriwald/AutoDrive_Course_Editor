@@ -123,7 +123,7 @@ public class GuidePanel extends JPanel implements Scrollable {
         add(title(getLocaleString("help_section_mouse")), "gaptop 6");
         JPanel rows = new JPanel(new MigLayout("wrap 2, insets 0, gap 8 3", "[][grow,fill]"));
         rows.setOpaque(false);
-        for (GestureRow r : MouseControls.rows(bMiddleMouseMove)) {
+        for (GestureRow r : MouseControls.currentRows()) {
             rows.add(gesture(r), "aligny top");
             rows.add(wrapped(getLocaleString(r.meaningKey), width - 130));
         }

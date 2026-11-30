@@ -1,6 +1,7 @@
 package AutoDriveEditor.GUI.Help;
 
 import AutoDriveEditor.Listeners.MouseGestures;
+import AutoDriveEditor.XMLConfig.EditorXML;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,39 +16,35 @@ public final class MouseControls {
 
     private MouseControls() {}
 
-    /**
-     * The left button acts in the current tool and drags an area selection from empty ground;
-     * the pan button (right, or middle with "Middle Mouse Move") pans; a right click cancels.
-     *
-     * @param middleMouseMove the "Middle Mouse Move" setting
-     */
-    public static List<GestureRow> rows(boolean middleMouseMove) {
-        return rows(middleMouseMove, false);
+    /** @return the rows for the current settings; the Help panel shows these */
+    public static List<GestureRow> currentRows() {
+        return rows(EditorXML.bMiddleMouseMove, EditorXML.bGameControls);
     }
 
     /**
-     * In game-controls mode the right button moves nodes; with no tool selected the left
-     * button pans, unless the middle button is the pan button.
+     * The pan row follows {@link MouseGestures#panButton(boolean, boolean)}, the rule the map
+     * itself uses. In game-controls mode (rows shown with no tool selected) the right button
+     * moves nodes, and left Shift + left drag from empty ground selects.
      *
-     * @param middleMouseMove the "Middle Mouse Move" setting
+     * @param middleMouseMove the "Pan the map with the middle button" setting
      * @param gameControls the Game Controls setting
      */
     public static List<GestureRow> rows(boolean middleMouseMove, boolean gameControls) {
-        boolean middlePans = MouseGestures.panButton(middleMouseMove) == MouseGestures.MouseButton.MIDDLE;
+        MouseGestures.MouseButton pan = MouseGestures.panButton(middleMouseMove, gameControls);
         List<GestureRow> rows = new ArrayList<>();
         rows.add(new GestureRow(LEFT_CLICK, "help_mouse_left_click_tool"));
         rows.add(new GestureRow(LEFT_CLICK, "help_mouse_left_click_marker"));
-        if (gameControls && !middlePans) {
+        if (pan == MouseGestures.MouseButton.LEFT) {
             rows.add(new GestureRow(LEFT_DRAG, "help_mouse_left_drag_pan_game"));
-            rows.add(new GestureRow(RIGHT_DRAG, "help_mouse_right_drag_move_game"));
         } else {
             rows.add(new GestureRow(LEFT_DRAG, "help_mouse_left_drag_select"));
-            if (middlePans) {
-                rows.add(new GestureRow(MIDDLE_DRAG, "help_mouse_pan"));
-                rows.add(new GestureRow(RIGHT_DRAG, gameControls ? "help_mouse_right_drag_move_game_middle" : "help_mouse_right_drag_select"));
-            } else {
-                rows.add(new GestureRow(RIGHT_DRAG, "help_mouse_pan"));
-            }
+        }
+        if (gameControls) rows.add(new GestureRow(LEFT_DRAG, "help_mouse_shift_drag_select_game", GameControlRows.L_SHIFT));
+        if (pan == MouseGestures.MouseButton.MIDDLE) rows.add(new GestureRow(MIDDLE_DRAG, "help_mouse_pan"));
+        if (gameControls) {
+            rows.add(new GestureRow(RIGHT_DRAG, pan == MouseGestures.MouseButton.MIDDLE ? "help_mouse_right_drag_move_game_middle" : "help_mouse_right_drag_move_game"));
+        } else {
+            rows.add(new GestureRow(RIGHT_DRAG, pan == MouseGestures.MouseButton.RIGHT ? "help_mouse_pan" : "help_mouse_right_drag_select"));
         }
         rows.add(new GestureRow(RIGHT_CLICK, "help_mouse_right_click"));
         rows.add(new GestureRow(WHEEL, "help_mouse_wheel_zoom"));
