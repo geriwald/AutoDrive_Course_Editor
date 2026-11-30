@@ -48,7 +48,7 @@ public class MouseControlsTest {
         for (boolean middle : new boolean[]{false, true}) {
             boolean found = false;
             for (GestureRow r : MouseControls.rows(middle, false)) {
-                if (r.mouse == LEFT_CLICK && r.meaningKey.equals("help_mouse_left_click_marker")) found = true;
+                if (r.mouse == LEFT_CLICK && r.meaningKey.equals("help_mouse_left_click")) found = true;
             }
             assertTrue(found);
         }

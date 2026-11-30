@@ -33,8 +33,8 @@ public final class MouseControls {
     public static List<GestureRow> rows(boolean middleMouseMove, boolean gameControls) {
         MouseGestures.MouseButton pan = MouseGestures.panButton(middleMouseMove);
         List<GestureRow> rows = new ArrayList<>();
-        rows.add(new GestureRow(LEFT_CLICK, "help_mouse_left_click_tool"));
-        rows.add(new GestureRow(LEFT_CLICK, gameControls ? "help_mouse_left_click_marker_game" : "help_mouse_left_click_marker"));
+        // one row per glyph: the tool and the destination edit share the plain left click
+        rows.add(new GestureRow(LEFT_CLICK, gameControls ? "help_mouse_left_click_game" : "help_mouse_left_click"));
         rows.add(new GestureRow(LEFT_DRAG, "help_mouse_left_drag_select"));
         if (pan == MouseGestures.MouseButton.MIDDLE) rows.add(new GestureRow(MIDDLE_DRAG, "help_mouse_pan"));
         if (gameControls) {
