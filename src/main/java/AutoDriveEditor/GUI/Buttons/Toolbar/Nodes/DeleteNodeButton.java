@@ -13,6 +13,7 @@ import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
+import java.util.Collection;
 
 import static AutoDriveEditor.AutoDriveEditor.changeManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
@@ -146,6 +147,12 @@ public class DeleteNodeButton extends BaseButton {
             this.snapShot = snapShot;
             this.isStale = isStale();
         }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() { return this.snapShot.getOriginalNodeList(); }
+
+        @Override
+        public Collection<MapNode> getNeighbourNodes() { return this.snapShot.getConnectedNodes(); }
 
         public void undo(){
             suspendAutoSaving();

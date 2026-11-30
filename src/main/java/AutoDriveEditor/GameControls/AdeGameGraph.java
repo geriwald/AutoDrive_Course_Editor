@@ -18,9 +18,12 @@ import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static AutoDriveEditor.AutoDriveEditor.buttonManager;
 import static AutoDriveEditor.AutoDriveEditor.changeManager;
@@ -232,6 +235,9 @@ public class AdeGameGraph implements GameGraph<MapNode> {
             this.isStale = isStale();
         }
 
+        @Override
+        public Collection<MapNode> getChangedNodes() { return before.keySet(); }
+
         void captureAfter() {
             for (MapNode node : before.keySet()) after.put(node, copy(node));
         }
@@ -273,6 +279,20 @@ public class AdeGameGraph implements GameGraph<MapNode> {
         public void undo() { for (int i = steps.length - 1; i >= 0; i--) steps[i].undo(); }
 
         public void redo() { for (ChangeManager.Changeable step : steps) step.redo(); }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() {
+            Set<MapNode> nodes = new LinkedHashSet<>();
+            for (ChangeManager.Changeable step : steps) nodes.addAll(step.getChangedNodes());
+            return nodes;
+        }
+
+        @Override
+        public Collection<MapNode> getNeighbourNodes() {
+            Set<MapNode> nodes = new LinkedHashSet<>();
+            for (ChangeManager.Changeable step : steps) nodes.addAll(step.getNeighbourNodes());
+            return nodes;
+        }
     }
 
     static class MoveChanger implements ChangeManager.Changeable {
@@ -290,6 +310,9 @@ public class AdeGameGraph implements GameGraph<MapNode> {
             this.newZ = node.z;
             this.isStale = isStale();
         }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() { return List.of(node); }
 
         private void set(double x, double y, double z) {
             node.x = x;

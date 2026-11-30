@@ -9,6 +9,9 @@ import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.geom.Point2D;
 import java.util.LinkedList;
+import java.util.Collection;
+import java.util.List;
+import java.util.ArrayList;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
@@ -88,6 +91,13 @@ public class OutOfBoundsFixMenu extends JMenuItemBase {
 
         public void addCoordinateChange(MapNode node, double newX, double newY, double newZ) {
             this.nodeList.add(new Coordinates(node, newX, newY, newZ));
+        }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() {
+            List<MapNode> nodes = new ArrayList<>();
+            for (Coordinates stored : nodeList) nodes.add(stored.mapNode);
+            return nodes;
         }
 
         public void undo() {

@@ -25,6 +25,7 @@ public final class MouseControls {
         boolean middlePans = MouseGestures.panButton(middleMouseMove) == MouseGestures.MouseButton.MIDDLE;
         List<GestureRow> rows = new ArrayList<>();
         rows.add(new GestureRow(LEFT_CLICK, "help_mouse_left_click_tool"));
+        rows.add(new GestureRow(LEFT_CLICK, "help_mouse_left_click_marker"));
         rows.add(new GestureRow(LEFT_DRAG, "help_mouse_left_drag_select"));
         if (middlePans) {
             rows.add(new GestureRow(MIDDLE_DRAG, "help_mouse_pan"));

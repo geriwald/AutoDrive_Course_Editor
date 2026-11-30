@@ -3,6 +3,8 @@ package AutoDriveEditor.GUI;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.Util_Classes.ColourUtils;
 import AutoDriveEditor.Classes.Util_Classes.ProfileUtil;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.EditMarkerButton;
+import AutoDriveEditor.GUI.Labels.MapLabelLayout;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer.HoverRow;
 import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
@@ -442,9 +444,9 @@ public class MapPanel extends JLayeredPane {
                 Color connectionBGColour = new Color(255, 200, 0);
                 Color connectionFGColour = Color.BLACK;
                 infoList.add(new NodeHoverTextList("Node Information", TYPE_HEADER, nodeInfoFGColour, Color.GREEN, true, 1.0f));
-                infoList.add(new NodeHoverTextList("X: " + hoveredNode.x, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
-                if (!hoveredNode.isControlNode()) infoList.add(new NodeHoverTextList("Y: " + hoveredNode.y, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
-                infoList.add(new NodeHoverTextList("Z: " + hoveredNode.z, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
+                infoList.add(new NodeHoverTextList(getLocaleString("dialog_node_position_x") + ": " + hoveredNode.x, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
+                if (!hoveredNode.isControlNode()) infoList.add(new NodeHoverTextList(getLocaleString("dialog_node_position_y") + ": " + hoveredNode.y, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
+                infoList.add(new NodeHoverTextList(getLocaleString("dialog_node_position_z") + ": " + hoveredNode.z, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
                 if (!hoveredNode.isControlNode()) {
                     String flagType = (hoveredNode.flag == 0)?" (Regular)" : " (Subprio)";
                     infoList.add(new NodeHoverTextList("Flag: " + hoveredNode.flag + flagType, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
@@ -865,7 +867,14 @@ public class MapPanel extends JLayeredPane {
         }
     }
 
-    public void mouseButtonClicked(MouseEvent ignoredE) {}
+    public void mouseButtonClicked(MouseEvent e) {
+        // a click on a destination pin or its name label edits the marker when no tool is active;
+        // a click on a node keeps its usual meaning, even where the pin overlaps it
+        if (e.getButton() != MouseEvent.BUTTON1 || e.getClickCount() != 1 || ButtonManager.currentButton != null) return;
+        if (getNodeAtScreenPosition(e.getX(), e.getY()) != null) return;
+        MapNode marker = MapLabelLayout.markerAt(NodeDrawThread.getMarkerHits(), e.getX(), e.getY());
+        if (marker != null && marker.hasMapMarker()) EditMarkerButton.editMarker(marker);
+    }
 
     public static void updateNodeScaling() {
         if (pdaImage != null) {

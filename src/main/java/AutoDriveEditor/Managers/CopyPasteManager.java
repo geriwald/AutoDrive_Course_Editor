@@ -3,6 +3,7 @@ package AutoDriveEditor.Managers;
 import AutoDriveEditor.Classes.SnapShot;
 import AutoDriveEditor.Classes.Util_Classes.ExceptionUtils;
 import AutoDriveEditor.RoadNetwork.MapNode;
+import java.util.Collection;
 
 import static AutoDriveEditor.AutoDriveEditor.changeManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
@@ -75,6 +76,12 @@ public class CopyPasteManager {
             this.isStale = isStale();
         }
 
+        @Override
+        public Collection<MapNode> getChangedNodes() { return this.snapshot.getOriginalNodeList(); }
+
+        @Override
+        public Collection<MapNode> getNeighbourNodes() { return this.snapshot.getConnectedNodes(); }
+
         public void undo() {
             suspendAutoSaving();
             try {
@@ -112,6 +119,12 @@ public class CopyPasteManager {
             this.snapShot = snapShot;
             this.isStale = isStale();
         }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() { return this.snapShot.getOriginalNodeList(); }
+
+        @Override
+        public Collection<MapNode> getNeighbourNodes() { return this.snapShot.getConnectedNodes(); }
 
         public void undo() {
             suspendAutoSaving();
