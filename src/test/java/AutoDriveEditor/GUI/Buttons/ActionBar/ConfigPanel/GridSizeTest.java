@@ -17,6 +17,7 @@ public class GridSizeTest {
     private int s;
     private EditorXML.GRID_TYPE type;
     private String map;
+    private boolean show;
 
     @Before
     public void save() {
@@ -25,6 +26,7 @@ public class GridSizeTest {
         s = MapPanel.gridSubDivisions;
         type = EditorXML.gridType;
         map = RoadMap.mapName;
+        show = EditorXML.bShowGrid;
         GridSize.clearListenersForTests();
     }
 
@@ -35,56 +37,61 @@ public class GridSizeTest {
         MapPanel.gridSubDivisions = s;
         EditorXML.gridType = type;
         RoadMap.mapName = map;
+        EditorXML.bShowGrid = show;
         EditorXML.knownMapList.removeIf(m -> m.getMapName().equals("GridSizeTestMap"));
         GridSize.clearListenersForTests();
     }
 
     @Test
-    public void presetsAreSquareGridsWithoutSubdivisions() {
-        GridSize.Value v = GridSize.preset(GRID_2x2);
-        assertEquals(GRID_2x2, v.type);
-        assertEquals(2f, v.x, 0);
-        assertEquals(2f, v.y, 0);
-        assertEquals(1, v.subdivisions);
-        assertEquals(4f, GridSize.preset(GRID_4x4).x, 0);
-        assertEquals(1f, GridSize.preset(GRID_1x1).y, 0);
+    public void theSizeStaysBetweenHalfAMetreAndFiftyMetres() {
+        assertEquals(0.5f, GridSize.clamp(0.1f), 0);
+        assertEquals(50f, GridSize.clamp(80f), 0);
+        assertEquals(7.5f, GridSize.clamp(7.5f), 0);
     }
 
     @Test
-    public void customValuesAreParsedAndEmptyFieldsFallBackToOne() {
-        GridSize.Value v = GridSize.custom("8", "4.5", "3");
-        assertEquals(GRID_CUSTOM, v.type);
-        assertEquals(8f, v.x, 0);
-        assertEquals(4.5f, v.y, 0);
-        assertEquals(3, v.subdivisions);
-        GridSize.Value empty = GridSize.custom("", null, " ");
-        assertEquals(1f, empty.x, 0);
-        assertEquals(1f, empty.y, 0);
-        assertEquals(1, empty.subdivisions);
+    public void oneSizeSetsBothAxesForDisplayAndSnap() {
+        MapPanel.gridSubDivisions = 3;
+        GridSize.applySize(7.5f);
+        assertEquals(7.5f, MapPanel.gridSpacingX, 0);
+        assertEquals(7.5f, MapPanel.gridSpacingY, 0);
+        assertEquals(GRID_CUSTOM, EditorXML.gridType);
+        // the subdivisions used by the subdivision snap are kept
+        assertEquals(3, MapPanel.gridSubDivisions);
+        assertEquals(7.5f, GridSize.size(), 0);
     }
 
     @Test
-    public void applyingSetsTheOneGridUsedByDisplayAndSnapAndTellsThePanels() {
+    public void theOldPresetSizesKeepTheirPresetType() {
+        GridSize.applySize(2f);
+        assertEquals(GRID_2x2, EditorXML.gridType);
+        GridSize.applySize(4f);
+        assertEquals(GRID_4x4, EditorXML.gridType);
+        GridSize.applySize(1f);
+        assertEquals(GRID_1x1, EditorXML.gridType);
+    }
+
+    @Test
+    public void applyingRemembersTheSizeForTheLoadedMapAndTellsTheDropdown() {
         int[] heard = {0};
         GridSize.addListener(() -> heard[0]++);
-        GridSize.apply(GridSize.custom("6", "3", "2"));
-        assertEquals(6f, MapPanel.gridSpacingX, 0);
-        assertEquals(3f, MapPanel.gridSpacingY, 0);
-        assertEquals(2, MapPanel.gridSubDivisions);
-        assertEquals(GRID_CUSTOM, EditorXML.gridType);
-        assertEquals(1, heard[0]);
-        GridSize.Value current = GridSize.current();
-        assertEquals(6f, current.x, 0);
-        assertEquals(GRID_CUSTOM, current.type);
-    }
-
-    @Test
-    public void applyingRemembersTheSizeForTheLoadedMap() {
         RoadMap.mapName = "GridSizeTestMap";
         MapInfoStore store = new MapInfoStore("GridSizeTestMap", 1, 2, GRID_1x1, 1, 1, 1, 30);
         EditorXML.knownMapList.add(store);
-        GridSize.apply(GridSize.preset(GRID_4x4));
-        assertEquals(GRID_4x4, store.getGridType());
-        assertEquals(4f, store.getGridX(), 0);
+        GridSize.applySize(10f);
+        assertEquals(10f, store.getGridX(), 0);
+        assertEquals(10f, store.getGridY(), 0);
+        assertEquals(1, heard[0]);
+    }
+
+    @Test
+    public void showGridIsPartOfTheSameSetting() {
+        int[] heard = {0};
+        GridSize.addListener(() -> heard[0]++);
+        GridSize.setShowGrid(true);
+        assertTrue(EditorXML.bShowGrid);
+        GridSize.setShowGrid(false);
+        assertFalse(EditorXML.bShowGrid);
+        assertEquals(2, heard[0]);
     }
 }

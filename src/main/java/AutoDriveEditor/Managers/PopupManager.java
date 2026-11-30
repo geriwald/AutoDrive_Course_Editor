@@ -26,8 +26,10 @@ public class PopupManager {
         PopoutJPanel popupJPanel = new PopoutJPanel(new MigLayout(layout), headerText, justify, bUseSeparator);
         popupJPanel.setAnchorComponent(button);
         popupJPanel.setAnimationSpeed(20);
-        popupJPanel.setBorderWidth(4);
-        popupJPanel.setBorderRadius(12);
+        // a thin neutral frame (option A)
+        popupJPanel.setBorderWidth(1);
+        popupJPanel.setBorderRadius(8);
+        popupJPanel.setBorderColor(UIManager.getColor("Component.borderColor"));
         popupButtonMap.put(button, popupJPanel);
         return popupJPanel;
     }

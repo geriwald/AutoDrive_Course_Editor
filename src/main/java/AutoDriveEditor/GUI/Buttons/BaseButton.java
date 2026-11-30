@@ -5,6 +5,7 @@ import AutoDriveEditor.GUI.NodeScreenSize;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.KeyBinds.ShortcutGroup;
 import AutoDriveEditor.Classes.UI_Components.ScaledIcon;
+import AutoDriveEditor.Classes.UI_Components.SelectionBarBorder;
 import AutoDriveEditor.GUI.ToolbarLabel;
 import AutoDriveEditor.Managers.RenderManager.Drawable;
 import AutoDriveEditor.Managers.ShortcutManager;
@@ -257,9 +258,10 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
      **/
     public void showLabel(boolean shown) {
         labelShown = shown;
-        button.putClientProperty("JButton.buttonType", shown ? "toolBarButton" : null);
-        button.putClientProperty("FlatLaf.style", shown ? "font: -1" : null);
-        button.setMargin(shown ? new Insets(0, 3, 0, 3) : new Insets(2, 2, 2, 2));
+        // the selected tool gets an accent bar on its left, no fill (option A)
+        button.putClientProperty("JButton.buttonType", "toolBarButton");
+        button.putClientProperty("FlatLaf.style", "toolbar.selectedBackground: #00000000" + (shown ? "; font: -1" : ""));
+        button.setBorder(new SelectionBarBorder(shown ? new Insets(1, 3, 1, 3) : new Insets(3, 3, 3, 3), SelectionBarBorder.Edge.LEFT));
         button.setHorizontalAlignment(shown ? SwingConstants.LEADING : SwingConstants.CENTER);
         button.setIconTextGap(6);
         Icon icon = button.getIcon();
@@ -287,22 +289,9 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
         button.setVerticalTextPosition(SwingConstants.CENTER);
         button.setHorizontalTextPosition(SwingConstants.TRAILING);
         button.setIconTextGap(2);
-        // FlatLaf ignores a margin set in the style property
-        button.setMargin(label != null ? new Insets(2, 2, 2, 3) : new Insets(2, 3, 2, 3));
-        button.putClientProperty("FlatLaf.style", "toolbar.selectedBackground: " + selectedBarBackground()
-                + (label != null ? "; font: -1" : ""));
-    }
-
-    // a light tint of the accent colour, so a toggle that is on reads at a glance
-    private static String selectedBarBackground() {
-        Color accent = UIManager.getColor("Component.accentColor");
-        Color base = UIManager.getColor("Panel.background");
-        if (accent == null || base == null) return "#cfe0f5";
-        float t = 0.28f;
-        return String.format("#%02x%02x%02x",
-                Math.round(base.getRed() + (accent.getRed() - base.getRed()) * t),
-                Math.round(base.getGreen() + (accent.getGreen() - base.getGreen()) * t),
-                Math.round(base.getBlue() + (accent.getBlue() - base.getBlue()) * t));
+        // a toggle that is on gets an accent bar under it, no fill (option A)
+        button.setBorder(new SelectionBarBorder(label != null ? new Insets(2, 2, 1, 3) : new Insets(2, 3, 1, 3), SelectionBarBorder.Edge.BOTTOM));
+        button.putClientProperty("FlatLaf.style", "toolbar.selectedBackground: #00000000" + (label != null ? "; font: -1" : ""));
     }
 
     /** The short label of the button, from the locale key toolbar_label_[buttonID],

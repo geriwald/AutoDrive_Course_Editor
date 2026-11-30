@@ -3,6 +3,7 @@ package AutoDriveEditor.GUI;
 import AutoDriveEditor.GUI.Buttons.ActionBar.ChangePanel.*;
 import AutoDriveEditor.GUI.Buttons.ActionBar.ConfigPanel.*;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
+import AutoDriveEditor.GUI.Config.NodeSizeControls;
 import AutoDriveEditor.GUI.View.ViewItem;
 import AutoDriveEditor.GUI.View.ViewState;
 import AutoDriveEditor.Managers.IconManager;
@@ -29,7 +30,6 @@ public class ActionBar extends JPanel {
     private final JPanel clipPanel;
     private final List<BaseButton> barButtons = new ArrayList<>();
     private JToggleButton labelsToggle;
-    private JLabel snapCaption;
     private static ActionBar instance;
 
     public ActionBar() {
@@ -86,17 +86,9 @@ public class ActionBar extends JPanel {
         addBarButton(new AutosaveButton(configPanel));
         configPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)));
         addBarButton(new SelectHiddenButton(configPanel));
-        addBarButton(new GridDisplayButton(configPanel));
-        addBarButton(new NodeSizeUpButton(configPanel));
-        addBarButton(new NodeSizeDownButton(configPanel));
         addBarButton(new ContinuousConnectButton(configPanel));
-        // the three snapping toggles side by side, under a "Snap" caption when labelled,
-        // so their short labels (Grid, Rotate, Nodes) read unambiguously
+        // the three snapping toggles side by side: Grid, Rotate, Nodes
         configPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)));
-        snapCaption = new JLabel(getLocaleString("actionbar_group_snap"));
-        snapCaption.putClientProperty("FlatLaf.style", "font: -2");
-        snapCaption.setForeground(UIManager.getColor("Label.disabledForeground"));
-        configPanel.add(snapCaption, "gapright 2, hidemode 3");
         addBarButton(new GridSnapButton(configPanel));
         addBarButton(new RotationSnapButton(configPanel));
         addBarButton(new NodeSnapButton(configPanel));
@@ -132,6 +124,8 @@ public class ActionBar extends JPanel {
             if (getParent() != null) getParent().revalidate();
         });
         setVisible(bActionBarVisible);
+        // the node size lives in Settings now; its shortcuts stay
+        NodeSizeControls.registerShortcuts();
         instance = this;
         setLabelsShown(bToolbarLabels);
 
@@ -149,7 +143,6 @@ public class ActionBar extends JPanel {
         for (BaseButton button : instance.barButtons) button.showBarLabel(shown);
         // the Aa toggle shows text instead of an icon
         BaseButton.showBarLabel(instance.labelsToggle, "Aa");
-        instance.snapCaption.setVisible(shown);
         instance.labelsToggle.setSelected(shown);
         instance.revalidate();
         instance.repaint();

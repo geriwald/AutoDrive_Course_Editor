@@ -30,7 +30,6 @@ import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.Classes.Util_Classes.MathUtils.limitFloatToDecimalPlaces;
 import static AutoDriveEditor.Classes.Util_Classes.XMLUtils.*;
-import static AutoDriveEditor.GUI.Buttons.ActionBar.ConfigPanel.GridDisplayButton.updateGridPanelSettings;
 import static AutoDriveEditor.GUI.Buttons.ActionBar.ConfigPanel.MapInfoButton.setCurrentMapNameLabel;
 import static AutoDriveEditor.GUI.Buttons.ActionBar.ConfigPanel.MapInfoButton.setCurrentMapScaleLabel;
 import static AutoDriveEditor.GUI.MapImage.DEFAULT_HEIGHTMAP_HEIGHT_SCALE;
@@ -892,7 +891,7 @@ public class EditorXML {
                     gridSubDivisions = 1;
                     break;
             }
-            updateGridPanelSettings(type, gridSpacingX, gridSpacingY, gridSubDivisions);
+            AutoDriveEditor.GUI.Buttons.ActionBar.ConfigPanel.GridSize.fireChanged();
             getMapPanel().repaint();
         }
 
