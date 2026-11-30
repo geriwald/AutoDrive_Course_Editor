@@ -267,8 +267,13 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
         updateLabel();
     }
 
-    /** The short label of the button, from the locale key toolbar_label_[buttonID]. */
+    /** The short label of the button, from the locale key toolbar_label_[buttonID],
+     * or toolbar_label_simplified_[buttonID] when the simplified alignment tools are on. */
     public String getToolbarLabel() {
+        if (bSimplifiedAlignment) {
+            String simplified = getLocaleStringOrEnglish("toolbar_label_simplified_" + getButtonID());
+            if (simplified != null) return simplified;
+        }
         String label = getLocaleStringOrEnglish("toolbar_label_" + getButtonID());
         return label != null ? label : ToolbarLabel.fromTooltip(rawTooltip).getTitle();
     }

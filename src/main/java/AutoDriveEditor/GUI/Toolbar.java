@@ -19,9 +19,11 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
+import static AutoDriveEditor.XMLConfig.EditorXML.bSimplifiedAlignment;
 import static AutoDriveEditor.XMLConfig.EditorXML.bToolbarLabels;
 
 public class Toolbar extends JPanel {
@@ -29,6 +31,10 @@ public class Toolbar extends JPanel {
     private static final int GRID_COLUMNS = 4;
     // gap between the map edges and the toolbar plate, so no window edge clips it
     private static final int MAP_MARGIN = 6;
+
+    // hidden when the simplified alignment tools are on: Align on line does their job
+    private static final Set<String> AXIS_ALIGN_TOOLS = Set.of("HorizontalAlignButton", "VerticalAlignButton");
+    private static Toolbar instance;
 
     private final JToggleButton labelToggle;
     private final List<JPanel> groupPanels = new ArrayList<>();
@@ -123,6 +129,8 @@ public class Toolbar extends JPanel {
         // every shortcut group is complete now: rebuild the tooltips that name it
         for (BaseButton toolbarButton : toolbarButtons) toolbarButton.updateTooltip();
         setLabelsShown(bToolbarLabels);
+        instance = this;
+        applySimplifiedAlignment();
 
         // Calculate toolbar location
 
@@ -146,6 +154,28 @@ public class Toolbar extends JPanel {
                     : new MigLayout("hidemode 3, wrap " + GRID_COLUMNS + ", insets 0, gap 2 2", "[fill, sizegroup toolbar]"));
         }
         for (BaseButton toolbarButton : toolbarButtons) toolbarButton.showLabel(shown);
+        resizeToContent();
+    }
+
+    /** Turns the simplified alignment tools on or off and updates the toolbar at once. */
+    public static void setSimplifiedAlignment(boolean on) {
+        bSimplifiedAlignment = on;
+        instance.applySimplifiedAlignment();
+    }
+
+    private void applySimplifiedAlignment() {
+        for (BaseButton toolbarButton : toolbarButtons) {
+            if (AXIS_ALIGN_TOOLS.contains(toolbarButton.getButtonID())) {
+                if (bSimplifiedAlignment && buttonManager.getCurrentButton() == toolbarButton) buttonManager.deSelectAll();
+                toolbarButton.getButton().setVisible(!bSimplifiedAlignment);
+            }
+            // the short labels depend on the setting
+            toolbarButton.showLabel(bToolbarLabels);
+        }
+        resizeToContent();
+    }
+
+    private void resizeToContent() {
         // measure the new layout now: revalidate() only defers it off the EDT
         invalidateTree(this);
         setSize(getPreferredSize());

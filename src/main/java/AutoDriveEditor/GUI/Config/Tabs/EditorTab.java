@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Config.Tabs;
 
+import AutoDriveEditor.GUI.Toolbar;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import net.miginfocom.swing.MigLayout;
 
@@ -111,5 +112,23 @@ public class EditorTab extends JPanel {
         mapPanel.add(spinner);
         add(mapLabel, "center, wrap");
         add(mapPanel, "center, grow, wrap");
+
+        // Toolbar panel
+
+        JLabel toolbarLabel = new JLabel(getLocaleString("panel_config_tab_editor_toolbar"));
+        JPanel toolbarPanel = new JPanel(new MigLayout("center"));
+        toolbarPanel.putClientProperty("FlatLaf.style", "border: 10,10,10,10,@disabledForeground,1,16; background: darken($Panel.background,5%)");
+
+        JLabel simplifiedAlignmentLabel = new JLabel(getLocaleString("panel_config_tab_editor_simplified_alignment"), JLabel.TRAILING);
+        simplifiedAlignmentLabel.setToolTipText(getLocaleString("panel_config_tab_editor_simplified_alignment_tooltip"));
+        JCheckBox cbSimplifiedAlignment = makeCheckBox(simplifiedAlignmentLabel, getLocaleString("panel_config_tab_editor_simplified_alignment"), null, true, bSimplifiedAlignment);
+        cbSimplifiedAlignment.setToolTipText(getLocaleString("panel_config_tab_editor_simplified_alignment_tooltip"));
+        cbSimplifiedAlignment.addItemListener(e -> Toolbar.setSimplifiedAlignment(e.getStateChange() == ItemEvent.SELECTED));
+        simplifiedAlignmentLabel.setLabelFor(cbSimplifiedAlignment);
+        toolbarPanel.add(simplifiedAlignmentLabel);
+        toolbarPanel.add(cbSimplifiedAlignment, "wrap");
+
+        add(toolbarLabel, "center, wrap");
+        add(toolbarPanel, "center, grow, wrap");
     }
 }
