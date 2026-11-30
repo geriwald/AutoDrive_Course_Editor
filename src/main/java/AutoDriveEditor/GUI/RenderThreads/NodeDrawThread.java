@@ -2,6 +2,7 @@ package AutoDriveEditor.GUI.RenderThreads;
 
 import AutoDriveEditor.Classes.Util_Classes.ProfileUtil;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer;
+import static AutoDriveEditor.GUI.Labels.MapLabelLayout.markerPinCentre;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer.Segment;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
@@ -119,27 +120,31 @@ public class NodeDrawThread implements Runnable {
                             }
                         }
 
-                        if (mapNode.isParkDestination() && bShowParkingIcons) {
+                        boolean hasName = mapNode.hasMapMarker() && mapNode.getMarkerName() != null;
+                        boolean showLabel = hasName && (getMapPanel().hoveredNode == mapNode || bShowMarkerNames);
+                        boolean showParking = mapNode.isParkDestination() && bShowParkingIcons;
+
+                        // the parking badge moves into the name label when there is one
+                        if (showParking && !showLabel) {
                             imageDrawArray.add(new ImageDisplayList(getParkingImage(), (int) nodePos.getX(), (int) nodePos.getY()));
                         }
 
                         // show the node ID if we in debug mode, the higher the node count, the more text spam there is :-P
                         // It will affect editor speed, the more nodes the worse it will get, you have been warned :)
 
-                        if (mapNode.hasMapMarker()) {
-                            if (mapNode.getMarkerName() != null) {
-                                Point2D nodeScreenPos = worldPosToScreenPos(mapNode.x, mapNode.z - 1 );
-                                if (getMapPanel().hoveredNode == mapNode || bShowMarkerNames) {
-                                    // the label sits beside the pin, or beside the node when pins are hidden
-                                    Point2D pinPos = bShowMarkerIcons ? new Point2D.Double(nodeScreenPos.getX(), nodeScreenPos.getY() - 20) : nodePos;
-                                    Segment name = Segment.strong(mapNode.getMarkerName());
-                                    textDrawArray.add(mapNode == getMapPanel().hoveredNode
-                                            ? TextDisplayStore.marker(pinPos, name, Segment.muted("  " + mapNode.getMarkerGroup()))
-                                            : TextDisplayStore.marker(pinPos, name));
-                                }
-                                if (bShowMarkerIcons) {
-                                    imageDrawArray.add(new ImageDisplayList(getMarkerImage(), (int) nodeScreenPos.getX(), (int) nodeScreenPos.getY() - 20));
-                                }
+                        if (hasName) {
+                            // the pin tip sits on the node at every zoom; the label goes beside the pin,
+                            // or beside the node when pins are hidden
+                            Point2D pinPos = markerPinCentre(nodePos.getX(), nodePos.getY(), getMarkerImage().getHeight());
+                            if (showLabel) {
+                                Point2D anchor = bShowMarkerIcons ? pinPos : nodePos;
+                                Segment name = Segment.strong(mapNode.getMarkerName());
+                                textDrawArray.add(mapNode == getMapPanel().hoveredNode
+                                        ? TextDisplayStore.marker(anchor, showParking, name, Segment.muted("  " + mapNode.getMarkerGroup()))
+                                        : TextDisplayStore.marker(anchor, showParking, name));
+                            }
+                            if (bShowMarkerIcons) {
+                                imageDrawArray.add(new ImageDisplayList(getMarkerImage(), (int) Math.round(pinPos.getX()), (int) Math.round(pinPos.getY())));
                             }
                         }
                     }
@@ -218,7 +223,7 @@ public class NodeDrawThread implements Runnable {
         ArrayList<Rectangle2D> placed = new ArrayList<>();
         for (TextDisplayStore entry : textList) {
             if (entry.isMarker) {
-                MapLabelRenderer.drawMarkerLabel(gText, entry.position.getX(), entry.position.getY(), placed, entry.segments);
+                MapLabelRenderer.drawMarkerLabel(gText, entry.position.getX(), entry.position.getY(), placed, entry.parking, entry.segments);
             } else {
                 MapLabelRenderer.drawCentredLabel(gText, entry.position.getX(), entry.position.getY(), entry.segments);
             }
@@ -259,15 +264,17 @@ public class NodeDrawThread implements Runnable {
     private static class TextDisplayStore {
         final Point2D position;
         final boolean isMarker;
+        final boolean parking;
         final Segment[] segments;
 
-        private TextDisplayStore(Point2D position, boolean isMarker, Segment... segments) {
+        private TextDisplayStore(Point2D position, boolean isMarker, boolean parking, Segment... segments) {
             this.position = position;
             this.isMarker = isMarker;
+            this.parking = parking;
             this.segments = segments;
         }
 
-        static TextDisplayStore marker(Point2D pinPos, Segment... segments) { return new TextDisplayStore(pinPos, true, segments); }
-        static TextDisplayStore centred(Point2D pos, Segment... segments) { return new TextDisplayStore(pos, false, segments); }
+        static TextDisplayStore marker(Point2D pinPos, boolean parking, Segment... segments) { return new TextDisplayStore(pinPos, true, parking, segments); }
+        static TextDisplayStore centred(Point2D pos, Segment... segments) { return new TextDisplayStore(pos, false, false, segments); }
     }
 }
