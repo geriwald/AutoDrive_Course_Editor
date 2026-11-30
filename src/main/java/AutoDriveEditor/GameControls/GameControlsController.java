@@ -13,18 +13,19 @@ import static AutoDriveEditor.GameControls.GameModifier.*;
  * one click can, like in the game, select a node and then act on it.
  * docs/game-controls-mode.md lists every gesture.
  * <p>
- * Differences with the game, all on purpose:
+ * Differences with the game, all on purpose (the gestures run in the editor's Select tool):
  * <ul>
+ *     <li>a plain click belongs to the Select tool: it neither starts nor ends a
+ *     connection; a node becomes pending with left Ctrl + click (a chain start);</li>
  *     <li>a right drag on a selected node moves the whole selection; the left
- *     button pans the map;</li>
+ *     button selects, the right drag pans from empty space;</li>
  *     <li>left Ctrl + right click adds or edits a destination, left Alt + right
  *     click removes it (the game only does this from HUD buttons, on the
  *     waypoint closest to the vehicle).</li>
- *     <li>left Shift + click on a node selects it, with the pending node if any, in the
- *     Select tool; it replaces the game's subprio toggles (single node and section);</li>
- *     <li>Escape (see {@link #cancel()}), a plain right click, and a plain left click
- *     on empty ground drop the selected node; the game only has the second click on
- *     the same node.</li>
+ *     <li>left Shift + click is a selection click; with a chain under way its node joins
+ *     the selection. It replaces the game's subprio toggles (single node and section);</li>
+ *     <li>Escape (see {@link #cancel()}), a plain right click and a plain left click
+ *     drop the pending node.</li>
  * </ul>
  *
  * @param <N> the node type

@@ -19,7 +19,7 @@ import static AutoDriveEditor.XMLConfig.EditorXML.bMiddleMouseMove;
 
 /**
  * Content of the Help panel. With a tool selected: what the tool does, its steps (Tool mode) and
- * the matching in-game gestures (Game controls). With no tool: the mouse rules. The Shortcuts
+ * the matching in-game gestures (Game controls). With no tool (classic mode): the mouse rules. The Shortcuts
  * toggle swaps in the keyboard shortcuts and the game gestures.
  */
 public class GuidePanel extends JPanel implements Scrollable {

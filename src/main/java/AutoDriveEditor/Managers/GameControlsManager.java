@@ -36,9 +36,9 @@ import static AutoDriveEditor.Listeners.MouseListener.currentMouseY;
 import static AutoDriveEditor.XMLConfig.EditorXML.*;
 
 /**
- * Game-controls mode: when it is on and no toolbar tool is selected, the map
- * reacts to the mouse gestures of AutoDrive's in-game editor. A selected
- * toolbar tool always takes precedence. See docs/game-controls-mode.md.
+ * Game-controls mode: the Select tool is the default tool, and in it the map also
+ * reacts to the modified mouse gestures of AutoDrive's in-game editor. Any other
+ * toolbar tool keeps its own behaviour. See docs/game-controls-mode.md.
  */
 public class GameControlsManager extends RenderManager.Drawable {
 
