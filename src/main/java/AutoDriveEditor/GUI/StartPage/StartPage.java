@@ -24,6 +24,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 import static AutoDriveEditor.Classes.Util_Classes.FileUtils.getCurrentLocation;
 import static AutoDriveEditor.GUI.MapPanel.CONFIG_ROUTEMANAGER;
@@ -62,6 +63,14 @@ public class StartPage extends JPanel implements Scrollable {
     private final List<Future<?>> pendingThumbnails = new ArrayList<>();
     private final JLabel titleLabel = new JLabel();
     private final JLabel subtitleLabel = new JLabel();
+    private static Supplier<JComponent> footerFactory;
+    private JComponent footer;
+
+    /** Optional component shown under the cards, as wide as the grid. Built again on each refresh. */
+    public static void setFooterFactory(Supplier<JComponent> factory) {
+        footerFactory = factory;
+        if (startPage != null) SwingUtilities.invokeLater(startPage::refresh);
+    }
 
     /** Adds the start page on top of the map panel, visible until a config is loaded. */
     public static void install(JLayeredPane mapPanel, boolean configLoaded) {
@@ -126,6 +135,8 @@ public class StartPage extends JPanel implements Scrollable {
             loadThumbnail(card);
         }
         add(new OpenCard());
+        footer = footerFactory != null ? footerFactory.get() : null;
+        if (footer != null) add(footer);
         revalidate();
         repaint();
     }
@@ -162,28 +173,36 @@ public class StartPage extends JPanel implements Scrollable {
     }
 
     /** Centres the title and a grid of fixed size cards, at most four per row. */
-    private static class StartPageLayout implements LayoutManager {
+    private class StartPageLayout implements LayoutManager {
 
-        private static int columns(int width, int cards) {
+        private int columns(int width, int cards) {
             int fit = (width - 2 * PAGE_PADDING + GAP) / (CARD_WIDTH + GAP);
             return Math.max(1, Math.min(Math.min(MAX_COLUMNS, cards), fit));
         }
 
-        private static int headerHeight(Container parent) {
+        private int headerHeight(Container parent) {
             return parent.getComponent(0).getPreferredSize().height + 4
                     + parent.getComponent(1).getPreferredSize().height + 24;
         }
 
-        private static int contentHeight(Container parent, int cols) {
-            int cards = parent.getComponentCount() - 2;
+        private int cardCount(Container parent) {
+            return parent.getComponentCount() - 2 - (footer != null ? 1 : 0);
+        }
+
+        private int footerHeight() {
+            return footer != null ? GAP + 8 + footer.getPreferredSize().height : 0;
+        }
+
+        private int contentHeight(Container parent, int cols) {
+            int cards = cardCount(parent);
             int rows = (cards + cols - 1) / cols;
-            return headerHeight(parent) + rows * CARD_HEIGHT + (rows - 1) * GAP;
+            return headerHeight(parent) + rows * CARD_HEIGHT + (rows - 1) * GAP + footerHeight();
         }
 
         @Override
         public Dimension preferredLayoutSize(Container parent) {
             int width = parent.getWidth() > 0 ? parent.getWidth() : MAX_COLUMNS * (CARD_WIDTH + GAP) + 2 * PAGE_PADDING;
-            int cols = columns(width, parent.getComponentCount() - 2);
+            int cols = columns(width, cardCount(parent));
             return new Dimension(cols * (CARD_WIDTH + GAP) - GAP + 2 * PAGE_PADDING, contentHeight(parent, cols) + 2 * PAGE_PADDING);
         }
 
@@ -194,7 +213,7 @@ public class StartPage extends JPanel implements Scrollable {
 
         @Override
         public void layoutContainer(Container parent) {
-            int cards = parent.getComponentCount() - 2;
+            int cards = cardCount(parent);
             int cols = columns(parent.getWidth(), cards);
             int gridWidth = cols * (CARD_WIDTH + GAP) - GAP;
             int x0 = Math.max(PAGE_PADDING, (parent.getWidth() - gridWidth) / 2);
@@ -213,6 +232,11 @@ public class StartPage extends JPanel implements Scrollable {
                 int col = i % cols;
                 int row = i / cols;
                 parent.getComponent(i + 2).setBounds(x0 + col * (CARD_WIDTH + GAP), top + row * (CARD_HEIGHT + GAP), CARD_WIDTH, CARD_HEIGHT);
+            }
+            if (footer != null) {
+                int rows = (cards + cols - 1) / cols;
+                int footerTop = top + rows * CARD_HEIGHT + (rows - 1) * GAP + GAP + 8;
+                footer.setBounds(x0, footerTop, gridWidth, footer.getPreferredSize().height);
             }
         }
 
