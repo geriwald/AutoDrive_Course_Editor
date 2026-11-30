@@ -43,6 +43,7 @@ public class Toolbar extends JPanel {
         //
 
         JPanel nodePanel = addButtonPanel("toolbar_nodes", NODE_PANEL_ICON);
+        addToolbarButton(new MultiSelectButton(nodePanel));
         addToolbarButton(new MoveNodeButton(nodePanel));
         addToolbarButton(new NormalConnectionButton(nodePanel));
         addToolbarButton(new AddPrimaryNodeButton(nodePanel));

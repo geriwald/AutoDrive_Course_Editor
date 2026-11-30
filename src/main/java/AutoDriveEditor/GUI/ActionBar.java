@@ -110,7 +110,6 @@ public class ActionBar extends JPanel {
         clipPanel = new JPanel(new MigLayout("insets 0 10 0 "));
         clipPanel.setBorder(BorderFactory.createEmptyBorder());
         // add the cut/copy/paste buttons
-        buttonManager.addButton(new MultiSelectButton(clipPanel));
         buttonManager.addButton(new CutButton(clipPanel));
         buttonManager.addButton(new CopyButton(clipPanel));
         buttonManager.addButton(new PasteButton(clipPanel));
