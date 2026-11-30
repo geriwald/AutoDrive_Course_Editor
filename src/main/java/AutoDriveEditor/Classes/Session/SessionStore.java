@@ -18,14 +18,17 @@ public class SessionStore {
 
     public static final int MAX_VIEWS = 50;
 
-    static final String TAG_REOPEN = "ReopenLastFile";
+    // A new tag on purpose: earlier builds wrote <ReopenLastFile>true</ReopenLastFile> as a
+    // default, so that value says nothing about what the user wants and is ignored.
+    static final String TAG_REOPEN = "ReopenLastFileAtStartup";
     static final String TAG_LAST_FILE = "LastOpenedFile";
     static final String TAG_VIEWS = "FileViews";
     static final String TAG_VIEW = "View";
 
     // insertion order = least recently recorded first
     private final LinkedHashMap<String, FileView> views = new LinkedHashMap<>();
-    private boolean reopenLastFile = true;
+    // off by default: the start page lists the recent maps instead
+    private boolean reopenLastFile = false;
     private String lastFilePath;
     private int lastFileType;
 
@@ -58,7 +61,7 @@ public class SessionStore {
 
     public void readFrom(Element root) {
         Element reopen = firstChild(root, TAG_REOPEN);
-        reopenLastFile = reopen == null || !"false".equalsIgnoreCase(reopen.getTextContent().trim());
+        reopenLastFile = reopen != null && "true".equalsIgnoreCase(reopen.getTextContent().trim());
 
         lastFilePath = null;
         lastFileType = 0;
