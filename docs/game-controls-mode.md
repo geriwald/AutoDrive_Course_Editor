@@ -25,7 +25,7 @@ A press counts as a click when the mouse moves less than 3 pixels before the rel
 
 With **Pan the map with the middle button** checked (Settings, **Editor** tab), the middle button pans in every case, a left drag from empty ground draws the area selection of the tools that select (as without game controls; with no tool it does nothing), and a right drag on a node or a control point still moves it. With the box unchecked (the default), the left button pans while no tool is selected; a selected tool keeps the right-button pan, because its left drag selects, rotates or drags a widget.
 
-A tool selected in the toolbar keeps its upstream behaviour, with two exceptions: a right drag on a node moves it while the Select tool is active, and Bézier and arc control points move with the right button only (the left button no longer grabs them).
+A tool selected in the toolbar keeps its upstream behaviour, with two exceptions: a right drag on a node moves it while the Select tool is active, and Bézier and arc control points move with the right button only (the left button no longer grabs them). The move widget (arrows, rotation and radius handles) is not shown on control points in this mode, because the right drag replaces it.
 
 The gestures come from FS25_AutoDrive 3.0.1.4: `scripts/Hud.lua` (`AutoDriveHud:mouseEvent()` and the `mouseEvent*` steps it calls), `scripts/Manager/GraphManager.lua` (connection and section rules) and `scripts/Hud/HudButton.lua`. The code is in `src/main/java/AutoDriveEditor/GameControls/`.
 
