@@ -132,8 +132,7 @@ abstract class CurveBase implements CurveInterface {
      */
     private MapNode getControlNodeAtScreenPosition(int x, int y) {
         MapNode selectedNode = null;
-        for (Map.Entry<Integer, MapNode> entry : controlPointsMap.entrySet()) {
-            MapNode controlNode = entry.getValue();
+        for (MapNode controlNode : getActiveControlPoints()) {
             Point2D cpScreenPosition = worldPosToScreenPos(controlNode.getX(), controlNode.getZ());
             if (x < cpScreenPosition.getX() + nodeSizeScaledHalf &&
                     x > cpScreenPosition.getX() - nodeSizeScaledHalf &&
@@ -181,11 +180,12 @@ abstract class CurveBase implements CurveInterface {
      */
     @Override
     public ArrayList<MapNode> getActiveControlPoints() {
+        // only the handles in use are shown, so only those can be picked or dragged
         ArrayList<MapNode> controlPoints = new ArrayList<>();
-        for (Map.Entry<Integer, MapNode> entry : controlPointsMap.entrySet()) {
-            if (entry.getKey() < getMaxControlPoints()) {
-                controlPoints.add(entry.getValue());
-            }
+        int numVisible = Math.min(getNumCurrentControlPoints(), getMaxControlPoints());
+        for (int i = 0; i < numVisible; i++) {
+            MapNode controlPoint = controlPointsMap.get(i);
+            if (controlPoint != null) controlPoints.add(controlPoint);
         }
         return controlPoints;
     }
