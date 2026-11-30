@@ -58,8 +58,8 @@ public final class KeyBindingRows {
     // declared in toolbar order: rows are sorted by it
     static final Map<String, String> GROUP_OF = new LinkedHashMap<>();
     static {
-        for (String id : new String[]{"NEW_NODE_SHORTCUT", "NEW_LINEAR_LINE_SHORTCUT", "FLIP_CONNECTION_SHORTCUT",
-                "MOVE_NODE_SHORTCUT", "NODE_PRIORITY_SHORTCUT", "ROTATE_NODES_SHORTCUT", "DELETE_SHORTCUT",
+        for (String id : new String[]{"NEW_NODE_SHORTCUT", "NODE_PRIORITY_SHORTCUT", "NEW_LINEAR_LINE_SHORTCUT",
+                "FLIP_CONNECTION_SHORTCUT", "MOVE_NODE_SHORTCUT", "ROTATE_NODES_SHORTCUT", "DELETE_SHORTCUT",
                 "TOGGLE_CONTINUOUS_CONNECTION_SHORTCUT", "TOGGLE_SELECT_HIDDEN_SHORTCUT"}) GROUP_OF.put(id, GROUP_NODES);
         GROUP_OF.put("BEZIER_CURVE_SHORTCUT", GROUP_CURVES);
         for (String id : new String[]{"ADD_MARKER_SHORTCUT", "EDIT_MARKER_SHORTCUT", "DELETE_MARKER_SHORTCUT"}) GROUP_OF.put(id, GROUP_MARKERS);
