@@ -10,6 +10,7 @@ import AutoDriveEditor.Managers.ChangeManager;
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.function.ToDoubleBiFunction;
 
@@ -96,6 +97,13 @@ public class FixNodesHeightMenu extends JMenuItemBase {
         public HeightFixChanger(List<NodeHeightChange> changes, boolean wasStale) {
             this.changes = changes;
             this.wasStale = wasStale;
+        }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() {
+            List<MapNode> nodes = new ArrayList<>();
+            for (NodeHeightChange c : changes) nodes.add(c.node);
+            return nodes;
         }
 
         void applyOldHeights() { for (NodeHeightChange c : changes) c.node.y = c.oldY; }
