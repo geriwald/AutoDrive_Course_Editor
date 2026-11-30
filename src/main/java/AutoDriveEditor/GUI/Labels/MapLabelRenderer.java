@@ -1,0 +1,178 @@
+package AutoDriveEditor.GUI.Labels;
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.geom.Rectangle2D;
+import java.awt.geom.RoundRectangle2D;
+import java.util.List;
+
+import static AutoDriveEditor.GUI.Labels.MapLabelLayout.*;
+
+/**
+ * Draws the map labels as light rounded chips in the UI font: marker names,
+ * debug node IDs and heights, and the node hover box.
+ */
+public final class MapLabelRenderer {
+
+    private static final Color CHIP_BG = new Color(255, 255, 255, 240);
+    private static final Color CHIP_BORDER = new Color(0, 0, 0, 70);
+    private static final Color CHIP_SHADOW = new Color(0, 0, 0, 55);
+    private static final Color TEXT = new Color(30, 30, 30);
+    private static final Color MUTED = new Color(110, 110, 110);
+    private static final Color SEPARATOR = new Color(0, 0, 0, 40);
+    private static final float ARC = 6;
+    private static final int ACCENT_WIDTH = 3;
+
+    private MapLabelRenderer() {}
+
+    /** A run of text inside a chip or a hover row. */
+    public static final class Segment {
+        final String text;
+        final boolean bold;
+        final Color colour;
+
+        public Segment(String text, boolean bold, Color colour) {
+            this.text = text;
+            this.bold = bold;
+            this.colour = colour;
+        }
+
+        public static Segment strong(String text) { return new Segment(text, true, TEXT); }
+        public static Segment muted(String text) { return new Segment(text, false, MUTED); }
+        public static Segment plain(String text) { return new Segment(text, false, TEXT); }
+    }
+
+    /** A hover box line; accent is the colour of its section, or null when it carries no meaning. */
+    public static final class HoverRow {
+        final Segment[] segments;
+        final boolean header;
+        final Color accent;
+
+        public HoverRow(boolean header, Color accent, Segment... segments) {
+            this.header = header;
+            this.accent = accent;
+            this.segments = segments;
+        }
+    }
+
+    public static Font labelFont() {
+        Font f = UIManager.getFont("defaultFont");
+        if (f == null) f = UIManager.getFont("Label.font");
+        if (f == null) f = new Font(Font.DIALOG, Font.PLAIN, 12);
+        return f;
+    }
+
+    /** A copy of g with text antialiasing on, so only the labels pay for it. */
+    public static Graphics2D labelGraphics(Graphics g) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        g2.setComposite(AlphaComposite.SrcOver);
+        g2.setFont(labelFont());
+        return g2;
+    }
+
+    private static Font fontFor(Graphics2D g, Segment s) {
+        return s.bold ? g.getFont().deriveFont(Font.BOLD) : g.getFont().deriveFont(Font.PLAIN);
+    }
+
+    private static double segmentsWidth(Graphics2D g, Segment[] segments) {
+        double w = 0;
+        for (Segment s : segments) {
+            w += g.getFontMetrics(fontFor(g, s)).getStringBounds(s.text, g).getWidth();
+        }
+        return w;
+    }
+
+    private static void drawSegments(Graphics2D g, Segment[] segments, float x, float baseline) {
+        for (Segment s : segments) {
+            Font f = fontFor(g, s);
+            g.setFont(f);
+            g.setColor(s.colour);
+            g.drawString(s.text, x, baseline);
+            x += (float) g.getFontMetrics(f).getStringBounds(s.text, g).getWidth();
+        }
+    }
+
+    /** Chip size for these segments in g's font. */
+    public static Dimension chipSize(Graphics2D g, Segment... segments) {
+        FontMetrics fm = g.getFontMetrics();
+        return new Dimension((int) Math.ceil(chipWidth(segmentsWidth(g, segments))),
+                (int) Math.ceil(chipHeight(fm.getAscent(), fm.getDescent())));
+    }
+
+    private static void drawCard(Graphics2D g, Rectangle2D r) {
+        g.setColor(CHIP_SHADOW);
+        g.fill(new RoundRectangle2D.Double(r.getX() + 1, r.getY() + 2, r.getWidth(), r.getHeight(), ARC, ARC));
+        RoundRectangle2D card = new RoundRectangle2D.Double(r.getX(), r.getY(), r.getWidth(), r.getHeight(), ARC, ARC);
+        g.setColor(CHIP_BG);
+        g.fill(card);
+        g.setColor(CHIP_BORDER);
+        g.setStroke(new BasicStroke(1f));
+        g.draw(card);
+    }
+
+    public static void drawChip(Graphics2D g, Rectangle2D bounds, Segment... segments) {
+        Font base = g.getFont();
+        FontMetrics fm = g.getFontMetrics();
+        drawCard(g, bounds);
+        drawSegments(g, segments, (float) (bounds.getX() + CHIP_PAD_X), (float) (bounds.getY() + CHIP_PAD_Y + fm.getAscent()));
+        g.setFont(base);
+    }
+
+    /** Marker name chip beside its pin, flipped left if the right side is taken in this frame. */
+    public static void drawMarkerLabel(Graphics2D g, double pinX, double pinY, List<Rectangle2D> placed, Segment... segments) {
+        Dimension d = chipSize(g, segments);
+        drawChip(g, placeMarkerLabel(pinX, pinY, d.width, d.height, placed), segments);
+    }
+
+    /** Chip centred on a point, used by the debug node ID and height text. */
+    public static void drawCentredLabel(Graphics2D g, double cx, double cy, Segment... segments) {
+        Dimension d = chipSize(g, segments);
+        drawChip(g, centredLabelBounds(cx, cy, d.width, d.height), segments);
+    }
+
+    /** Converts a hover line into muted header plus bold value when it has that shape. */
+    public static Segment[] hoverSegments(String text, boolean header) {
+        String[] parts = splitLabelValue(text.trim());
+        if (parts.length == 2) return new Segment[]{Segment.muted(parts[0] + " "), Segment.strong(parts[1])};
+        return new Segment[]{header ? Segment.strong(parts[0]) : Segment.plain(parts[0])};
+    }
+
+    public static void drawHoverBox(Graphics2D g, List<HoverRow> rows, double nodeX, double nodeY, double nodeHalf, int panelW, int panelH) {
+        if (rows.isEmpty()) return;
+        FontMetrics fm = g.getFontMetrics();
+        int lineH = fm.getHeight();
+        boolean anyAccent = false;
+        double maxW = 0;
+        for (HoverRow row : rows) {
+            maxW = Math.max(maxW, segmentsWidth(g, row.segments));
+            anyAccent |= row.accent != null;
+        }
+        double indent = anyAccent ? ACCENT_WIDTH + 5 : 0;
+        double w = chipWidth(maxW + indent);
+        double h = lineH * rows.size() + 2 * CHIP_PAD_Y;
+        Rectangle2D box = hoverBoxBounds(nodeX, nodeY, nodeHalf, w, h, panelW, panelH);
+        drawCard(g, box);
+
+        Font base = g.getFont();
+        double y = box.getY() + CHIP_PAD_Y;
+        double textX = box.getX() + CHIP_PAD_X + indent;
+        for (int i = 0; i < rows.size(); i++) {
+            HoverRow row = rows.get(i);
+            if (row.header && i > 0) {
+                g.setColor(SEPARATOR);
+                g.drawLine((int) box.getX() + 1, (int) y, (int) box.getMaxX() - 1, (int) y);
+            }
+            if (row.accent != null) {
+                g.setColor(row.accent);
+                g.fillRect((int) (box.getX() + CHIP_PAD_X - 2), (int) y + 2, ACCENT_WIDTH, lineH - 4);
+            }
+            drawSegments(g, row.segments, (float) textX, (float) (y + fm.getAscent()));
+            g.setFont(base);
+            y += lineH;
+        }
+    }
+}

@@ -1,0 +1,106 @@
+package AutoDriveEditor.GUI.Labels;
+
+import org.junit.Test;
+
+import java.awt.geom.Rectangle2D;
+import java.util.ArrayList;
+import java.util.List;
+
+import static AutoDriveEditor.GUI.Labels.MapLabelLayout.*;
+import static org.junit.Assert.*;
+
+public class MapLabelLayoutTest {
+
+    private static final double EPS = 1e-9;
+
+    @Test
+    public void chipSizeAddsPaddingAroundText() {
+        assertEquals(40 + 2 * CHIP_PAD_X, chipWidth(40), EPS);
+        assertEquals(10 + 3 + 2 * CHIP_PAD_Y, chipHeight(10, 3), EPS);
+    }
+
+    @Test
+    public void markerLabelSitsRightOfPinAndIsVerticallyCentred() {
+        Rectangle2D r = markerLabelBounds(100, 50, 60, 20, false);
+        assertEquals(100 + PIN_GAP, r.getX(), EPS);
+        assertEquals(40, r.getY(), EPS);
+        assertEquals(60, r.getWidth(), EPS);
+        assertEquals(20, r.getHeight(), EPS);
+    }
+
+    @Test
+    public void markerLabelOnTheLeftEndsBeforeThePin() {
+        Rectangle2D r = markerLabelBounds(100, 50, 60, 20, true);
+        assertEquals(100 - PIN_GAP, r.getMaxX(), EPS);
+        assertEquals(40, r.getY(), EPS);
+    }
+
+    @Test
+    public void placeMarkerLabelUsesRightSideWhenFree() {
+        List<Rectangle2D> placed = new ArrayList<>();
+        Rectangle2D r = placeMarkerLabel(100, 50, 60, 20, placed);
+        assertEquals(100 + PIN_GAP, r.getX(), EPS);
+        assertEquals(1, placed.size());
+        assertSame(r, placed.get(0));
+    }
+
+    @Test
+    public void placeMarkerLabelFlipsLeftWhenRightOverlapsAnEarlierLabel() {
+        List<Rectangle2D> placed = new ArrayList<>();
+        placed.add(new Rectangle2D.Double(120, 45, 50, 20));
+        Rectangle2D r = placeMarkerLabel(100, 50, 60, 20, placed);
+        assertEquals(100 - PIN_GAP, r.getMaxX(), EPS);
+        assertEquals(2, placed.size());
+    }
+
+    @Test
+    public void placeMarkerLabelKeepsRightWhenBothSidesOverlap() {
+        List<Rectangle2D> placed = new ArrayList<>();
+        placed.add(new Rectangle2D.Double(0, 40, 300, 20));
+        Rectangle2D r = placeMarkerLabel(100, 50, 60, 20, placed);
+        assertEquals(100 + PIN_GAP, r.getX(), EPS);
+    }
+
+    @Test
+    public void centredLabelIsCentredOnThePoint() {
+        Rectangle2D r = centredLabelBounds(100, 50, 40, 20);
+        assertEquals(80, r.getX(), EPS);
+        assertEquals(40, r.getY(), EPS);
+    }
+
+    @Test
+    public void hoverBoxSitsRightOfTheNode() {
+        Rectangle2D r = hoverBoxBounds(100, 50, 6, 80, 40, 1000, 1000);
+        assertEquals(100 + 6 + HOVER_GAP, r.getX(), EPS);
+        assertEquals(50 - 20, r.getY(), EPS);
+    }
+
+    @Test
+    public void hoverBoxStaysInsideThePanel() {
+        Rectangle2D r = hoverBoxBounds(980, 990, 6, 80, 40, 1000, 1000);
+        assertEquals(1000, r.getMaxX(), EPS);
+        assertEquals(1000, r.getMaxY(), EPS);
+        Rectangle2D top = hoverBoxBounds(0, 0, 6, 80, 40, 1000, 1000);
+        assertEquals(0, top.getY(), EPS);
+    }
+
+    @Test
+    public void splitSeparatesTrailingNumberFromItsHeader() {
+        assertArrayEquals(new String[]{"Node ID", "10454"}, splitLabelValue("Node ID 10454"));
+        assertArrayEquals(new String[]{"Park Destination", "3"}, splitLabelValue("Park Destination 3"));
+    }
+
+    @Test
+    public void splitSeparatesColonLabels() {
+        assertArrayEquals(new String[]{"X:", "12.5"}, splitLabelValue("X: 12.5"));
+        assertArrayEquals(new String[]{"Vehicle ID :", "42"}, splitLabelValue("Vehicle ID : 42"));
+        assertArrayEquals(new String[]{"Flag:", "0 (Regular)"}, splitLabelValue("Flag: 0 (Regular)"));
+    }
+
+    @Test
+    public void splitLeavesPlainTextWhole() {
+        assertArrayEquals(new String[]{"Hidden Connections"}, splitLabelValue("Hidden Connections"));
+        assertArrayEquals(new String[]{"3 Overlapping Nodes"}, splitLabelValue("3 Overlapping Nodes"));
+        assertArrayEquals(new String[]{"  10453"}, splitLabelValue("  10453"));
+    }
+}
