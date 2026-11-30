@@ -296,8 +296,8 @@ public final class LegendSymbols {
 
         private Font sideFont() { return getFont().deriveFont(Font.BOLD, 7f); }
 
-        // compact caps hug their letters: 4 px above the tallest ascender, 3 px below the baseline
-        private static final int COMPACT_TOP = 4, COMPACT_BOTTOM = 3;
+        // compact caps hug their letters: 3 px above the tallest ascender, 2 px below the baseline (option B)
+        private static final int COMPACT_TOP = 3, COMPACT_BOTTOM = 2;
 
         private int ascender(FontMetrics fm) {
             return (int) Math.ceil(getFont().createGlyphVector(fm.getFontRenderContext(), "ShiftdlC").getVisualBounds().getHeight());
