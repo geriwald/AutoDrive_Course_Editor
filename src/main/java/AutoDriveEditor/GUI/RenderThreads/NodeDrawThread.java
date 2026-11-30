@@ -134,7 +134,7 @@ public class NodeDrawThread implements Runnable {
                         boolean minusOne = !mapNode.hasWarning() && mapNode.y == -1;
                         if (findings != null) {
                             CheckStatus badge = CheckBadges.severity(findings, overlapMarked, minusOne);
-                            imageDrawArray.add(new ImageDisplayList(getCheckBadgeImage(badge), (int) nodePos.getX(), (int) nodePos.getY()));
+                            imageDrawArray.add(new ImageDisplayList(getCheckBadgeImage(badge, ChecksRunner.isStale(mapNode)), (int) nodePos.getX(), (int) nodePos.getY()));
                         } else if (overlapMarked) {
                             imageDrawArray.add(new ImageDisplayList(getOverlapWarningImage(), (int) nodePos.getX(), (int) nodePos.getY()));
                         } else if (minusOne) {

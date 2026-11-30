@@ -121,9 +121,12 @@ check badges are drawn only once nodes are drawn. View › « Show Check Badges 
 Per-group toggles: not built.
 
 While the checks are out of date (the network fingerprint differs from the one of the shown
-report), every check badge turns grey at 40 % opacity and the panel dims its verdicts and icons
-and says « Checking again after the change... »; both come back as soon as the report for the
-current state arrives, or at once when the change is undone.
+report), the badges of the nodes that may have changed turn grey at 40 % opacity: the nodes each
+undo step reports (changed and neighbouring), and every node linked to them before the change
+(from the last checks) or after it. A change no undo step describes (a config load) greys every
+badge. The panel keeps its verdicts and says « Checking again after the change... »; everything
+comes back once the report for the current state arrives, or at once when the change is undone.
+Every checks run stays global (islands and reachability need the whole network).
 
 ## Acceptance criteria
 

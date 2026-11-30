@@ -46,8 +46,16 @@ public final class ChecksRunner {
     // true while the network differs from the one the shown findings describe
     private static volatile boolean stale;
 
+    // which badges are out of date while stale
+    private static final StaleNodes staleNodes = new StaleNodes();
+
     /** @return true while the shown findings describe an older state of the network */
     public static boolean isStale() { return stale; }
+
+    /** @return true when this node's badge may be out of date: it or a node linked to it changed since the last checks */
+    public static boolean isStale(AutoDriveEditor.RoadNetwork.MapNode node) {
+        return stale && staleNodes.isStale(node);
+    }
 
     /** What the latest checks found on this node, or null. */
     public static NodeFindings findingsOf(AutoDriveEditor.RoadNetwork.MapNode node) {
@@ -73,6 +81,10 @@ public final class ChecksRunner {
 
     public void start() {
         if (timer != null) return;
+        AutoDriveEditor.Managers.ChangeManager.addChangeListener(change -> {
+            if (change == null) staleNodes.changed(Collections.emptyList(), Collections.emptyList(), null);
+            else staleNodes.changed(change.getChangedNodes(), change.getNeighbourNodes(), RoadMap.networkNodesList);
+        });
         timer = new Timer(POLL_MS, e -> {
             Object fingerprint = fingerprint();
             if (staleTracker.observe(fingerprint)) staleChanged();
@@ -98,6 +110,8 @@ public final class ChecksRunner {
     }
 
     private void staleChanged() {
+        if (staleTracker.isStale()) staleNodes.staleWithoutChange();
+        else staleNodes.clear();
         stale = staleTracker.isStale();
         onStale.accept(stale);
     }
@@ -118,8 +132,11 @@ public final class ChecksRunner {
             for (Check c : Check.values()) times.append(", ").append(c.name().toLowerCase(Locale.ROOT)).append(' ').append(fmt(report.get(c).millis));
             LOG.info("Checks: {} nodes, snapshot {} ms on the EDT; off the EDT (ms){}, total {}", report.nodeCount, fmt(snapshotMillis), times, fmt(report.totalMillis));
             latestFindings = report.findings;
+            staleNodes.setBaseline(report.links);
             onReport.accept(report);
             if (staleTracker.reported()) staleChanged();
+            // changes recorded before this run (a config load, edits before the first report) are covered by it
+            if (!staleTracker.isStale()) staleNodes.clear();
         }, e -> LOG.warn("Checks failed: {}", e.getMessage()));
     }
 
@@ -150,6 +167,7 @@ public final class ChecksRunner {
         results.add(timed(() -> NetworkChecks.outOfBounds(in.snapshot, in.halfX, in.halfZ)));
         Report report = new Report(results, in.snapshot.size());
         report.findings = CheckFindings.build(report);
+        report.links = StaleNodes.linksOf(in.snapshot);
         report.totalMillis = (System.nanoTime() - all) / 1e6;
         return report;
     }
@@ -194,6 +212,8 @@ public final class ChecksRunner {
         public double totalMillis, snapshotMillis;
         /** each flagged node with what the checks say about it, built on the worker */
         public Map<AutoDriveEditor.RoadNetwork.MapNode, NodeFindings> findings = Collections.emptyMap();
+        /** every node's linked nodes, to know the former neighbours of a node changed later */
+        Map<AutoDriveEditor.RoadNetwork.MapNode, AutoDriveEditor.RoadNetwork.MapNode[]> links = Collections.emptyMap();
 
         Report(List<CheckResult> results, int nodeCount) {
             this.results = Collections.unmodifiableList(results);

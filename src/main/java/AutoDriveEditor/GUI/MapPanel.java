@@ -1110,10 +1110,10 @@ public class MapPanel extends JLayeredPane {
 
     /**
      * The node badge for a check severity: red error, the yellow warning icon, blue info; grey
-     * and translucent while the checks are being run again after a change.
+     * and translucent when {@code stale}: the node changed since the last checks.
      */
-    public static BufferedImage getCheckBadgeImage(AutoDriveEditor.GUI.Checks.CheckStatus severity) {
-        if (AutoDriveEditor.GUI.Checks.ChecksRunner.isStale()) {
+    public static BufferedImage getCheckBadgeImage(AutoDriveEditor.GUI.Checks.CheckStatus severity, boolean stale) {
+        if (stale) {
             switch (severity) {
                 case ERROR: return staleErrorBadgeImage;
                 case INFO: return staleInfoBadgeImage;

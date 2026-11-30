@@ -48,6 +48,17 @@ public class ChangeManager {
         default Collection<MapNode> getNeighbourNodes() { return Collections.emptyList(); }
     }
 
+    // told of every change added, undone or redone (null when the history is cleared), after the menus
+    private static final List<Consumer<Changeable>> changeListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void addChangeListener(Consumer<Changeable> listener) { changeListeners.add(listener); }
+
+    public static void removeChangeListener(Consumer<Changeable> listener) { changeListeners.remove(listener); }
+
+    private static void tell(Changeable changeable) {
+        for (Consumer<Changeable> l : changeListeners) l.accept(changeable);
+    }
+
     // replaced in tests, as the real selection drives the GUI
     static Consumer<List<MapNode>> selectNodes = MultiSelectManager::selectOnly;
 
@@ -81,6 +92,7 @@ public class ChangeManager {
         version++;
         menu_Undo.setEnabled(false);
         menu_Redo.setEnabled(false);
+        tell(null);
     }
 
      // Add a Changeable to manage.
@@ -93,6 +105,7 @@ public class ChangeManager {
         version++;
         if (bDebugLogUndoRedoInfo) LOG.info("## ChangeManager.addChangeable() ## Adding Changable for {} : {}", changeable.getClass().getSimpleName(), changeable);
         menu_Undo.setEnabled(true);
+        tell(changeable);
     }
 
      // Return if undo can be performed.
@@ -118,8 +131,10 @@ public class ChangeManager {
         suspendAutoSaving();
         //undo
         if (currentIndex.changeable != null) {
-            currentIndex.changeable.undo();
-            selectAffectedNodes(currentIndex.changeable);
+            Changeable undone = currentIndex.changeable;
+            undone.undo();
+            selectAffectedNodes(undone);
+            tell(undone);
         } else {
             LOG.info("Unable to Undo");
         }
@@ -180,6 +195,7 @@ public class ChangeManager {
         if (currentIndex.changeable != null) {
             currentIndex.changeable.redo();
             selectAffectedNodes(currentIndex.changeable);
+            tell(currentIndex.changeable);
         } else {
             LOG.info("Unable to Redo");
         }
