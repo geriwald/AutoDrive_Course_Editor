@@ -30,6 +30,9 @@ public final class LegendSymbols {
     static final int NODE = 11;
     static final int TILE_H = 22;
 
+    // the colour of a pressed right button, so it never reads as a left click
+    static final Color RIGHT_BUTTON = new Color(232, 131, 58);
+
     private LegendSymbols() {}
 
     private static Graphics2D prepare(Graphics g) {
@@ -163,8 +166,8 @@ public final class LegendSymbols {
     /** A mouse with the used button highlighted; drags get a four-way arrow. */
     public static Icon mouse(GestureRow.Mouse mouse) {
         return new Icon() {
-            @Override public int getIconWidth() { return 30; }
-            @Override public int getIconHeight() { return 20; }
+            @Override public int getIconWidth() { return 34; }
+            @Override public int getIconHeight() { return 24; }
 
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {
@@ -173,14 +176,18 @@ public final class LegendSymbols {
                 if (line == null) line = Color.DARK_GRAY;
                 Color accent = UIManager.getColor("Component.accentColor");
                 if (accent == null) accent = new Color(38, 117, 191);
-                float mx = x + 1.5f, my = y + 1.5f, w = 13, h = 17;
+                float mx = x + 1.5f, my = y + 1.5f, w = 15, h = 21;
                 RoundRectangle2D body = new RoundRectangle2D.Float(mx, my, w, h, 12, 12);
                 Shape oldClip = g2.getClip();
                 g2.clip(body);
                 g2.setColor(accent);
                 String name = mouse.name();
+                // left and right read at a glance: blue left, orange right
                 if (name.startsWith("LEFT")) g2.fill(new Rectangle.Float(mx, my, w / 2, h * 0.42f));
-                if (name.startsWith("RIGHT")) g2.fill(new Rectangle.Float(mx + w / 2, my, w / 2, h * 0.42f));
+                if (name.startsWith("RIGHT")) {
+                    g2.setColor(RIGHT_BUTTON);
+                    g2.fill(new Rectangle.Float(mx + w / 2, my, w / 2, h * 0.42f));
+                }
                 g2.setClip(oldClip);
                 g2.setStroke(new BasicStroke(1.1f));
                 g2.setColor(line);
@@ -194,8 +201,8 @@ public final class LegendSymbols {
                 g2.fill(wheel);
                 g2.setColor(line);
                 g2.draw(wheel);
-                if (name.endsWith("DRAG")) moveArrows(g2, line, x + 23, y + 10);
-                if (mouse == GestureRow.Mouse.WHEEL) wheelArrows(g2, line, x + 23, y + 10);
+                if (name.endsWith("DRAG")) moveArrows(g2, line, x + 26, y + 12);
+                if (mouse == GestureRow.Mouse.WHEEL) wheelArrows(g2, line, x + 26, y + 12);
                 g2.dispose();
             }
         };
