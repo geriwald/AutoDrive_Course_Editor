@@ -13,6 +13,10 @@ public final class NetworkChecks {
 
     private NetworkChecks() {}
 
+    private static String num(double v) { return String.format(Locale.ROOT, "%.1f", v); }
+
+    private static String whole(double v) { return String.format(Locale.ROOT, "%.0f", v); }
+
     public static CheckResult heightmap(boolean present, String type, int width, int height) {
         if (!present) return new CheckResult(CheckStatus.ERROR, "checks_heightmap_missing", null);
         return new CheckResult(CheckStatus.OK, "checks_heightmap_ok", null, type, width, height);
@@ -44,18 +48,19 @@ public final class NetworkChecks {
     public static CheckResult nodeHeights(NetworkSnapshot s, ToDoubleBiFunction<Double, Double> terrain, boolean heightmapPresent) {
         if (!heightmapPresent) return new CheckResult(CheckStatus.NOT_APPLICABLE, "checks_heights_no_heightmap", null);
         List<MapNode> invalid = new ArrayList<>();
+        List<NodeNote> notes = new ArrayList<>();
         int minusOne = 0, nonPositive = 0, buried = 0;
         for (int i = 0; i < s.size(); i++) {
             double y = s.y[i];
             double ground = terrain.applyAsDouble(s.x[i], s.z[i]);
             if (!NodeHeightFix.isNodeHeightInvalid(y, ground)) continue;
             invalid.add(s.nodes[i]);
-            if (y == -1) minusOne++;
-            else if (!Double.isFinite(y) || y <= 0) nonPositive++;
-            else buried++;
+            if (y == -1) { minusOne++; notes.add(new NodeNote("finding_height_minus_one")); }
+            else if (!Double.isFinite(y) || y <= 0) { nonPositive++; notes.add(new NodeNote("finding_height_nonpositive", num(y))); }
+            else { buried++; notes.add(new NodeNote("finding_buried", num(ground - y))); }
         }
         if (invalid.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_heights_ok", null);
-        return new CheckResult(CheckStatus.WARNING, invalid.size() == 1 ? "checks_heights_invalid_one" : "checks_heights_invalid", invalid, invalid.size(), minusOne, nonPositive, buried);
+        return new CheckResult(CheckStatus.WARNING, invalid.size() == 1 ? "checks_heights_invalid_one" : "checks_heights_invalid", invalid, notes, invalid.size(), minusOne, nonPositive, buried);
     }
 
     /**
@@ -131,11 +136,15 @@ public final class NetworkChecks {
      */
     public static CheckResult outOfBounds(NetworkSnapshot s, int halfX, int halfZ) {
         List<MapNode> outside = new ArrayList<>();
+        List<NodeNote> notes = new ArrayList<>();
         for (int i = 0; i < s.size(); i++) {
-            if (s.x[i] > halfX || s.x[i] < -halfX || s.z[i] > halfZ || s.z[i] < -halfZ) outside.add(s.nodes[i]);
+            if (s.x[i] > halfX || s.x[i] < -halfX || s.z[i] > halfZ || s.z[i] < -halfZ) {
+                outside.add(s.nodes[i]);
+                notes.add(new NodeNote("finding_outside", whole(s.x[i]), whole(s.z[i])));
+            }
         }
         if (outside.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_bounds_ok", null, halfX, halfZ);
-        return new CheckResult(CheckStatus.ERROR, outside.size() == 1 ? "checks_bounds_found_one" : "checks_bounds_found", outside, outside.size(), halfX, halfZ);
+        return new CheckResult(CheckStatus.ERROR, outside.size() == 1 ? "checks_bounds_found_one" : "checks_bounds_found", outside, notes, outside.size(), halfX, halfZ);
     }
 
     // --- connectivity --------------------------------------------------------------------
@@ -177,17 +186,18 @@ public final class NetworkChecks {
     public static CheckResult deadEnds(NetworkSnapshot s) {
         int[] inDeg = inDegrees(s);
         boolean[] chosen = new boolean[s.size()];
+        List<NodeNote> notes = new ArrayList<>();
         int dead = 0, noWayIn = 0;
         for (int i = 0; i < s.size(); i++) {
             if (s.marker[i]) continue;
             int outDeg = 0;
             for (int j : s.out[i]) if (j != i) outDeg++;
-            if (inDeg[i] > 0 && outDeg == 0) { chosen[i] = true; dead++; }
-            else if (outDeg > 0 && inDeg[i] == 0) { chosen[i] = true; noWayIn++; }
+            if (inDeg[i] > 0 && outDeg == 0) { chosen[i] = true; dead++; notes.add(new NodeNote("finding_dead_end")); }
+            else if (outDeg > 0 && inDeg[i] == 0) { chosen[i] = true; noWayIn++; notes.add(new NodeNote("finding_no_way_in")); }
         }
         List<MapNode> found = pick(s, chosen);
         if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_deadends_ok", null);
-        return new CheckResult(CheckStatus.WARNING, "checks_deadends_found", found, found.size(), dead, noWayIn);
+        return new CheckResult(CheckStatus.WARNING, "checks_deadends_found", found, notes, found.size(), dead, noWayIn);
     }
 
     /**
@@ -204,16 +214,18 @@ public final class NetworkChecks {
         int main = -1;
         for (int i = 0; i < n; i++) if (main < 0 || size[i] > size[main]) main = i;
         boolean[] chosen = new boolean[n];
+        List<NodeNote> notes = new ArrayList<>();
         int islands = 0, largest = 0;
         for (int i = 0; i < n; i++) {
             int root = find(parent, i);
             if (root == main || size[root] < 2) continue;
             chosen[i] = true;
+            notes.add(new NodeNote("finding_island", size[root]));
             if (root == i) { islands++; largest = Math.max(largest, size[root]); }
         }
         List<MapNode> found = pick(s, chosen);
         if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_islands_ok", null);
-        return new CheckResult(CheckStatus.WARNING, islands == 1 ? "checks_islands_found_one" : "checks_islands_found", found, islands, found.size(), largest);
+        return new CheckResult(CheckStatus.WARNING, islands == 1 ? "checks_islands_found_one" : "checks_islands_found", found, notes, islands, found.size(), largest);
     }
 
     /**
@@ -311,6 +323,7 @@ public final class NetworkChecks {
     public static CheckResult brokenLinks(NetworkSnapshot s) {
         Set<Long> links = edges(s);
         boolean[] chosen = new boolean[s.size()];
+        List<NodeNote> notes = new ArrayList<>();
         int self = 0, dup = 0, orphan = 0;
         for (int i = 0; i < s.size(); i++) {
             boolean hasSelf = false, hasDup = false, hasOrphan = false;
@@ -325,10 +338,13 @@ public final class NetworkChecks {
             if (hasDup) dup++;
             if (hasOrphan) orphan++;
             chosen[i] = hasSelf || hasDup || hasOrphan;
+            if (hasSelf) notes.add(new NodeNote("finding_link_self"));
+            else if (hasDup) notes.add(new NodeNote("finding_link_repeated"));
+            else if (hasOrphan) notes.add(new NodeNote("finding_link_orphan"));
         }
         List<MapNode> found = pick(s, chosen);
         if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_links_ok", null);
-        return new CheckResult(CheckStatus.WARNING, "checks_links_found", found, found.size(), self, dup, orphan);
+        return new CheckResult(CheckStatus.WARNING, "checks_links_found", found, notes, found.size(), self, dup, orphan);
     }
 
     // --- geometry ------------------------------------------------------------------------
@@ -341,6 +357,7 @@ public final class NetworkChecks {
     public static CheckResult longSegments(NetworkSnapshot s, double limit) {
         Set<Long> counted = new HashSet<>();
         boolean[] chosen = new boolean[s.size()];
+        double[] nodeLongest = new double[s.size()];
         int links = 0;
         double longest = 0;
         for (int i = 0; i < s.size(); i++) {
@@ -350,13 +367,16 @@ public final class NetworkChecks {
                 double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
                 if (!(d > limit)) continue;
                 chosen[i] = true;
+                nodeLongest[i] = Math.max(nodeLongest[i], d);
                 if (counted.add(edge(Math.min(i, j), Math.max(i, j)))) links++;
                 longest = Math.max(longest, d);
             }
         }
         List<MapNode> found = pick(s, chosen);
         if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_long_ok", null, String.format(Locale.ROOT, "%.0f", limit));
-        return new CheckResult(CheckStatus.INFO, links == 1 ? "checks_long_found_one" : "checks_long_found", found, links,
+        List<NodeNote> notes = new ArrayList<>();
+        for (int i = 0; i < chosen.length; i++) if (chosen[i]) notes.add(new NodeNote("finding_long_link", whole(nodeLongest[i])));
+        return new CheckResult(CheckStatus.INFO, links == 1 ? "checks_long_found_one" : "checks_long_found", found, notes, links,
                 String.format(Locale.ROOT, "%.0f", longest), String.format(Locale.ROOT, "%.0f", limit));
     }
 
@@ -408,7 +428,7 @@ public final class NetworkChecks {
         }
         List<MapNode> found = pick(s, chosen);
         if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_slowturns_ok", null);
-        return new CheckResult(CheckStatus.INFO, found.size() == 1 ? "checks_slowturns_found_one" : "checks_slowturns_found", found, found.size(), steep);
+        return new CheckResult(CheckStatus.INFO, found.size() == 1 ? "checks_slowturns_found_one" : "checks_slowturns_found", found, turnNotes(angle, chosen), found.size(), steep);
     }
 
     /** Nodes whose sharpest turn is 30 to 50 degrees, where AutoDrive slows to 12 km/h. Argument: nodes. */
@@ -418,7 +438,13 @@ public final class NetworkChecks {
         for (int i = 0; i < angle.length; i++) chosen[i] = angle[i] >= 30 && angle[i] < 50;
         List<MapNode> found = pick(s, chosen);
         if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_mediumturns_ok", null);
-        return new CheckResult(CheckStatus.INFO, found.size() == 1 ? "checks_mediumturns_found_one" : "checks_mediumturns_found", found, found.size());
+        return new CheckResult(CheckStatus.INFO, found.size() == 1 ? "checks_mediumturns_found_one" : "checks_mediumturns_found", found, turnNotes(angle, chosen), found.size());
+    }
+
+    private static List<NodeNote> turnNotes(double[] angle, boolean[] chosen) {
+        List<NodeNote> notes = new ArrayList<>();
+        for (int i = 0; i < chosen.length; i++) if (chosen[i]) notes.add(new NodeNote("finding_turn", whole(angle[i]), whole(cornerSpeedKmh(angle[i]))));
+        return notes;
     }
 
     /**
