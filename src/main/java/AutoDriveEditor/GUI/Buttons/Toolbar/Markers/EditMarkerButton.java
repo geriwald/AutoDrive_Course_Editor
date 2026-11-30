@@ -48,7 +48,7 @@ public class EditMarkerButton extends MarkerBaseButton {
                 @Override
                 public void actionPerformed(ActionEvent e) {
                     MapNode selectedNode = getNodeAtScreenPosition(currentMouseX, currentMouseY);
-                    if (selectedNode != null && selectedNode.hasMapMarker()) showEditMarkerDialog(selectedNode);
+                    if (selectedNode != null && selectedNode.hasMapMarker()) editMarker(selectedNode);
                 }
             };
             registerShortcut(this, editMarkerShortcut, editMarkerButtonAction, getMapPanel());
