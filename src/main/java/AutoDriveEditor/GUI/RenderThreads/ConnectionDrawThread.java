@@ -200,7 +200,7 @@ public class ConnectionDrawThread implements Runnable{
             gTrans.setComposite(AlphaComposite.SrcOver.derive(link.isHidden ? hiddenAlpha : 1f));
             gTrans.setColor(link.colour);
             gTrans.drawLine((int) (sx - ox), (int) (sy - oy), (int) (ex + ox), (int) (ey + oy));
-            if (nodeSize < 2.0) continue;
+            if (!ArrowHead.arrowVisible(distance, arrowLength, nodeSize)) continue;
             double[] arrow;
             if (centred) {
                 if (link.isDual) continue;
