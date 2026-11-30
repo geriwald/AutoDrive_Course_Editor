@@ -145,4 +145,9 @@ public class ToolbarOptionCTest {
         }
     }
 
+    @Test
+    public void toolbarKeepsAMarginFromTheMapEdge() {
+        assertTrue("x " + toolbar.getX(), toolbar.getX() >= 6);
+        assertTrue("y " + toolbar.getY(), toolbar.getY() >= 6);
+    }
 }
