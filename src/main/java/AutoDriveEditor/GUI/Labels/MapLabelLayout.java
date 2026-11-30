@@ -153,4 +153,9 @@ public final class MapLabelLayout {
         }
         return null;
     }
+
+    /** Text shown after a destination name for its group; nothing for AutoDrive's default group "All". */
+    public static String groupSuffix(String group) {
+        return group == null || group.isEmpty() || group.equals("All") ? "" : "  " + group;
+    }
 }
