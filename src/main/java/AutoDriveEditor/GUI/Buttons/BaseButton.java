@@ -1,6 +1,7 @@
 package AutoDriveEditor.GUI.Buttons;
 
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
+import AutoDriveEditor.Classes.UI_Components.ScaledIcon;
 import AutoDriveEditor.GUI.ToolbarLabel;
 import AutoDriveEditor.Managers.RenderManager.Drawable;
 import AutoDriveEditor.Managers.ShortcutManager;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 
 import static AutoDriveEditor.AutoDriveEditor.buttonManager;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
+import static AutoDriveEditor.Locale.LocaleManager.getLocaleStringOrEnglish;
 import static AutoDriveEditor.Classes.Util_Classes.MathUtils.normalizeAngle;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogGUIInfoMenu.bDebugLogGUIInfo;
@@ -28,7 +30,8 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
 
     public ButtonNode buttonNode;
     protected AbstractButton button;
-    private int labelWidth = 0;
+    // labelShown is null until the toolbar manages the button label
+    private Boolean labelShown = null;
     private static BaseButton instance;
 
     //
@@ -208,21 +211,44 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
         updateLabel(tooltip);
     }
 
-    /** showLabel() - Show what the button does and its shortcut under the
-     * button, always visible. The label follows the tooltip, so it changes
-     * with the button state and the keybinds.
-     * @param widthPx - The width the label wraps at
+    // width of the label column of a labelled toolbar row, in pixels
+    private static final int ROW_LABEL_WIDTH = 118;
+    // icon size in a labelled row, smaller so every row fits the map height
+    private static final int ROW_ICON_SIZE = 18;
+
+    /** showLabel() - Show the button as a labelled toolbar row: its short
+     * label, and its shortcut greyed at the right edge. The row follows the
+     * tooltip, so it changes with the keybinds. Hidden, the button shows
+     * only its icon.
      **/
-    public void showLabel(int widthPx) {
-        labelWidth = widthPx;
-        button.setVerticalTextPosition(SwingConstants.BOTTOM);
-        button.setHorizontalTextPosition(SwingConstants.CENTER);
-        button.putClientProperty("FlatLaf.style", "font: -2");
+    public void showLabel(boolean shown) {
+        labelShown = shown;
+        button.putClientProperty("JButton.buttonType", shown ? "toolBarButton" : null);
+        button.putClientProperty("FlatLaf.style", shown ? "font: -1" : null);
+        button.setMargin(shown ? new Insets(0, 3, 0, 3) : new Insets(2, 2, 2, 2));
+        button.setHorizontalAlignment(shown ? SwingConstants.LEADING : SwingConstants.CENTER);
+        button.setIconTextGap(6);
+        Icon icon = button.getIcon();
+        if (icon instanceof ScaledIcon) icon = ((ScaledIcon) icon).getIcon();
+        button.setIcon(shown && icon != null ? new ScaledIcon(icon, ROW_ICON_SIZE) : icon);
         updateLabel(button.getToolTipText());
     }
 
+    /** The short label of the button, from the locale key toolbar_label_[buttonID]. */
+    public String getToolbarLabel() {
+        String label = getLocaleStringOrEnglish("toolbar_label_" + getButtonID());
+        return label != null ? label : ToolbarLabel.fromTooltip(button.getToolTipText()).getTitle();
+    }
+
     private void updateLabel(String tooltip) {
-        if (labelWidth > 0) button.setText(ToolbarLabel.fromTooltip(tooltip).toHtml(labelWidth));
+        if (labelShown == null) return;
+        if (!labelShown) {
+            button.setText(null);
+            return;
+        }
+        Color grey = UIManager.getColor("Label.disabledForeground");
+        String greyHex = String.format("#%02x%02x%02x", grey.getRed(), grey.getGreen(), grey.getBlue());
+        button.setText(ToolbarLabel.fromTooltip(tooltip).toRowHtml(getToolbarLabel(), ROW_LABEL_WIDTH, greyHex));
     }
 
     public void setToolTipStale() {

@@ -50,6 +50,7 @@ public class EditorXML {
     public static boolean bTextPanelVisible = false;
     public static boolean bUndoRedoVisible = true;
     public static boolean bCopyPasteVisible = true;
+    public static boolean bToolbarLabels = false;
 
 
     //public static boolean bNoSavedWindowPosition;
@@ -214,6 +215,7 @@ public class EditorXML {
             nodeSize = getFloatValue(rootElement, "NodeSizeScale", 2);
 
             bTextPanelVisible = getBooleanValue(rootElement, "TextPanelVisible", false);
+            bToolbarLabels = getBooleanValue(rootElement, "ToolbarLabels", bToolbarLabels);
             bUndoRedoVisible = getBooleanValue(rootElement, "UndoRedoVisible", true);
 //            public static boolean bUndoRedoVisible = true;
 
@@ -549,6 +551,7 @@ public class EditorXML {
             setBooleanValue(doc, rootElement, "ShowMarkerIcons", bShowMarkerIcons);
             setBooleanValue(doc, rootElement, "ShowParkingIcons", bShowParkingIcons);
             setBooleanValue(doc, rootElement, "InterpolateZoom", bInterpolateZoom);
+            setBooleanValue(doc, rootElement, "ToolbarLabels", bToolbarLabels);
             doc.appendChild(rootElement);
 
             // Save all the colours
