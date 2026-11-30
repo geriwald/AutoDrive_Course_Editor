@@ -156,10 +156,4 @@ public final class GameConnections {
         return toDelete;
     }
 
-    /** The inner nodes of a section, the ones ADGraphManager:setWayPointsFlagsInSection() changes. */
-    public static <N> List<N> innerNodes(List<N> section) {
-        List<N> inner = new ArrayList<>();
-        for (int i = 1; i < section.size() - 1; i++) inner.add(section.get(i));
-        return inner;
-    }
 }

@@ -19,8 +19,9 @@ public class AdeGameGraphChangerNodesTest {
     }
 
     @Test
-    public void aMoveReportsItsNode() {
-        assertEquals(List.of(a), new ArrayList<>(new AdeGameGraph.MoveChanger(a, 1, 1, 1).getChangedNodes()));
+    public void aMoveReportsItsNodes() {
+        double[][] before = {{1, 1, 1}, {2, 2, 2}};
+        assertEquals(List.of(a, b), new ArrayList<>(new AdeGameGraph.MoveChanger(List.of(a, b), before).getChangedNodes()));
     }
 
     @Test

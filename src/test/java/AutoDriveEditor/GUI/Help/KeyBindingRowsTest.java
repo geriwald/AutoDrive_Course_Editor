@@ -48,10 +48,28 @@ public class KeyBindingRowsTest {
     }
 
     @Test
-    public void rowsKeepTheInputOrder() {
-        Group nodes = KeyBindingRows.build(Arrays.asList(b("DELETE_SHORTCUT", "Delete"), b("MOVE_NODE_SHORTCUT", "M"))).get(0);
-        assertEquals("DELETE_SHORTCUT", nodes.rows.get(0).id);
-        assertEquals("MOVE_NODE_SHORTCUT", nodes.rows.get(1).id);
+    public void nodeRowsFollowTheToolbarOrder() {
+        Group nodes = KeyBindingRows.build(Arrays.asList(b("DELETE_SHORTCUT", "Delete"), b("ROTATE_NODES_SHORTCUT", "R"),
+                b("NODE_PRIORITY_SHORTCUT", "P"), b("MOVE_NODE_SHORTCUT", "M"), b("FLIP_CONNECTION_SHORTCUT", "F"),
+                b("NEW_LINEAR_LINE_SHORTCUT", "L"), b("NEW_NODE_SHORTCUT", "N"))).get(0);
+        List<String> ids = new java.util.ArrayList<>();
+        for (Binding row : nodes.rows) ids.add(row.id);
+        assertEquals(Arrays.asList("NEW_NODE_SHORTCUT", "NEW_LINEAR_LINE_SHORTCUT", "FLIP_CONNECTION_SHORTCUT",
+                "MOVE_NODE_SHORTCUT", "NODE_PRIORITY_SHORTCUT", "ROTATE_NODES_SHORTCUT", "DELETE_SHORTCUT"), ids);
+    }
+
+    @Test
+    public void alignRowsFollowTheToolbarOrder() {
+        Group align = KeyBindingRows.build(Arrays.asList(b("DISTRIBUTE_NODES_EVENLY_SHORTCUT", "Shift", "E"),
+                b("ALIGN_NODES_ON_LINE_SHORTCUT", "Shift", "L"))).get(0);
+        assertEquals("ALIGN_NODES_ON_LINE_SHORTCUT", align.rows.get(0).id);
+    }
+
+    @Test
+    public void unknownRowsKeepTheInputOrder() {
+        Group other = KeyBindingRows.build(Arrays.asList(b("NEW_B_SHORTCUT", "B"), b("NEW_A_SHORTCUT", "A"))).get(0);
+        assertEquals("NEW_B_SHORTCUT", other.rows.get(0).id);
+        assertEquals("NEW_A_SHORTCUT", other.rows.get(1).id);
     }
 
     @Test

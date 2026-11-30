@@ -132,6 +132,7 @@ public class MapPanel extends JLayeredPane {
 
     public MapNode hoveredNode = null;
     public static boolean isDraggingMap = false;
+    private static int panDragButton = MouseEvent.NOBUTTON;
     public static boolean bIsShiftPressed;
     public static Graphics renderGraphics;
 
@@ -448,7 +449,7 @@ public class MapPanel extends JLayeredPane {
                 if (!hoveredNode.isControlNode()) infoList.add(new NodeHoverTextList(getLocaleString("dialog_node_position_y") + ": " + hoveredNode.y, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
                 infoList.add(new NodeHoverTextList(getLocaleString("dialog_node_position_z") + ": " + hoveredNode.z, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
                 if (!hoveredNode.isControlNode()) {
-                    String flagType = (hoveredNode.flag == 0)?" (Regular)" : " (Subprio)";
+                    String flagType = (hoveredNode.flag == 0)?" (Regular)" : " (Secondary)";
                     infoList.add(new NodeHoverTextList("Flag: " + hoveredNode.flag + flagType, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
                     if (hoveredNode.isNodeHidden()) infoList.add(new NodeHoverTextList("Hidden: " + hoveredNode.isNodeHidden(), TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
                     infoList.add(new NodeHoverTextList("Connections", TYPE_HEADER, connectionFGColour, Color.ORANGE, true, 1.0f));
@@ -858,12 +859,15 @@ public class MapPanel extends JLayeredPane {
     public void mouseButtonPressed(MouseEvent e) {
         if (MouseGestures.MouseButton.fromAwt(e.getButton()) == currentPanButton()) {
             isDraggingMap = true;
+            panDragButton = e.getButton();
         }
     }
 
+    // the pan button can change during a drag (a tool picked by a click), so the drag ends with the button that started it
     public void mouseButtonReleased(MouseEvent e) {
-        if (MouseGestures.MouseButton.fromAwt(e.getButton()) == currentPanButton()) {
+        if (e.getButton() == panDragButton) {
             isDraggingMap = false;
+            panDragButton = MouseEvent.NOBUTTON;
         }
     }
 

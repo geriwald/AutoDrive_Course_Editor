@@ -21,8 +21,6 @@ public interface GameGraph<N> {
     /** False once the node has been removed from the network (for example by an undo). */
     boolean exists(N node);
 
-    boolean isSubprio(N node);
-
     /** Toggles the connection start to end, with AutoDrive's toggleConnectionBetween() rules. */
     void toggleConnection(N start, N end, boolean reverse, boolean dual);
 
@@ -34,9 +32,8 @@ public interface GameGraph<N> {
 
     void deleteNodes(List<N> nodes);
 
-    void toggleSubprio(N node);
-
-    void setSubprio(List<N> nodes, boolean subprio);
+    /** Switches to the Select tool and adds the nodes to its selection. */
+    void selectNodes(List<N> nodes);
 
     /** Sets every connection along the section to the given AutoDrive direction (1 ahead, 2 backward, 3 dual). */
     void setSectionDirection(List<N> section, int direction);

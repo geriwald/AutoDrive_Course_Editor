@@ -32,7 +32,7 @@ public class MoveSelector extends SelectorBase {
      * @return The selected axis where the widget was selected, otherwise NONE.
      */
     public SELECTED_AXIS checkWidgetSelection(MouseEvent e) {
-        if (ownerWidget.isEnabled()) {
+        if (hasVisibleArrows()) {
             Point2D mousePosWorld = screenPosToWorldPos(e.getX(), e.getY());
             SELECTED_AXIS selectedAxis = SELECTED_AXIS.NONE;
             if (freeMoveRect.contains(e.getX(), e.getY())) {
@@ -54,7 +54,7 @@ public class MoveSelector extends SelectorBase {
     }
 
     public SELECTED_AXIS checkSelectedAxis(Point p) {
-        if (ownerWidget.isEnabled()) {
+        if (hasVisibleArrows()) {
             Point2D mousePosWorld = screenPosToWorldPos((int) p.getX(), (int) p.getY());
             SELECTED_AXIS selectedAxis = SELECTED_AXIS.NONE;
             if (freeMoveRect.contains(p.getX(), p.getY())) {
@@ -73,6 +73,11 @@ public class MoveSelector extends SelectorBase {
         } else {
             return SELECTED_AXIS.NONE;
         }
+    }
+
+    // the arrows are only drawn around an anchor; without one their shapes are stale and must not be hit
+    private boolean hasVisibleArrows() {
+        return ownerWidget.isEnabled() && ownerWidget.getCurrentAnchor() != null;
     }
 
     /**

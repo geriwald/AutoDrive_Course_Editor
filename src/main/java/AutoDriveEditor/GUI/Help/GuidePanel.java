@@ -127,7 +127,7 @@ public class GuidePanel extends JPanel implements Scrollable {
         JPanel mouse = column(getLocaleString("help_section_mouse"), width);
         JPanel rows = new JPanel(new MigLayout("wrap 2, insets 0, gap 10 2", "[][grow,fill]"));
         rows.setOpaque(false);
-        for (GestureRow r : MouseControls.rows(bMiddleMouseMove)) {
+        for (GestureRow r : MouseControls.rows(bMiddleMouseMove, GameControlRows.isOn())) {
             rows.add(gesture(r));
             String meaning = getLocaleString(r.meaningKey);
             rows.add(width >= 380 ? new JLabel(meaning) : wrapped(meaning, width - 130));

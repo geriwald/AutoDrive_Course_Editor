@@ -18,6 +18,7 @@ import static AutoDriveEditor.GUI.MapImage.pdaImage;
 import static AutoDriveEditor.GUI.MapPanel.bIsShiftPressed;
 import static AutoDriveEditor.GUI.MapPanel.screenPosToWorldPos;
 import static AutoDriveEditor.Listeners.MouseGestures.*;
+import static AutoDriveEditor.XMLConfig.EditorXML.bGameControls;
 import static AutoDriveEditor.XMLConfig.EditorXML.bMiddleMouseMove;
 import static AutoDriveEditor.XMLConfig.EditorXML.curveIterationsDefault;
 import static AutoDriveEditor.XMLConfig.EditorXML.curveSliderMax;
@@ -47,7 +48,7 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
 
     /** @return the mouse button that pans the map when dragged */
     public static MouseButton currentPanButton() {
-        return panButton(bMiddleMouseMove);
+        return panButton(bMiddleMouseMove, bGameControls && buttonManager != null && buttonManager.getCurrentButton() == null);
     }
 
     @Override
@@ -72,6 +73,11 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         storeCurrentMousePos(e.getX(), e.getY());
         // a press on a curve control point drags it, whatever the tool; other presses wait for its release
         if (controlPointDragger.isCapturing() || controlPointDragger.mousePressed(e)) {
+            storePreviousMousePos(e.getX(), e.getY());
+            return;
+        }
+        // game-controls mode: a right press on a node moves it, before the pan or a tool can take it
+        if (gameControlsManager.isCapturing() || gameControlsManager.captureMovePress(e)) {
             storePreviousMousePos(e.getX(), e.getY());
             return;
         }
@@ -107,6 +113,20 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
             MouseEvent clickPress = controlPointDragger.mouseReleased(e);
             if (clickPress == null) {
                 // the control point drag is over, nobody else saw it
+                swallowClickButton = e.getButton();
+                storeCurrentMousePos(e.getX(), e.getY());
+                storePreviousMousePos(e.getX(), e.getY());
+                return;
+            }
+            // it was a click: the tools get the press they missed, then the release
+            storeCurrentMousePos(clickPress.getX(), clickPress.getY());
+            if (!deliverPressedToTools(clickPress)) getMapPanel().mouseButtonPressed(clickPress);
+        }
+        if (gameControlsManager.isCapturing()) {
+            if (!gameControlsManager.isCapturedButton(e)) return;
+            MouseEvent clickPress = gameControlsManager.releaseCapture(e);
+            if (clickPress == null) {
+                // the node move is over, nobody else saw it
                 swallowClickButton = e.getButton();
                 storeCurrentMousePos(e.getX(), e.getY());
                 storePreviousMousePos(e.getX(), e.getY());
@@ -155,6 +175,11 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         storeCurrentMousePos(e.getX(), e.getY());
         if (controlPointDragger.isCapturing()) {
             controlPointDragger.mouseDragged(e);
+            storePreviousMousePos(e.getX(), e.getY());
+            return;
+        }
+        if (gameControlsManager.isCapturing()) {
+            gameControlsManager.capturedMouseDragged(e);
             storePreviousMousePos(e.getX(), e.getY());
             return;
         }
