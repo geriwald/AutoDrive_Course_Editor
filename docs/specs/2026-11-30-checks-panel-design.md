@@ -109,6 +109,17 @@ Read from FS25_AutoDrive 3.0.1.4 (`~/FS25/mods/FS25_AutoDrive.zip`):
 The former « sharp turns > 100° » line moves into this group as part of « Turns of 50° or more ».
 Proposed, not built: a speed heat overlay on the map colouring each node by its corner speed.
 
+## Badges on the map (fourth revision)
+
+Every node a check flags shows the editor's warning badge, recoloured by severity (error red,
+warning yellow as the overlap badge, info blue); one badge per node, the worst wins, together
+with the overlap mark of a scan and the old Y = -1 badge. The hover box lists every finding of
+the node, one line each (« Buried 3.2 m under the ground », « Dead end: no way on », « Turn
+72°, AutoDrive slows to 3 km/h »…). The findings are built on the worker with each run;
+check badges are drawn only once nodes are drawn. View › « Show Check Badges on the Map »
+(key `ShowCheckBadges`, on by default) hides them; the overlap scan badge stays as before.
+Per-group toggles: not built.
+
 ## Acceptance criteria
 
 - AC1 The View menu has a "Checks" checkbox; the panel is shown by default, docks and
