@@ -163,9 +163,33 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
     /** Sets the model behind an on/off toggle; does nothing for other buttons. */
     public void setModelState(boolean on) {}
 
+    // the dropdown's copy of the on/off switch, null when the button has none
+    private JCheckBox toggleMirror;
+
+    public JCheckBox getToggleMirror() { return toggleMirror; }
+
+    /**
+     * The button's on/off switch again, as the first item of its dropdown: clicking either
+     * changes the model, and both show it, with the tooltip and the accent bar.
+     */
+    protected JCheckBox createToggleMirror(String localeKey) {
+        JCheckBox mirror = new JCheckBox(getLocaleString(localeKey), Boolean.TRUE.equals(modelState()));
+        mirror.setOpaque(false);
+        mirror.addActionListener(e -> {
+            setModelState(mirror.isSelected());
+            refreshState();
+            if (AutoDriveEditor.AutoDriveEditor.editorSplitPane != null) AutoDriveEditor.AutoDriveEditor.getMapPanel().repaint();
+        });
+        // a click on the button, a shortcut: the button's state changes, the switch follows
+        button.addItemListener(e -> { if (mirror.isSelected() != button.isSelected()) mirror.setSelected(button.isSelected()); });
+        toggleMirror = mirror;
+        return mirror;
+    }
+
     /** Shows the model's state: the button, its icon and its tooltip. */
     public void refreshState() {
         Boolean on = modelState();
+        if (on != null && toggleMirror != null) toggleMirror.setSelected(on);
         if (on != null && button != null) {
             button.setSelected(on);
             if (button.getIcon() instanceof ScaleAnimIcon) ((ScaleAnimIcon) button.getIcon()).setSelected(on);
