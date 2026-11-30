@@ -59,12 +59,50 @@ public class ViewStateTest {
     public void settingAnItemAppliesItAndTellsTheListeners() {
         List<Boolean> applied = new ArrayList<>();
         List<String> heard = new ArrayList<>();
+        ViewState.setConfigLoaded(true);
         ViewState.setApplier(ViewItem.HELP_PANEL, applied::add);
         ViewState.addListener(() -> heard.add("changed"));
         ViewState.setShown(ViewItem.HELP_PANEL, true);
         ViewState.toggle(ViewItem.HELP_PANEL);
         assertEquals(Arrays.asList(true, false), applied);
         assertEquals(2, heard.size());
+    }
+
+    @Test
+    public void panelsStayHiddenOnTheStartPageWithoutLosingTheirSetting() {
+        List<Boolean> help = new ArrayList<>();
+        List<Boolean> legend = new ArrayList<>();
+        ViewState.setApplier(ViewItem.HELP_PANEL, help::add);
+        ViewState.setApplier(ViewItem.LEGEND_PANEL, legend::add);
+        ViewState.setConfigLoaded(false);
+        ViewState.setShown(ViewItem.HELP_PANEL, true);
+        assertTrue(ViewState.isShown(ViewItem.HELP_PANEL));
+        assertTrue(EditorXML.helpPanelState.visible);
+        assertFalse(ViewState.isDisplayed(ViewItem.HELP_PANEL));
+        assertEquals(Boolean.FALSE, help.get(help.size() - 1));
+
+        ViewState.setConfigLoaded(true);
+        assertTrue(ViewState.isDisplayed(ViewItem.HELP_PANEL));
+        assertEquals(Boolean.TRUE, help.get(help.size() - 1));
+        assertTrue(EditorXML.helpPanelState.visible);
+
+        EditorXML.legendPanelState.visible = false;
+        ViewState.setConfigLoaded(true);
+        assertEquals(Boolean.FALSE, legend.get(legend.size() - 1));
+
+        // back to the start page: hidden again, setting kept
+        ViewState.setConfigLoaded(false);
+        assertEquals(Boolean.FALSE, help.get(help.size() - 1));
+        assertTrue(EditorXML.helpPanelState.visible);
+    }
+
+    @Test
+    public void theBarsAndTheTextPanelIgnoreTheStartPage() {
+        ViewState.setConfigLoaded(false);
+        EditorXML.bTextPanelVisible = true;
+        EditorXML.bUndoRedoVisible = true;
+        assertTrue(ViewState.isDisplayed(ViewItem.TEXT_PANEL));
+        assertTrue(ViewState.isDisplayed(ViewItem.UNDO_REDO));
     }
 
     @Test

@@ -110,8 +110,9 @@ public class DockablePanel {
         if (editor == null) return;
         Container parent = frame.getParent();
         if (parent != null) parent.remove(frame);
-        if (window != null && (!state.visible || !state.floating)) window.setVisible(false);
-        if (state.visible) {
+        boolean displayed = ViewState.isDisplayed(item);
+        if (window != null && (!displayed || !state.floating)) window.setVisible(false);
+        if (displayed) {
             if (state.floating) {
                 if (window == null) createWindow();
                 ((JPanel) window.getContentPane()).add(frame, BorderLayout.CENTER);

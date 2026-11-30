@@ -11,12 +11,15 @@ import static AutoDriveEditor.XMLConfig.EditorXML.*;
 /**
  * What the View menu shows or hides. Each item keeps its EditorConfig.xml flag; the component
  * that owns the item registers an applier that shows or hides it, and menus and buttons listen
- * to stay in step.
+ * to stay in step. The appliers get {@link #isDisplayed}, which keeps the Help and Legend panels
+ * off the start page.
  */
 public final class ViewState {
 
     private static final Map<ViewItem, Consumer<Boolean>> appliers = new EnumMap<>(ViewItem.class);
     private static final List<Runnable> listeners = new ArrayList<>();
+    // the start page (no config loaded) hides the Help and Legend panels, whatever their setting
+    private static boolean configLoaded;
 
     private ViewState() {}
 
@@ -38,9 +41,28 @@ public final class ViewState {
             case UNDO_REDO: bUndoRedoVisible = shown; break;
             default: bCopyPasteVisible = shown;
         }
-        Consumer<Boolean> applier = appliers.get(item);
-        if (applier != null) applier.accept(shown);
+        apply(item);
         for (Runnable r : new ArrayList<>(listeners)) r.run();
+    }
+
+    /** @return true when the item is on screen now: shown, and for the panels, a config is loaded */
+    public static boolean isDisplayed(ViewItem item) {
+        return isShown(item) && (configLoaded || !hiddenOnStartPage(item));
+    }
+
+    private static boolean hiddenOnStartPage(ViewItem item) {
+        return item == ViewItem.HELP_PANEL || item == ViewItem.LEGEND_PANEL;
+    }
+
+    /** Called when a config is loaded or closed: the panels follow, their settings stay as they are. */
+    public static void setConfigLoaded(boolean loaded) {
+        configLoaded = loaded;
+        for (ViewItem item : ViewItem.values()) if (hiddenOnStartPage(item)) apply(item);
+    }
+
+    private static void apply(ViewItem item) {
+        Consumer<Boolean> applier = appliers.get(item);
+        if (applier != null) applier.accept(isDisplayed(item));
     }
 
     public static void toggle(ViewItem item) {
@@ -59,5 +81,6 @@ public final class ViewState {
     static void clearForTests() {
         appliers.clear();
         listeners.clear();
+        configLoaded = false;
     }
 }
