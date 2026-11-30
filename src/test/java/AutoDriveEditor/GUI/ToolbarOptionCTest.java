@@ -122,7 +122,8 @@ public class ToolbarOptionCTest {
         for (BaseButton b : toolbar.getToolbarButtons()) {
             FontMetrics fm = b.getButton().getFontMetrics(b.getButton().getFont());
             assertTrue(b.getToolbarLabel(), fm.stringWidth(b.getToolbarLabel()) <= BaseButton.ROW_LABEL_WIDTH);
-            assertTrue(b.getRowShortcut(), fm.stringWidth(b.getRowShortcut()) <= BaseButton.ROW_SHORTCUT_WIDTH);
+            // the shortcut is right-aligned: keep a 6 px gap after the label column
+            assertTrue(b.getRowShortcut(), fm.stringWidth(b.getRowShortcut()) <= BaseButton.ROW_SHORTCUT_WIDTH - 6);
         }
     }
 
