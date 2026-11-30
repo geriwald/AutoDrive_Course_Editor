@@ -583,7 +583,7 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
             }
             // draw the preview connections
             for (Connection c : getCurvePreviewConnectionList()) {
-                drawArrowBetween(g2d, c.getStartNode().getScreenPosition2D(), c.getEndNode().getScreenPosition2D(), c.isDual(), c.getColor(), c.getStartColor());
+                drawArrowBetween(g2d, c.getStartNode().getScreenPosition2D(), c.getEndNode().getScreenPosition2D(), c.isDual(), c.getColor());
             }
 
             if (curveManager.getCurrentCurve() == this) g2d.setComposite(AlphaComposite.SrcOver.derive(1f));

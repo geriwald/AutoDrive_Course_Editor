@@ -42,7 +42,8 @@ public class Connection {
         public Color getColor(int targetFlag) {
             switch (this) {
                 case DUAL:
-                    return ConnectionDrawThread.dualColour(targetFlag);
+                    // without the other end, a two-way link is judged by this node alone
+                    return ConnectionDrawThread.dualColour(targetFlag, targetFlag);
                 case REVERSE:
                 case CROSSED_REVERSE:
                     return ConnectionDrawThread.reverseColour(targetFlag);
@@ -81,15 +82,11 @@ public class Connection {
         this.isHighlighted = false;
     }
 
-    /** Colour of the link, by the node it leads into; for a two-way link, the half next to the end node. */
+    /** Colour of the link, by the node it leads into; a two-way link leads into both. */
     public Color getColor() {
         if (connectionType == ConnectionType.MULTIPLE) return Color.RED;
+        if (connectionType == ConnectionType.DUAL) return ConnectionDrawThread.dualColour(startNode.getFlag(), endNode.getFlag());
         return connectionType.getColor(endNode);
-    }
-
-    /** For a two-way link, the colour of the half next to the start node; otherwise the link colour. */
-    public Color getStartColor() {
-        return connectionType == ConnectionType.DUAL ? connectionType.getColor(startNode) : getColor();
     }
 
 

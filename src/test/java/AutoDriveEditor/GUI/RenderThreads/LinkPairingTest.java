@@ -39,7 +39,7 @@ public class LinkPairingTest {
     }
 
     private static ConnectionDrawThread.ConnectionDrawList entry(AutoDriveEditor.RoadNetwork.MapNode s, AutoDriveEditor.RoadNetwork.MapNode t) {
-        return ConnectionDrawThread.linkEntry(s, t, new Point2D.Double(s.x, s.z), new Point2D.Double(t.x, t.z), t.flag, false, false);
+        return ConnectionDrawThread.linkEntry(s, t, new Point2D.Double(s.x, s.z), new Point2D.Double(t.x, t.z), s.flag, t.flag, false, false);
     }
 
     @Test

@@ -9,7 +9,8 @@ import static org.junit.Assert.*;
 
 /**
  * A link is secondary when it leads into a secondary node, like AutoDrive's route cost
- * (PathCalculation.lua: the x20 factor applies when entering a subprio node).
+ * (PathCalculation.lua: the x20 factor applies when entering a subprio node); a two-way
+ * link leads into both of its nodes, so it is secondary when either node is.
  */
 public class NodeFlagColourTest {
 
@@ -39,8 +40,9 @@ public class NodeFlagColourTest {
         assertEquals(colourConnectSubprio, ConnectionDrawThread.regularColour(1));
         assertEquals(colourConnectRegular, ConnectionDrawThread.regularColour(2));
         assertEquals(colourConnectSubprio, ConnectionDrawThread.regularColour(3));
-        assertEquals(colourConnectDual, ConnectionDrawThread.dualColour(2));
-        assertEquals(colourConnectDualSubprio, ConnectionDrawThread.dualColour(3));
+        assertEquals(colourConnectDual, ConnectionDrawThread.dualColour(2, 0));
+        assertEquals(colourConnectDualSubprio, ConnectionDrawThread.dualColour(3, 0));
+        assertEquals(colourConnectDualSubprio, ConnectionDrawThread.dualColour(0, 1));
         assertEquals(colourConnectReverse, ConnectionDrawThread.reverseColour(2));
         assertEquals(colourConnectReverseSubprio, ConnectionDrawThread.reverseColour(3));
     }
@@ -62,15 +64,13 @@ public class NodeFlagColourTest {
     }
 
     @Test
-    public void aTwoWayLinkIsColouredHalfByHalfByEachTarget() {
+    public void aTwoWayLinkIsSecondaryWhenEitherNodeIs() {
+        // both ends of a two-way link are destinations, so either secondary node makes it secondary
         MapNode[] n = twoWay(0, 3);
-        Connection c = new Connection(n[0], n[1], Connection.ConnectionType.DUAL);
-        assertEquals("half next to the secondary end node", colourConnectDualSubprio, c.getColor());
-        assertEquals("half next to the normal start node", colourConnectDual, c.getStartColor());
-    }
-
-    @Test
-    public void aDualHalfStartsInTheMiddleOfTheLink() {
-        assertArrayEquals(new double[]{50, 20}, ConnectionDrawThread.dualHalfStart(0, 0, 100, 40), 1e-9);
+        assertEquals(colourConnectDualSubprio, new Connection(n[0], n[1], Connection.ConnectionType.DUAL).getColor());
+        assertEquals(colourConnectDualSubprio, new Connection(n[1], n[0], Connection.ConnectionType.DUAL).getColor());
+        assertEquals(colourConnectDualSubprio, BaseButton.getConnectionColour(n[0], n[1], Connection.ConnectionType.DUAL));
+        MapNode[] plain = twoWay(2, 0);
+        assertEquals(colourConnectDual, BaseButton.getConnectionColour(plain[0], plain[1], Connection.ConnectionType.DUAL));
     }
 }

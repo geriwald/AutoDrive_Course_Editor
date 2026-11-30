@@ -505,7 +505,7 @@ public class LinearLine extends RenderManager.Drawable implements MouseMotionLis
                 }
                 // draw the preview connections
                 for (Connection c : linePreviewConnectionList) {
-                    drawArrowBetween(g2d, c.getStartNode().getScreenPosition2D(), c.getEndNode().getScreenPosition2D(), c.isDual(), c.getColor(), c.getStartColor());
+                    drawArrowBetween(g2d, c.getStartNode().getScreenPosition2D(), c.getEndNode().getScreenPosition2D(), c.isDual(), c.getColor());
                 }
                 // if end node selected, draw arrow between the last preview node and the selected end node
                 if (endNode != null) {
