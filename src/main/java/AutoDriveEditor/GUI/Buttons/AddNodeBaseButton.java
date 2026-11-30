@@ -190,6 +190,12 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
                 candidates.add(ConnectionSplitter.intersect(hit, snap.lineFrom.x, snap.lineFrom.z,
                         snap.lineTo.x - snap.lineFrom.x, snap.lineTo.z - snap.lineFrom.z));
                 break;
+            case PERPENDICULAR:
+                // through the acquired node, square to the line through the two others
+                NodeSnapper.Guide<MapNode> perpendicular = snap.guides.get(0);
+                candidates.add(ConnectionSplitter.intersect(hit, perpendicular.from.x, perpendicular.from.z,
+                        -(perpendicular.baseTo.z - perpendicular.baseFrom.z), perpendicular.baseTo.x - perpendicular.baseFrom.x));
+                break;
             default:
                 break;
         }
