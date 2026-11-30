@@ -48,6 +48,10 @@ The game tells left and right keys apart and uses only four of them: **left Shif
 
 Every change is one step in the editor's undo history.
 
+## Node spacing wheel (not a game gesture)
+
+**Ctrl + mouse wheel** while a line tool (regular, dual, reverse, subprio) has its start node picked changes the spacing of the nodes inserted along the line, live. With a Bezier or arc curve being edited, it changes the curve's node count instead. The plain wheel still zooms, and the game gestures above use Ctrl only on clicks, so the two do not clash. These tools are toolbar tools, so they take priority over the game gestures anyway.
+
 ## Gestures with no editor equivalent
 
 | Game gesture | Why it is not mapped |
