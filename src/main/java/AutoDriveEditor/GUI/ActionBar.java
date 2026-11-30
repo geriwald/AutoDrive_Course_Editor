@@ -92,14 +92,15 @@ public class ActionBar extends JPanel {
         addBarButton(new GridSnapButton(configPanel));
         addBarButton(new RotationSnapButton(configPanel));
         addBarButton(new NodeSnapButton(configPanel));
+        // Aa: labels on the action bar and on the toolbar rows, in its own group before Settings
         configPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)));
-        addBarButton(new ConfigButton(configPanel));
-        // Aa: labels on the action bar and on the toolbar rows
         labelsToggle = new JToggleButton("Aa", bToolbarLabels);
         labelsToggle.setToolTipText(getLocaleString("toolbar_labels_tooltip"));
         labelsToggle.setFocusable(false);
         labelsToggle.addActionListener(e -> Toolbar.setLabels(labelsToggle.isSelected()));
         configPanel.add(labelsToggle);
+        configPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)));
+        addBarButton(new ConfigButton(configPanel));
 
         // the View menu shows and hides the bars and the text panel
         ViewState.setApplier(ViewItem.TEXT_PANEL, shown -> {
@@ -138,12 +139,20 @@ public class ActionBar extends JPanel {
     }
 
     /** Shows or hides the short labels under the action bar icons; the toolbar's "Aa" toggle drives it. */
+    /** The Action Bar buttons, for the tests. */
+    static List<BaseButton> barButtons() { return instance.barButtons; }
+
+    static JToggleButton labelsToggle() { return instance.labelsToggle; }
+
     public static void setLabelsShown(boolean shown) {
         if (instance == null) return;
         for (BaseButton button : instance.barButtons) button.showBarLabel(shown);
         // the Aa toggle shows text instead of an icon
         BaseButton.showBarLabel(instance.labelsToggle, "Aa");
         instance.labelsToggle.setSelected(shown);
+        String current = getLocaleString(shown ? "actionbar_tooltip_common_on" : "actionbar_tooltip_common_off");
+        String next = getLocaleString(shown ? "actionbar_tooltip_common_off" : "actionbar_tooltip_common_on").toLowerCase();
+        instance.labelsToggle.setToolTipText(getLocaleString("actionbar_labels_status_tooltip").replace("{current}", current).replace("{next}", next));
         instance.revalidate();
         instance.repaint();
     }

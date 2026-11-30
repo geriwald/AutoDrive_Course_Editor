@@ -402,6 +402,14 @@ public class ButtonManager implements MultiSelectManager.MultiSelectEventListene
         for (ButtonNode buttonNode : buttonList) {
             buttonNode.buttonInterface.onConfigChange();
         }
+        refreshAllStates();
+    }
+
+    /** Every toggle shows its model again: state, icon and tooltip (after a config load or the settings). */
+    public void refreshAllStates() {
+        for (ButtonNode buttonNode : buttonList) {
+            if (buttonNode.buttonInterface instanceof BaseButton) ((BaseButton) buttonNode.buttonInterface).refreshState();
+        }
     }
 
     /**

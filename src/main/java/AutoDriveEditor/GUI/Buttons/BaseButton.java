@@ -5,6 +5,7 @@ import AutoDriveEditor.GUI.NodeScreenSize;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.KeyBinds.ShortcutGroup;
 import AutoDriveEditor.Classes.UI_Components.ScaledIcon;
+import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.Classes.UI_Components.SelectionBarBorder;
 import AutoDriveEditor.GUI.ToolbarLabel;
 import AutoDriveEditor.Managers.RenderManager.Drawable;
@@ -21,6 +22,7 @@ import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.buttonManager;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
+import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleStringOrEnglish;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogGUIInfoMenu.bDebugLogGUIInfo;
@@ -144,6 +146,38 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
     public void setNode(ButtonNode buttonNode) {
         this.buttonNode = buttonNode;
         updateTooltip();
+        // Swing reads the tooltip after the pointer rests on the button: bring the state and
+        // the tooltip up to date first, whatever changed the model (menu, shortcut, settings, config)
+        if (button != null) {
+            button.addMouseListener(new java.awt.event.MouseAdapter() {
+                @Override
+                public void mouseEntered(MouseEvent e) { refreshState(); }
+            });
+        }
+    }
+
+    /** @return the on/off state this toggle shows, from its model; null for buttons that are not on/off toggles */
+    public Boolean modelState() { return null; }
+
+    /** Sets the model behind an on/off toggle; does nothing for other buttons. */
+    public void setModelState(boolean on) {}
+
+    /** Shows the model's state: the button, its icon and its tooltip. */
+    public void refreshState() {
+        Boolean on = modelState();
+        if (on != null && button != null) {
+            button.setSelected(on);
+            if (button.getIcon() instanceof ScaleAnimIcon) ((ScaleAnimIcon) button.getIcon()).setSelected(on);
+            button.repaint();
+        }
+        updateTooltip();
+    }
+
+    /** An on/off tooltip line from a locale text with {current} and {next}: "Name: On (click to turn off)". */
+    protected static String onOffLine(String key, boolean on) {
+        String current = getLocaleString(on ? "actionbar_tooltip_common_on" : "actionbar_tooltip_common_off");
+        String next = getLocaleString(on ? "actionbar_tooltip_common_off" : "actionbar_tooltip_common_on").toLowerCase();
+        return getLocaleString(key).replace("{current}", current).replace("{next}", next).replace("{status}", current);
     }
 
     @Override

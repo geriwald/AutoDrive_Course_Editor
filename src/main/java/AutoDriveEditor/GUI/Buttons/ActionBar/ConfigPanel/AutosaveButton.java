@@ -108,10 +108,14 @@ public class AutosaveButton extends OptionsBaseButton {
     }
 
     @Override
-    public String buildToolTip() {
-        String autoSaveCurrent = bAutoSaveEnabled ? getLocaleString("actionbar_tooltip_common_enabled") : getLocaleString("actionbar_tooltip_common_disabled");
+    public Boolean modelState() { return bAutoSaveEnabled; }
 
-        String statusLine = getLocaleString("actionbar_options_autosave_tooltip").replace("{current}", autoSaveCurrent);
+    @Override
+    public void setModelState(boolean on) { bAutoSaveEnabled = on; }
+
+    @Override
+    public String buildToolTip() {
+        String statusLine = onOffLine("actionbar_options_autosave_tooltip", bAutoSaveEnabled);
         String intervalLine = getLocaleString("actionbar_options_autosave_interval_tooltip").replace("{current}", autoSaveInterval + "m");
 
         return String.format("<html>%s<hr>%s</html>", statusLine, intervalLine);
