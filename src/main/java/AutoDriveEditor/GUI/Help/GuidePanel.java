@@ -129,7 +129,8 @@ public class GuidePanel extends JPanel implements Scrollable {
         rows.setOpaque(false);
         for (GestureRow r : MouseControls.rows(bMiddleMouseMove)) {
             rows.add(gesture(r));
-            rows.add(wrapped(getLocaleString(r.meaningKey), width - 130));
+            String meaning = getLocaleString(r.meaningKey);
+            rows.add(width >= 380 ? new JLabel(meaning) : wrapped(meaning, width - 130));
         }
         mouse.add(rows);
         if (GameControlRows.isSupported()) {
