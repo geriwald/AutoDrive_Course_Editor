@@ -706,26 +706,30 @@ public class MapPanel extends JLayeredPane {
 
     public static double getYValueFromHeightMap(double worldX, double worldZ) {
         if (heightMapImage != null) {
-            double x, y;
+            int x = worldToHeightMapPixel(worldX, (double) pdaImage.getWidth() * mapScale, heightMapImage.getWidth());
+            int y = worldToHeightMapPixel(worldZ, (double) pdaImage.getHeight() * mapScale, heightMapImage.getHeight());
+            if (bDebugLogHeightMapInfo) LOG.info("heightmap pixel = {} , {}", x, y);
 
-            double scaleX = (double) pdaImage.getWidth() / (double)heightMapImage.getWidth();
-            double scaleY = (double) pdaImage.getHeight() / (double)heightMapImage.getHeight();
-            if (bDebugLogHeightMapInfo) LOG.info("heightmap scale = {} , {}", scaleX, scaleY);
-
-            x = ((double)heightMapImage.getWidth() / 2) + (int) Math.floor((worldX / mapScale) / scaleX );
-            y = ((double)heightMapImage.getHeight() / 2) + (int) Math.floor((worldZ / mapScale) / scaleY );
-
-            if (x <0) x = 0;
-            if (y <0) y = 0;
-            if (x > heightMapImage.getWidth()) x = heightMapImage.getWidth() - 1;
-            if (y > heightMapImage.getHeight()) y = heightMapImage.getHeight() - 1;
-
-            Color color = new Color(heightMapImage.getRGB((int)x, (int)y));
-            BigDecimal bd = new BigDecimal(Double.toString((float)((color.getRed()<<8) + color.getGreen()) / 256));
+            BigDecimal bd;
+            if (heightmapType == HeightmapFormat.USHORT_GREY && heightMapImage16bit != null) {
+                // getRGB() would reduce the 16-bit sample to 8 bits, read the raster instead
+                int raw = heightMapImage16bit.getRaster().getSample(x, y, 0);
+                bd = new BigDecimal(Double.toString(raw / 65535.0 * heightMapHeightScale));
+            } else {
+                Color color = new Color(heightMapImage.getRGB(x, y));
+                bd = new BigDecimal(Double.toString((float)((color.getRed()<<8) + color.getGreen()) / 256));
+            }
             bd = bd.setScale(3, RoundingMode.HALF_UP);
             return bd.doubleValue() / heightMapScale;
         }
         return -1;
+    }
+
+    // The heightmap holds one sample per grid point from edge to edge of the map, so a
+    // 2049 px heightmap covers a 2048 m map and sample i sits at world (i - 1024) metres.
+    public static int worldToHeightMapPixel(double worldPos, double mapSize, int imageSize) {
+        int pixel = (int) Math.round((worldPos + (mapSize / 2)) * (imageSize - 1) / mapSize);
+        return Math.max(0, Math.min(imageSize - 1, pixel));
     }
 
      public static Point2D screenPosToWorldPos(int screenX, int screenY) {
@@ -846,11 +850,8 @@ public class MapPanel extends JLayeredPane {
                 if (heightMapImage != null) {
                     Point2D point = screenPosToWorldPos(mousePosX, mousePosY);
 
-                    double scaleX = (double) heightMapImage.getWidth() / pdaImage.getWidth();
-                    double scaleY = (double) heightMapImage.getHeight() / pdaImage.getHeight();
-
-                    double x = (int) (((point.getX() / mapScale) + ((double) pdaImage.getWidth() / 2)) * scaleX);
-                    double y = (int) (((point.getY() / mapScale) + ((double) pdaImage.getHeight() / 2)) * scaleY);
+                    double x = worldToHeightMapPixel(point.getX(), (double) pdaImage.getWidth() * mapScale, heightMapImage.getWidth());
+                    double y = worldToHeightMapPixel(point.getY(), (double) pdaImage.getHeight() * mapScale, heightMapImage.getHeight());
 
                     float hValue;
 
@@ -873,7 +874,7 @@ public class MapPanel extends JLayeredPane {
                     heightMapProfileGroup.addText("Position X", String.valueOf((int)x));
                     heightMapProfileGroup.addText("Position Y", String.valueOf((int)y));
                     heightMapProfileGroup.addText("Raw Value", String.valueOf((int)hValue));
-                    heightMapProfileGroup.addText("Calculated Y", String.valueOf(limitFloatToDecimalPlaces(hValue/256, 3, RoundingMode.HALF_UP)));
+                    heightMapProfileGroup.addText("Calculated Y", String.valueOf(getYValueFromHeightMap(point.getX(), point.getY())));
                     getMapPanel().repaint();
                 }
             }
