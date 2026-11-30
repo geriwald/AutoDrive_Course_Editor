@@ -11,6 +11,8 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
@@ -273,6 +275,23 @@ public class MultiSelectManager extends RenderManager.Drawable implements MouseL
                 if (multiSelectList.isEmpty()) clearMultiSelection();
             }
         }
+    }
+
+    /**
+     * Replaces the selection with the given nodes, notifying the listeners as a user selection would.
+     * Does nothing when the selection already holds exactly these nodes.
+     */
+    public static void selectOnly(List<MapNode> nodes) {
+        if (multiSelectList.size() == nodes.size() && new HashSet<>(multiSelectList).containsAll(nodes)) return;
+        clearMultiSelection();
+        if (nodes.isEmpty()) return;
+        for (MapNode node : nodes) addToMultiSelectList(node);
+        isMultipleSelected = true;
+        updateEditMenu();
+        ArrayList<MapNode> added = new ArrayList<>(nodes);
+        listeners.forEach(listener -> listener.onMultiSelectAdd(added));
+        listeners.forEach(listener -> listener.onMultiSelectChange(added));
+        getMapPanel().repaint();
     }
 
     public static void startMultiSelect(int mousePosX, int mousePosY) {
