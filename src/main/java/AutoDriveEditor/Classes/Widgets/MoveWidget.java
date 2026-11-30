@@ -70,7 +70,7 @@ public class MoveWidget extends WidgetBase {
                     moveDiffX = 0;
                     moveDiffY = 0;
                     nodeSnap = null;
-                    nodeSnapper = (bNodeSnapEnabled && usesNodeSnapping()) ? MapNodeSnapping.build(multiSelectList) : null;
+                    nodeSnapper = (bNodeSnapEnabled && usesNodeSnapping()) ? MapNodeSnapping.build(multiSelectList).setMovingNode(currentAnchor) : null;
                     if (bDebugLogMoveWidget) LOG.info("## {}.mousePressed() ## Mouse on widget, starting {} axis drag", instanceName, directionAxis);
                 }
             } else {

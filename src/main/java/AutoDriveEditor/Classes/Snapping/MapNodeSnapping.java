@@ -15,6 +15,7 @@ import static AutoDriveEditor.AutoDriveEditor.changeManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.GUI.MapImage.pdaImage;
 import static AutoDriveEditor.GUI.MapPanel.*;
+import static AutoDriveEditor.XMLConfig.EditorXML.bNodeSnapAxisAlignment;
 import static AutoDriveEditor.XMLConfig.EditorXML.bSelectHidden;
 
 /**
@@ -49,6 +50,7 @@ public final class MapNodeSnapping {
     private static long cachedVersion;
     private static int cachedSize;
     private static boolean cachedSelectHidden;
+    private static boolean cachedAxisAlignment;
 
     // hover acquisition for the gesture in progress: the snapper and the last cursor position
     private static final HoverAcquirer<MapNode> ACQUIRER = new HoverAcquirer<>();
@@ -101,7 +103,7 @@ public final class MapNodeSnapping {
                 if (node.isMapNode() && node.isSelectable()) candidates.add(node);
             }
         }
-        return new NodeSnapper<>(candidates, GEOMETRY, new HashSet<>(excluded));
+        return new NodeSnapper<>(candidates, GEOMETRY, new HashSet<>(excluded)).setNearbyAxisAlignment(bNodeSnapAxisAlignment);
     }
 
     /** The snapper for the add node tools, rebuilt only when the network changed. */
@@ -110,13 +112,15 @@ public final class MapNodeSnapping {
         long version = changeManager != null ? changeManager.getVersion() : 0;
         int size = list != null ? list.size() : 0;
         if (cached == null || cachedList != list || cachedChangeManager != changeManager
-                || cachedVersion != version || cachedSize != size || cachedSelectHidden != bSelectHidden) {
+                || cachedVersion != version || cachedSize != size || cachedSelectHidden != bSelectHidden
+                || cachedAxisAlignment != bNodeSnapAxisAlignment) {
             cached = build(Collections.emptySet());
             cachedList = list;
             cachedChangeManager = changeManager;
             cachedVersion = version;
             cachedSize = size;
             cachedSelectHidden = bSelectHidden;
+            cachedAxisAlignment = bNodeSnapAxisAlignment;
         }
         return cached;
     }

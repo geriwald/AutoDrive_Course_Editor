@@ -117,6 +117,15 @@ public class EditorTab extends JPanel {
         mapPanel.add(smoothZoomLabel);
         mapPanel.add(cbSmoothZoom, "wrap");
 
+        // Snap to nodes: plain X/Z alignment with nearby nodes
+
+        JLabel axisAlignLabel = new JLabel(getLocaleString("panel_config_tab_editor_node_snap_axis_alignment"), JLabel.TRAILING);
+        JCheckBox cbAxisAlign = makeCheckBox(axisAlignLabel, getLocaleString("panel_config_tab_editor_node_snap_axis_alignment_tooltip"), null, true, bNodeSnapAxisAlignment);
+        cbAxisAlign.addItemListener(e -> bNodeSnapAxisAlignment = e.getStateChange() == ItemEvent.SELECTED);
+        axisAlignLabel.setLabelFor(cbAxisAlign);
+        mapPanel.add(axisAlignLabel);
+        mapPanel.add(cbAxisAlign, "wrap");
+
         // Maximum zoom level text field and buttons
 
 //        JPanel zoomPanel = new JPanel();

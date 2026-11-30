@@ -80,12 +80,12 @@ public class NodeSnapperTest {
     @Test
     public void axisSnapOnXOnly() {
         N a = new N("a", 100, 0);
-        SnapResult<N> r = snapper(List.of(a)).snap(104, 50, TOL, false);
+        SnapResult<N> r = snapper(List.of(a)).snap(103, 20, TOL, false);
         assertEquals(Kind.AXIS, r.kind);
         assertTrue(r.snappedX);
         assertFalse(r.snappedZ);
         assertEquals(100, r.x, EPS);
-        assertEquals(50, r.z, EPS);
+        assertEquals(20, r.z, EPS);
         assertSame(a, r.alignX);
         assertNull(r.alignZ);
     }
@@ -93,11 +93,11 @@ public class NodeSnapperTest {
     @Test
     public void axisSnapOnZOnly() {
         N a = new N("a", 0, 100);
-        SnapResult<N> r = snapper(List.of(a)).snap(50, 97, TOL, false);
+        SnapResult<N> r = snapper(List.of(a)).snap(20, 97, TOL, false);
         assertEquals(Kind.AXIS, r.kind);
         assertFalse(r.snappedX);
         assertTrue(r.snappedZ);
-        assertEquals(50, r.x, EPS);
+        assertEquals(20, r.x, EPS);
         assertEquals(100, r.z, EPS);
         assertSame(a, r.alignZ);
     }
@@ -105,13 +105,13 @@ public class NodeSnapperTest {
     @Test
     public void axisSnapOnBothAxesFromDifferentNodes() {
         N a = new N("a", 100, 0);
-        N b = new N("b", 40, 60);
-        SnapResult<N> r = snapper(List.of(a, b)).snap(103, 58, TOL, false);
+        N b = new N("b", 80, 22);
+        SnapResult<N> r = snapper(List.of(a, b)).snap(102, 20, TOL, false);
         assertEquals(Kind.AXIS, r.kind);
         assertTrue(r.snappedX);
         assertTrue(r.snappedZ);
         assertEquals(100, r.x, EPS);
-        assertEquals(60, r.z, EPS);
+        assertEquals(22, r.z, EPS);
         assertSame(a, r.alignX);
         assertSame(b, r.alignZ);
     }
@@ -126,12 +126,12 @@ public class NodeSnapperTest {
     @Test
     public void axisOnlyQueryRestrictsTheAxis() {
         N a = new N("a", 100, 0);
-        N b = new N("b", 40, 60);
-        SnapResult<N> r = snapper(List.of(a, b)).snapAxisOnly(103, 58, TOL, false, true, false);
+        N b = new N("b", 80, 22);
+        SnapResult<N> r = snapper(List.of(a, b)).snapAxisOnly(102, 20, TOL, false, true, false);
         assertEquals(Kind.AXIS, r.kind);
         assertTrue(r.snappedX);
         assertFalse(r.snappedZ);
-        assertEquals(58, r.z, EPS);
+        assertEquals(20, r.z, EPS);
     }
 
     // --- extension line ---
@@ -144,15 +144,15 @@ public class NodeSnapperTest {
         link(p, e);
         // a point past e, 3 m off the line, not aligned with any node
         double ux = 2 / Math.sqrt(5), uz = 1 / Math.sqrt(5);
-        double cx = 40 + 30 * ux - 3 * uz;
-        double cz = 20 + 30 * uz + 3 * ux;
+        double cx = 40 + 20 * ux - 3 * uz;
+        double cz = 20 + 20 * uz + 3 * ux;
         SnapResult<N> r = snapper(List.of(p, e)).snap(cx, cz, TOL, false);
         assertEquals(Kind.EXTENSION, r.kind);
         assertSame(p, r.lineFrom);
         assertSame(e, r.lineTo);
-        // the snapped point lies on the line z = x / 2, 30 m past e
+        // the snapped point lies on the line z = x / 2, 20 m past e
         assertEquals(r.x / 2, r.z, 1e-6);
-        assertEquals(40 + 30 * ux, r.x, 1e-6);
+        assertEquals(40 + 20 * ux, r.x, 1e-6);
     }
 
     @Test
@@ -171,8 +171,8 @@ public class NodeSnapperTest {
         N p = new N("p", 0, 0);
         N e = new N("e", 100, 0);
         link(p, e);
-        // 70 m past e, near the line: the endpoint is out of the 60 m range
-        SnapResult<N> r = snapper(List.of(p, e)).snap(170, 2, TOL, false);
+        // 40 m past e, near the line: the endpoint is out of the 30 m range
+        SnapResult<N> r = snapper(List.of(p, e)).snap(140, 2, TOL, false);
         assertNotEquals(Kind.EXTENSION, r.kind);
     }
 
@@ -220,7 +220,7 @@ public class NodeSnapperTest {
     @Test
     public void axisAppliesWhenNothingElseDoes() {
         N a = new N("a", 10, 0);
-        SnapResult<N> r = snapper(List.of(a)).snap(12, 70, TOL, false);
+        SnapResult<N> r = snapper(List.of(a)).snap(12, 25, TOL, false);
         assertEquals(Kind.AXIS, r.kind);
     }
 
