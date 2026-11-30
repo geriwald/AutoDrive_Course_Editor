@@ -131,7 +131,9 @@ public class NodeDrawThread implements Runnable {
                         }
 
                         boolean hasName = mapNode.hasMapMarker() && mapNode.getMarkerName() != null;
-                        boolean showLabel = hasName && (getMapPanel().hoveredNode == mapNode || bShowMarkerNames);
+                        // the hover box shows the name of the hovered destination, so its own label goes
+                        boolean inHoverBox = getMapPanel().hoveredNode == mapNode && nodeSizeScaled >= MIN_VISIBLE_NODE_SIZE;
+                        boolean showLabel = hasName && bShowMarkerNames && !inHoverBox;
                         boolean showParking = mapNode.isParkDestination() && bShowParkingIcons;
 
                         // the parking badge moves into the name label when there is one
@@ -152,9 +154,7 @@ public class NodeDrawThread implements Runnable {
                             if (showLabel) {
                                 Point2D anchor = bShowMarkerIcons ? pinPos : nodePos;
                                 Segment name = Segment.strong(mapNode.getMarkerName());
-                                textDrawArray.add(mapNode == getMapPanel().hoveredNode
-                                        ? TextDisplayStore.marker(anchor, showParking, hit, name, Segment.muted("  " + mapNode.getMarkerGroup()))
-                                        : TextDisplayStore.marker(anchor, showParking, hit, name));
+                                textDrawArray.add(TextDisplayStore.marker(anchor, showParking, hit, name));
                             }
                             if (bShowMarkerIcons) {
                                 imageDrawArray.add(new ImageDisplayList(getMarkerImage(), (int) Math.round(pinPos.getX()), (int) Math.round(pinPos.getY())));

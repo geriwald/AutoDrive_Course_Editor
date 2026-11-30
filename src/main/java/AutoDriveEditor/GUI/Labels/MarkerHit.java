@@ -14,4 +14,6 @@ public final class MarkerHit<T> {
     }
 
     public void setLabel(Rectangle2D label) { this.label = label; }
+
+    public Rectangle2D getLabel() { return label; }
 }
