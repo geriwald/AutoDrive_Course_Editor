@@ -141,16 +141,6 @@ public class AdeGameGraph implements GameGraph<MapNode> {
     }
 
     @Override
-    public void setSectionDirection(List<MapNode> section, int direction) {
-        ConnectionStateChanger changer = new ConnectionStateChanger(section);
-        for (int i = 0; i < section.size() - 1; i++) {
-            GameConnections.setDirection(this, section.get(i), section.get(i + 1), direction);
-        }
-        changer.captureAfter();
-        commit(changer);
-    }
-
-    @Override
     public void addOrEditMarker(MapNode node) {
         if (node.hasMapMarker()) {
             EditMarkerButton.editMarker(node);

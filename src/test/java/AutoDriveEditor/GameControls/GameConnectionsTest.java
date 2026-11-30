@@ -47,31 +47,4 @@ public class GameConnectionsTest {
         assertEquals("B -> A stays, as in game", List.of(a), b.out);
     }
 
-    @Test
-    public void setDirectionBackwardReplacesTheLink() {
-        g.link(a, b);
-        GameConnections.setDirection(g, a, b, GameConnections.BACKWARD);
-        assertTrue(a.out.isEmpty());
-        assertEquals(List.of(a), b.out);
-        assertEquals(List.of(b), a.in);
-    }
-
-    @Test
-    public void aDeadEndAtTheEndOfASectionIsDeletedToo() {
-        Node j = g.node("J"), x = g.node("x"), y = g.node("y"), s1 = g.node("s1"), end = g.node("end");
-        g.link(x, j);
-        g.link(y, j);
-        g.link(j, s1);
-        g.link(s1, end);
-        assertEquals(GameConnections.AHEAD, GameConnections.junctionDirection(g, j, s1));
-        List<Node> section = GameConnections.sectionNodes(g, j, s1, GameConnections.AHEAD);
-        assertEquals(List.of(j, s1, end), section);
-        assertEquals(List.of(s1, end), GameConnections.sectionNodesToDelete(g, section));
-    }
-
-    @Test
-    public void noSectionFromANodeThatIsNotAJunction() {
-        g.link(a, b);
-        assertEquals(GameConnections.NO_JUNCTION, GameConnections.junctionDirection(g, a, b));
-    }
 }

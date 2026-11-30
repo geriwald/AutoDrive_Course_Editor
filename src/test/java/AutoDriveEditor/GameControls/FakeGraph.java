@@ -74,14 +74,6 @@ class FakeGraph implements GameGraph<FakeGraph.Node> {
         nodes.removeAll(toDelete);
     }
 
-    @Override
-    public void setSectionDirection(List<Node> section, int direction) {
-        for (int i = 0; i < section.size() - 1; i++) {
-            GameConnections.setDirection(this, section.get(i), section.get(i + 1), direction);
-        }
-        log.add("section " + section + " direction " + direction);
-    }
-
     @Override public void addOrEditMarker(Node node) { log.add("marker " + node); }
     @Override public void deleteMarker(Node node) { log.add("delete marker " + node); }
     @Override public void selectNodes(List<Node> nodes) { log.add("select " + nodes); }
