@@ -4,6 +4,7 @@ import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.Util_Classes.ColourUtils;
 import AutoDriveEditor.Classes.Util_Classes.ProfileUtil;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer;
+import AutoDriveEditor.GUI.Labels.NodeDragLabelHider;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer.HoverRow;
 import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
 import AutoDriveEditor.GUI.RenderThreads.NodeDrawThread;
@@ -137,6 +138,9 @@ public class MapPanel extends JLayeredPane {
         MouseListener mouseListener = new MouseListener(this);
         addMouseListener(mouseListener);
         addMouseMotionListener(mouseListener);
+        NodeDragLabelHider dragLabelHider = new NodeDragLabelHider();
+        addMouseListener(dragLabelHider);
+        addMouseMotionListener(dragLabelHider);
         addMouseWheelListener(mouseListener);
 
         // Add all keybindings
@@ -399,6 +403,8 @@ public class MapPanel extends JLayeredPane {
     }
 
     private void drawNodeInfo(Graphics2D g2) {
+        // the box would hide the snapping guides while a node is dragged
+        if (NodeDragLabelHider.hidesHoverBox()) return;
         ArrayList<NodeHoverTextList> infoList = new ArrayList<>();
 
         if (hoveredNode != null && nodeSizeScaled >= MIN_VISIBLE_NODE_SIZE) {
