@@ -162,7 +162,7 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
                 if (snapped != null) {
                     previewHit = snapped;
                     // guides for the point actually used, when the snapper finds it again there
-                    NodeSnapper.SnapResult<MapNode> guide = MapNodeSnapping.creationSnapper().snap(snapped.x, snapped.z, MapNodeSnapping.toleranceWorld(), false);
+                    NodeSnapper.SnapResult<MapNode> guide = MapNodeSnapping.creationSnapper().snap(snapped.x, snapped.z, MapNodeSnapping.toleranceWorld(), false, MapNodeSnapping.acquired());
                     if (MapNodeSnapping.isActive(guide) && Math.abs(guide.x - snapped.x) < 1e-6 && Math.abs(guide.z - snapped.z) < 1e-6) previewSnap = guide;
                 }
                 previewWorldPos = new Point2D.Double(previewHit.x, previewHit.z);
@@ -186,6 +186,7 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
                 if (snap.snappedZ) candidates.add(ConnectionSplitter.intersect(hit, 0, snap.z, 1, 0));
                 break;
             case EXTENSION:
+            case LINE:
                 candidates.add(ConnectionSplitter.intersect(hit, snap.lineFrom.x, snap.lineFrom.z,
                         snap.lineTo.x - snap.lineFrom.x, snap.lineTo.z - snap.lineFrom.z));
                 break;
