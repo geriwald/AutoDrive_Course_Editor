@@ -12,7 +12,7 @@ import static AutoDriveEditor.AutoDriveEditor.editor;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
- * Hosts a panel (Help, Legend) that is either docked in a column on the right of the map or
+ * Hosts a panel (Help, Legend, Checks) that is either docked in a column on the right of the map or
  * floating in a small undecorated window above it. Its {@link PanelState} keeps the choice and
  * the window bounds; the View menu shows and hides it through {@link ViewState}.
  */
