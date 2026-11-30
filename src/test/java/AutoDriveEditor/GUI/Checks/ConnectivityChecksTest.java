@@ -168,6 +168,28 @@ public class ConnectivityChecksTest {
     }
 
     @Test
+    public void aWyeIsNotATurnWhenEveryArrivalHasAGentleWayOn() {
+        // a patte d'oie: the road from A forks into C and D, both two-way; going from the C
+        // branch into the D branch would be a hairpin, but a vehicle from C can drive on to A
+        MapNode a = node(0, 0), b = node(10, 0), c = node(20, 3.6), d = node(20, -3.6);
+        dual(a, b);
+        dual(b, c);
+        dual(b, d);
+        assertEquals(CheckStatus.OK, NetworkChecks.slowTurns(snap()).status);
+        assertEquals(CheckStatus.OK, NetworkChecks.mediumTurns(snap()).status);
+    }
+
+    @Test
+    public void aHairpinWithASingleWayOnIsATurn() {
+        MapNode a = node(0, 0), b = node(10, 0), c = node(1, 3);
+        oneWay(a, b);
+        oneWay(b, c);
+        CheckResult r = NetworkChecks.slowTurns(snap());
+        assertEquals(Collections.singletonList(b), r.nodes);
+        assertArrayEquals(new Object[]{1, 1}, r.args);
+    }
+
+    @Test
     public void turnsFromThirtyToFiftyDegreesSlowToTwelveKmh() {
         MapNode a = node(0, 0), b = node(10, 0), c = node(20, 7.3), d = node(30, 7.3);
         oneWay(a, b);

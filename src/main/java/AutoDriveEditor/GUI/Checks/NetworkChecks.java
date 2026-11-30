@@ -394,27 +394,31 @@ public final class NetworkChecks {
     }
 
     /**
-     * The sharpest turn through each node, in degrees: from a link arriving at the node to a link
-     * leaving it towards another node, measured like AutoDrive's angleBetween() on X and Z.
-     * Reverse links are manoeuvres, not turns, and are left out.
+     * The turn each node imposes, in degrees: for every link arriving at the node, the gentlest
+     * way on (the smallest turn among the links leaving it, going straight back excluded); the
+     * node's turn is the worst of those. A fork where every arrival has a gentle way on is no
+     * turn, even if one branch-to-branch hairpin exists. Angles are measured like AutoDrive's
+     * angleBetween() on X and Z; reverse links are manoeuvres, not turns, and are left out.
      */
     static double[] turnAngles(NetworkSnapshot s) {
         Set<Long> links = edges(s);
-        double[] max = new double[s.size()];
+        double[] turn = new double[s.size()];
         for (int b = 0; b < s.size(); b++) {
             for (int a : s.in[b]) {
                 if (a == b || !links.contains(edge(a, b))) continue;
                 double ax = s.x[b] - s.x[a], az = s.z[b] - s.z[a];
                 if (ax == 0 && az == 0) continue;
+                double gentlest = Double.POSITIVE_INFINITY;
                 for (int c : s.out[b]) {
                     if (c == a || c == b || !contains(s.in[c], b)) continue;
                     double cx = s.x[c] - s.x[b], cz = s.z[c] - s.z[b];
                     if (cx == 0 && cz == 0) continue;
-                    max[b] = Math.max(max[b], Math.toDegrees(Math.abs(Math.atan2(ax * cz - az * cx, ax * cx + az * cz))));
+                    gentlest = Math.min(gentlest, Math.toDegrees(Math.abs(Math.atan2(ax * cz - az * cx, ax * cx + az * cz))));
                 }
+                if (gentlest != Double.POSITIVE_INFINITY) turn[b] = Math.max(turn[b], gentlest);
             }
         }
-        return max;
+        return turn;
     }
 
     /** Nodes with a turn of 50 degrees or more, where AutoDrive slows to 3 km/h. Arguments: nodes, of which over 100 degrees. */
