@@ -1,0 +1,135 @@
+[INFO ] 2026-11-30 15:17:53.748 [main] AutoDriveEditor - >> System Locale: en_US
+[INFO ] 2026-11-30 15:17:53.753 [main] AutoDriveEditor -   Initializing DebugDisplayManager
+[INFO ] 2026-11-30 15:17:53.761 [main] AutoDriveEditor -   Initializing ShortcutManager
+[INFO ] 2026-11-30 15:17:53.763 [main] AutoDriveEditor -   Initializing Icon Manager
+[INFO ] 2026-11-30 15:17:53.907 [main] AutoDriveEditor -   Initializing ButtonManager
+[INFO ] 2026-11-30 15:17:53.910 [main] AutoDriveEditor -   Initializing ChangeManager
+[INFO ] 2026-11-30 15:17:53.910 [main] AutoDriveEditor -   Initializing WidgetManager
+[INFO ] 2026-11-30 15:17:53.911 [main] AutoDriveEditor -   Initializing CurveManager
+[INFO ] 2026-11-30 15:17:53.911 [main] AutoDriveEditor -     Registering curve type: Bezier
+[INFO ] 2026-11-30 15:17:53.912 [main] AutoDriveEditor -     Registering curve type: ArcSpline (Work In Progress)
+[INFO ] 2026-11-30 15:17:53.912 [main] AutoDriveEditor -     Registered 2 curve types
+[WARN ] 2026-11-30 15:17:53.914 [main] AutoDriveEditor - Editor config not found, using defaults. A new config will be saved on exit
+[INFO ] 2026-11-30 15:17:53.914 [main] AutoDriveEditor -     adding missing Shortcut: MOVE_NODE_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.914 [main] AutoDriveEditor -     adding missing Shortcut: DELETE_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.914 [main] AutoDriveEditor -     adding missing Shortcut: NEW_LINEAR_LINE_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.915 [main] AutoDriveEditor -     adding missing Shortcut: NEW_NODE_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.915 [main] AutoDriveEditor -     adding missing Shortcut: NODE_PRIORITY_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.915 [main] AutoDriveEditor -     adding missing Shortcut: FLIP_CONNECTION_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.915 [main] AutoDriveEditor -     adding missing Shortcut: ROTATE_NODES_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.915 [main] AutoDriveEditor -     adding missing Shortcut: BEZIER_CURVE_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.915 [main] AutoDriveEditor -     adding missing Shortcut: ADD_MARKER_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.915 [main] AutoDriveEditor -     adding missing Shortcut: EDIT_MARKER_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.915 [main] AutoDriveEditor -     adding missing Shortcut: DELETE_MARKER_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.915 [main] AutoDriveEditor -     adding missing Shortcut: ALIGN_NODES_HORIZONTALLY_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.916 [main] AutoDriveEditor -     adding missing Shortcut: ALIGN_NODES_VERTICALLY_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.916 [main] AutoDriveEditor -     adding missing Shortcut: FOCUS_NODE_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.916 [main] AutoDriveEditor -     adding missing Shortcut: CUT_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.916 [main] AutoDriveEditor -     adding missing Shortcut: COPY_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.916 [main] AutoDriveEditor -     adding missing Shortcut: PASTE_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.916 [main] AutoDriveEditor -     adding missing Shortcut: PASTE_ORIGINAL_LOCATION_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.916 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_SELECT_HIDDEN_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.916 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_SHOW_GRID_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.916 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_GRID_SNAPPING_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.916 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_SUBDIVISION_SNAPPING_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.917 [main] AutoDriveEditor -     adding missing Shortcut: NODE_SIZE_UP_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.917 [main] AutoDriveEditor -     adding missing Shortcut: NODE_SIZE_DOWN_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.917 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_CONTINUOUS_CONNECTION_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.917 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_MARKER_NAMES_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.917 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_MARKER_ICONS_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.917 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_PARKING_ICONS_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.917 [main] AutoDriveEditor -     adding missing Shortcut: SHOW_NODE_ID_ON_HOVER_SHORTCUT
+[INFO ] 2026-11-30 15:17:53.931 [ConnectionDraw Thread] AutoDriveEditor - Starting ConnectionDraw Thread
+[INFO ] 2026-11-30 15:17:53.931 [NodeDraw Thread] AutoDriveEditor - Starting NodeDraw thread
+[INFO ] 2026-11-30 15:17:53.931 [main] AutoDriveEditor - Starting AutoSave Thread
+[INFO ] 2026-11-30 15:17:53.932 [main] AutoDriveEditor - Started AutoSave Thread ( Interval: 10 Minutes , Max Slots 10 )
+[INFO ] 2026-11-30 15:17:58.182 [main] AutoDriveEditor - >> System Locale: en_US
+[INFO ] 2026-11-30 15:17:58.188 [main] AutoDriveEditor -   Initializing DebugDisplayManager
+[INFO ] 2026-11-30 15:17:58.196 [main] AutoDriveEditor -   Initializing ShortcutManager
+[INFO ] 2026-11-30 15:17:58.198 [main] AutoDriveEditor -   Initializing Icon Manager
+[INFO ] 2026-11-30 15:17:58.351 [main] AutoDriveEditor -   Initializing ButtonManager
+[INFO ] 2026-11-30 15:17:58.353 [main] AutoDriveEditor -   Initializing ChangeManager
+[INFO ] 2026-11-30 15:17:58.354 [main] AutoDriveEditor -   Initializing WidgetManager
+[INFO ] 2026-11-30 15:17:58.354 [main] AutoDriveEditor -   Initializing CurveManager
+[INFO ] 2026-11-30 15:17:58.355 [main] AutoDriveEditor -     Registering curve type: Bezier
+[INFO ] 2026-11-30 15:17:58.355 [main] AutoDriveEditor -     Registering curve type: ArcSpline (Work In Progress)
+[INFO ] 2026-11-30 15:17:58.355 [main] AutoDriveEditor -     Registered 2 curve types
+[WARN ] 2026-11-30 15:17:58.357 [main] AutoDriveEditor - Editor config not found, using defaults. A new config will be saved on exit
+[INFO ] 2026-11-30 15:17:58.357 [main] AutoDriveEditor -     adding missing Shortcut: MOVE_NODE_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.358 [main] AutoDriveEditor -     adding missing Shortcut: DELETE_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.358 [main] AutoDriveEditor -     adding missing Shortcut: NEW_LINEAR_LINE_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.358 [main] AutoDriveEditor -     adding missing Shortcut: NEW_NODE_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.358 [main] AutoDriveEditor -     adding missing Shortcut: NODE_PRIORITY_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.358 [main] AutoDriveEditor -     adding missing Shortcut: FLIP_CONNECTION_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.358 [main] AutoDriveEditor -     adding missing Shortcut: ROTATE_NODES_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.358 [main] AutoDriveEditor -     adding missing Shortcut: BEZIER_CURVE_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.358 [main] AutoDriveEditor -     adding missing Shortcut: ADD_MARKER_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.358 [main] AutoDriveEditor -     adding missing Shortcut: EDIT_MARKER_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.358 [main] AutoDriveEditor -     adding missing Shortcut: DELETE_MARKER_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.358 [main] AutoDriveEditor -     adding missing Shortcut: ALIGN_NODES_HORIZONTALLY_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.358 [main] AutoDriveEditor -     adding missing Shortcut: ALIGN_NODES_VERTICALLY_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.359 [main] AutoDriveEditor -     adding missing Shortcut: FOCUS_NODE_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.359 [main] AutoDriveEditor -     adding missing Shortcut: CUT_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.359 [main] AutoDriveEditor -     adding missing Shortcut: COPY_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.359 [main] AutoDriveEditor -     adding missing Shortcut: PASTE_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.359 [main] AutoDriveEditor -     adding missing Shortcut: PASTE_ORIGINAL_LOCATION_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.359 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_SELECT_HIDDEN_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.359 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_SHOW_GRID_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.359 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_GRID_SNAPPING_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.359 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_SUBDIVISION_SNAPPING_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.359 [main] AutoDriveEditor -     adding missing Shortcut: NODE_SIZE_UP_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.359 [main] AutoDriveEditor -     adding missing Shortcut: NODE_SIZE_DOWN_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.360 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_CONTINUOUS_CONNECTION_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.360 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_MARKER_NAMES_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.360 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_MARKER_ICONS_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.360 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_PARKING_ICONS_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.360 [main] AutoDriveEditor -     adding missing Shortcut: SHOW_NODE_ID_ON_HOVER_SHORTCUT
+[INFO ] 2026-11-30 15:17:58.369 [ConnectionDraw Thread] AutoDriveEditor - Starting ConnectionDraw Thread
+[INFO ] 2026-11-30 15:17:58.370 [NodeDraw Thread] AutoDriveEditor - Starting NodeDraw thread
+[INFO ] 2026-11-30 15:17:58.370 [main] AutoDriveEditor - Starting AutoSave Thread
+[INFO ] 2026-11-30 15:17:58.371 [main] AutoDriveEditor - Started AutoSave Thread ( Interval: 10 Minutes , Max Slots 10 )
+[INFO ] 2026-11-30 15:18:09.090 [main] AutoDriveEditor - >> System Locale: en_US
+[INFO ] 2026-11-30 15:18:09.096 [main] AutoDriveEditor -   Initializing DebugDisplayManager
+[INFO ] 2026-11-30 15:18:09.105 [main] AutoDriveEditor -   Initializing ShortcutManager
+[INFO ] 2026-11-30 15:18:09.107 [main] AutoDriveEditor -   Initializing Icon Manager
+[INFO ] 2026-11-30 15:18:09.253 [main] AutoDriveEditor -   Initializing ButtonManager
+[INFO ] 2026-11-30 15:18:09.256 [main] AutoDriveEditor -   Initializing ChangeManager
+[INFO ] 2026-11-30 15:18:09.256 [main] AutoDriveEditor -   Initializing WidgetManager
+[INFO ] 2026-11-30 15:18:09.257 [main] AutoDriveEditor -   Initializing CurveManager
+[INFO ] 2026-11-30 15:18:09.257 [main] AutoDriveEditor -     Registering curve type: Bezier
+[INFO ] 2026-11-30 15:18:09.258 [main] AutoDriveEditor -     Registering curve type: ArcSpline (Work In Progress)
+[INFO ] 2026-11-30 15:18:09.258 [main] AutoDriveEditor -     Registered 2 curve types
+[WARN ] 2026-11-30 15:18:09.260 [main] AutoDriveEditor - Editor config not found, using defaults. A new config will be saved on exit
+[INFO ] 2026-11-30 15:18:09.260 [main] AutoDriveEditor -     adding missing Shortcut: MOVE_NODE_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.261 [main] AutoDriveEditor -     adding missing Shortcut: DELETE_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.261 [main] AutoDriveEditor -     adding missing Shortcut: NEW_LINEAR_LINE_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.261 [main] AutoDriveEditor -     adding missing Shortcut: NEW_NODE_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.261 [main] AutoDriveEditor -     adding missing Shortcut: NODE_PRIORITY_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.261 [main] AutoDriveEditor -     adding missing Shortcut: FLIP_CONNECTION_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.261 [main] AutoDriveEditor -     adding missing Shortcut: ROTATE_NODES_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.261 [main] AutoDriveEditor -     adding missing Shortcut: BEZIER_CURVE_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.261 [main] AutoDriveEditor -     adding missing Shortcut: ADD_MARKER_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.261 [main] AutoDriveEditor -     adding missing Shortcut: EDIT_MARKER_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.261 [main] AutoDriveEditor -     adding missing Shortcut: DELETE_MARKER_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.261 [main] AutoDriveEditor -     adding missing Shortcut: ALIGN_NODES_HORIZONTALLY_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.262 [main] AutoDriveEditor -     adding missing Shortcut: ALIGN_NODES_VERTICALLY_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.262 [main] AutoDriveEditor -     adding missing Shortcut: FOCUS_NODE_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.262 [main] AutoDriveEditor -     adding missing Shortcut: CUT_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.262 [main] AutoDriveEditor -     adding missing Shortcut: COPY_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.262 [main] AutoDriveEditor -     adding missing Shortcut: PASTE_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.262 [main] AutoDriveEditor -     adding missing Shortcut: PASTE_ORIGINAL_LOCATION_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.262 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_SELECT_HIDDEN_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.262 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_SHOW_GRID_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.262 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_GRID_SNAPPING_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.262 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_SUBDIVISION_SNAPPING_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.262 [main] AutoDriveEditor -     adding missing Shortcut: NODE_SIZE_UP_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.263 [main] AutoDriveEditor -     adding missing Shortcut: NODE_SIZE_DOWN_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.263 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_CONTINUOUS_CONNECTION_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.263 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_MARKER_NAMES_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.263 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_MARKER_ICONS_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.263 [main] AutoDriveEditor -     adding missing Shortcut: TOGGLE_PARKING_ICONS_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.263 [main] AutoDriveEditor -     adding missing Shortcut: SHOW_NODE_ID_ON_HOVER_SHORTCUT
+[INFO ] 2026-11-30 15:18:09.272 [ConnectionDraw Thread] AutoDriveEditor - Starting ConnectionDraw Thread
+[INFO ] 2026-11-30 15:18:09.272 [NodeDraw Thread] AutoDriveEditor - Starting NodeDraw thread
+[INFO ] 2026-11-30 15:18:09.272 [main] AutoDriveEditor - Starting AutoSave Thread
+[INFO ] 2026-11-30 15:18:09.273 [main] AutoDriveEditor - Started AutoSave Thread ( Interval: 10 Minutes , Max Slots 10 )

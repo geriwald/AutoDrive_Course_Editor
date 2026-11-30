@@ -182,13 +182,6 @@ public class GameControlsControllerTest {
     }
 
     @Test
-    public void clickOnEmptyGroundKeepsAPlainSelection() {
-        leftClick(a);
-        leftClick(null);
-        assertSame(a, controller.getSelected());
-    }
-
-    @Test
     public void leftDragOnANodeMovesIt() {
         assertTrue("the press must not pan the map", controller.mousePressed(LEFT, mods(), a, true));
         controller.mouseDragged(mods(), 5, 6);
@@ -310,5 +303,98 @@ public class GameControlsControllerTest {
         leftClick(s[0]);
         leftClick(s[1], LEFT_SHIFT, LEFT_CTRL, LEFT_ALT);
         assertEquals(List.of("delete [s1, s2]"), graph.log);
+    }
+
+    // ---- cancelling a pending selection ----
+
+    @Test
+    public void cancelClearsThePendingNode() {
+        leftClick(a);
+        assertTrue(controller.cancel());
+        assertNull(controller.getSelected());
+        leftClick(b);
+        assertSame("B starts a new connection, nothing was connected", b, controller.getSelected());
+        assertTrue(graph.log.isEmpty());
+    }
+
+    @Test
+    public void cancelWithNothingPendingReturnsFalse() {
+        assertFalse(controller.cancel());
+    }
+
+    @Test
+    public void cancelEndsAChain() {
+        leftClick(a, LEFT_CTRL);
+        assertTrue(controller.isChaining());
+        assertTrue(controller.cancel());
+        assertNull(controller.getSelected());
+        assertFalse(controller.isChaining());
+    }
+
+    @Test
+    public void plainRightClickOnEmptyGroundCancels() {
+        leftClick(a);
+        click(RIGHT, null);
+        assertNull(controller.getSelected());
+        assertTrue(graph.log.isEmpty());
+    }
+
+    @Test
+    public void plainRightClickOnAnotherNodeCancels() {
+        leftClick(a);
+        click(RIGHT, b);
+        assertNull(controller.getSelected());
+        assertTrue(graph.log.isEmpty());
+    }
+
+    @Test
+    public void rightClickWithModifierDoesNotCancel() {
+        leftClick(a);
+        click(RIGHT, b, LEFT_CTRL);
+        assertSame(a, controller.getSelected());
+    }
+
+    @Test
+    public void rightDragOnEmptyGroundDoesNotCancel() {
+        leftClick(a);
+        assertFalse(controller.mousePressed(RIGHT, mods(), null, true));
+        controller.mouseDragged(mods(), 5, 6);
+        controller.mouseReleased(RIGHT, mods(), null, 5, 6);
+        assertSame("the pan drag leaves the selection alone", a, controller.getSelected());
+    }
+
+    @Test
+    public void leftDragOnEmptyGroundDoesNotCancel() {
+        leftClick(a);
+        controller.mousePressed(LEFT, mods(), null, true);
+        controller.mouseDragged(mods(), 5, 6);
+        controller.mouseReleased(LEFT, mods(), null, 5, 6);
+        assertSame(a, controller.getSelected());
+    }
+
+    @Test
+    public void plainLeftClickOnEmptyGroundCancels() {
+        leftClick(a);
+        leftClick(null);
+        assertNull(controller.getSelected());
+        assertTrue(graph.log.isEmpty());
+    }
+
+    @Test
+    public void ctrlLeftClickOnEmptyGroundStillCreatesANodeFromTheSelection() {
+        leftClick(a, LEFT_CTRL);
+        leftClick(null, LEFT_CTRL);
+        assertNotNull(controller.getSelected());
+        assertNotSame(a, controller.getSelected());
+    }
+
+    @Test
+    public void aNextPressAfterADragIsAClickAgain() {
+        leftClick(a);
+        controller.mousePressed(RIGHT, mods(), null, true);
+        controller.mouseDragged(mods(), 5, 6);
+        controller.mouseReleased(RIGHT, mods(), null, 5, 6);
+        click(RIGHT, null);
+        assertNull(controller.getSelected());
     }
 }

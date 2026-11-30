@@ -20,6 +20,9 @@ import static AutoDriveEditor.GameControls.GameModifier.*;
  *     <li>left Ctrl + right click adds or edits a destination, left Alt + right
  *     click removes it (the game only does this from HUD buttons, on the
  *     waypoint closest to the vehicle).</li>
+ *     <li>Escape (see {@link #cancel()}), a plain right click, and a plain left click
+ *     on empty ground drop the selected node; the game only has the second click on
+ *     the same node.</li>
  * </ul>
  *
  * @param <N> the node type
@@ -36,6 +39,8 @@ public class GameControlsController<N> {
     private N moveCandidate;
     private GameMouseButton moveButton;
     private boolean moving;
+    // the pointer travelled between the press and the release: a drag, not a click
+    private boolean dragged;
 
     public GameControlsController(GameGraph<N> graph) {
         this.graph = graph;
@@ -47,12 +52,25 @@ public class GameControlsController<N> {
 
     public boolean isMoving() { return moving; }
 
+    /**
+     * Forgets the selected node (and the chain) without touching the network.
+     *
+     * @return true when something was pending
+     */
+    public boolean cancel() {
+        boolean pending = selected != null;
+        selected = null;
+        chainAnchor = null;
+        return pending;
+    }
+
     public void reset() {
         selected = null;
         chainAnchor = null;
         moveCandidate = null;
         moveButton = null;
         moving = false;
+        dragged = false;
     }
 
     private void dropRemovedNodes() {
@@ -69,6 +87,7 @@ public class GameControlsController<N> {
      */
     public boolean mousePressed(GameMouseButton button, Set<GameModifier> mods, N hovered, boolean middleIsPan) {
         dropRemovedNodes();
+        if (moveCandidate == null) dragged = false;
         if (hovered == null || !mods.isEmpty() || moveCandidate != null) return false;
         if (button == GameMouseButton.MIDDLE && middleIsPan) return false;
         moveCandidate = hovered;
@@ -83,6 +102,7 @@ public class GameControlsController<N> {
      * @return true when a node is being moved
      */
     public boolean mouseDragged(Set<GameModifier> mods, double worldX, double worldZ) {
+        dragged = true;
         if (moveCandidate == null) return false;
         if (!moving) {
             moving = true;
@@ -112,6 +132,11 @@ public class GameControlsController<N> {
                 return true;
             }
         }
+        // a pan drag ends with a release too, and it must not cancel the selection
+        if (dragged) {
+            dragged = false;
+            return false;
+        }
         if (button == GameMouseButton.LEFT) return leftClick(mods, hovered, worldX, worldZ);
         if (button == GameMouseButton.RIGHT) return rightClick(mods, hovered);
         return false;
@@ -133,6 +158,13 @@ public class GameControlsController<N> {
 
         // mouseEventResetSelectedNode(): a plain click ends a chain of new nodes
         if (mods.isEmpty() && chainAnchor != null && selected == chainAnchor) {
+            selected = null;
+            chainAnchor = null;
+            acted = true;
+        }
+
+        // editor addition: a plain click on empty ground also drops a pending node
+        if (mods.isEmpty() && hovered == null && selected != null) {
             selected = null;
             chainAnchor = null;
             acted = true;
@@ -218,7 +250,9 @@ public class GameControlsController<N> {
     }
 
     // Editor addition: destinations from the map, see the class comment.
+    // A plain right click, on a node or not, cancels a pending selection.
     private boolean rightClick(Set<GameModifier> mods, N hovered) {
+        if (mods.isEmpty()) return cancel();
         if (hovered == null) return false;
         if (only(mods, LEFT_CTRL)) {
             graph.addOrEditMarker(hovered);
