@@ -1,4 +1,4 @@
-package AutoDriveEditor.GUI.Buttons.ActionBar.ChangePanel;
+package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
 import AutoDriveEditor.Classes.UI_Components.JToggleStateButton;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
@@ -25,7 +25,7 @@ public class MultiSelectButton extends BaseButton {
     public String getButtonAction() { return "ActionButton"; }
 
     @Override
-    public String getButtonPanel() { return "Edit"; }
+    public String getButtonPanel() { return "Nodes"; }
 
     @Override
     public String getInfoText() { return getLocaleString("actionbar_copypaste_select_rectangular_infotext"); }
