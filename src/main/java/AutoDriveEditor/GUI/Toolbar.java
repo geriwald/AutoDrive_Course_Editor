@@ -4,9 +4,7 @@ import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.DepthAlignButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.DistributeEvenlyButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.EditLocationButton;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.HorizontalAlignButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.LineAlignButton;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.VerticalAlignButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Experimental.*;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Curves.BezierCurveButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Display.*;
@@ -92,8 +90,6 @@ public class Toolbar extends JPanel {
         //
 
         JPanel alignPanel = addButtonPanel("toolbar_align");
-        addToolbarButton(new HorizontalAlignButton(alignPanel));
-        addToolbarButton(new VerticalAlignButton(alignPanel));
         addToolbarButton(new DepthAlignButton(alignPanel));
         addToolbarButton(new LineAlignButton(alignPanel));
         addToolbarButton(new DistributeEvenlyButton(alignPanel));
