@@ -15,7 +15,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
-import static AutoDriveEditor.GUI.TextPanel.textPanel;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.MENU_ICON;
 import static AutoDriveEditor.XMLConfig.EditorXML.*;
@@ -43,14 +42,16 @@ public class ActionBar extends JPanel {
 
         // add the toggleable text JPanel menu item
         JCheckBoxMenuItem showTextPanel = new JCheckBoxMenuItem(getLocaleString("actionbar_popup_infopanel"));
-        showTextPanel.addActionListener(e -> {
-            boolean visible = showTextPanel.isSelected();
-            textPanel.setVisible(visible);
-            editorSplitPane.resetToPreferredSizes();
-            bTextPanelVisible = visible;
-            getMapPanel().repaint();
-        });
+        showTextPanel.addActionListener(e -> TextPanel.setPanelVisible(showTextPanel.isSelected()));
         showTextPanel.setSelected(bTextPanelVisible);
+
+        // docked under the map, or floating in a small window above it
+        JCheckBoxMenuItem floatTextPanel = new JCheckBoxMenuItem(getLocaleString("actionbar_popup_infopanel_floating"), bTextPanelFloating);
+        floatTextPanel.addActionListener(e -> TextPanel.setFloating(floatTextPanel.isSelected()));
+        TextPanel.addStateListener(() -> {
+            showTextPanel.setSelected(TextPanel.isPanelVisible());
+            floatTextPanel.setSelected(TextPanel.isFloating());
+        });
 
         // add the toggleable undo/redo JPanel menu item
         JCheckBoxMenuItem showUndoRedoMenu = new JCheckBoxMenuItem(getLocaleString("actionbar_popup_history"), bUndoRedoVisible);
@@ -80,6 +81,7 @@ public class ActionBar extends JPanel {
         popupMenu.add(showUndoRedoMenu);
         popupMenu.add(showCopyPasteMenu);
         popupMenu.add(showTextPanel);
+        popupMenu.add(floatTextPanel);
 
         // create the popup menu button
         JButton popupMenuButton = getPopupMenuButton(popupMenu);

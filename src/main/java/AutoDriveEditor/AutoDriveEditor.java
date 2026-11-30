@@ -1,7 +1,6 @@
 package AutoDriveEditor;
 
 import AutoDriveEditor.GUI.ActionBar;
-import AutoDriveEditor.GUI.Help.ControlsWindow;
 import AutoDriveEditor.GUI.MapPanel;
 import AutoDriveEditor.GUI.Menus.EditorMenu;
 import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
@@ -231,7 +230,7 @@ public class AutoDriveEditor extends JFrame {
             Thread.setDefaultUncaughtExceptionHandler(globalExceptionHandler);
             Thread.currentThread().setName("Main");
             new AutoDriveEditor().setVisible(true);
-            ControlsWindow.restoreFromConfig();
+            TextPanel.applyStartupMode();
         });
     }
 

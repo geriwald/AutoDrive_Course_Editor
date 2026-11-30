@@ -1,13 +1,15 @@
 package AutoDriveEditor.GUI.Help;
 
+import AutoDriveEditor.GUI.TextPanel;
+
 import javax.swing.*;
 import java.awt.*;
 
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
- * The small "?" toggle that opens the Controls &amp; Legend panel. Self-contained, so it can be
- * added to any bar with one line.
+ * The small "?" toggle that shows the text panel (tool help, controls and legend).
+ * Self-contained, so it can be added to any bar with one line.
  */
 public final class ControlsToggle {
 
@@ -21,9 +23,9 @@ public final class ControlsToggle {
         // FlatLaf ignores a margin set in the style property
         button.setMargin(new Insets(1, 7, 1, 7));
         button.setFocusable(false);
-        button.setSelected(ControlsWindow.isOpen());
-        button.addActionListener(e -> ControlsWindow.setOpen(button.isSelected()));
-        ControlsWindow.addStateListener(() -> button.setSelected(ControlsWindow.isOpen()));
+        button.setSelected(TextPanel.isPanelVisible());
+        button.addActionListener(e -> TextPanel.setPanelVisible(button.isSelected()));
+        TextPanel.addStateListener(() -> button.setSelected(TextPanel.isPanelVisible()));
         return button;
     }
 }
