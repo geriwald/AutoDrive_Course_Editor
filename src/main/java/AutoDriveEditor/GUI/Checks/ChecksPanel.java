@@ -26,7 +26,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
     private final EnumMap<ChecksRunner.Check, Row> rows = new EnumMap<>(ChecksRunner.Check.class);
     private final WrappedText footer = dimText("");
     private final ChecksRunner runner = new ChecksRunner(this::show);
-    private final JButton fix, centre, scan, merge;
+    private final JButton fix, centre, delete, scan, merge;
     private final JSpinner distance;
 
     public ChecksPanel() {
@@ -34,6 +34,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
 
         fix = actionButton("checks_fix", "checks_fix_tooltip", NodeHeightFix::confirmAndFix);
         centre = actionButton("checks_centre", "checks_centre_tooltip", OutOfBoundsFix::confirmAndCentre);
+        delete = actionButton("checks_delete", "checks_delete_tooltip", OutOfBoundsFix::confirmAndDelete);
         scan = actionButton("checks_scan", "checks_scan_tooltip", this::scan);
         merge = actionButton("checks_merge", "checks_merge_tooltip", this::merge);
 
@@ -52,7 +53,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
         addRow(ChecksRunner.Check.SCALE, "checks_title_scale", "checks_explain_scale");
         addRow(ChecksRunner.Check.HEIGHTS, "checks_title_heights", "checks_explain_heights", fix);
         addRow(ChecksRunner.Check.OVERLAPS, "checks_title_overlaps", "checks_explain_overlaps", distanceBox, scan, merge);
-        addRow(ChecksRunner.Check.BOUNDS, "checks_title_bounds", "checks_explain_bounds", centre);
+        addRow(ChecksRunner.Check.BOUNDS, "checks_title_bounds", "checks_explain_bounds", centre, delete);
         add(footer, "gaptop 2");
         showWaiting();
     }
@@ -72,7 +73,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
     public final void showWaiting() {
         for (Row row : rows.values()) row.show(null, getLocaleString("checks_waiting"));
         footer.setText("");
-        for (JButton b : new JButton[]{fix, centre, merge}) b.setEnabled(false);
+        for (JButton b : new JButton[]{fix, centre, delete, merge}) b.setEnabled(false);
         rows.get(ChecksRunner.Check.BOUNDS).explain(1024, 1024);
         revalidate();
         repaint();
@@ -87,6 +88,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
         rows.get(ChecksRunner.Check.BOUNDS).explain(bounds.args[bounds.args.length - 2], bounds.args[bounds.args.length - 1]);
         fix.setEnabled(!report.get(ChecksRunner.Check.HEIGHTS).nodes.isEmpty());
         centre.setEnabled(!bounds.nodes.isEmpty());
+        delete.setEnabled(!bounds.nodes.isEmpty());
         merge.setEnabled(!report.get(ChecksRunner.Check.OVERLAPS).nodes.isEmpty());
         if (((Number) distance.getValue()).doubleValue() != overlapScanDistance) distance.setValue(overlapScanDistance);
         footer.setText(String.format(Locale.ROOT, getLocaleString("checks_footer"), report.nodeCount,
