@@ -12,23 +12,19 @@ public class GestureGlyph extends JPanel {
     private final boolean mouseOnly;
 
     public GestureGlyph(GestureRow row) {
-        super(new FlowLayout(FlowLayout.LEFT, 1, 0));
-        mouseOnly = row.keys.isEmpty();
+        // the mouse, with the keys to hold on one line under it
+        super(new net.miginfocom.swing.MigLayout("wrap 1, insets 0, gap 0 1", "[center]"));
         setOpaque(false);
-        if (!row.keys.isEmpty()) {
-            add(new LegendSymbols.KeyCaps(row.keys).compact());
-            JLabel plus = new JLabel("+");
-            plus.setForeground(UIManager.getColor("Label.disabledForeground"));
-            add(plus);
-        }
+        mouseOnly = row.keys.isEmpty();
         JLabel mouse = new JLabel(LegendSymbols.mouse(row.mouse));
         mouse.setToolTipText(row.mouse.name().toLowerCase().replace('_', ' '));
         add(mouse);
+        if (!row.keys.isEmpty()) add(new LegendSymbols.KeyCaps(row.keys).compact().withoutPlus());
     }
 
     /** @return true when the glyph is the mouse alone: it is centred in its column */
     public boolean isMouseOnly() { return mouseOnly; }
 
-    /** The layout constraint that centres a mouse-only glyph in a glyph column. */
-    public String columnAlignment() { return mouseOnly ? "alignx center" : "alignx left"; }
+    /** The layout constraint that centres the glyph in a glyph column. */
+    public String columnAlignment() { return "alignx center"; }
 }

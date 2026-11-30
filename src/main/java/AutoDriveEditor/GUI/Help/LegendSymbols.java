@@ -267,6 +267,8 @@ public final class LegendSymbols {
     public static final class KeyCaps extends JComponent {
         private final java.util.List<String> keys;
         private int pad = 10;
+        private boolean sideMarks;
+        private boolean plus = true;
 
         public KeyCaps(java.util.List<String> keys) {
             this.keys = keys;
@@ -275,12 +277,35 @@ public final class LegendSymbols {
 
         /** Smaller caps, for gesture glyphs that share a narrow column with their text. */
         public KeyCaps compact() {
-            pad = 6;
-            setFont(UIManager.getFont("Label.font").deriveFont(10f));
+            pad = 5;
+            sideMarks = true;
+            setFont(UIManager.getFont("Label.font").deriveFont(9.5f));
             return this;
         }
 
-        private int capWidth(FontMetrics fm, String k) { return Math.max(fm.stringWidth(k) + pad, 16); }
+        /** Keys side by side, with a small gap instead of a "+". */
+        public KeyCaps withoutPlus() {
+            plus = false;
+            return this;
+        }
+
+        // compact caps write "L-Ctrl" as "Ctrl" with a small L in the corner
+        private String label(String k) {
+            return sideMarks && k.matches("[LR]-.+") ? k.substring(2) : k;
+        }
+
+        private String side(String k) {
+            return sideMarks && k.matches("[LR]-.+") ? k.substring(0, 1) : null;
+        }
+
+        private Font sideFont() { return getFont().deriveFont(Font.BOLD, 7f); }
+
+        private int capWidth(FontMetrics fm, String k) {
+            int sideWidth = side(k) == null ? 0 : getFontMetrics(sideFont()).stringWidth(side(k)) + 1;
+            return Math.max(fm.stringWidth(label(k)) + pad + sideWidth, 16);
+        }
+
+        private int separator(FontMetrics fm) { return plus ? fm.stringWidth("+") + 6 : 2; }
 
         @Override
         public Dimension getPreferredSize() {
@@ -288,7 +313,7 @@ public final class LegendSymbols {
             int w = 0;
             for (int i = 0; i < keys.size(); i++) {
                 w += capWidth(fm, keys.get(i));
-                if (i < keys.size() - 1) w += fm.stringWidth("+") + 6;
+                if (i < keys.size() - 1) w += separator(fm);
             }
             return new Dimension(w + 1, fm.getHeight() + 6);
         }
@@ -317,11 +342,23 @@ public final class LegendSymbols {
                 g2.drawRoundRect(x, y, w - 1, h - 1, 6, 6);
                 g2.drawLine(x + 2, y + h - 1, x + w - 3, y + h - 1);
                 g2.setColor(fg);
-                g2.drawString(k, x + (w - fm.stringWidth(k)) / 2, y + 2 + fm.getAscent());
+                String label = label(k), side = side(k);
+                if (side == null) {
+                    g2.drawString(label, x + (w - fm.stringWidth(label)) / 2, y + 2 + fm.getAscent());
+                } else {
+                    // the side letter small in the lower left corner, then the key name
+                    Font small = sideFont();
+                    int sideWidth = g2.getFontMetrics(small).stringWidth(side) + 1;
+                    g2.setFont(small);
+                    g2.drawString(side, x + 2, y + h - 3);
+                    g2.setFont(getFont());
+                    int room = w - sideWidth;
+                    g2.drawString(label, x + sideWidth + (room - fm.stringWidth(label)) / 2, y + 2 + fm.getAscent());
+                }
                 x += w;
                 if (i < keys.size() - 1) {
-                    g2.drawString("+", x + 3, y + 2 + fm.getAscent());
-                    x += fm.stringWidth("+") + 6;
+                    if (plus) g2.drawString("+", x + 3, y + 2 + fm.getAscent());
+                    x += separator(fm);
                 }
             }
             g2.dispose();

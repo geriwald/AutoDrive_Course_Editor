@@ -86,7 +86,7 @@ public final class GameControlsPromo {
             gestures.setOpaque(false);
             for (GestureRow r : c.gestures) {
                 GestureGlyph glyph = new GestureGlyph(r);
-                gestures.add(glyph, glyph.isMouseOnly() ? "alignx center" : "");
+                gestures.add(glyph, glyph.columnAlignment());
                 JLabel meaning = new JLabel(getLocaleString(r.meaningKey));
                 meaning.setForeground(secondary);
                 gestures.add(meaning, "wrap");
