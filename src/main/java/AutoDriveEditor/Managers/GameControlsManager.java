@@ -76,6 +76,8 @@ public class GameControlsManager extends RenderManager.Drawable {
         for (ButtonManager.ButtonInterface b : buttonManager.getPanelGroup("Nodes")) {
             if (b instanceof MoveNodeButton) ((MoveNodeButton) b).showInToolbar(!bGameControls);
         }
+        // the Select tool is the default tool of the mode
+        if (DefaultToolRules.selectWhenNoTool(bGameControls, buttonManager.getCurrentButton() == null)) buttonManager.selectDefaultTool();
     }
 
     private boolean isActive() {
