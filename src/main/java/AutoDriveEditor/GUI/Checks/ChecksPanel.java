@@ -210,7 +210,6 @@ public class ChecksPanel extends JPanel implements Scrollable {
             b.setFocusable(false);
             Color link = UIManager.getColor("Component.linkColor");
             b.setForeground(link != null ? link : new Color(0x2f6fd6));
-            b.setToolTipText(getLocaleString("checks_select_tooltip"));
             b.setVisible(false);
             return b;
         }
@@ -241,6 +240,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
             JButton b = selects.get(i);
             b.setVisible(!nodes.isEmpty());
             b.setText(String.format(getLocaleString(nodes.size() == 1 ? "checks_select_one" : "checks_select"), nodes.size()));
+            b.setToolTipText(String.format(getLocaleString("checks_select_tooltip"), nodes.size()));
         }
 
         void explain(Object halfX, Object halfZ) {
