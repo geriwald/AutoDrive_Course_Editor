@@ -73,4 +73,39 @@ public class ControlTextTest {
         assertEquals(GestureRow.Mouse.WHEEL, ControlText.mouseFor("wheel"));
         assertEquals(GestureRow.Mouse.MIDDLE_DRAG, ControlText.mouseFor("middle drag"));
     }
+
+    @Test
+    public void theKeyOfAShortcutIsAKeyCapToo() {
+        assertEquals(java.util.Arrays.asList("Shift", "L"), of(ControlText.tokens("( Shortcut: Shift + L )"), Kind.KEY));
+        assertEquals(java.util.Arrays.asList("Ctrl", "Alt"), of(ControlText.tokens("Click another node (Ctrl+Alt: two-way)"), Kind.KEY));
+        assertEquals(java.util.Collections.singletonList("M"), of(ControlText.tokens("( Shortcut: M )"), Kind.KEY));
+        // a capital letter in a sentence is not a key
+        assertTrue(of(ControlText.tokens("A connected lane is spaced along its own path."), Kind.KEY).isEmpty());
+    }
+
+    @Test
+    public void tooltipShortcutsStyleBothKeys() {
+        String html = ControlText.toHtml("<html>Toggle grid<br> ( Shortcut: <b>Shift + G )</b></html>");
+        assertTrue(html, html.matches("(?s).*<span[^>]*>Shift</span>.*<span[^>]*>G</span>.*"));
+    }
+
+    @Test
+    public void aBoldSingleKeyAfterShortcutIsAKeyCap() {
+        String html = ControlText.toHtml("<html>Move nodes<br>( Shortcut: <b> M )</b></html>");
+        assertTrue(html, html.matches("(?s).*<span[^>]*>M</span>.*"));
+    }
+
+    @Test
+    public void tooltipsOfAWholePanelAreStyled() {
+        javax.swing.JPanel panel = new javax.swing.JPanel();
+        javax.swing.JCheckBox box = new javax.swing.JCheckBox();
+        box.setToolTipText("Hold Ctrl and click");
+        javax.swing.JLabel plain = new javax.swing.JLabel();
+        plain.setToolTipText("Grid");
+        panel.add(box);
+        panel.add(plain);
+        ControlText.styleTooltips(panel);
+        assertTrue(box.getToolTipText(), box.getToolTipText().matches("(?s)<html>.*<span[^>]*>Ctrl</span>.*"));
+        assertEquals("Grid", plain.getToolTipText());
+    }
 }

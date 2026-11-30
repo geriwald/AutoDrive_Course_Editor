@@ -26,7 +26,10 @@ public final class ControlText {
         }
     }
 
-    private static final String KEY = "(?<![\\w-])(?:[LR]-)?(?:Ctrl|Shift|Alt)(?![\\w-])|\\b(?:Esc|Del|Enter|Tab|F\\d{1,2})\\b";
+    private static final String KEY = "(?<![\\w-])(?:[LR]-)?(?:Ctrl|Shift|Alt)(?![\\w-])|\\b(?:Esc|Del|Enter|Tab|F\\d{1,2})\\b"
+            // the key of a shortcut: after a modifier's "+", or right after "Shortcut:"
+            + "|(?<=\\+\\s{0,2})(?:NumPad [+-]|Semicolon|Delete|Backspace|Space|[A-Z0-9])(?![\\w-])"
+            + "|(?<=Shortcut:\\s{0,2})(?:[A-Z0-9]|F\\d{1,2})(?![\\w-])";
     private static final String MOUSE = "(?i)\\b(?:(?:left|right|middle|double)[ -])?(?:click|drag)(?:s|ed|ing)?\\b|(?i)\\bwheel\\b";
     // {icon:Name} puts an editor icon in the help text, e.g. a tool button in one of its states
     private static final String ICON = "\\{icon:([A-Za-z_]+)\\}";
@@ -59,6 +62,8 @@ public final class ControlText {
         boolean html = tooltip.regionMatches(true, 0, "<html>", 0, 6);
         String body = html ? tooltip
                 : "<html>" + tooltip.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>") + "</html>";
+        // keep "Shortcut:" next to its key, so the key is found even when it is set in bold
+        body = body.replaceAll("Shortcut:\\s*<b>\\s*", "<b>Shortcut: ");
         StringBuilder out = new StringBuilder();
         Matcher tags = Pattern.compile("<[^>]*>").matcher(body);
         int last = 0;
@@ -83,6 +88,17 @@ public final class ControlText {
             }
         }
         return sb.toString();
+    }
+
+    /** Styles the control names in every tooltip of a window or panel, e.g. the Settings window. */
+    public static void styleTooltips(Container root) {
+        for (Component c : root.getComponents()) {
+            if (c instanceof JComponent) {
+                String tip = ((JComponent) c).getToolTipText();
+                if (tip != null && !tip.contains("<span")) ((JComponent) c).setToolTipText(toHtml(tip));
+            }
+            if (c instanceof Container) styleTooltips((Container) c);
+        }
     }
 
     /** @return the glyph of a mouse word: which button, click or drag, or the wheel */
