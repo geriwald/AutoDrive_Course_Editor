@@ -37,7 +37,8 @@ the only distance is the field in the scan dialog, and it is ignored.
       symptom was `Integer.MAX_VALUE`). Not applicable without a heightmap.
    3. *Node heights*: counts nodes with Y = -1, other Y <= 0 or non-finite, and nodes more
       than 2 m under the terrain, with the exact rule of the old menu item. Button "Fix"
-      runs the existing undoable fix. Not applicable without a heightmap.
+      runs the existing undoable fix. Not applicable without a heightmap, nor while the
+      heightmap scale is broken (every node would be judged against wrong terrain heights).
    4. *Overlapping nodes*: number of nodes with another node within the overlap distance
       (3D). The distance field lives in the panel and is saved in `EditorConfig.xml` as a new
       key `OverlapScanDistance` (default 0.1 m); the live per-node overlap marking that tools
@@ -72,7 +73,8 @@ the only distance is the field in the scan dialog, and it is ignored.
 - AC3 Any undoable edit, undo or redo, and a merge, refresh the counts within about a
   second; nothing runs while the network is unchanged.
 - AC4 The overlap scan of a 15 000-node network runs off the EDT (measured, reported).
-- AC5 Node-height rules are identical to `FixNodesHeightMenu.isNodeHeightInvalid`.
+- AC5 Node-height rules are identical to `FixNodesHeightMenu.isNodeHeightInvalid` (moved to
+  `NodeHeightFix`); with a broken scale the row says "not checked" and Fix is disabled.
 - AC6 Out-of-bounds rule is identical to the old menu item (strictly beyond ±half extent).
 - AC7 Heightmap scale verdicts: 1 ok, 2..64 warning, >64 or non-finite error.
 - AC8 The overlap distance edited in the panel persists as `OverlapScanDistance` and the
