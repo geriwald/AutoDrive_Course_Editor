@@ -1,0 +1,155 @@
+package AutoDriveEditor.GUI.Checks;
+
+import AutoDriveEditor.Classes.Util_Classes.AsyncLoader;
+import AutoDriveEditor.GUI.MapPanel;
+import AutoDriveEditor.RoadNetwork.RoadMap;
+
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Consumer;
+import java.util.function.ToDoubleBiFunction;
+
+import static AutoDriveEditor.AutoDriveEditor.changeManager;
+import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
+import static AutoDriveEditor.GUI.MapImage.*;
+import static AutoDriveEditor.GUI.MapPanel.mapScale;
+import static AutoDriveEditor.GUI.MapPanel.roadMap;
+import static AutoDriveEditor.XMLConfig.EditorXML.overlapScanDistance;
+
+/**
+ * Runs the checks on their own: a timer polls a fingerprint of what they read, and once it has
+ * changed and stayed still for {@link #DEBOUNCE_MS}, the nodes are copied on the EDT and the
+ * checks run on a worker. A newer run makes an older one stale, so it is never shown.
+ */
+public final class ChecksRunner {
+
+    public enum Check { HEIGHTMAP, SCALE, HEIGHTS, OVERLAPS, BOUNDS }
+
+    static final int POLL_MS = 250;
+    static final int DEBOUNCE_MS = 500;
+
+    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "network-checks");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private final ChangeDebouncer debouncer = new ChangeDebouncer(DEBOUNCE_MS);
+    private final AsyncLoader<Report> loader = new AsyncLoader<>(WORKER, SwingUtilities::invokeLater);
+    private final Consumer<Report> onReport;
+    private Timer timer;
+
+    public ChecksRunner(Consumer<Report> onReport) {
+        this.onReport = onReport;
+    }
+
+    public void start() {
+        if (timer != null) return;
+        timer = new Timer(POLL_MS, e -> {
+            if (debouncer.poll(fingerprint(), System.currentTimeMillis())) run();
+        });
+        timer.start();
+    }
+
+    /** Checks again at the next poll, after an action whose effect the fingerprint misses. */
+    public void recheck() {
+        debouncer.force();
+    }
+
+    /** Everything the checks read; the checks run again when it changes. */
+    private static Object fingerprint() {
+        LinkedList<?> nodes = RoadMap.networkNodesList;
+        return Arrays.asList(
+                System.identityHashCode(roadMap),
+                System.identityHashCode(nodes), nodes == null ? 0 : nodes.size(),
+                changeManager == null ? 0 : changeManager.getVersion(),
+                System.identityHashCode(pdaImage), System.identityHashCode(heightMapImage),
+                heightMapScale, mapScale, overlapScanDistance);
+    }
+
+    private void run() {
+        if (roadMap == null || RoadMap.networkNodesList == null || pdaImage == null) return;
+        long start = System.nanoTime();
+        NetworkSnapshot snapshot = NetworkSnapshot.of(RoadMap.networkNodesList);
+        double snapshotMillis = (System.nanoTime() - start) / 1e6;
+        boolean present = heightMapImage != null;
+        String type = !present ? null : heightmapType == HeightmapFormat.USHORT_GREY ? "16-bit grey" : "8-bit RGB";
+        Inputs in = new Inputs(snapshot, present, type, present ? heightMapImage.getWidth() : 0, present ? heightMapImage.getHeight() : 0,
+                heightMapScale, OutOfBoundsFix.halfExtentX(), OutOfBoundsFix.halfExtentZ(), overlapScanDistance, MapPanel::getYValueFromHeightMap);
+        loader.request(() -> compute(in), report -> {
+            report.snapshotMillis = snapshotMillis;
+            LOG.info("Checks: {} nodes, snapshot {} ms on the EDT, heightmap {} ms, scale {} ms, heights {} ms, overlaps {} ms, bounds {} ms, total {} ms off the EDT",
+                    report.nodeCount, fmt(snapshotMillis), fmt(report.get(Check.HEIGHTMAP).millis), fmt(report.get(Check.SCALE).millis),
+                    fmt(report.get(Check.HEIGHTS).millis), fmt(report.get(Check.OVERLAPS).millis), fmt(report.get(Check.BOUNDS).millis), fmt(report.totalMillis));
+            onReport.accept(report);
+        }, e -> LOG.warn("Checks failed: {}", e.getMessage()));
+    }
+
+    private static String fmt(double millis) {
+        return String.format(Locale.ROOT, "%.1f", millis);
+    }
+
+    /** Runs the five checks; safe on a worker thread. */
+    static Report compute(Inputs in) {
+        List<CheckResult> results = new ArrayList<>();
+        long all = System.nanoTime();
+        results.add(timed(() -> NetworkChecks.heightmap(in.heightmapPresent, in.heightmapType, in.heightmapWidth, in.heightmapHeight)));
+        results.add(timed(() -> NetworkChecks.heightmapScale(in.heightmapPresent, in.heightmapScale)));
+        results.add(timed(() -> NetworkChecks.nodeHeights(in.snapshot, in.terrain, in.heightmapPresent)));
+        results.add(timed(() -> NetworkChecks.overlaps(in.snapshot, in.overlapDistance)));
+        results.add(timed(() -> NetworkChecks.outOfBounds(in.snapshot, in.halfX, in.halfZ)));
+        Report report = new Report(results, in.snapshot.size());
+        report.totalMillis = (System.nanoTime() - all) / 1e6;
+        return report;
+    }
+
+    private static CheckResult timed(java.util.function.Supplier<CheckResult> check) {
+        long start = System.nanoTime();
+        CheckResult r = check.get();
+        r.millis = (System.nanoTime() - start) / 1e6;
+        return r;
+    }
+
+    /** What the checks read, captured on the EDT. */
+    static final class Inputs {
+        final NetworkSnapshot snapshot;
+        final boolean heightmapPresent;
+        final String heightmapType;
+        final int heightmapWidth, heightmapHeight;
+        final double heightmapScale;
+        final int halfX, halfZ;
+        final double overlapDistance;
+        final ToDoubleBiFunction<Double, Double> terrain;
+
+        Inputs(NetworkSnapshot snapshot, boolean heightmapPresent, String heightmapType, int heightmapWidth, int heightmapHeight,
+               double heightmapScale, int halfX, int halfZ, double overlapDistance, ToDoubleBiFunction<Double, Double> terrain) {
+            this.snapshot = snapshot;
+            this.heightmapPresent = heightmapPresent;
+            this.heightmapType = heightmapType;
+            this.heightmapWidth = heightmapWidth;
+            this.heightmapHeight = heightmapHeight;
+            this.heightmapScale = heightmapScale;
+            this.halfX = halfX;
+            this.halfZ = halfZ;
+            this.overlapDistance = overlapDistance;
+            this.terrain = terrain;
+        }
+    }
+
+    /** The results of one run, in {@link Check} order. */
+    public static final class Report {
+        public final List<CheckResult> results;
+        public final int nodeCount;
+        public double totalMillis, snapshotMillis;
+
+        Report(List<CheckResult> results, int nodeCount) {
+            this.results = Collections.unmodifiableList(results);
+            this.nodeCount = nodeCount;
+        }
+
+        public CheckResult get(Check check) { return results.get(check.ordinal()); }
+    }
+}
