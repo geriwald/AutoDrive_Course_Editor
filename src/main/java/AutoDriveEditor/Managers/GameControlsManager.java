@@ -137,10 +137,16 @@ public class GameControlsManager extends RenderManager.Drawable {
     public boolean rightClickReturnsToSelect(MouseEvent e) {
         if (e.getButton() != MouseEvent.BUTTON3 || buttonManager == null) return false;
         ButtonManager.ButtonInterface tool = buttonManager.getCurrentButton();
-        boolean somethingToCancel = LinerLineBaseButton.isLineInProgress()
-                || (curveManager != null && curveManager.isCurvePreviewCreated())
-                || controller.getSelected() != null
-                || (tool != null && tool.useMultiSelection() && !multiSelectList.isEmpty());
+        // tools that keep their selection on a right click (Cut, Flip, Cycle type, display filters)
+        // have nothing to cancel: their right click goes straight back to Select
+        boolean rightClickClearsSelection = tool != null && tool.useMultiSelection() && !tool.ignoreDeselect();
+        boolean somethingToCancel = DefaultToolRules.somethingToCancel(
+                LinerLineBaseButton.isLineInProgress(),
+                curveManager != null && curveManager.isCurvePreviewCreated(),
+                controller.getSelected() != null,
+                MultiSelectManager.isMultiSelectDragging,
+                rightClickClearsSelection,
+                !multiSelectList.isEmpty());
         boolean modifierHeld = e.isControlDown() || e.isAltDown() || e.isShiftDown();
         return DefaultToolRules.rightClickReturnsToSelect(bGameControls, tool instanceof MultiSelectButton, somethingToCancel, modifierHeld);
     }
