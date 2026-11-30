@@ -182,28 +182,54 @@ public class GameControlsControllerTest {
     }
 
     @Test
-    public void leftDragOnANodeMovesIt() {
-        assertTrue("the press must not pan the map", controller.mousePressed(LEFT, mods(), a, true));
+    public void leftDragOnANodeDoesNotMoveIt() {
+        // the left button pans the map; the right button moves nodes
+        assertFalse(controller.mousePressed(LEFT, mods(), a, true));
+        assertFalse(controller.mouseDragged(mods(), 5, 6));
+        controller.mouseReleased(LEFT, mods(), a, 5, 6);
+        assertTrue(graph.log.isEmpty());
+        assertNull("a drag is not a click", controller.getSelected());
+    }
+
+    @Test
+    public void rightDragOnANodeMovesIt() {
+        assertTrue("the press must not pan the map", controller.mousePressed(RIGHT, mods(), a, true));
         controller.mouseDragged(mods(), 5, 6);
         controller.mouseDragged(mods(), 7, 8);
-        controller.mouseReleased(LEFT, mods(), a, 7, 8);
+        controller.mouseReleased(RIGHT, mods(), a, 7, 8);
         assertEquals(List.of("start move A", "move A to 5,6", "move A to 7,8", "finish move A"), graph.log);
         assertNull("a drag is not a click", controller.getSelected());
     }
 
     @Test
     public void leftShiftDragKeepsTheHeight() {
-        controller.mousePressed(LEFT, mods(), a, true);
+        controller.mousePressed(RIGHT, mods(), a, true);
         controller.mouseDragged(mods(LEFT_SHIFT), 5, 6);
         assertEquals("move A to 5,6 keep height", graph.log.get(1));
     }
 
     @Test
-    public void rightDragOnANodeMovesItLikeInGame() {
+    public void leftShiftOrLeftAltHeldFromThePressStillMoves() {
+        // left Shift keeps the height, left Alt places the node freely (no node snapping)
+        assertTrue(controller.mousePressed(RIGHT, mods(LEFT_SHIFT), a, true));
+        assertTrue(controller.mouseDragged(mods(LEFT_SHIFT), 5, 6));
+        controller.mouseReleased(RIGHT, mods(LEFT_SHIFT), a, 5, 6);
+        assertTrue(controller.mousePressed(RIGHT, mods(LEFT_ALT), a, true));
+        assertTrue(controller.mouseDragged(mods(LEFT_ALT), 7, 8));
+    }
+
+    @Test
+    public void altRightClickWithoutMovingStillDeletesTheDestination() {
+        click(RIGHT, a, LEFT_ALT);
+        assertEquals(List.of("delete marker A"), graph.log);
+    }
+
+    @Test
+    public void aCancelledMovePressNeverMoves() {
         assertTrue(controller.mousePressed(RIGHT, mods(), a, true));
-        controller.mouseDragged(mods(), 5, 6);
-        controller.mouseReleased(RIGHT, mods(), a, 5, 6);
-        assertEquals("finish move A", graph.log.get(graph.log.size() - 1));
+        controller.cancelMove();
+        assertFalse(controller.mouseDragged(mods(), 5, 6));
+        assertTrue(graph.log.isEmpty());
     }
 
     @Test
@@ -227,8 +253,8 @@ public class GameControlsControllerTest {
     }
 
     @Test
-    public void aModifierPressDoesNotMove() {
-        assertFalse(controller.mousePressed(LEFT, mods(LEFT_CTRL), a, true));
+    public void aCtrlPressDoesNotMove() {
+        assertFalse(controller.mousePressed(RIGHT, mods(LEFT_CTRL), a, true));
         assertFalse(controller.mouseDragged(mods(LEFT_CTRL), 5, 6));
     }
 

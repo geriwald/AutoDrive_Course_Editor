@@ -76,6 +76,11 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
             storePreviousMousePos(e.getX(), e.getY());
             return;
         }
+        // game-controls mode: a right press on a node moves it, before the pan or a tool can take it
+        if (gameControlsManager.isCapturing() || gameControlsManager.captureMovePress(e)) {
+            storePreviousMousePos(e.getX(), e.getY());
+            return;
+        }
         swallowClickButton = MouseEvent.NOBUTTON;
         MouseButton button = MouseButton.fromAwt(e.getButton());
         if (heldPanPress == null && button != null && holdsPressUntilClick(button, currentPanButton())) {
@@ -108,6 +113,20 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
             MouseEvent clickPress = controlPointDragger.mouseReleased(e);
             if (clickPress == null) {
                 // the control point drag is over, nobody else saw it
+                swallowClickButton = e.getButton();
+                storeCurrentMousePos(e.getX(), e.getY());
+                storePreviousMousePos(e.getX(), e.getY());
+                return;
+            }
+            // it was a click: the tools get the press they missed, then the release
+            storeCurrentMousePos(clickPress.getX(), clickPress.getY());
+            if (!deliverPressedToTools(clickPress)) getMapPanel().mouseButtonPressed(clickPress);
+        }
+        if (gameControlsManager.isCapturing()) {
+            if (!gameControlsManager.isCapturedButton(e)) return;
+            MouseEvent clickPress = gameControlsManager.releaseCapture(e);
+            if (clickPress == null) {
+                // the node move is over, nobody else saw it
                 swallowClickButton = e.getButton();
                 storeCurrentMousePos(e.getX(), e.getY());
                 storePreviousMousePos(e.getX(), e.getY());
@@ -156,6 +175,11 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         storeCurrentMousePos(e.getX(), e.getY());
         if (controlPointDragger.isCapturing()) {
             controlPointDragger.mouseDragged(e);
+            storePreviousMousePos(e.getX(), e.getY());
+            return;
+        }
+        if (gameControlsManager.isCapturing()) {
+            gameControlsManager.capturedMouseDragged(e);
             storePreviousMousePos(e.getX(), e.getY());
             return;
         }

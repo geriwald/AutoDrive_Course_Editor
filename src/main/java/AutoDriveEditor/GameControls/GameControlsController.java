@@ -15,8 +15,8 @@ import static AutoDriveEditor.GameControls.GameModifier.*;
  * <p>
  * Differences with the game, all on purpose:
  * <ul>
- *     <li>a left drag that starts on a node moves it (the game moves with the
- *     right or middle button, which still works);</li>
+ *     <li>a right drag on a selected node moves the whole selection; the left
+ *     button pans the map;</li>
  *     <li>left Ctrl + right click adds or edits a destination, left Alt + right
  *     click removes it (the game only does this from HUD buttons, on the
  *     waypoint closest to the vehicle).</li>
@@ -88,12 +88,27 @@ public class GameControlsController<N> {
     public boolean mousePressed(GameMouseButton button, Set<GameModifier> mods, N hovered, boolean middleIsPan) {
         dropRemovedNodes();
         if (moveCandidate == null) dragged = false;
-        if (hovered == null || !mods.isEmpty() || moveCandidate != null) return false;
-        if (button == GameMouseButton.MIDDLE && middleIsPan) return false;
+        if (hovered == null || moveCandidate != null || !canHoldDuringMove(mods)) return false;
+        // the left button pans the map, as does the middle one when it is the pan button
+        if (button == GameMouseButton.LEFT || (button == GameMouseButton.MIDDLE && middleIsPan)) return false;
         moveCandidate = hovered;
         moveButton = button;
         moving = false;
         return true;
+    }
+
+    // left Shift keeps the height and left Alt skips node snapping, so they may already be down on the press
+    private static boolean canHoldDuringMove(Set<GameModifier> mods) {
+        for (GameModifier m : mods) if (m != LEFT_SHIFT && m != LEFT_ALT) return false;
+        return true;
+    }
+
+    /** Forgets a press that would have moved a node; the press is handled as a click instead. */
+    public void cancelMove() {
+        moveCandidate = null;
+        moveButton = null;
+        moving = false;
+        dragged = false;
     }
 
     /**
