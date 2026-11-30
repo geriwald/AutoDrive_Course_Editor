@@ -13,6 +13,7 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collection;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
@@ -355,6 +356,9 @@ public class MoveWidget extends WidgetBase {
                 LOG.info("## MoveNodeChanger ## widget post move = {}, {}", this.widgetPos.getX() + this.diffX, this.widgetPos.getY() + this.diffY);
             }
         }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() { return this.moveNodes; }
 
         public void undo(){
             suspendAutoSaving();

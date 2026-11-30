@@ -6,6 +6,7 @@ import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
 import AutoDriveEditor.Managers.ChangeManager;
 import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.RoadNetwork.Connection;
+import AutoDriveEditor.RoadNetwork.MapNode;
 
 import javax.swing.*;
 import java.awt.*;
@@ -13,6 +14,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
@@ -298,6 +301,16 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
                 flippedList.add(new Connection(connection.getStartNode(), connection.getEndNode(), connection.getConnectionType()));
             }
             this.isStale = isStale();
+        }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() {
+            LinkedHashSet<MapNode> nodes = new LinkedHashSet<>();
+            for (Connection connection : flippedList) {
+                nodes.add(connection.getStartNode());
+                nodes.add(connection.getEndNode());
+            }
+            return nodes;
         }
 
         public void undo() {

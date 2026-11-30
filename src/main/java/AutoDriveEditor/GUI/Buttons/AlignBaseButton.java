@@ -7,6 +7,8 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.curveManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
@@ -90,6 +92,13 @@ public abstract class AlignBaseButton extends BaseButton implements ButtonManage
             for (MapNode node : nodeList) {
                 this.nodeList.add(new ZStore(node, x, y, z));
             }
+        }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() {
+            List<MapNode> nodes = new ArrayList<>();
+            for (ZStore stored : nodeList) nodes.add(stored.mapNode);
+            return nodes;
         }
 
         public void undo() {

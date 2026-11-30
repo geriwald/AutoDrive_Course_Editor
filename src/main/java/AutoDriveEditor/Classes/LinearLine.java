@@ -14,6 +14,7 @@ import java.awt.event.MouseWheelListener;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
 import java.util.LinkedList;
+import java.util.Collection;
 
 import static AutoDriveEditor.AutoDriveEditor.changeManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
@@ -548,6 +549,12 @@ public class LinearLine extends RenderManager.Drawable implements MouseMotionLis
             this.snapShotType = snapShotType;
             this.isStale = isStale();
         }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() { return this.snapShot.getOriginalNodeList(); }
+
+        @Override
+        public Collection<MapNode> getNeighbourNodes() { return this.snapShot.getConnectedNodes(); }
 
         public void undo() {
             if (bDebugLogUndoRedoInfo) LOG.info("## LinearLineChanger.undo ## undo linear line");

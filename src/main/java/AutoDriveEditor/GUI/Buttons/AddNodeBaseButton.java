@@ -15,6 +15,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
 import java.math.RoundingMode;
+import java.util.Collection;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Util_Classes.MathUtils.limitDoubleToDecimalPlaces;
@@ -168,6 +169,12 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
             this.snapShot = new SnapShot(mapNode);
             this.isStale = isStale();
         }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() { return this.snapShot.getOriginalNodeList(); }
+
+        @Override
+        public Collection<MapNode> getNeighbourNodes() { return this.snapShot.getConnectedNodes(); }
 
         public void undo(){
             suspendAutoSaving();

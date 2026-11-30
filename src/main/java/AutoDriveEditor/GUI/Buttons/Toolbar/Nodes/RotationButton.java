@@ -17,6 +17,7 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
+import java.util.Collection;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
@@ -228,6 +229,9 @@ public final class RotationButton extends BaseButton {
                 this.storedRotateNodeList.add(node);
             }
         }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() { return this.storedRotateNodeList; }
 
         public void undo(){
             //rotation.setCentrePointWorld(this.centrePointWorld);
