@@ -127,4 +127,40 @@ public class MapLabelLayoutTest {
         assertArrayEquals(new String[]{"3 Overlapping Nodes"}, splitLabelValue("3 Overlapping Nodes"));
         assertArrayEquals(new String[]{"  10453"}, splitLabelValue("  10453"));
     }
+
+    @Test
+    public void hoverBoxKeepsItsUsualPlaceWhenNothingIsInTheWay() {
+        List<Rectangle2D> labels = new ArrayList<>();
+        labels.add(new Rectangle2D.Double(500, 500, 40, 16));
+        assertEquals(hoverBoxBounds(100, 50, 6, 80, 40, 1000, 1000),
+                hoverBoxBounds(100, 50, 6, 80, 40, 1000, 1000, labels));
+    }
+
+    @Test
+    public void hoverBoxMovesLeftWhenALabelSitsOnItsRight() {
+        List<Rectangle2D> labels = new ArrayList<>();
+        labels.add(new Rectangle2D.Double(115, 40, 60, 16));
+        Rectangle2D r = hoverBoxBounds(100, 50, 6, 80, 40, 1000, 1000, labels);
+        assertEquals(100 - 6 - HOVER_GAP, r.getMaxX(), EPS);
+        assertFalse(r.intersects(labels.get(0)));
+    }
+
+    @Test
+    public void hoverBoxGoesBelowWhenBothSidesAreTaken() {
+        List<Rectangle2D> labels = new ArrayList<>();
+        labels.add(new Rectangle2D.Double(110, 25, 100, 30));
+        labels.add(new Rectangle2D.Double(-10, 25, 100, 30));
+        Rectangle2D r = hoverBoxBounds(100, 50, 6, 80, 40, 1000, 1000, labels);
+        assertEquals(50 + 6 + HOVER_GAP, r.getY(), EPS);
+        for (Rectangle2D l : labels) assertFalse(r.intersects(l));
+    }
+
+    @Test
+    public void hoverBoxTakesTheLeastCoveredPlaceWhenAllAreTaken() {
+        List<Rectangle2D> labels = new ArrayList<>();
+        labels.add(new Rectangle2D.Double(0, 0, 1000, 1000));
+        labels.add(new Rectangle2D.Double(110, 30, 100, 40));
+        Rectangle2D r = hoverBoxBounds(100, 50, 6, 80, 40, 1000, 1000, labels);
+        assertTrue("not on the right, where two labels overlap it", r.getMaxX() <= 100);
+    }
 }
