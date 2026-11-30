@@ -395,6 +395,11 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
     }
 
     /** The shortcut as a labelled row shows it: short, and with its place when the key is shared. */
+    /** @return the button's shortcut as written in its tooltip, e.g. "Shift + L"; empty when it has none */
+    public String getShortcutKey() {
+        return ToolbarLabel.fromTooltip(rawTooltip).getShortcut();
+    }
+
     public String getRowShortcut() {
         String key = ToolbarLabel.compactShortcut(ToolbarLabel.fromTooltip(rawTooltip).getShortcut());
         int[] cycle = shortcutCycle();

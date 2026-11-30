@@ -108,18 +108,25 @@ public class GuidePanel extends JPanel implements Scrollable {
             what = ToolGuides.lines(getLocaleString(guide.whatKey), select);
             steps = ToolGuides.lines(getLocaleString(guide.stepsKey), select);
         } else {
-            what = tooltip;
-            tooltip = Collections.emptyList();
+            what = new java.util.ArrayList<>(tooltip);
+            what.removeIf(line -> line.contains("Shortcut"));
             steps = ToolGuides.lines(tool.getInfoText(), select);
         }
 
         add(header(tool, name));
         boolean game = GameControlRows.isSupported() && GameControlRows.isOn();
         // the mode decides which steps are true, so it comes first
-        if (GameControlRows.isSupported()) add(left(new ModeChip(getLocaleString(game ? "help_mode_game" : "help_mode_legacy"))));
+        // then the tool's shortcut as key caps, on the same line
+        JPanel modeLine = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+        modeLine.setOpaque(false);
+        if (GameControlRows.isSupported()) modeLine.add(new ModeChip(getLocaleString(game ? "help_mode_game" : "help_mode_legacy")));
+        String shortcut = tool instanceof BaseButton ? ((BaseButton) tool).getShortcutKey() : "";
+        if (!shortcut.isEmpty()) {
+            if (modeLine.getComponentCount() > 0) modeLine.add(javax.swing.Box.createHorizontalStrut(10));
+            modeLine.add(new LegendSymbols.KeyCaps(java.util.Arrays.asList(shortcut.split("\\s+\\+\\s+"))));
+        }
+        if (modeLine.getComponentCount() > 0) add(modeLine);
         for (String s : what) add(wrapped(s), "gaptop 2");
-        // of the rest of the tooltip, only the shortcut line is worth repeating
-        for (String s : tooltip) if (s.contains("Shortcut")) add(dim(wrapped(s)));
 
         // only the steps of the active mode: in Game Controls mode, the in-game gestures (they work
         // in the Select tool), then what this tool adds
