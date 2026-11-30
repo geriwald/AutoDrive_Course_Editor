@@ -4,13 +4,23 @@ import AutoDriveEditor.GUI.Menus.JMenuItemBase;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 
+import AutoDriveEditor.GUI.MapPanel;
+import AutoDriveEditor.Managers.ChangeManager;
+
 import javax.swing.*;
 import java.awt.event.ActionEvent;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.ToDoubleBiFunction;
 
+import static AutoDriveEditor.AutoDriveEditor.changeManager;
 import static AutoDriveEditor.AutoDriveEditor.editor;
+import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.MapPanel.getYValueFromHeightMap;
+import static AutoDriveEditor.GUI.MapPanel.isStale;
 import static AutoDriveEditor.GUI.MapPanel.roadMap;
+import static AutoDriveEditor.GUI.MapPanel.setStale;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 public class FixNodesHeightMenu extends JMenuItemBase {
@@ -32,13 +42,13 @@ public class FixNodesHeightMenu extends JMenuItemBase {
         if (roadMap != null) {
             int result = JOptionPane.showConfirmDialog(editor, getLocaleString("dialog_fix_node_height"), "AutoDrive Editor", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
             if (result == JOptionPane.OK_OPTION) {
-                int fixedNodes = 0;
-                for (MapNode node : RoadMap.networkNodesList) {
-                    double heightMapY = getYValueFromHeightMap(node.x, node.z);
-                    if (isNodeHeightInvalid(node.y, heightMapY)) {
-                        node.y = heightMapY;
-                        fixedNodes++;
-                    }
+                boolean wasStale = isStale();
+                List<NodeHeightChange> changes = fixNodes(RoadMap.networkNodesList, MapPanel::getYValueFromHeightMap);
+                int fixedNodes = changes.size();
+                if (fixedNodes > 0) {
+                    changeManager.addChangeable(new HeightFixChanger(changes, wasStale));
+                    setStale(true);
+                    getMapPanel().repaint();
                 }
                 LOG.info("Fixed height of {} node(s)", fixedNodes);
             } else {
@@ -52,5 +62,58 @@ public class FixNodesHeightMenu extends JMenuItemBase {
         if (!Double.isFinite(heightMapY) || heightMapY < 0) return false;
         if (!Double.isFinite(nodeY) || nodeY <= 0) return true;
         return nodeY < heightMapY - BELOW_TERRAIN_THRESHOLD;
+    }
+
+    public static List<NodeHeightChange> fixNodes(Iterable<MapNode> nodes, ToDoubleBiFunction<Double, Double> heightLookup) {
+        List<NodeHeightChange> changes = new ArrayList<>();
+        for (MapNode node : nodes) {
+            double heightMapY = heightLookup.applyAsDouble(node.x, node.z);
+            if (isNodeHeightInvalid(node.y, heightMapY)) {
+                changes.add(new NodeHeightChange(node, node.y, heightMapY));
+                node.y = heightMapY;
+            }
+        }
+        return changes;
+    }
+
+    public static class NodeHeightChange {
+        final MapNode node;
+        final double oldY;
+        final double newY;
+
+        NodeHeightChange(MapNode node, double oldY, double newY) {
+            this.node = node;
+            this.oldY = oldY;
+            this.newY = newY;
+        }
+    }
+
+    // One undo entry covering every node fixed by a single run of the menu item.
+    public static class HeightFixChanger implements ChangeManager.Changeable {
+        private final List<NodeHeightChange> changes;
+        private final boolean wasStale;
+
+        public HeightFixChanger(List<NodeHeightChange> changes, boolean wasStale) {
+            this.changes = changes;
+            this.wasStale = wasStale;
+        }
+
+        void applyOldHeights() { for (NodeHeightChange c : changes) c.node.y = c.oldY; }
+
+        void applyNewHeights() { for (NodeHeightChange c : changes) c.node.y = c.newY; }
+
+        @Override
+        public void undo() {
+            applyOldHeights();
+            setStale(wasStale);
+            getMapPanel().repaint();
+        }
+
+        @Override
+        public void redo() {
+            applyNewHeights();
+            setStale(true);
+            getMapPanel().repaint();
+        }
     }
 }
