@@ -66,46 +66,8 @@ public class VersionManager {
             if (localSem.isLowerThan(remoteVersion)) {
                 if (bShowUpdateMessage) {
                     LOG.info("Update is available... remote version {} is higher than local version {}", remoteVersion, COURSE_EDITOR_VERSION);
-                    JTextPane textPane = new JTextPane();
-                    textPane.setContentType("text/html");
-                    textPane.setText(updateHTML);
-                    textPane.setEditable(false);
-                    textPane.addHyperlinkListener(e1 -> {
-                        if(e1.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
-                            if(Desktop.isDesktopSupported()) {
-                                try {
-                                    Desktop.getDesktop().browse(e1.getURL().toURI());
-                                } catch (IOException | URISyntaxException ex) {
-                                    throw new RuntimeException(ex);
-                                }
-                            }
-                        }
-                    });
-
-                    JScrollPane scrollPane = new JScrollPane(textPane);
-                    scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
-                    scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
-                    scrollPane.setBorder(BorderFactory.createEtchedBorder(EtchedBorder.LOWERED));
-                    scrollPane.setPreferredSize(new Dimension(600,200));
-
-
-                    // ScrollPane will default to the bottom of the text.
-                    //
-                    // This behaviour is triggered if you create the scrollbar at the top and set the text
-                    // to display, as it displays the text, it moves the scrollbar position back to the bottom
-                    // again:/
-
-                    // A not so friendly fix is to use invokeLater() to delay setting the scrollbar position,
-                    // that way it gives the JTextPane time to display the text and update the JScrollPane
-
-                    javax.swing.SwingUtilities.invokeLater(() -> scrollPane.getVerticalScrollBar().setValue(0));
-
-
-                    Object[] inputFields = new Object[]{"<html><b>A new version of AutoDrive Editor is available!</b><br><br>",
-                            "<html>GitHub Version <b>v" + remoteVersion + "</b> -- you are running v" + COURSE_EDITOR_VERSION + "<br><br>",
-                            "<html><b>Release Notes</b>",scrollPane, " "};
-
-                    JOptionPane.showMessageDialog(editor, inputFields, "Version Update", JOptionPane.INFORMATION_MESSAGE, getUpdateIcon());
+                    // the check runs off the EDT, the dialog is built on it
+                    SwingUtilities.invokeLater(() -> showUpdateDialog(remoteVersion, updateHTML));
                 }
                 bShowUpdateMessage = false;
             } else if (localSem.isEqualTo(remoteVersion)){
@@ -119,6 +81,49 @@ public class VersionManager {
             e.printStackTrace();
         }
 
+    }
+
+    private static void showUpdateDialog(String remoteVersion, String updateHTML) {
+            JTextPane textPane = new JTextPane();
+            textPane.setContentType("text/html");
+            textPane.setText(updateHTML);
+            textPane.setEditable(false);
+            textPane.addHyperlinkListener(e1 -> {
+                if(e1.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
+                    if(Desktop.isDesktopSupported()) {
+                        try {
+                            Desktop.getDesktop().browse(e1.getURL().toURI());
+                        } catch (IOException | URISyntaxException ex) {
+                            throw new RuntimeException(ex);
+                        }
+                    }
+                }
+            });
+
+            JScrollPane scrollPane = new JScrollPane(textPane);
+            scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+            scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+            scrollPane.setBorder(BorderFactory.createEtchedBorder(EtchedBorder.LOWERED));
+            scrollPane.setPreferredSize(new Dimension(600,200));
+
+
+            // ScrollPane will default to the bottom of the text.
+            //
+            // This behaviour is triggered if you create the scrollbar at the top and set the text
+            // to display, as it displays the text, it moves the scrollbar position back to the bottom
+            // again:/
+
+            // A not so friendly fix is to use invokeLater() to delay setting the scrollbar position,
+            // that way it gives the JTextPane time to display the text and update the JScrollPane
+
+            javax.swing.SwingUtilities.invokeLater(() -> scrollPane.getVerticalScrollBar().setValue(0));
+
+
+            Object[] inputFields = new Object[]{"<html><b>A new version of AutoDrive Editor is available!</b><br><br>",
+                    "<html>GitHub Version <b>v" + remoteVersion + "</b> -- you are running v" + COURSE_EDITOR_VERSION + "<br><br>",
+                    "<html><b>Release Notes</b>",scrollPane, " "};
+
+            JOptionPane.showMessageDialog(editor, inputFields, "Version Update", JOptionPane.INFORMATION_MESSAGE, getUpdateIcon());
     }
 
     public static void showVersionHistory() {

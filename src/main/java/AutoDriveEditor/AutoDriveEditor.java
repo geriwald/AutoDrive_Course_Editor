@@ -106,7 +106,10 @@ public class AutoDriveEditor extends JFrame {
             @Override
             public void windowOpened(WindowEvent we) {
                 if (!EXPERIMENTAL) {
-                    VersionManager.updateCheck();
+                    // a network call: off the EDT so a slow GitHub cannot freeze the start page
+                    Thread updateCheck = new Thread(VersionManager::updateCheck, "Update Check");
+                    updateCheck.setDaemon(true);
+                    updateCheck.start();
                 } else {
                     LOG.info("EXPERIMENTAL active - Update check disabled");
                 }
