@@ -15,23 +15,25 @@ public class MouseControlsTest {
     }
 
     @Test
-    public void leftDragPansByDefault() {
+    public void rightDragPansAndLeftDragSelectsByDefault() {
         List<GestureRow> rows = MouseControls.rows(false);
-        assertEquals("help_mouse_pan", meaningOf(rows, LEFT_DRAG));
+        assertEquals("help_mouse_pan", meaningOf(rows, RIGHT_DRAG));
+        assertEquals("help_mouse_left_drag_select", meaningOf(rows, LEFT_DRAG));
         assertNull(meaningOf(rows, MIDDLE_DRAG));
     }
 
     @Test
-    public void middleDragPansWithMiddleMouseMove() {
+    public void middleDragPansWithMiddleMouseMoveAndRightDragSelectsAgain() {
         List<GestureRow> rows = MouseControls.rows(true);
         assertEquals("help_mouse_pan", meaningOf(rows, MIDDLE_DRAG));
-        assertNotEquals("help_mouse_pan", meaningOf(rows, LEFT_DRAG));
+        assertEquals("help_mouse_right_drag_select", meaningOf(rows, RIGHT_DRAG));
+        assertEquals("help_mouse_left_drag_select", meaningOf(rows, LEFT_DRAG));
     }
 
     @Test
-    public void rightDragSelectsAndWheelZooms() {
+    public void rightClickCancelsAndWheelZooms() {
         List<GestureRow> rows = MouseControls.rows(false);
-        assertEquals("help_mouse_right_drag_select", meaningOf(rows, RIGHT_DRAG));
+        assertEquals("help_mouse_right_click", meaningOf(rows, RIGHT_CLICK));
         assertEquals("help_mouse_wheel_zoom", meaningOf(rows, WHEEL));
     }
 }

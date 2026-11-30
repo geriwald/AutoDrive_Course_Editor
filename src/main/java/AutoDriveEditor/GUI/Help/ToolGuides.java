@@ -27,7 +27,7 @@ public final class ToolGuides {
                 "ReverseConnectionButton", "AddPrimaryNodeButton", "AddSecondaryNodeButton", "SwapNodePriorityButton",
                 "FlipDirectionButton", "RotateButton", "DeleteNodeButton", "BezierCurveButton", "AddMarkerButton",
                 "EditMarkerButton", "DeleteMarkerButton", "HorizontalAlignButton", "VerticalAlignButton",
-                "DepthAlignButton", "EditLocationButton"}) {
+                "DepthAlignButton", "EditLocationButton", "MultiSelectButton", "LineAlignButton", "DistributeEvenlyButton"}) {
             GUIDES.put(id, new Guide(id));
         }
     }
@@ -43,12 +43,41 @@ public final class ToolGuides {
         return Collections.unmodifiableCollection(GUIDES.values());
     }
 
-    /**
-     * @return the in-game gestures that do the same job as the tool; empty when there are none,
-     * and always empty on builds without the game controls mode
-     */
+    /** @return the in-game gestures that do the same job as the tool; empty when there are none */
     public static List<GestureRow> gameRows(String buttonId) {
-        return Collections.emptyList();
+        return GAME_ROWS.getOrDefault(buttonId, Collections.emptyList());
+    }
+
+    private static final Map<String, List<GestureRow>> GAME_ROWS = new HashMap<>();
+    static {
+        String ctrl = GameControlRows.L_CTRL, alt = GameControlRows.L_ALT, shift = GameControlRows.L_SHIFT, rShift = GameControlRows.R_SHIFT;
+        GAME_ROWS.put("MoveNodeButton", Arrays.asList(
+                new GestureRow(GestureRow.Mouse.LEFT_DRAG, "help_game_drag_node"),
+                new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_game_right_drag_node"),
+                new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_game_shift_drag_node", shift)));
+        GAME_ROWS.put("NormalConnectionButton", Collections.singletonList(
+                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_connect_oneway")));
+        GAME_ROWS.put("DualConnectionButton", Collections.singletonList(
+                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_connect_keys", ctrl, alt)));
+        GAME_ROWS.put("ReverseConnectionButton", Collections.singletonList(
+                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_connect_keys", rShift)));
+        GAME_ROWS.put("AddPrimaryNodeButton", Collections.singletonList(
+                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_node", ctrl)));
+        GAME_ROWS.put("AddSecondaryNodeButton", Collections.singletonList(
+                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_subprio", ctrl, shift)));
+        GAME_ROWS.put("SwapNodePriorityButton", Collections.singletonList(
+                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_swap", shift)));
+        GAME_ROWS.put("FlipDirectionButton", Collections.singletonList(
+                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_flip", ctrl)));
+        GAME_ROWS.put("DeleteNodeButton", Arrays.asList(
+                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_delete", alt),
+                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_section_delete", shift, ctrl, alt)));
+        GAME_ROWS.put("AddMarkerButton", Collections.singletonList(
+                new GestureRow(GestureRow.Mouse.RIGHT_CLICK, "help_game_destination_edit", ctrl)));
+        GAME_ROWS.put("EditMarkerButton", Collections.singletonList(
+                new GestureRow(GestureRow.Mouse.RIGHT_CLICK, "help_game_destination_edit", ctrl)));
+        GAME_ROWS.put("DeleteMarkerButton", Collections.singletonList(
+                new GestureRow(GestureRow.Mouse.RIGHT_CLICK, "help_game_destination_delete", alt)));
     }
 
     /** Splits a locale text into its lines, filling in the area-selection gesture. */
