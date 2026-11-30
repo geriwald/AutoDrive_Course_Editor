@@ -82,12 +82,14 @@ the only distance is the field in the scan dialog, and it is ignored.
 - AC9 Clicking a non-zero count selects those nodes and centres the view on the first one.
 - AC10 The Scan menu is gone; Fix / Centre / Merge still ask the same confirmations and
   Fix / Centre stay undoable.
+- AC12 Merge never throws on connected overlapping nodes (it used to stop half-way with a
+  ConcurrentModificationException, a bug inherited from upstream): it is planned first,
+  applied in one go and undone in one step.
 - AC11 Unit tests cover the pure check logic, the debounce and the new view item.
 
 ## Out of scope
 
 - Other checks (dead ends, unreachable markers, one-way loops).
-- Making the merge undoable.
 - Recomputing the heightmap scale after edits (it is computed when the heightmap loads,
   as before).
 - Translations beyond en_US (the only locale file).
