@@ -1,6 +1,5 @@
 package AutoDriveEditor.Listeners;
 
-import AutoDriveEditor.GUI.ToolCursor;
 import AutoDriveEditor.Classes.Interfaces.CurveInterface;
 import AutoDriveEditor.Classes.Interfaces.WidgetInterface;
 import AutoDriveEditor.Listeners.ControlPointGestures.PressAction;
@@ -117,6 +116,6 @@ public class ControlPointDragger {
     private void showMoveCursor(boolean show) {
         if (show == moveCursorShown) return;
         moveCursorShown = show;
-        ToolCursor.setSpecial(show ? Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR) : null);
+        getMapPanel().setCursor(show ? Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR) : Cursor.getDefaultCursor());
     }
 }
