@@ -92,4 +92,14 @@ public class GestureRowsTest {
         // three caps one under the other with a 1 px gap, nothing more
         assertEquals(3 * cap + 2, three.keys().getPreferredSize().height);
     }
+
+    @Test
+    public void compactCapsHaveThreePixelsAboveAndTwoBelow() {
+        LegendSymbols.KeyCaps cap = new LegendSymbols.KeyCaps(java.util.Collections.singletonList("L-Shift")).compact();
+        java.awt.Font f = cap.getFont();
+        java.awt.FontMetrics fm = cap.getFontMetrics(f);
+        int ascender = (int) Math.ceil(f.createGlyphVector(fm.getFontRenderContext(), "ShiftdlC").getVisualBounds().getHeight());
+        assertEquals(3 + ascender + 2, cap.getPreferredSize().height);
+        assertEquals(13, cap.getPreferredSize().height);
+    }
 }
