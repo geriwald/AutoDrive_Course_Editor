@@ -72,6 +72,23 @@ public class MapNode implements Comparable<MapNode> {
     public static final int NODE_FLAG_ROTATION_NODE = 98;
     public static final int NODE_FLAG_CONTROL_NODE = 99;
 
+
+    // AutoDrive stores bit flags (AutoDrive.lua): 1 = subprio, 2 = traffic system (generated
+    // from the map splines), 4 = traffic system connection, 8 = field point. The priority is
+    // bit 1 only; the other bits must survive every change. 97..99 are editor-only nodes.
+
+    public static boolean isSubprio(int flag) {
+        return flag < NODE_FLAG_SPECIAL_NODE && (flag & NODE_FLAG_SUBPRIO) != 0;
+    }
+
+    public static int toggleSubprio(int flag) {
+        return flag ^ NODE_FLAG_SUBPRIO;
+    }
+
+    public static int withSubprio(int flag, boolean subprio) {
+        return subprio ? flag | NODE_FLAG_SUBPRIO : flag & ~NODE_FLAG_SUBPRIO;
+    }
+
     public enum NodeWarning {
         NODE_WARNING_NONE("None"),
         NODE_WARNING_OVERLAP("Overlap"),
