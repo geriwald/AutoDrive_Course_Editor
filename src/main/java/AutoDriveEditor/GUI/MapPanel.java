@@ -518,7 +518,7 @@ public class MapPanel extends JLayeredPane {
                 ArrayList<HoverRow> rows = new ArrayList<>();
                 if (showsMarker) {
                     rows.add(new HoverRow(true, null, hoveredNode.isParkDestination() && bShowParkingIcons,
-                            Segment.strong(hoveredNode.getMarkerName()), Segment.muted("  " + hoveredNode.getMarkerGroup())));
+                            Segment.strong(hoveredNode.getMarkerName()), Segment.muted(MapLabelLayout.groupSuffix(hoveredNode.getMarkerGroup()))));
                 }
                 Color sectionAccent = null;
                 for (NodeHoverTextList infoEntry : infoList) {

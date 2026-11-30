@@ -163,4 +163,12 @@ public class MapLabelLayoutTest {
         Rectangle2D r = hoverBoxBounds(100, 50, 6, 80, 40, 1000, 1000, labels);
         assertTrue("not on the right, where two labels overlap it", r.getMaxX() <= 100);
     }
+
+    @Test
+    public void theDefaultGroupIsNotShown() {
+        assertEquals("", groupSuffix("All"));
+        assertEquals("", groupSuffix(null));
+        assertEquals("", groupSuffix(""));
+        assertEquals("  Ferme", groupSuffix("Ferme"));
+    }
 }
