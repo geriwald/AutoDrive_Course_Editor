@@ -56,7 +56,7 @@ public class ScaleAnimIcon implements AnimatedIcon {
     public void paintIconAnimated(Component component, Graphics graphics, int x, int y, float v) {
         Graphics2D g2d = (Graphics2D) graphics.create();
         int translateX = (int) (x + (this.iconWidth - this.iconWidth * this.progress) / 2);
-        int translateY = (int) ((component.getHeight() - this.iconHeight * this.progress) / 2);
+        int translateY = (int) (y + (this.iconHeight - this.iconHeight * this.progress) / 2);
 
         g2d.translate(translateX, translateY);
         g2d.scale(this.progress, this.progress);

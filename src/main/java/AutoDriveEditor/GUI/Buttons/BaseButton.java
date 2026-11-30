@@ -1,6 +1,7 @@
 package AutoDriveEditor.GUI.Buttons;
 
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
+import AutoDriveEditor.GUI.ToolbarLabel;
 import AutoDriveEditor.Managers.RenderManager.Drawable;
 import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.RoadNetwork.Connection;
@@ -27,6 +28,7 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
 
     public ButtonNode buttonNode;
     protected AbstractButton button;
+    private int labelWidth = 0;
     private static BaseButton instance;
 
     //
@@ -194,6 +196,7 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
         String tooltip = buildToolTip();
         button.setToolTipText(tooltip);
         button.getAccessibleContext().setAccessibleDescription(tooltip);
+        updateLabel(tooltip);
     }
 
     /** setToolTip() - Manually set the tooltip, can be called anytime
@@ -202,6 +205,24 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
     public void setTooltip(String tooltip) {
         button.setToolTipText(tooltip);
         button.getAccessibleContext().setAccessibleDescription(tooltip);
+        updateLabel(tooltip);
+    }
+
+    /** showLabel() - Show what the button does and its shortcut under the
+     * button, always visible. The label follows the tooltip, so it changes
+     * with the button state and the keybinds.
+     * @param widthPx - The width the label wraps at
+     **/
+    public void showLabel(int widthPx) {
+        labelWidth = widthPx;
+        button.setVerticalTextPosition(SwingConstants.BOTTOM);
+        button.setHorizontalTextPosition(SwingConstants.CENTER);
+        button.putClientProperty("FlatLaf.style", "font: -2");
+        updateLabel(button.getToolTipText());
+    }
+
+    private void updateLabel(String tooltip) {
+        if (labelWidth > 0) button.setText(ToolbarLabel.fromTooltip(tooltip).toHtml(labelWidth));
     }
 
     public void setToolTipStale() {

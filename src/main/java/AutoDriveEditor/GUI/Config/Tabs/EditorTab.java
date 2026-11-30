@@ -16,7 +16,7 @@ public class EditorTab extends JPanel {
 
     public EditorTab() {
 
-        setLayout(new MigLayout("center, insets 10 30 0 30", "[]", "[]15[]20[]20[]"));
+        setLayout(new MigLayout("center, insets 10 30 0 30", "[]", "[]15[]20[]20[]20[]"));
 
         // Network Label
 
@@ -111,5 +111,24 @@ public class EditorTab extends JPanel {
         mapPanel.add(spinner);
         add(mapLabel, "center, wrap");
         add(mapPanel, "center, grow, wrap");
+
+        // Mouse controls panel
+
+        JLabel controlsLabel = new JLabel(getLocaleString("panel_config_tab_editor_controls"));
+        JPanel controlsPanel = new JPanel(new MigLayout("center"));
+        controlsPanel.putClientProperty("FlatLaf.style", "border: 10,10,10,10,@disabledForeground,1,16; background: darken($Panel.background,5%)");
+
+        // Game controls checkbox
+
+        JLabel gameControlsLabel = new JLabel(getLocaleString("panel_config_tab_editor_game_controls"), JLabel.TRAILING);
+        gameControlsLabel.setToolTipText(getLocaleString("panel_config_tab_editor_game_controls_tooltip"));
+        JCheckBox cbGameControls = makeCheckBox(gameControlsLabel, getLocaleString("panel_config_tab_editor_game_controls"), null, true, bGameControls);
+        cbGameControls.setToolTipText(getLocaleString("panel_config_tab_editor_game_controls_tooltip"));
+        cbGameControls.addItemListener(e -> bGameControls = e.getStateChange() == ItemEvent.SELECTED);
+        controlsPanel.add(gameControlsLabel);
+        controlsPanel.add(cbGameControls, "wrap");
+
+        add(controlsLabel, "center, wrap");
+        add(controlsPanel, "center, grow, wrap");
     }
 }

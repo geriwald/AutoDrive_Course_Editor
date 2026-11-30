@@ -68,6 +68,7 @@ public class EditorXML {
 
     public static boolean bUseOnlineMapImages = true;
     public static boolean bMiddleMouseMove = false;
+    public static boolean bGameControls = true;
     public static boolean bInterpolateZoom = true;
     public static int maxZoomLevel = 30;
 
@@ -223,6 +224,7 @@ public class EditorXML {
             bUseOnlineMapImages = getBooleanValue(rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
             bContinuousConnections = getBooleanValue(rootElement, "Continuous_Connection", bContinuousConnections);
             bMiddleMouseMove = getBooleanValue(rootElement, "MiddleMouseMove", bMiddleMouseMove);
+            bGameControls = getBooleanValue(rootElement, "GameControls", bGameControls);
             curveSliderMax = getIntegerValue(rootElement, "CurveSliderMaximum", curveSliderMax);
             curveIterationsDefault = getIntegerValue(rootElement, "CurveSliderDefault", curveIterationsDefault);
             if (curveIterationsDefault > curveSliderMax) curveIterationsDefault = curveSliderMax;
@@ -531,6 +533,7 @@ public class EditorXML {
             setBooleanValue(doc, rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
             setBooleanValue(doc, rootElement, "Continuous_Connection", bContinuousConnections);
             setBooleanValue(doc, rootElement, "MiddleMouseMove", bMiddleMouseMove);
+            setBooleanValue(doc, rootElement, "GameControls", bGameControls);
             setIntegerValue(doc, rootElement, "CurveSliderMaximum", curveSliderMax);
             setIntegerValue(doc, rootElement, "CurveSliderDefault", curveIterationsDefault);
             if (curveIterationsDefault > curveSliderMax) curveIterationsDefault = curveSliderMax;
