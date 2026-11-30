@@ -8,6 +8,8 @@ import AutoDriveEditor.RoadNetwork.RoadMap;
 import javax.swing.*;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
@@ -41,9 +43,20 @@ public final class OutOfBoundsFix {
     /** Asks for confirmation, then deletes the out-of-bounds nodes and their connections, in one undo step. */
     public static void confirmAndDelete() {
         if (roadMap == null || pdaImage == null) return;
-        ArrayList<MapNode> doomed = new ArrayList<>(nodesToDelete(RoadMap.networkNodesList, halfExtentX(), halfExtentZ()));
+        confirmAndDelete(nodesToDelete(RoadMap.networkNodesList, halfExtentX(), halfExtentZ()), "dialog_delete_out-of-bound_nodes");
+    }
+
+    /**
+     * Asks for confirmation with the message of {@code messageKey} ({@code messageKey + "_one"} for
+     * one node, both formatted with the count), then deletes the nodes still in the network and
+     * their connections, in one undo step.
+     */
+    public static void confirmAndDelete(List<MapNode> nodes, String messageKey) {
+        Set<MapNode> alive = new HashSet<>(RoadMap.networkNodesList);
+        ArrayList<MapNode> doomed = new ArrayList<>();
+        for (MapNode n : nodes) if (alive.contains(n)) doomed.add(n);
         if (doomed.isEmpty()) return;
-        String message = String.format(getLocaleString(doomed.size() == 1 ? "dialog_delete_out-of-bound_nodes_one" : "dialog_delete_out-of-bound_nodes"), doomed.size());
+        String message = String.format(getLocaleString(doomed.size() == 1 ? messageKey + "_one" : messageKey), doomed.size());
         int result = JOptionPane.showConfirmDialog(editor, message, "AutoDrive Editor", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
         if (result != JOptionPane.OK_OPTION) return;
         clearMultiSelection();
@@ -54,7 +67,7 @@ public final class OutOfBoundsFix {
         getMapPanel().hoveredNode = null;
         setStale(true);
         resumeAutoSaving();
-        LOG.info("Deleted {} out-of-bounds node(s)", doomed.size());
+        LOG.info("Deleted {} node(s) from the Checks panel", doomed.size());
         getMapPanel().repaint();
     }
 }

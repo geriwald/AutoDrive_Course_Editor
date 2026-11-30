@@ -69,6 +69,25 @@ the only distance is the field in the scan dialog, and it is ignored.
 7. **Menus.** The panel replaces all four Scan menu items (same confirm dialogs, same undo),
    so the Scan menu is removed. The Debug menu entries stay.
 
+## More checks (second revision)
+
+Four groups: « Node heights », « Connectivity », « Geometry », « Nodes outside the map ».
+Every line has its status, its verdict and a « Select » link; the group icon is the worst.
+Links are read from `outgoing` (what AutoDrive drives); a reverse link is stored on its start
+node only and is legitimate.
+
+| Check | Rule | Status | Action |
+|---|---|---|---|
+| Isolated nodes | no outgoing, no incoming, no node links to it | warning | Delete isolated |
+| Dead ends | reached but no way on, or a way on but never reached; destinations left out | warning | Select |
+| Islands | weakly connected parts besides the largest, two nodes or more | warning | Select |
+| Unreachable destinations | a destination not reachable from, or not able to reach, the largest strongly connected part | error | Select |
+| Inconsistent links | self links, repeated entries, incoming entries without the matching outgoing link | warning | Fix links (one undo step) |
+| Long links | longer than 30 m (3D), counted once per pair | info | Select |
+| Sharp turns | a forward path turning more than 100 degrees at a node; reverse links and going back to the same node left out | info | Select |
+
+Out of scope: destinations placed on unload triggers (needs game data).
+
 ## Acceptance criteria
 
 - AC1 The View menu has a "Checks" checkbox; the panel is shown by default, docks and
@@ -94,6 +113,9 @@ the only distance is the field in the scan dialog, and it is ignored.
 - AC12 Merge never throws on connected overlapping nodes (it used to stop half-way with a
   ConcurrentModificationException, a bug inherited from upstream): it is planned first,
   applied in one go and undone in one step.
+- AC15 The checks above follow their rules (unit tests), run off the EDT in the same
+  debounced run, and stay under 500 ms on 15 000 nodes.
+- AC16 Every verdict key has an English text that formats with its arguments.
 - AC11 Unit tests cover the pure check logic, the debounce and the new view item.
 
 ## Out of scope

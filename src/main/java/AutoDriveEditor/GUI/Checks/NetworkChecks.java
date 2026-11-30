@@ -2,10 +2,7 @@ package AutoDriveEditor.GUI.Checks;
 
 import AutoDriveEditor.RoadNetwork.MapNode;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.ToDoubleBiFunction;
 
 /** The checks themselves: pure functions of a snapshot, safe to run off the EDT. */
@@ -139,5 +136,265 @@ public final class NetworkChecks {
         }
         if (outside.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_bounds_ok", null, halfX, halfZ);
         return new CheckResult(CheckStatus.ERROR, outside.size() == 1 ? "checks_bounds_found_one" : "checks_bounds_found", outside, outside.size(), halfX, halfZ);
+    }
+
+    // --- connectivity --------------------------------------------------------------------
+
+    private static long edge(int from, int to) { return ((long) from << 32) | (to & 0xffffffffL); }
+
+    private static Set<Long> edges(NetworkSnapshot s) {
+        Set<Long> set = new HashSet<>();
+        for (int i = 0; i < s.size(); i++) for (int j : s.out[i]) set.add(edge(i, j));
+        return set;
+    }
+
+    private static int[] inDegrees(NetworkSnapshot s) {
+        int[] d = new int[s.size()];
+        for (int i = 0; i < s.size(); i++) for (int j : s.out[i]) if (j != i) d[j]++;
+        return d;
+    }
+
+    private static List<MapNode> pick(NetworkSnapshot s, boolean[] chosen) {
+        List<MapNode> list = new ArrayList<>();
+        for (int i = 0; i < chosen.length; i++) if (chosen[i]) list.add(s.nodes[i]);
+        return list;
+    }
+
+    /** Nodes with no link at all, in or out. Argument: count. */
+    public static CheckResult isolated(NetworkSnapshot s) {
+        int[] inDeg = inDegrees(s);
+        boolean[] lonely = new boolean[s.size()];
+        for (int i = 0; i < s.size(); i++) lonely[i] = s.out[i].length == 0 && s.in[i].length == 0 && inDeg[i] == 0;
+        List<MapNode> found = pick(s, lonely);
+        if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_isolated_ok", null);
+        return new CheckResult(CheckStatus.WARNING, found.size() == 1 ? "checks_isolated_found_one" : "checks_isolated_found", found, found.size());
+    }
+
+    /**
+     * Nodes a vehicle can reach but not leave (dead ends), and nodes it can leave but never reach
+     * (no way in); destinations are left out, they may end a road. Arguments: total, dead ends, no way in.
+     */
+    public static CheckResult deadEnds(NetworkSnapshot s) {
+        int[] inDeg = inDegrees(s);
+        boolean[] chosen = new boolean[s.size()];
+        int dead = 0, noWayIn = 0;
+        for (int i = 0; i < s.size(); i++) {
+            if (s.marker[i]) continue;
+            int outDeg = 0;
+            for (int j : s.out[i]) if (j != i) outDeg++;
+            if (inDeg[i] > 0 && outDeg == 0) { chosen[i] = true; dead++; }
+            else if (outDeg > 0 && inDeg[i] == 0) { chosen[i] = true; noWayIn++; }
+        }
+        List<MapNode> found = pick(s, chosen);
+        if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_deadends_ok", null);
+        return new CheckResult(CheckStatus.WARNING, "checks_deadends_found", found, found.size(), dead, noWayIn);
+    }
+
+    /**
+     * Groups of linked nodes cut off from the largest one (links taken in either direction);
+     * single nodes are left to {@link #isolated}. Arguments: islands, nodes in them, largest island.
+     */
+    public static CheckResult islands(NetworkSnapshot s) {
+        int n = s.size();
+        int[] parent = new int[n];
+        for (int i = 0; i < n; i++) parent[i] = i;
+        for (int i = 0; i < n; i++) for (int j : s.out[i]) union(parent, i, j);
+        int[] size = new int[n];
+        for (int i = 0; i < n; i++) size[find(parent, i)]++;
+        int main = -1;
+        for (int i = 0; i < n; i++) if (main < 0 || size[i] > size[main]) main = i;
+        boolean[] chosen = new boolean[n];
+        int islands = 0, largest = 0;
+        for (int i = 0; i < n; i++) {
+            int root = find(parent, i);
+            if (root == main || size[root] < 2) continue;
+            chosen[i] = true;
+            if (root == i) { islands++; largest = Math.max(largest, size[root]); }
+        }
+        List<MapNode> found = pick(s, chosen);
+        if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_islands_ok", null);
+        return new CheckResult(CheckStatus.WARNING, islands == 1 ? "checks_islands_found_one" : "checks_islands_found", found, islands, found.size(), largest);
+    }
+
+    /**
+     * Destinations a vehicle on the main network cannot drive to, or cannot drive away from. The
+     * main network is the largest set of nodes that can all reach each other (strongly connected).
+     * Argument: count.
+     */
+    public static CheckResult unreachableDestinations(NetworkSnapshot s) {
+        int n = s.size();
+        boolean any = false;
+        for (boolean m : s.marker) any |= m;
+        if (!any) return new CheckResult(CheckStatus.OK, "checks_unreachable_ok", null);
+        int[] comp = strongComponents(s);
+        int[] count = new int[n];
+        for (int c : comp) count[c]++;
+        int core = 0;
+        for (int c = 0; c < n; c++) if (count[c] > count[core]) core = c;
+        int[][] back = new int[n][];
+        int[] fill = new int[n];
+        for (int i = 0; i < n; i++) for (int j : s.out[i]) fill[j]++;
+        for (int i = 0; i < n; i++) back[i] = new int[fill[i]];
+        Arrays.fill(fill, 0);
+        for (int i = 0; i < n; i++) for (int j : s.out[i]) back[j][fill[j]++] = i;
+        boolean[] reached = reach(s.out, comp, core), leaves = reach(back, comp, core);
+        boolean[] chosen = new boolean[n];
+        for (int i = 0; i < n; i++) chosen[i] = s.marker[i] && !(reached[i] && leaves[i]);
+        List<MapNode> found = pick(s, chosen);
+        if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_unreachable_ok", null);
+        return new CheckResult(CheckStatus.ERROR, found.size() == 1 ? "checks_unreachable_found_one" : "checks_unreachable_found", found, found.size());
+    }
+
+    private static boolean[] reach(int[][] adjacency, int[] comp, int core) {
+        int n = adjacency.length;
+        boolean[] seen = new boolean[n];
+        int[] queue = new int[n];
+        int head = 0, tail = 0;
+        for (int i = 0; i < n; i++) if (comp[i] == core) { seen[i] = true; queue[tail++] = i; }
+        while (head < tail) {
+            int i = queue[head++];
+            for (int j : adjacency[i]) if (!seen[j]) { seen[j] = true; queue[tail++] = j; }
+        }
+        return seen;
+    }
+
+    /** Tarjan's strongly connected components, without recursion; returns the component of each node. */
+    private static int[] strongComponents(NetworkSnapshot s) {
+        int n = s.size();
+        int[] index = new int[n], low = new int[n], comp = new int[n], edgePos = new int[n];
+        Arrays.fill(index, -1);
+        boolean[] onStack = new boolean[n];
+        int[] stack = new int[n], call = new int[n];
+        int sp = 0, counter = 0, comps = 0;
+        for (int root = 0; root < n; root++) {
+            if (index[root] >= 0) continue;
+            int cp = 0;
+            call[cp++] = root;
+            index[root] = low[root] = counter++;
+            stack[sp++] = root;
+            onStack[root] = true;
+            while (cp > 0) {
+                int v = call[cp - 1];
+                if (edgePos[v] < s.out[v].length) {
+                    int w = s.out[v][edgePos[v]++];
+                    if (index[w] < 0) {
+                        index[w] = low[w] = counter++;
+                        stack[sp++] = w;
+                        onStack[w] = true;
+                        call[cp++] = w;
+                    } else if (onStack[w]) {
+                        low[v] = Math.min(low[v], index[w]);
+                    }
+                } else {
+                    cp--;
+                    if (cp > 0) low[call[cp - 1]] = Math.min(low[call[cp - 1]], low[v]);
+                    if (low[v] == index[v]) {
+                        int w;
+                        do {
+                            w = stack[--sp];
+                            onStack[w] = false;
+                            comp[w] = comps;
+                        } while (w != v);
+                        comps++;
+                    }
+                }
+            }
+        }
+        return comp;
+    }
+
+    /**
+     * Links the editor stores inconsistently: a node linked to itself, the same link twice, or an
+     * incoming entry with no matching outgoing link (a reverse link is not one of them: the editor
+     * stores it on the start node only). Arguments: nodes, self links, duplicates, orphan entries.
+     */
+    public static CheckResult brokenLinks(NetworkSnapshot s) {
+        Set<Long> links = edges(s);
+        boolean[] chosen = new boolean[s.size()];
+        int self = 0, dup = 0, orphan = 0;
+        for (int i = 0; i < s.size(); i++) {
+            boolean hasSelf = false, hasDup = false, hasOrphan = false;
+            Set<Integer> seenOut = new HashSet<>(), seenIn = new HashSet<>();
+            for (int j : s.out[i]) { if (j == i) hasSelf = true; if (!seenOut.add(j)) hasDup = true; }
+            for (int j : s.in[i]) {
+                if (j == i) hasSelf = true;
+                if (!seenIn.add(j)) hasDup = true;
+                if (j != i && !links.contains(edge(j, i))) hasOrphan = true;
+            }
+            if (hasSelf) self++;
+            if (hasDup) dup++;
+            if (hasOrphan) orphan++;
+            chosen[i] = hasSelf || hasDup || hasOrphan;
+        }
+        List<MapNode> found = pick(s, chosen);
+        if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_links_ok", null);
+        return new CheckResult(CheckStatus.WARNING, "checks_links_found", found, found.size(), self, dup, orphan);
+    }
+
+    // --- geometry ------------------------------------------------------------------------
+
+    /**
+     * Links longer than {@code limit} metres: AutoDrive drives straight from node to node, so a
+     * long link cuts corners. The nodes are the starts of those links. Arguments: links, longest
+     * in metres (text).
+     */
+    public static CheckResult longSegments(NetworkSnapshot s, double limit) {
+        Set<Long> counted = new HashSet<>();
+        boolean[] chosen = new boolean[s.size()];
+        int links = 0;
+        double longest = 0;
+        for (int i = 0; i < s.size(); i++) {
+            for (int j : s.out[i]) {
+                if (j == i) continue;
+                double dx = s.x[i] - s.x[j], dy = s.y[i] - s.y[j], dz = s.z[i] - s.z[j];
+                double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (!(d > limit)) continue;
+                chosen[i] = true;
+                if (counted.add(edge(Math.min(i, j), Math.max(i, j)))) links++;
+                longest = Math.max(longest, d);
+            }
+        }
+        List<MapNode> found = pick(s, chosen);
+        if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_long_ok", null, String.format(Locale.ROOT, "%.0f", limit));
+        return new CheckResult(CheckStatus.INFO, links == 1 ? "checks_long_found_one" : "checks_long_found", found, links,
+                String.format(Locale.ROOT, "%.0f", longest), String.format(Locale.ROOT, "%.0f", limit));
+    }
+
+    /**
+     * Nodes where a forward path turns by more than {@code limitDegrees}: from a link arriving at the
+     * node to a link leaving it towards another node. Reverse links are manoeuvres, not turns, and
+     * are left out. Arguments: nodes, limit in degrees (text).
+     */
+    public static CheckResult sharpTurns(NetworkSnapshot s, double limitDegrees) {
+        Set<Long> links = edges(s);
+        boolean[] chosen = new boolean[s.size()];
+        double limit = Math.toRadians(limitDegrees);
+        for (int b = 0; b < s.size(); b++) {
+            outer:
+            for (int a : s.in[b]) {
+                if (a == b || !links.contains(edge(a, b))) continue;
+                double ax = s.x[b] - s.x[a], az = s.z[b] - s.z[a];
+                if (ax == 0 && az == 0) continue;
+                for (int c : s.out[b]) {
+                    if (c == a || c == b || !contains(s.in[c], b)) continue;
+                    double cx = s.x[c] - s.x[b], cz = s.z[c] - s.z[b];
+                    if (cx == 0 && cz == 0) continue;
+                    double angle = Math.abs(Math.atan2(ax * cz - az * cx, ax * cx + az * cz));
+                    if (angle > limit) {
+                        chosen[b] = true;
+                        break outer;
+                    }
+                }
+            }
+        }
+        List<MapNode> found = pick(s, chosen);
+        String deg = String.format(Locale.ROOT, "%.0f", limitDegrees);
+        if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_turns_ok", null, deg);
+        return new CheckResult(CheckStatus.INFO, found.size() == 1 ? "checks_turns_found_one" : "checks_turns_found", found, found.size(), deg);
+    }
+
+    private static boolean contains(int[] list, int v) {
+        for (int x : list) if (x == v) return true;
+        return false;
     }
 }

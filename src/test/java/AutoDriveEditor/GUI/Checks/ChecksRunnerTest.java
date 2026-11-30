@@ -15,9 +15,12 @@ public class ChecksRunnerTest {
     }
 
     @Test
-    public void theReportListsTheFiveChecksInPanelOrder() {
+    public void theReportHasOneResultPerCheckInPanelOrder() {
         ChecksRunner.Report report = ChecksRunner.compute(inputs(true, new MapNode(1, 0, 50, 0, 0, false), new MapNode(2, 3000, -1, 0, 0, false)));
-        assertEquals(5, report.results.size());
+        assertEquals(ChecksRunner.Check.values().length, report.results.size());
+        assertEquals(12, report.results.size());
+        // the second node is isolated, beyond the map and under the ground
+        assertEquals(2, report.get(ChecksRunner.Check.ISOLATED).nodes.size());
         assertEquals("checks_heightmap_ok", report.get(ChecksRunner.Check.HEIGHTMAP).verdictKey);
         assertEquals(CheckStatus.OK, report.get(ChecksRunner.Check.SCALE).status);
         assertEquals(1, report.get(ChecksRunner.Check.HEIGHTS).nodes.size());
@@ -43,5 +46,24 @@ public class ChecksRunnerTest {
         assertEquals(CheckStatus.ERROR, report.get(ChecksRunner.Check.SCALE).status);
         assertEquals(CheckStatus.NOT_APPLICABLE, report.get(ChecksRunner.Check.HEIGHTS).status);
         assertEquals("checks_heights_bad_scale", report.get(ChecksRunner.Check.HEIGHTS).verdictKey);
+    }
+
+    @Test
+    public void everyVerdictHasAnEnglishTextThatFormats() {
+        java.util.ResourceBundle en = java.util.ResourceBundle.getBundle("locale.AutoDriveEditor", new java.util.Locale("en", "US"));
+        MapNode a = new MapNode(1, 0, 50, 0, 0, false), b = new MapNode(2, 60, 50, 0, 0, false), c = new MapNode(3, 60.01, 50, 0, 0, false);
+        a.outgoing.add(b);
+        b.incoming.add(a);
+        a.outgoing.add(a);
+        b.outgoing.add(new MapNode(9, 0, 0, 0, 0, false));
+        c.createMapMarker("Farm", "All");
+        for (boolean heightmap : new boolean[]{true, false}) {
+            for (ChecksRunner.Report r : Arrays.asList(ChecksRunner.compute(inputs(heightmap, a, b, c)), ChecksRunner.compute(inputs(heightmap)))) {
+                for (CheckResult result : r.results) {
+                    assertTrue(result.verdictKey, en.containsKey(result.verdictKey));
+                    String.format(en.getString(result.verdictKey), result.args);
+                }
+            }
+        }
     }
 }

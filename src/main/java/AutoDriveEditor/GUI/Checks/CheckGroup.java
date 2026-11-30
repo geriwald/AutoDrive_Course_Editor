@@ -7,7 +7,9 @@ import java.util.*;
 /** The panel groups the checks by what the user needs to fix, not by technical check. */
 public enum CheckGroup {
     NODE_HEIGHTS(ChecksRunner.Check.HEIGHTMAP, ChecksRunner.Check.SCALE, ChecksRunner.Check.HEIGHTS),
-    OVERLAPS(ChecksRunner.Check.OVERLAPS),
+    CONNECTIVITY(ChecksRunner.Check.ISOLATED, ChecksRunner.Check.DEAD_ENDS, ChecksRunner.Check.ISLANDS,
+            ChecksRunner.Check.UNREACHABLE, ChecksRunner.Check.LINKS),
+    GEOMETRY(ChecksRunner.Check.OVERLAPS, ChecksRunner.Check.LONG_SEGMENTS, ChecksRunner.Check.SHARP_TURNS),
     OUTSIDE_MAP(ChecksRunner.Check.BOUNDS);
 
     public final List<ChecksRunner.Check> checks;

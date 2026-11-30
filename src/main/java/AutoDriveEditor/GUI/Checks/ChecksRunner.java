@@ -26,7 +26,12 @@ import static AutoDriveEditor.XMLConfig.EditorXML.overlapScanDistance;
  */
 public final class ChecksRunner {
 
-    public enum Check { HEIGHTMAP, SCALE, HEIGHTS, OVERLAPS, BOUNDS }
+    public enum Check { HEIGHTMAP, SCALE, HEIGHTS, ISOLATED, DEAD_ENDS, ISLANDS, UNREACHABLE, LINKS, OVERLAPS, LONG_SEGMENTS, SHARP_TURNS, BOUNDS }
+
+    /** AutoDrive drives straight from node to node: longer links cut corners. */
+    public static final double LONG_SEGMENT_METRES = 30;
+    /** A forward path turning more than this is hard to drive. */
+    public static final double SHARP_TURN_DEGREES = 100;
 
     static final int POLL_MS = 250;
     static final int DEBOUNCE_MS = 500;
@@ -81,9 +86,9 @@ public final class ChecksRunner {
                 heightMapScale, OutOfBoundsFix.halfExtentX(), OutOfBoundsFix.halfExtentZ(), overlapScanDistance, MapPanel::getYValueFromHeightMap);
         loader.request(() -> compute(in), report -> {
             report.snapshotMillis = snapshotMillis;
-            LOG.info("Checks: {} nodes, snapshot {} ms on the EDT, heightmap {} ms, scale {} ms, heights {} ms, overlaps {} ms, bounds {} ms, total {} ms off the EDT",
-                    report.nodeCount, fmt(snapshotMillis), fmt(report.get(Check.HEIGHTMAP).millis), fmt(report.get(Check.SCALE).millis),
-                    fmt(report.get(Check.HEIGHTS).millis), fmt(report.get(Check.OVERLAPS).millis), fmt(report.get(Check.BOUNDS).millis), fmt(report.totalMillis));
+            StringBuilder times = new StringBuilder();
+            for (Check c : Check.values()) times.append(", ").append(c.name().toLowerCase(Locale.ROOT)).append(' ').append(fmt(report.get(c).millis));
+            LOG.info("Checks: {} nodes, snapshot {} ms on the EDT; off the EDT (ms){}, total {}", report.nodeCount, fmt(snapshotMillis), times, fmt(report.totalMillis));
             onReport.accept(report);
         }, e -> LOG.warn("Checks failed: {}", e.getMessage()));
     }
@@ -92,7 +97,7 @@ public final class ChecksRunner {
         return String.format(Locale.ROOT, "%.1f", millis);
     }
 
-    /** Runs the five checks; safe on a worker thread. */
+    /** Runs every check, in {@link Check} order; safe on a worker thread. */
     static Report compute(Inputs in) {
         List<CheckResult> results = new ArrayList<>();
         long all = System.nanoTime();
@@ -102,7 +107,14 @@ public final class ChecksRunner {
                 // terrain heights divided by a broken scale would judge every node wrongly
                 ? new CheckResult(CheckStatus.NOT_APPLICABLE, "checks_heights_bad_scale", null)
                 : NetworkChecks.nodeHeights(in.snapshot, in.terrain, in.heightmapPresent)));
+        results.add(timed(() -> NetworkChecks.isolated(in.snapshot)));
+        results.add(timed(() -> NetworkChecks.deadEnds(in.snapshot)));
+        results.add(timed(() -> NetworkChecks.islands(in.snapshot)));
+        results.add(timed(() -> NetworkChecks.unreachableDestinations(in.snapshot)));
+        results.add(timed(() -> NetworkChecks.brokenLinks(in.snapshot)));
         results.add(timed(() -> NetworkChecks.overlaps(in.snapshot, in.overlapDistance)));
+        results.add(timed(() -> NetworkChecks.longSegments(in.snapshot, LONG_SEGMENT_METRES)));
+        results.add(timed(() -> NetworkChecks.sharpTurns(in.snapshot, SHARP_TURN_DEGREES)));
         results.add(timed(() -> NetworkChecks.outOfBounds(in.snapshot, in.halfX, in.halfZ)));
         Report report = new Report(results, in.snapshot.size());
         report.totalMillis = (System.nanoTime() - all) / 1e6;

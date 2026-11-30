@@ -15,9 +15,12 @@ public class CheckGroupTest {
     }
 
     @Test
-    public void thePanelHasThreeGroupsByNeed() {
+    public void thePanelHasFourGroupsByNeed() {
         assertEquals(Arrays.asList(ChecksRunner.Check.HEIGHTMAP, ChecksRunner.Check.SCALE, ChecksRunner.Check.HEIGHTS), CheckGroup.NODE_HEIGHTS.checks);
-        assertEquals(Arrays.asList(ChecksRunner.Check.OVERLAPS), CheckGroup.OVERLAPS.checks);
+        assertEquals(Arrays.asList(ChecksRunner.Check.ISOLATED, ChecksRunner.Check.DEAD_ENDS, ChecksRunner.Check.ISLANDS,
+                ChecksRunner.Check.UNREACHABLE, ChecksRunner.Check.LINKS), CheckGroup.CONNECTIVITY.checks);
+        assertEquals(Arrays.asList(ChecksRunner.Check.OVERLAPS, ChecksRunner.Check.LONG_SEGMENTS, ChecksRunner.Check.SHARP_TURNS), CheckGroup.GEOMETRY.checks);
+        assertEquals(Arrays.asList(CheckGroup.NODE_HEIGHTS, CheckGroup.CONNECTIVITY, CheckGroup.GEOMETRY, CheckGroup.OUTSIDE_MAP), Arrays.asList(CheckGroup.values()));
         assertEquals(Arrays.asList(ChecksRunner.Check.BOUNDS), CheckGroup.OUTSIDE_MAP.checks);
     }
 
