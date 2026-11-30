@@ -153,9 +153,9 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
         }
         // on a connection the node goes exactly on it, the grid does not apply
         previewHit = null;
-        if (roadMap != null && getNodeAtScreenPosition(screenPosX, screenPosY) == null) {
+        if (roadMap != null) {
             Point2D raw = screenPosToWorldPos(screenPosX, screenPosY);
-            previewHit = connectionHitAt(raw.getX(), raw.getY());
+            previewHit = connectionHitAt(raw.getX(), raw.getY(), getNodeAtScreenPosition(screenPosX, screenPosY) != null);
             if (previewHit != null) {
                 ConnectionSplitter.Hit snapped = snapAlongConnection(previewHit, previewSnap, raw);
                 previewSnap = null;
@@ -211,9 +211,42 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
      * at the current zoom, or null. The caller checks that the position is not on a node.
      */
     public static ConnectionSplitter.Hit connectionHitAt(double worldX, double worldZ) {
+        return connectionHitAt(worldX, worldZ, false);
+    }
+
+    /** The connection a click at the world position would split, or null; never when the pointer is on a node. */
+    public static ConnectionSplitter.Hit connectionHitAt(double worldX, double worldZ, boolean pointerOnNode) {
         if (roadMap == null || networkNodesList == null) return null;
         double worldPerPixel = mapScale / zoomLevel;
-        return ConnectionSplitter.findClosest(networkNodesList, worldX, worldZ, SPLIT_TOLERANCE_PIXELS * worldPerPixel);
+        return ConnectionSplitter.splitTarget(networkNodesList, worldX, worldZ, SPLIT_TOLERANCE_PIXELS * worldPerPixel, pointerOnNode);
+    }
+
+    /**
+     * Shows that a click would insert the node on a connection: the target segment is
+     * lightly outlined and a small "+" sits at the top right of the node position.
+     */
+    public static void drawInsertIndicator(Graphics g, ConnectionSplitter.Hit hit) {
+        if (hit == null) return;
+        Graphics2D g2d = (Graphics2D) g.create();
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        Point start = worldPosToScreenPos(hit.start.x, hit.start.z);
+        Point end = worldPosToScreenPos(hit.end.x, hit.end.z);
+        g2d.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2d.setColor(new Color(255, 255, 255, 70));
+        g2d.drawLine(start.x, start.y, end.x, end.y);
+
+        Point at = worldPosToScreenPos(hit.x, hit.z);
+        int offset = Math.max(4, (int) nodeSizeScaledHalf) + 5;
+        int cx = at.x + offset, cy = at.y - offset, arm = 4;
+        g2d.setStroke(new BasicStroke(4.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2d.setColor(new Color(0, 0, 0, 170));
+        g2d.drawLine(cx - arm, cy, cx + arm, cy);
+        g2d.drawLine(cx, cy - arm, cx, cy + arm);
+        g2d.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2d.setColor(Color.WHITE);
+        g2d.drawLine(cx - arm, cy, cx + arm, cy);
+        g2d.drawLine(cx, cy - arm, cx, cy + arm);
+        g2d.dispose();
     }
 
     Point2D calcWorldSnapPosition(int screenPosX, int screenPosY) {
@@ -267,6 +300,7 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
             g2d.setComposite(AlphaComposite.SrcOver.derive(0.5f));
             if (previewWorldPos != null) {
                 MapNodeSnapping.drawGuides(g, previewSnap);
+                drawInsertIndicator(g, previewHit);
                 Point2D screenPos = worldPosToScreenPos(previewWorldPos);
                 if (nodeType == NODE_FLAG_REGULAR) {
                     g2d.drawImage(regularNodeImage, (int) (screenPos.getX() - (double) (regularNodeImage.getWidth()-1) / 2), (int) (screenPos.getY() - (double) (regularNodeImage.getHeight()-1) / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);

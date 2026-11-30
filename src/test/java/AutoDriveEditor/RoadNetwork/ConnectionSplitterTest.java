@@ -268,4 +268,32 @@ public class ConnectionSplitterTest {
         assertNull(ConnectionSplitter.intersect(hit, 12, 0, 0, 1));
         assertNull(ConnectionSplitter.intersect(hit, 0, 0, 0, 1));
     }
+
+    //
+    // would a click split: drives the "+" indicator and the click itself
+    //
+
+    @Test
+    public void clickNearAConnectionOffItsNodesWouldSplit() {
+        MapNode a = node(0, 0), b = node(10, 0);
+        oneWay(a, b);
+        ConnectionSplitter.Hit target = ConnectionSplitter.splitTarget(List.of(a, b), 5, 0.5, 1.0, false);
+        assertNotNull(target);
+        assertSame(a, target.start);
+        assertEquals(5, target.x, 1e-9);
+    }
+
+    @Test
+    public void clickOnANodeNeverSplits() {
+        MapNode a = node(0, 0), b = node(10, 0);
+        oneWay(a, b);
+        assertNull(ConnectionSplitter.splitTarget(List.of(a, b), 5, 0.5, 1.0, true));
+    }
+
+    @Test
+    public void clickAwayFromConnectionsWouldNotSplit() {
+        MapNode a = node(0, 0), b = node(10, 0);
+        oneWay(a, b);
+        assertNull(ConnectionSplitter.splitTarget(List.of(a, b), 5, 3, 1.0, false));
+    }
 }
