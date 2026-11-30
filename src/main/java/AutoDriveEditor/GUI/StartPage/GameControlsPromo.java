@@ -1,6 +1,5 @@
 package AutoDriveEditor.GUI.StartPage;
 
-import AutoDriveEditor.GUI.TextPanel;
 import AutoDriveEditor.Managers.GameControlsManager;
 
 import javax.swing.*;
@@ -93,14 +92,6 @@ public final class GameControlsPromo {
                 fill();
             });
             actions.add(toggle);
-            actions.add(Box.createHorizontalStrut(8));
-            JButton learnMore = new JButton(getLocaleString("startpage_gc_learn_more"));
-            learnMore.putClientProperty("JButton.buttonType", "borderless");
-            learnMore.setForeground(colour("Component.linkColor", new Color(0x2675BF)));
-            learnMore.setMargin(new Insets(4, 6, 4, 6));
-            learnMore.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            learnMore.addActionListener(e -> TextPanel.setPanelVisible(true));
-            actions.add(learnMore);
             add(actions, BorderLayout.SOUTH);
 
             revalidate();

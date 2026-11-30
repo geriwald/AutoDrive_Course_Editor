@@ -46,6 +46,5 @@ public class GameControlsPromoTest {
                 assertTrue("short line: " + k, EN.getString(k).length() <= 64);
             }
         }
-        assertTrue(EN.containsKey("startpage_gc_learn_more"));
     }
 }
