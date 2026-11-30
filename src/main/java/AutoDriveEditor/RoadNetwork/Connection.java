@@ -16,12 +16,12 @@ public class Connection {
         NONE("None"),
         UNKNOWN("Unknown"),
         MULTIPLE( "Multiple"),
-        REGULAR("Regular"),
-        SUBPRIO("Secondary"),
-        DUAL("Dual"),
+        REGULAR("One-way"),
+        SUBPRIO("Secondary one-way"),
+        DUAL("Two-way"),
         REVERSE("Reverse"),
         CROSSED("Crossed"),
-        CROSSED_REGULAR("Crossed Regular"),
+        CROSSED_REGULAR("Crossed one-way"),
         CROSSED_REVERSE("Crossed Reverse");
 
         private final String description;

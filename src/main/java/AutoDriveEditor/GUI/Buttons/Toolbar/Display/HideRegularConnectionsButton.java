@@ -29,7 +29,7 @@ public class HideRegularConnectionsButton extends ConnectionSelectBaseButton {
 
     @Override
     public String getInfoText() {
-        String current = getLocaleString("toolbar_nodes_connection_type_regular");
+        String current = getLocaleString("toolbar_nodes_connection_type_oneway");
         return getLocaleString("toolbar_display_infotext").replace("{current}", current);
     }
 
@@ -64,7 +64,7 @@ public class HideRegularConnectionsButton extends ConnectionSelectBaseButton {
 
     @Override
     public String buildToolTip() {
-        String current = getLocaleString("toolbar_nodes_connection_type_regular");
+        String current = getLocaleString("toolbar_nodes_connection_type_oneway");
         return getLocaleString("toolbar_display_tooltip").replace("{current}", current);
     }
 }

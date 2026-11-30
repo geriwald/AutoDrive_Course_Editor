@@ -81,7 +81,7 @@ public class NormalConnectionButton extends LinerLineBaseButton implements Mouse
 
     @Override
     public String buildToolTip() {
-        String current = getLocaleString("toolbar_nodes_connection_type_regular");
+        String current = getLocaleString("toolbar_nodes_connection_type_oneway");
         String tooltip = getLocaleString("toolbar_nodes_connection_create_tooltip").replace("{current}", current);
         Shortcut s = ShortcutManager.getUserShortcutByID(NEW_LINEAR_LINE_SHORTCUT);
         if (s != null) {
