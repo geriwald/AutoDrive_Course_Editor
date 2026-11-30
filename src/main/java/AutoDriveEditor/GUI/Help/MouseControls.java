@@ -33,4 +33,9 @@ public final class MouseControls {
         rows.add(new GestureRow(WHEEL, "help_mouse_wheel_zoom"));
         return rows;
     }
+
+    /** @return the locale key of the phrase that tells how to area-select, used by the tool steps */
+    public static String areaSelectPhraseKey(boolean middleMouseMove) {
+        return "help_select_phrase";
+    }
 }

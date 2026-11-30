@@ -12,6 +12,16 @@ public final class GameControlRows {
 
     private GameControlRows() {}
 
+    /** @return true on builds that have the game controls mode */
+    public static boolean isSupported() {
+        return false;
+    }
+
+    /** @return the Game Controls setting; false on builds without the mode */
+    public static boolean isOn() {
+        return false;
+    }
+
     /** @param gameControlsOn the game controls setting; ignored on builds without that mode */
     public static List<GestureRow> rows(boolean gameControlsOn) {
         return Collections.emptyList();
