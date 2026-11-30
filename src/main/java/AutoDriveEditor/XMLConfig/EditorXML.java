@@ -182,6 +182,9 @@ public class EditorXML {
     public static boolean bShowMarkerNames = true;
     public static boolean bShowMarkerIcons = true;
     public static boolean bShowParkingIcons = true;
+    // Centred: one arrowhead in the middle of one-way links, none on dual links; Classic: arrowheads at the end node
+    public static final boolean DEFAULT_CENTRED_ARROWS = false;
+    public static boolean bCentredArrows = DEFAULT_CENTRED_ARROWS;
     public static boolean bShowSelectedNodeID = false;
 
     //
@@ -247,6 +250,7 @@ public class EditorXML {
             bSelectHidden = getBooleanValue(rootElement, "SelectHidden", bSelectHidden);
             bShowMarkerIcons = getBooleanValue(rootElement, "ShowMarkerIcons", bShowMarkerIcons);
             bShowParkingIcons = getBooleanValue(rootElement, "ShowParkingIcons", bShowParkingIcons);
+            bCentredArrows = getBooleanValue(rootElement, "CentredArrows", DEFAULT_CENTRED_ARROWS);
             bInterpolateZoom = getBooleanValue(rootElement, "InterpolateZoom", bInterpolateZoom);
 
             colourNodeRegular = getColorValue(rootElement, "Colour_Node_Regular", Color.RED);
@@ -550,6 +554,7 @@ public class EditorXML {
             setBooleanValue(doc, rootElement, "SelectHidden", bSelectHidden);
             setBooleanValue(doc, rootElement, "ShowMarkerIcons", bShowMarkerIcons);
             setBooleanValue(doc, rootElement, "ShowParkingIcons", bShowParkingIcons);
+            setBooleanValue(doc, rootElement, "CentredArrows", bCentredArrows);
             setBooleanValue(doc, rootElement, "InterpolateZoom", bInterpolateZoom);
             doc.appendChild(rootElement);
 
