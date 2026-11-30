@@ -30,6 +30,7 @@ public class ActionBar extends JPanel {
     private final JPanel clipPanel;
     private final List<BaseButton> barButtons = new ArrayList<>();
     private JToggleButton helpToggle;
+    private JToggleButton labelsToggle;
     private static ActionBar instance;
 
     public ActionBar() {
@@ -46,7 +47,7 @@ public class ActionBar extends JPanel {
         //
 
         // create the undo/redo JPanel
-        historyPanel = new JPanel(new MigLayout("insets 0 10 0 0"));
+        historyPanel = new JPanel(new MigLayout("insets 0 6 0 0, gap 1"));
         historyPanel.setBorder(BorderFactory.createEmptyBorder());
         // add the undo/redo buttons
         addBarButton(new UndoButton(historyPanel));
@@ -61,7 +62,7 @@ public class ActionBar extends JPanel {
         //
 
         // create the cut/copy/paste JPanel
-        clipPanel = new JPanel(new MigLayout("insets 0 10 0 "));
+        clipPanel = new JPanel(new MigLayout("insets 0 6 0 0, gap 1"));
         clipPanel.setBorder(BorderFactory.createEmptyBorder());
         // add the cut/copy/paste buttons
         addBarButton(new CutButton(clipPanel));
@@ -77,7 +78,7 @@ public class ActionBar extends JPanel {
         //
 
         // create the config JPanel
-        JPanel configPanel = new JPanel(new MigLayout());
+        JPanel configPanel = new JPanel(new MigLayout("insets 4 4 4 4, gap 1"));
         configPanel.setBorder(BorderFactory.createEmptyBorder());
 
         // add buttons to the config panel
@@ -95,6 +96,12 @@ public class ActionBar extends JPanel {
         addBarButton(new ContinuousConnectButton(configPanel));
         configPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)));
         addBarButton(new ConfigButton(configPanel));
+        // Aa: labels on the action bar and on the toolbar rows
+        labelsToggle = new JToggleButton("Aa", bToolbarLabels);
+        labelsToggle.setToolTipText(getLocaleString("toolbar_labels_tooltip"));
+        labelsToggle.setFocusable(false);
+        labelsToggle.addActionListener(e -> Toolbar.setLabels(labelsToggle.isSelected()));
+        configPanel.add(labelsToggle);
         helpToggle = ControlsToggle.create();
         configPanel.add(helpToggle);
 
@@ -130,9 +137,10 @@ public class ActionBar extends JPanel {
     public static void setLabelsShown(boolean shown) {
         if (instance == null) return;
         for (BaseButton button : instance.barButtons) button.showBarLabel(shown);
-        // the help toggle has a "?" instead of an icon: keep it above its label
-        instance.helpToggle.setText(shown ? "<html><center><b>?</b><br>" + getLocaleString("actionbar_label_HelpToggle") + "</center></html>" : "?");
-        instance.helpToggle.putClientProperty("FlatLaf.style", shown ? "font: -3" : "font: bold");
+        // the help and Aa toggles show text instead of an icon
+        BaseButton.showBarLabel(instance.helpToggle, shown ? "? " + getLocaleString("actionbar_label_HelpToggle") : "?");
+        BaseButton.showBarLabel(instance.labelsToggle, "Aa");
+        instance.labelsToggle.setSelected(shown);
         instance.revalidate();
         instance.repaint();
     }
