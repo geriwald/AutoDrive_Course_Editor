@@ -27,7 +27,20 @@ public final class ControlPointGestures {
      * Everything else keeps its usual meaning (pan, area selection, tool click, ...).
      */
     public static PressAction decidePress(int awtButton, PressTarget target) {
-        if (awtButton == MouseEvent.BUTTON1 && target == PressTarget.CONTROL_POINT) return PressAction.DRAG_CONTROL_POINT;
+        return decidePress(awtButton, target, false);
+    }
+
+    /**
+     * In game-controls mode the right button moves what it is dragged on, as in
+     * the game: a right press on a control point grabs it instead of panning the map.
+     * A right press anywhere else keeps its usual meaning (pan, node move, click).
+     *
+     * @param gameControls the game-controls mode setting is on
+     */
+    public static PressAction decidePress(int awtButton, PressTarget target, boolean gameControls) {
+        if (target != PressTarget.CONTROL_POINT) return PressAction.DEFAULT;
+        if (awtButton == MouseEvent.BUTTON1) return PressAction.DRAG_CONTROL_POINT;
+        if (awtButton == MouseEvent.BUTTON3 && gameControls) return PressAction.DRAG_CONTROL_POINT;
         return PressAction.DEFAULT;
     }
 

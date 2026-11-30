@@ -69,4 +69,32 @@ public class ControlPointGesturesTest {
         assertFalse(ControlPointGestures.isPastDragThreshold(10, 10, 11, 11));
         assertTrue(ControlPointGestures.isPastDragThreshold(10, 10, 10 + ControlPointGestures.DRAG_THRESHOLD, 10));
     }
+
+    // game-controls mode
+
+    @Test
+    public void gameModeRightPressOnAControlPointDragsIt() {
+        assertEquals(PressAction.DRAG_CONTROL_POINT, ControlPointGestures.decidePress(MouseEvent.BUTTON3, PressTarget.CONTROL_POINT, true));
+    }
+
+    @Test
+    public void gameModeRightPressOffAControlPointKeepsTheDefault() {
+        // on a node or on empty ground the right drag still pans (or moves the node, as before)
+        assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON3, PressTarget.NODE, true));
+        assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON3, PressTarget.EMPTY, true));
+    }
+
+    @Test
+    public void gameModeLeftStillDragsAndMiddleKeepsTheDefault() {
+        assertEquals(PressAction.DRAG_CONTROL_POINT, ControlPointGestures.decidePress(MouseEvent.BUTTON1, PressTarget.CONTROL_POINT, true));
+        assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON1, PressTarget.NODE, true));
+        for (PressTarget target : PressTarget.values()) {
+            assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON2, target, true));
+        }
+    }
+
+    @Test
+    public void withoutGameModeTheRightButtonNeverDragsAControlPoint() {
+        assertEquals(PressAction.DEFAULT, ControlPointGestures.decidePress(MouseEvent.BUTTON3, PressTarget.CONTROL_POINT, false));
+    }
 }

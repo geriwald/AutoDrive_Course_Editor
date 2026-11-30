@@ -15,6 +15,7 @@ import static AutoDriveEditor.AutoDriveEditor.curveManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.GUI.MapPanel.getNodeAtScreenPosition;
 import static AutoDriveEditor.GUI.MapPanel.screenPosToWorldPos;
+import static AutoDriveEditor.XMLConfig.EditorXML.bGameControls;
 
 /**
  * Drags a curve control point directly: press on it and move, no prior
@@ -45,7 +46,7 @@ public class ControlPointDragger {
     /** @return true when the press grabbed a control point; the caller must not pass it on */
     public boolean mousePressed(MouseEvent e) {
         if (press != null) return true; // another button while dragging: ignore it
-        PressAction action = ControlPointGestures.decidePress(e.getButton(), targetAt(e.getX(), e.getY()));
+        PressAction action = ControlPointGestures.decidePress(e.getButton(), targetAt(e.getX(), e.getY()), bGameControls);
         return action == PressAction.DRAG_CONTROL_POINT && grab(e);
     }
 
