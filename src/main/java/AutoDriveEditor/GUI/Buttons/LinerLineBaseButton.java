@@ -35,6 +35,9 @@ public abstract class LinerLineBaseButton extends BaseButton implements Shortcut
 
     public void setIntermediateSecondary(boolean secondary) {}
 
+    @Override
+    public String getModeSuffix() { return isIntermediateSecondary() ? getLocaleString("toolbar_mode_suffix_secondary") : null; }
+
     /** The tooltip line that names the intermediate nodes the line adds. */
     protected String intermediateNodesLine() {
         String type = getLocaleString(isIntermediateSecondary() ? "toolbar_nodes_connection_intermediate_secondary" : "toolbar_nodes_connection_intermediate_normal");

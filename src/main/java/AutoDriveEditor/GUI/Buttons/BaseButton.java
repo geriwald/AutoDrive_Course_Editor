@@ -4,6 +4,7 @@ import AutoDriveEditor.GUI.ArrowHead;
 import AutoDriveEditor.GUI.NodeScreenSize;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.KeyBinds.ShortcutGroup;
+import AutoDriveEditor.Classes.UI_Components.ModeMarkIcon;
 import AutoDriveEditor.Classes.UI_Components.ScaledIcon;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Help.ControlText;
@@ -325,8 +326,10 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
         button.setHorizontalAlignment(shown ? SwingConstants.LEADING : SwingConstants.CENTER);
         button.setIconTextGap(6);
         Icon icon = button.getIcon();
+        if (icon instanceof ModeMarkIcon) icon = ((ModeMarkIcon) icon).getIcon();
         if (icon instanceof ScaledIcon) icon = ((ScaledIcon) icon).getIcon();
-        button.setIcon(shown && icon != null ? new ScaledIcon(icon, ROW_ICON_SIZE) : icon);
+        if (shown && icon != null) icon = new ScaledIcon(icon, ROW_ICON_SIZE);
+        button.setIcon(hasModes() && icon != null ? new ModeMarkIcon(icon) : icon);
         updateLabel();
     }
 
@@ -365,6 +368,23 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
         return label != null ? label : ToolbarLabel.fromTooltip(rawTooltip).getTitle();
     }
 
+    /** True when the tool has more than one mode: a shared shortcut cycles its group, or a
+     * right click on the button switches it. The button then carries a corner mark. */
+    public boolean hasModes() { return shortcutCycle() != null; }
+
+    /** A short name of the current mode for the labelled row, or null in the default mode. */
+    public String getModeSuffix() { return null; }
+
+    // the label of the row, with the mode when it is not the default one and the row has room
+    private String rowLabel() {
+        String label = getToolbarLabel();
+        String suffix = getModeSuffix();
+        if (suffix == null) return label;
+        String withMode = label + " \u00b7 " + suffix;
+        FontMetrics fm = button.getFontMetrics(button.getFont());
+        return fm.stringWidth(withMode) <= ROW_LABEL_WIDTH ? withMode : label;
+    }
+
     /** The shortcut as a labelled row shows it: short, and with its place when the key is shared. */
     public String getRowShortcut() {
         String key = ToolbarLabel.compactShortcut(ToolbarLabel.fromTooltip(rawTooltip).getShortcut());
@@ -380,7 +400,7 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
         }
         Color grey = UIManager.getColor("Label.disabledForeground");
         String greyHex = String.format("#%02x%02x%02x", grey.getRed(), grey.getGreen(), grey.getBlue());
-        button.setText(ToolbarLabel.toRowHtml(getToolbarLabel(), getRowShortcut(), ROW_LABEL_WIDTH, ROW_SHORTCUT_WIDTH, greyHex));
+        button.setText(ToolbarLabel.toRowHtml(rowLabel(), getRowShortcut(), ROW_LABEL_WIDTH, ROW_SHORTCUT_WIDTH, greyHex));
     }
 
     public void setToolTipStale() {

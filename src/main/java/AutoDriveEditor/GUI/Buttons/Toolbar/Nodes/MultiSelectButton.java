@@ -36,6 +36,12 @@ public class MultiSelectButton extends BaseButton {
     @Override
     public Boolean usePanelEdgeScrolling() { return true; }
 
+    @Override
+    public boolean hasModes() { return true; }
+
+    @Override
+    public String getModeSuffix() { return useFreeformSelection ? getLocaleString("toolbar_mode_suffix_freeform") : null; }
+
     private final String FREEFORM = "Freeform";
     private final String RECTANGULAR = "Rectangular";
 
