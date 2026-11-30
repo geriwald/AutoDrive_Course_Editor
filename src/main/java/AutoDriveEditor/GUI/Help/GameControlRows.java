@@ -47,11 +47,8 @@ public final class GameControlRows {
         rows.add(new GestureRow(LEFT_CLICK, "help_chain_add", L_CTRL));
         rows.add(new GestureRow(LEFT_CLICK, "help_chain_secondary", L_CTRL, L_SHIFT));
         rows.add(new GestureRow(LEFT_CLICK, "help_chain_two_way", L_CTRL, L_ALT));
-        rows.add(new GestureRow(LEFT_CLICK, "help_chain_reverse", L_CTRL, R_SHIFT));
         rows.add(new GestureRow(LEFT_CLICK, "help_chain_reverse_to_node", R_SHIFT));
-        rows.add(new GestureRow(LEFT_CLICK, "help_chain_select", L_SHIFT));
-        rows.add(new GestureRow(LEFT_CLICK, "help_chain_end"));
-        rows.add(new GestureRow(RIGHT_CLICK, "help_chain_end_right_click"));
+        rows.add(GestureRow.either(LEFT_CLICK, RIGHT_CLICK, "help_chain_end"));
         return rows;
     }
 

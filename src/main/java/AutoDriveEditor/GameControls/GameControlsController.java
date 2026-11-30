@@ -168,7 +168,8 @@ public class GameControlsController<N> {
 
     /** True when a left click with these keys, on this node or on empty ground (null), creates a node. */
     public boolean wouldCreateNode(Set<GameModifier> mods, N hovered) {
-        return hovered == null && mods.contains(LEFT_CTRL);
+        // left Ctrl + right Shift (a reverse chained node) cannot be pressed with one hand: not a gesture
+        return hovered == null && mods.contains(LEFT_CTRL) && !mods.contains(RIGHT_SHIFT);
     }
 
     private boolean leftClick(Set<GameModifier> mods, N hovered, double worldX, double worldZ) {
@@ -181,12 +182,11 @@ public class GameControlsController<N> {
 
         // editor addition, in place of the game's subprio toggles: in the Select tool a left Shift + click
         // selects; the tool toggles the clicked node itself, this drops the pending node into the selection
-        if (only(mods, LEFT_SHIFT) && hovered != null) {
+        // a left Shift + click is a selection click of the Select tool: like a plain click, it ends a chain
+        if (only(mods, LEFT_SHIFT)) {
             if (selected == null) return false;
-            N pending = selected;
             selected = null;
             chainAnchor = null;
-            if (pending != hovered) graph.selectNodes(List.of(pending));
             return true;
         }
 
@@ -226,10 +226,10 @@ public class GameControlsController<N> {
 
         // mouseEventCreateWaypoint(): left Ctrl on empty ground
         if (wouldCreateNode(mods, hovered)) {
-            boolean subprio = lShift && !rShift;
-            boolean dual = lAlt && !rShift;
+            boolean subprio = lShift;
+            boolean dual = lAlt;
             N from = (chainAnchor != null && selected == chainAnchor) ? chainAnchor : null;
-            N created = graph.createNode(worldX, worldZ, subprio, from, rShift, dual);
+            N created = graph.createNode(worldX, worldZ, subprio, from, false, dual);
             if (created != null) {
                 chainAnchor = created;
                 selected = created;

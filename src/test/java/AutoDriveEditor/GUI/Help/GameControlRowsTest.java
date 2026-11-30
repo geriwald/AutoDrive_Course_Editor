@@ -114,9 +114,13 @@ public class GameControlRowsTest {
         assertNotNull(find(rows, LEFT_CLICK, "L-Ctrl"));
         assertNotNull(find(rows, LEFT_CLICK, "L-Ctrl", "L-Shift"));
         assertNotNull(find(rows, LEFT_CLICK, "L-Ctrl", "L-Alt"));
-        assertNotNull(find(rows, LEFT_CLICK, "L-Ctrl", "R-Shift"));
+        assertNull("left Ctrl + right Shift cannot be pressed", find(rows, LEFT_CLICK, "L-Ctrl", "R-Shift"));
         assertNotNull(find(rows, LEFT_CLICK, "R-Shift"));
-        assertNotNull("how to end it", find(rows, LEFT_CLICK));
+        assertNull("the left Shift click is a plain selection click", find(rows, LEFT_CLICK, "L-Shift"));
+        GestureRow end = find(rows, LEFT_CLICK);
+        assertNotNull("how to end it", end);
+        assertEquals("one row with both glyphs", RIGHT_CLICK, end.alsoMouse);
+        assertNull("no separate right-click row", find(rows, RIGHT_CLICK));
         for (GestureRow r : rows) assertTrue(r.meaningKey, EN.containsKey(r.meaningKey));
     }
 
@@ -139,6 +143,6 @@ public class GameControlRowsTest {
         }
         assertEquals("help_game_alt_drag_node", find(GameControlRows.selectRows(), RIGHT_DRAG, GameControlRows.L_ALT).meaningKey);
         assertNotNull(find(GameControlRows.selectRows(), LEFT_CLICK, GameControlRows.L_SHIFT));
-        assertEquals("help_chain_end_right_click", find(GameControlRows.chainRows(), RIGHT_CLICK).meaningKey);
+        assertEquals("help_chain_end", find(GameControlRows.chainRows(), LEFT_CLICK).meaningKey);
     }
 }
