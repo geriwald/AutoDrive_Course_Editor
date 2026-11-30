@@ -110,11 +110,9 @@ public class GameControlsManager extends RenderManager.Drawable {
         showInTextArea(pending ? getLocaleString("gamecontrols_pending_infotext") : "", true, false);
     }
 
+    // the event's button number: SwingUtilities also reads the button masks, where Alt can pass for the middle button
     private static GameMouseButton toGameButton(MouseEvent e) {
-        if (SwingUtilities.isLeftMouseButton(e)) return GameMouseButton.LEFT;
-        if (SwingUtilities.isMiddleMouseButton(e)) return GameMouseButton.MIDDLE;
-        if (SwingUtilities.isRightMouseButton(e)) return GameMouseButton.RIGHT;
-        return null;
+        return GameMouseButton.fromAwt(e.getButton());
     }
 
     private static MapNode nodeAt(MouseEvent e) {
