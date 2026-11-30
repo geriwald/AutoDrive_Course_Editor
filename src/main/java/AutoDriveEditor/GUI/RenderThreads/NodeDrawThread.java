@@ -1,6 +1,8 @@
 package AutoDriveEditor.GUI.RenderThreads;
 
 import AutoDriveEditor.Classes.Util_Classes.ProfileUtil;
+import AutoDriveEditor.GUI.Labels.MapLabelRenderer;
+import AutoDriveEditor.GUI.Labels.MapLabelRenderer.Segment;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
 import java.awt.*;
@@ -99,12 +101,12 @@ public class NodeDrawThread implements Runnable {
                         }
 
                         if (bDebugShowAllNodeID) {
-                            textDrawArray.add(new TextDisplayStore(String.valueOf(mapNode.id), nodePos, Color.WHITE, false, null, false, 1.0f));
+                            textDrawArray.add(TextDisplayStore.centred(nodePos, Segment.strong(String.valueOf(mapNode.id))));
                         }
 
                         if (bDebugShowHeight) {
                             Point2D newPoint = new Point2D.Double(nodePos.getX(), nodePos.getY() + 25);
-                            textDrawArray.add(new TextDisplayStore(String.valueOf(mapNode.y), newPoint, Color.WHITE, false, null, false, 1.0f));
+                            textDrawArray.add(TextDisplayStore.centred(newPoint, Segment.strong(String.valueOf(mapNode.y))));
                         }
 
                         if (mapNode.hasWarning()) {
@@ -127,10 +129,13 @@ public class NodeDrawThread implements Runnable {
                         if (mapNode.hasMapMarker()) {
                             if (mapNode.getMarkerName() != null) {
                                 Point2D nodeScreenPos = worldPosToScreenPos(mapNode.x, mapNode.z - 1 );
-                                String markerText = mapNode.getMarkerName();
                                 if (getMapPanel().hoveredNode == mapNode || bShowMarkerNames) {
-                                    if (mapNode == getMapPanel().hoveredNode) markerText += " ( " + mapNode.getMarkerGroup() + " )";
-                                    textDrawArray.add(new TextDisplayStore(markerText, nodeScreenPos, Color.WHITE, false, null, false , 1.0f));
+                                    // the label sits beside the pin, or beside the node when pins are hidden
+                                    Point2D pinPos = bShowMarkerIcons ? new Point2D.Double(nodeScreenPos.getX(), nodeScreenPos.getY() - 20) : nodePos;
+                                    Segment name = Segment.strong(mapNode.getMarkerName());
+                                    textDrawArray.add(mapNode == getMapPanel().hoveredNode
+                                            ? TextDisplayStore.marker(pinPos, name, Segment.muted("  " + mapNode.getMarkerGroup()))
+                                            : TextDisplayStore.marker(pinPos, name));
                                 }
                                 if (bShowMarkerIcons) {
                                     imageDrawArray.add(new ImageDisplayList(getMarkerImage(), (int) nodeScreenPos.getX(), (int) nodeScreenPos.getY() - 20));
@@ -208,23 +213,17 @@ public class NodeDrawThread implements Runnable {
     }
 
     private void drawText(Graphics g, ArrayList<TextDisplayStore> textList) {
-        FontMetrics fm = g.getFontMetrics();
-        for (TextDisplayStore list : textList) {
-            Rectangle2D rect = fm.getStringBounds(list.text, renderGraphics);
-            if (list.useBackground) {
-                Graphics2D gText = (Graphics2D) g.create();
-                gText.setComposite(AlphaComposite.SrcOver.derive(list.transparencyLevel));
-                gText.setColor(list.bgColour);
-                gText.fillRect((int)list.position.getX(),
-                        (int) list.position.getY() - fm.getAscent(),
-                        (int) rect.getWidth(),
-                        (int) rect.getHeight() + 2);
-                gText.setComposite(AlphaComposite.SrcOver.derive(1.0f));
-                gText.dispose();
+        Graphics2D gText = MapLabelRenderer.labelGraphics(g);
+        // marker labels already drawn in this frame, used to flip a label that would overlap
+        ArrayList<Rectangle2D> placed = new ArrayList<>();
+        for (TextDisplayStore entry : textList) {
+            if (entry.isMarker) {
+                MapLabelRenderer.drawMarkerLabel(gText, entry.position.getX(), entry.position.getY(), placed, entry.segments);
+            } else {
+                MapLabelRenderer.drawCentredLabel(gText, entry.position.getX(), entry.position.getY(), entry.segments);
             }
-            g.setColor(list.colour);
-            g.drawString(list.text, (int) (list.position.getX() - (rect.getWidth() / 2)), (int) (list.position.getY() + (( rect.getHeight() / 2) - 3)));
         }
+        gText.dispose();
     }
 
     private static class NodeDisplayList {
@@ -256,22 +255,17 @@ public class NodeDrawThread implements Runnable {
     }
 
     private static class TextDisplayStore {
-        final String text;
         final Point2D position;
-        final Color colour;
-        final boolean useBackground;
-        final Color bgColour;
-        final boolean bgTransparency;
-        final float transparencyLevel;
+        final boolean isMarker;
+        final Segment[] segments;
 
-        public TextDisplayStore(String text, Point2D textPos, Color textColour, boolean background, Color bgColour, boolean bgTransparency, float transparencyLevel) {
-            this.text = text;
-            this.position = textPos;
-            this.colour = textColour;
-            this.useBackground = background;
-            this.bgColour = bgColour;
-            this.bgTransparency = bgTransparency;
-            this.transparencyLevel = transparencyLevel;
+        private TextDisplayStore(Point2D position, boolean isMarker, Segment... segments) {
+            this.position = position;
+            this.isMarker = isMarker;
+            this.segments = segments;
         }
+
+        static TextDisplayStore marker(Point2D pinPos, Segment... segments) { return new TextDisplayStore(pinPos, true, segments); }
+        static TextDisplayStore centred(Point2D pos, Segment... segments) { return new TextDisplayStore(pos, false, segments); }
     }
 }

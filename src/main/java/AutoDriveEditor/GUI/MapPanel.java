@@ -3,6 +3,8 @@ package AutoDriveEditor.GUI;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.Util_Classes.ColourUtils;
 import AutoDriveEditor.Classes.Util_Classes.ProfileUtil;
+import AutoDriveEditor.GUI.Labels.MapLabelRenderer;
+import AutoDriveEditor.GUI.Labels.MapLabelRenderer.HoverRow;
 import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
 import AutoDriveEditor.GUI.RenderThreads.NodeDrawThread;
 import AutoDriveEditor.Listeners.MouseListener;
@@ -491,79 +493,20 @@ public class MapPanel extends JLayeredPane {
                 }
             }
 
-            // get the default font related information
-            FontMetrics fm = g2.getFontMetrics();
-            int lineHeight = fm.getHeight();
-
             if (!infoList.isEmpty()) {
-                // loop through all the strings to display, compare and update maxStringLength to use later
-                int maxStringLength = 0;
+                // light card in the UI font: muted headers, bold values, and a colour
+                // stripe for the sections whose header colour carries a meaning
+                ArrayList<HoverRow> rows = new ArrayList<>();
+                Color sectionAccent = null;
                 for (NodeHoverTextList infoEntry : infoList) {
-                    if (fm.stringWidth(infoEntry.text) >= maxStringLength) maxStringLength = fm.stringWidth(infoEntry.text);
+                    boolean header = infoEntry.type == TYPE_HEADER;
+                    if (header) sectionAccent = Color.WHITE.equals(infoEntry.bgColour) ? null : infoEntry.bgColour;
+                    rows.add(new HoverRow(header, sectionAccent, MapLabelRenderer.hoverSegments(infoEntry.text, header)));
                 }
-
-                int maxWidth = maxStringLength + (fm.getAscent() * 2);
-                int numFooters = 0;
-                int totalHeight = 0;
-                int totalEntries = 0;
-
                 Point2D screenPos = worldPosToScreenPos(hoveredNode.x, hoveredNode.z);
-                int bgStartX = Math.max(0, (int) (screenPos.getX() + nodeSizeScaledHalf));
-                int bgStartY = Math.max(0, (int) screenPos.getY());
-
-                int infoBoxBottomPos = bgStartY + (infoList.size() * lineHeight);
-                int infoBoxRightPos = bgStartX + maxWidth;
-
-                if (infoBoxBottomPos > getMapPanel().getHeight()) {
-                    bgStartY -= (infoBoxBottomPos - getMapPanel().getHeight());
-                }
-
-                if (infoBoxRightPos > getMapPanel().getWidth()) {
-                    bgStartX -= (infoBoxRightPos - getMapPanel().getWidth());
-                }
-
-                for (NodeHoverTextList infoEntry : infoList) {
-
-                    // draw the transparent background colour
-                    g2.setComposite(AlphaComposite.SrcOver.derive(infoEntry.transparency));
-                    g2.setColor(infoEntry.bgColour);
-                    g2.fillRect(bgStartX, bgStartY + (lineHeight * totalEntries), maxWidth, lineHeight);
-
-                    // draw the text
-                    int textCentreOffset;
-                    g2.setComposite(AlphaComposite.SrcOver.derive(1.0f));
-                    g2.setColor(infoEntry.fgColour);
-                    if (infoEntry.centreText) {
-                        textCentreOffset = ( maxWidth - fm.stringWidth(infoEntry.text)) / 2;
-                    } else {
-                        textCentreOffset = fm.getAscent() / 2;
-                    }
-                    g2.drawString(infoEntry.text, bgStartX + textCentreOffset, (bgStartY + fm.getAscent()) + (lineHeight * totalEntries));
-
-                    // draw a border if the entry type is TYPE_HEADER
-                    if (infoEntry.type == TYPE_HEADER) {
-                        g2.setColor(Color.BLACK);
-                        // Draw HEADER border
-                        g2.drawRect(bgStartX, bgStartY + (lineHeight * totalEntries), maxWidth, lineHeight);
-                        // Draw the border around all the footers
-                        if (numFooters > 0) {
-                            g2.drawRect(bgStartX, bgStartY + (totalHeight - (lineHeight * numFooters)), maxWidth, (lineHeight * numFooters));
-                        }
-                        numFooters = 0;
-                    } else {
-                        numFooters++;
-                    }
-
-                    // if we have reached the end of the list, draw the rectangular outline around the last group of footers
-                    if (totalEntries == infoList.size() - 1) {
-                        if (numFooters > 0) {
-                            g2.setColor(Color.BLACK);
-                            g2.drawRect(bgStartX, bgStartY + (totalHeight - (lineHeight * (numFooters - 1))), maxWidth, (lineHeight * numFooters));
-                        }
-                    }
-                    totalHeight += fm.getHeight();
-                    totalEntries++;
-                }
+                Graphics2D gLabel = MapLabelRenderer.labelGraphics(g2);
+                MapLabelRenderer.drawHoverBox(gLabel, rows, screenPos.getX(), screenPos.getY(), nodeSizeScaledHalf, getMapPanel().getWidth(), getMapPanel().getHeight());
+                gLabel.dispose();
             }
         }
     }
