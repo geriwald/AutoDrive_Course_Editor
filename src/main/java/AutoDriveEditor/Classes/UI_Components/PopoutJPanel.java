@@ -74,6 +74,8 @@ public class PopoutJPanel extends JPanel {
     public PopoutJPanel(Component parentComponent, LayoutManager layout, String headerText, Justification justify, boolean bUseSeparator, boolean doubleBuffered) {
         setBorder(new PopupBorder());
         popupPanel = this;
+        // open in a window of its own, so the docked and floating Help and Legend panels never cover it
+        putClientProperty(com.formdev.flatlaf.FlatClientProperties.POPUP_FORCE_HEAVY_WEIGHT, true);
         this.anchor = parentComponent;
         // use the super.setLayout() method to avoid calling the overridden method
         super.setLayout(new MigLayout("insets 5, gap 5"));
@@ -137,11 +139,14 @@ public class PopoutJPanel extends JPanel {
             @Override
             public void ancestorAdded(AncestorEvent event) {
                 Window window = SwingUtilities.getWindowAncestor(PopoutJPanel.this);
-                if (window != null) {
+                // once only: the dropdown moves between the map and its popup window
+                if (window != null && !outsideClickListenerAdded) {
+                    outsideClickListenerAdded = true;
                     getMapPanel().addMouseListener(new MouseAdapter() {
                         @Override
                         public void mousePressed(MouseEvent e) {
-                            if (!popupPanel.contains(e.getPoint()) && !isSticky) {
+                            // in its own window, any press on the map is outside it
+                            if ((popup != null || !popupPanel.contains(e.getPoint())) && !isSticky) {
                                 playClosingAnimation();
                             }
                         }
@@ -208,7 +213,29 @@ public class PopoutJPanel extends JPanel {
         }
     }
 
+    // the window the dropdown is shown in, above everything; null while closed or when shown in place
+    private Popup popup;
+    private boolean outsideClickListenerAdded;
+
+    /** @return where the dropdown opens on screen: just under its button, aligned as set */
+    Point screenLocationUnder(Point anchorOnScreen, int anchorHeight, int anchorWidth, int width) {
+        int xOffset = justification == Justification.CENTER ? (anchorWidth / 2) - (width / 2)
+                : justification == Justification.RIGHT ? anchorWidth - width : 0;
+        return new Point(anchorOnScreen.x + xOffset, anchorOnScreen.y + anchorHeight + 2);
+    }
+
     public void playOpeningAnimation() {
+        if (anchor != null && anchor.isShowing() && !GraphicsEnvironment.isHeadless()) {
+            if (popup != null) popup.hide();
+            if (getParent() != null) getParent().remove(this);
+            currentHeight = getPreferredSize().height;
+            setSize(getPreferredSize());
+            setVisible(true);
+            Point at = screenLocationUnder(anchor.getLocationOnScreen(), anchor.getHeight(), anchor.getWidth(), getPreferredSize().width);
+            popup = PopupFactory.getSharedInstance().getPopup(anchor, this, at.x, at.y);
+            popup.show();
+            return;
+        }
         if (animationTimer.isRunning()) animationTimer.stop();
         currentHeight = 0;
         this.setSize(this.getPreferredSize().width, (int) currentHeight);
@@ -223,6 +250,12 @@ public class PopoutJPanel extends JPanel {
     }
 
     public void playClosingAnimation() {
+        if (popup != null) {
+            popup.hide();
+            popup = null;
+            setVisible(false);
+            return;
+        }
         if (animationTimer.isRunning()) {
             animationTimer.stop();
         }
