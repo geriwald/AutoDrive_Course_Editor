@@ -35,6 +35,7 @@ public final class GameControlRows {
         rows.add(new GestureRow(RIGHT_DRAG, "help_game_right_drag_node"));
         rows.add(new GestureRow(RIGHT_DRAG, "help_game_shift_drag_node", L_SHIFT));
         rows.add(new GestureRow(LEFT_CLICK, "help_game_chain_start", L_CTRL));
+        rows.add(new GestureRow(RIGHT_CLICK, "help_game_clear_selection"));
         return rows;
     }
 

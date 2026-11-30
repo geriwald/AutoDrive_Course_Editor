@@ -43,6 +43,15 @@ public class MultiSelectButton extends BaseButton {
     @Override
     public String getModeSuffix() { return useFreeformSelection ? getLocaleString("toolbar_mode_suffix_freeform") : null; }
 
+    @Override
+    public java.util.List<String> modeNames() { return java.util.Arrays.asList(getLocaleString("toolbar_nodes_select_rectangular"), getLocaleString("toolbar_nodes_select_freeform")); }
+
+    @Override
+    public int currentMode() { return useFreeformSelection ? 1 : 0; }
+
+    @Override
+    public String modeNoun() { return getLocaleString("help_mode_noun_selection"); }
+
     private final String FREEFORM = "Freeform";
     private final String RECTANGULAR = "Rectangular";
 

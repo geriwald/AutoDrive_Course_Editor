@@ -85,7 +85,10 @@ public class GuidePanel extends JPanel implements Scrollable {
 
     /** While a chain is under way: how to grow it, connect it and end it. */
     private void buildChain() {
-        add(title(getLocaleString("help_chain_title")));
+        JLabel chainTitle = new JLabel(getLocaleString("help_chain_title"), AutoDriveEditor.Managers.IconManager.getSVGIcon(AutoDriveEditor.Managers.IconManager.CHAIN_GUIDE_ICON, 24, 24), SwingConstants.LEFT);
+        chainTitle.setIconTextGap(8);
+        chainTitle.setFont(chainTitle.getFont().deriveFont(Font.BOLD, chainTitle.getFont().getSize2D() * 1.2f));
+        add(chainTitle);
         add(wrapped(getLocaleString("help_chain_what")), "gaptop 2");
         add(gestureRows(GameControlRows.chainRows()), "gaptop 6");
     }
@@ -126,6 +129,11 @@ public class GuidePanel extends JPanel implements Scrollable {
             modeLine.add(new LegendSymbols.KeyCaps(java.util.Arrays.asList(shortcut.split("\\s+\\+\\s+"))));
         }
         if (modeLine.getComponentCount() > 0) add(modeLine);
+        // the modes the button switches between, always in the same place
+        if (tool instanceof BaseButton && ((BaseButton) tool).modeNames() != null) {
+            BaseButton b = (BaseButton) tool;
+            add(new ModeSwitchLine(b.modeNames(), b.currentMode(), b.modeNoun()), "gaptop 2");
+        }
         for (String s : what) add(wrapped(s), "gaptop 2");
 
         // only the steps of the active mode: in Game Controls mode, the in-game gestures (they work
@@ -134,12 +142,19 @@ public class GuidePanel extends JPanel implements Scrollable {
         if (!gameRows.isEmpty()) {
             add(title(getLocaleString(tool instanceof MultiSelectButton ? "help_steps_game" : "help_steps_game_in_select")), "gaptop 8");
             add(gestureRows(gameRows));
-            String label = tool instanceof BaseButton ? ((BaseButton) tool).getToolbarLabel() : name;
-            add(title(getLocaleString("help_steps_with_tool").replace("{tool}", label)), "gaptop 8");
+            // what the tool adds to the gestures; a tool may say "nothing more" to avoid repeating them
+            String gameStepsKey = guide == null ? null : "help_tool_" + tool.getButtonID() + "_game_steps";
+            List<String> toolSteps = gameStepsKey != null && AutoDriveEditor.Locale.LocaleManager.localeString.containsKey(gameStepsKey)
+                    ? ToolGuides.lines(getLocaleString(gameStepsKey), select) : steps;
+            if (!toolSteps.isEmpty()) {
+                String label = tool instanceof BaseButton ? ((BaseButton) tool).getToolbarLabel() : name;
+                add(title(getLocaleString("help_steps_with_tool").replace("{tool}", label)), "gaptop 8");
+                addSteps(toolSteps);
+            }
         } else {
             add(title(getLocaleString("help_steps")), "gaptop 8");
+            addSteps(steps);
         }
-        addSteps(steps);
         if (GameControlRows.isSupported() && !game) add(nudge(), "gaptop 8");
     }
 

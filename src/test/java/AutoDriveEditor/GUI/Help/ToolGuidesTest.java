@@ -77,11 +77,12 @@ public class ToolGuidesTest {
     }
 
     @Test
-    public void theConnectToolsShowTheLinePreviewAndTheirButtonIcons() {
+    public void theConnectToolsShowTheLinePreview() {
         for (String id : new String[]{"NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton"}) {
             String steps = EN.getString("help_tool_" + id + "_steps");
             assertTrue(id, steps.contains("{figure:line_preview}"));
-            assertTrue(id, steps.contains("{icon:"));
+            // the Normal / Secondary switch is the mode line under the header now, not a step
+            assertFalse(id, steps.contains("Right click the tool button"));
             assertTrue(id, steps.contains("Settings"));
         }
     }

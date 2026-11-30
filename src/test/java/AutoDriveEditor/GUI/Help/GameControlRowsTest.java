@@ -102,7 +102,8 @@ public class GameControlRowsTest {
         assertNotNull(find(rows, RIGHT_DRAG, "L-Shift"));
         assertNotNull("one line: how to start a chain", find(rows, LEFT_CLICK, "L-Ctrl"));
         for (GestureRow r : rows) {
-            assertNotEquals("destinations live elsewhere", RIGHT_CLICK, r.mouse);
+            // destinations (a right click with a modifier) live elsewhere; a plain right click clears the selection
+            assertFalse("destinations live elsewhere: " + r, r.mouse == RIGHT_CLICK && !r.keys.isEmpty());
             assertTrue("no chain modifier in the Select guide: " + r, r.keys.size() <= 1);
         }
     }
