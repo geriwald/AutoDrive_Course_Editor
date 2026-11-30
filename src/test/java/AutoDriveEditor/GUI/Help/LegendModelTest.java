@@ -123,4 +123,19 @@ public class LegendModelTest {
         assertEquals(ConnectionKind.REVERSE, rows.get(2).main.kind);
         assertEquals(ConnectionKind.SUBPRIO_REVERSE, rows.get(2).secondary.kind);
     }
+
+    @Test
+    public void aMixedTwoWayLinkIsHalfNormalHalfSecondary() {
+        ConnectionEntry mixed = LegendModel.mixedDualEntry(COLOURS);
+        assertTrue(mixed.dual);
+        assertEquals(COLOURS.nodeRegular, mixed.fromNode);
+        assertEquals(COLOURS.nodeSubprio, mixed.toNode);
+        assertEquals("half next to the secondary node", COLOURS.connectDualSubprio, mixed.colour);
+        assertEquals("half next to the normal node", COLOURS.connectDual, mixed.startHalfColour);
+    }
+
+    @Test
+    public void otherLinksUseOneColourOnBothHalves() {
+        for (ConnectionEntry e : LegendModel.connectionEntries(COLOURS)) assertEquals(e.colour, e.startHalfColour);
+    }
 }

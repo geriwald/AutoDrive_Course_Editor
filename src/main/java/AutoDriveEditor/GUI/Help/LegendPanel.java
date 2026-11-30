@@ -47,6 +47,9 @@ public class LegendPanel extends JPanel implements Scrollable {
             connections.add(new JLabel(LegendSymbols.connection(row.main)));
             connections.add(new JLabel(LegendSymbols.connection(row.secondary)));
         }
+        LegendModel.ConnectionEntry mixed = LegendModel.mixedDualEntry(colours);
+        connections.add(new JLabel(getLocaleString(mixed.labelKey)));
+        connections.add(new JLabel(LegendSymbols.connection(mixed)), "span 2");
         add(connections);
         add(dim(getLocaleString("help_legend_secondary_rule")), "gaptop 4");
         revalidate();

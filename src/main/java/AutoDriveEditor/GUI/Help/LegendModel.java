@@ -13,7 +13,7 @@ public final class LegendModel {
 
     public enum NodeKind { REGULAR, SUBPRIO, JUNCTION, SELECTED, HOVERED, DESTINATION, PARKING, CONTROL }
 
-    public enum ConnectionKind { REGULAR, DUAL, REVERSE, SUBPRIO, SUBPRIO_DUAL, SUBPRIO_REVERSE }
+    public enum ConnectionKind { REGULAR, DUAL, REVERSE, SUBPRIO, SUBPRIO_DUAL, SUBPRIO_REVERSE, MIXED_DUAL }
 
     /** One node symbol: a filled node, an optional selection ring and an optional badge. */
     public static final class NodeEntry {
@@ -38,11 +38,18 @@ public final class LegendModel {
         public final boolean dual;
         public final Color fromNode;
         public final Color toNode;
+        /** Colour of the half next to fromNode: a link is coloured by the node it leads into. */
+        public final Color startHalfColour;
 
         ConnectionEntry(ConnectionKind kind, String labelKey, Color colour, boolean dual, Color fromNode, Color toNode) {
+            this(kind, labelKey, colour, colour, dual, fromNode, toNode);
+        }
+
+        ConnectionEntry(ConnectionKind kind, String labelKey, Color colour, Color startHalfColour, boolean dual, Color fromNode, Color toNode) {
             this.kind = kind;
             this.labelKey = labelKey;
             this.colour = colour;
+            this.startHalfColour = startHalfColour;
             this.dual = dual;
             this.fromNode = fromNode;
             this.toNode = toNode;
@@ -85,6 +92,11 @@ public final class LegendModel {
         list.add(new NodeEntry(NodeKind.PARKING, "help_legend_node_parking", c.nodeRegular, null));
         list.add(new NodeEntry(NodeKind.CONTROL, "help_legend_node_control", c.nodeControl, null));
         return Collections.unmodifiableList(list);
+    }
+
+    /** A two-way link between a normal and a secondary node: each half takes the colour of the node it leads into. */
+    public static ConnectionEntry mixedDualEntry(LegendColours c) {
+        return new ConnectionEntry(ConnectionKind.MIXED_DUAL, "help_legend_row_two_way_mixed", c.connectDualSubprio, c.connectDual, true, c.nodeRegular, c.nodeSubprio);
     }
 
     public static List<ConnectionEntry> connectionEntries(LegendColours c) {
