@@ -67,16 +67,19 @@ public class Toolbar extends JPanel {
         //
 
         JPanel nodePanel = addButtonPanel("toolbar_nodes");
+        // In workflow order: select, place nodes, connect them, fix the connections, edit
+        // the nodes, delete. Move heads the last row of the grid, so hiding it in game
+        // controls mode leaves the first two rows in place.
         addToolbarButton(new MultiSelectButton(nodePanel));
-        addToolbarButton(new MoveNodeButton(nodePanel));
-        addToolbarButton(new NormalConnectionButton(nodePanel));
         addToolbarButton(new AddPrimaryNodeButton(nodePanel));
-        addToolbarButton(new DualConnectionButton(nodePanel));
         addToolbarButton(new AddSecondaryNodeButton(nodePanel));
+        addToolbarButton(new NormalConnectionButton(nodePanel));
+        addToolbarButton(new DualConnectionButton(nodePanel));
         addToolbarButton(new ReverseConnectionButton(nodePanel));
-        addToolbarButton(new SwapNodePriorityButton(nodePanel));
-        addToolbarButton(new FlipDirectionButton(nodePanel));
         addToolbarButton(new CycleConnectionTypeButton(nodePanel));
+        addToolbarButton(new FlipDirectionButton(nodePanel));
+        addToolbarButton(new MoveNodeButton(nodePanel));
+        addToolbarButton(new SwapNodePriorityButton(nodePanel));
         addToolbarButton(new RotationButton(nodePanel));
         addToolbarButton(new DeleteNodeButton(nodePanel));
 
