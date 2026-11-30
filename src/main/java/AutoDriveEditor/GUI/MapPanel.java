@@ -418,9 +418,6 @@ public class MapPanel extends JLayeredPane {
             if (hoveredNode.isParkDestination()) {
                 infoList.add(new NodeHoverTextList("Park Destination " + hoveredNode.getParkingID(), TYPE_HEADER, Color.WHITE, new Color(16, 106, 238
                 ), true, 1.0f));
-                for (String vehicleId : hoveredNode.getParkedVehiclesList()) {
-                    infoList.add(new NodeHoverTextList("Vehicle ID : " + vehicleId, TYPE_FOOTER, Color.BLACK, Color.CYAN, true, 1.0f));
-                }
             }
 
             if (hoveredNode.y == -1) {
