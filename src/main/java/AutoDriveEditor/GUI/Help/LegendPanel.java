@@ -6,6 +6,7 @@ import javax.swing.*;
 import java.awt.*;
 
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
+import static AutoDriveEditor.XMLConfig.EditorXML.bCentredArrows;
 import static AutoDriveEditor.XMLConfig.EditorXML.bFilledArrows;
 
 /** The map symbols: nodes and connections, drawn with the map's own icons, arrows and current colours. */
@@ -22,7 +23,7 @@ public class LegendPanel extends JPanel implements Scrollable {
 
     public void refresh() {
         LegendColours colours = LegendColours.fromEditorSettings();
-        String now = colours.hashCode() + ":" + bFilledArrows;
+        String now = colours.hashCode() + ":" + bFilledArrows + ":" + bCentredArrows;
         if (now.equals(shownSignature)) return;
         shownSignature = now;
         removeAll();

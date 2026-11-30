@@ -156,17 +156,42 @@ public class ConnectionDrawThread implements Runnable{
     }
 
     /**
+     * Marks the one-way links whose two nodes are also joined the other way by another
+     * one-way link (for example a regular link and a reverse one): their centred arrows
+     * are drawn base to base.
+     */
+    static boolean[] pairedLinks(java.util.List<ConnectionDrawList> links) {
+        java.util.Set<String> directed = new java.util.HashSet<>();
+        for (ConnectionDrawList link : links) {
+            if (!link.isDual) directed.add(key(link.startPos, link.endPos));
+        }
+        boolean[] paired = new boolean[links.size()];
+        for (int i = 0; i < links.size(); i++) {
+            ConnectionDrawList link = links.get(i);
+            paired[i] = !link.isDual && directed.contains(key(link.endPos, link.startPos));
+        }
+        return paired;
+    }
+
+    private static String key(Point2D from, Point2D to) {
+        return Math.round(from.getX()) + "," + Math.round(from.getY()) + ">" + Math.round(to.getX()) + "," + Math.round(to.getY());
+    }
+
+    /**
      * Draws the links and their arrowheads; an arrow ending at a selected node stops
-     * outside its selection ring.
+     * outside its selection ring. In the centred style, dual links have no arrowhead and
+     * one-way links have one in their middle.
      *
      * @return the number of links too short to draw
      */
-    public static int drawLinks(Graphics2D g, java.util.List<ConnectionDrawList> links, double nodeSize, double arrowLength, boolean filled, float hiddenAlpha) {
+    public static int drawLinks(Graphics2D g, java.util.List<ConnectionDrawList> links, double nodeSize, double arrowLength, boolean filled, float hiddenAlpha, boolean centred) {
         Graphics2D gTrans = (Graphics2D) g.create();
         double half = nodeSize / 2;
         Polygon p = new Polygon();
         int skipped = 0;
-        for (ConnectionDrawList link : links) {
+        boolean[] paired = centred ? pairedLinks(links) : null;
+        for (int i = 0; i < links.size(); i++) {
+            ConnectionDrawList link = links.get(i);
             int sx = (int) link.startPos.getX(), sy = (int) link.startPos.getY(), ex = (int) link.endPos.getX(), ey = (int) link.endPos.getY();
             double distance = Math.hypot(ex - sx, ey - sy);
             if (distance < 1) {
@@ -178,7 +203,13 @@ public class ConnectionDrawThread implements Runnable{
             gTrans.setColor(link.colour);
             gTrans.drawLine((int) (sx - ox), (int) (sy - oy), (int) (ex + ox), (int) (ey + oy));
             if (nodeSize < 2.0) continue;
-            double[] arrow = ArrowHead.compute(sx, sy, ex, ey, SelectionHighlight.arrowTipRadius(nodeSize, link.endSelected), arrowLength, link.isDual);
+            double[] arrow;
+            if (centred) {
+                if (link.isDual) continue;
+                arrow = ArrowHead.centred(sx, sy, ex, ey, SelectionHighlight.arrowTipRadius(nodeSize, link.endSelected), arrowLength, paired[i]);
+            } else {
+                arrow = ArrowHead.compute(sx, sy, ex, ey, SelectionHighlight.arrowTipRadius(nodeSize, link.endSelected), arrowLength, link.isDual);
+            }
             if (arrow == null) continue;
             if (filled) {
                 p.addPoint((int) arrow[0], (int) arrow[1]);
@@ -198,7 +229,7 @@ public class ConnectionDrawThread implements Runnable{
     private int drawArrowList(Graphics g, ArrayList<ConnectionDrawThread.ConnectionDrawList> nodeList) {
         if (nodeList.isEmpty()) return 0;
         return drawLinks((Graphics2D) g, nodeList, nodeSizeScaled, NodeScreenSize.arrowBase(nodeSize, zoomLevel) * 0.7,
-                bFilledArrows, hiddenNodesTransparencyLevel);
+                bFilledArrows, hiddenNodesTransparencyLevel, bCentredArrows);
     }
 
     /**
@@ -222,8 +253,11 @@ public class ConnectionDrawThread implements Runnable{
         double offsetY = scaledNodeSize * 0.5 * Math.sin(angleRad);
 
         if (scaledNodeSize >= 2.0) {
-            // tip just outside the drawn node edge, wings measured from the tip
-            double[] arrow = ArrowHead.compute(sx, sy, ex, ey, scaledNodeSize * 0.5, arrowBase * 0.7, isDual);
+            // tip just outside the drawn node edge, wings measured from the tip;
+            // the centred style puts it in the middle and leaves dual links without one
+            double[] arrow = bCentredArrows
+                    ? (isDual ? null : ArrowHead.centred(sx, sy, ex, ey, scaledNodeSize * 0.5, arrowBase * 0.7, false))
+                    : ArrowHead.compute(sx, sy, ex, ey, scaledNodeSize * 0.5, arrowBase * 0.7, isDual);
             if (arrow != null) {
                 if (filledArrows) {
                     p.addPoint((int) arrow[0], (int) arrow[1]);

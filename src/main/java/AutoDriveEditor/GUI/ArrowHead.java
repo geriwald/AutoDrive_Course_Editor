@@ -41,4 +41,34 @@ public final class ArrowHead {
                 tipX + (ux * cos - uy * sin) * length, tipY + (ux * sin + uy * cos) * length,
                 tipX + (ux * cos + uy * sin) * length, tipY + (-ux * sin + uy * cos) * length};
     }
+
+    private static final double CENTRED_WING_ANGLE = Math.toRadians(30);
+
+    /**
+     * Arrowhead in the middle of the link, wider than the classic one. A lone arrow is
+     * centred on the middle; a paired one (the link back is a different one-way link)
+     * has its base on the middle, so the two arrows meet base to base.
+     *
+     * @return {tipX, tipY, leftX, leftY, rightX, rightY}, or null when there is no room for an arrow
+     */
+    public static double[] centred(double sx, double sy, double ex, double ey, double nodeRadius, double arrowLength, boolean paired) {
+        double distance = Math.hypot(ex - sx, ey - sy);
+        double room = distance - 2 * (nodeRadius + TIP_GAP);
+        double cos = Math.cos(CENTRED_WING_ANGLE), sin = Math.sin(CENTRED_WING_ANGLE);
+        double length = Math.min(arrowLength, room / (cos * (paired ? 2 : 1)));
+        if (length < MIN_LENGTH) return null;
+
+        // unit vector from the start node towards the end node
+        double ux = (ex - sx) / distance, uy = (ey - sy) / distance;
+        double depth = length * cos;
+        double midX = (sx + ex) / 2, midY = (sy + ey) / 2;
+        double tipOffset = paired ? depth : depth / 2;
+        double tipX = midX + ux * tipOffset, tipY = midY + uy * tipOffset;
+        // wings go back from the tip, against the direction of travel
+        double bx = -ux, by = -uy;
+        return new double[]{
+                tipX, tipY,
+                tipX + (bx * cos - by * sin) * length, tipY + (bx * sin + by * cos) * length,
+                tipX + (bx * cos + by * sin) * length, tipY + (-bx * sin + by * cos) * length};
+    }
 }

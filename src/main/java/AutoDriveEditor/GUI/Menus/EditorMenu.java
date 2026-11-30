@@ -106,6 +106,7 @@ public class EditorMenu extends JMenuBar{
         displayMenu.add(new ShowMarkerIcons());
         displayMenu.add(new ShowParkingIcons());
         displayMenu.add(new ShowJunctionNodes());
+        displayMenu.add(new ShowCentredArrows());
         displayMenu.add(new ShowNodeID());
 
         // Create the Scan Menu
