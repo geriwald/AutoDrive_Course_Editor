@@ -54,8 +54,19 @@ public class KeyBindingRowsTest {
                 b("NEW_LINEAR_LINE_SHORTCUT", "L"), b("NEW_NODE_SHORTCUT", "N"))).get(0);
         List<String> ids = new java.util.ArrayList<>();
         for (Binding row : nodes.rows) ids.add(row.id);
-        assertEquals(Arrays.asList("NEW_NODE_SHORTCUT", "NODE_PRIORITY_SHORTCUT", "NEW_LINEAR_LINE_SHORTCUT",
-                "FLIP_CONNECTION_SHORTCUT", "MOVE_NODE_SHORTCUT", "ROTATE_NODES_SHORTCUT", "DELETE_SHORTCUT"), ids);
+        assertEquals(Arrays.asList("NEW_NODE_SHORTCUT", "NODE_PRIORITY_SHORTCUT",
+                "MOVE_NODE_SHORTCUT", "ROTATE_NODES_SHORTCUT", "DELETE_SHORTCUT"), ids);
+    }
+
+    @Test
+    public void linkRowsShareTheLinksGroupWithTheCurves() {
+        List<Group> groups = KeyBindingRows.build(Arrays.asList(b("BEZIER_CURVE_SHORTCUT", "B"), b("FLIP_CONNECTION_SHORTCUT", "F"),
+                b("CYCLE_CONNECTION_TYPE_SHORTCUT", "C"), b("NEW_LINEAR_LINE_SHORTCUT", "L"), b("MOVE_NODE_SHORTCUT", "M")));
+        assertEquals(KeyBindingRows.GROUP_LINKS, groups.get(1).titleKey);
+        List<String> ids = new java.util.ArrayList<>();
+        for (Binding row : groups.get(1).rows) ids.add(row.id);
+        assertEquals(Arrays.asList("NEW_LINEAR_LINE_SHORTCUT", "CYCLE_CONNECTION_TYPE_SHORTCUT", "FLIP_CONNECTION_SHORTCUT",
+                "BEZIER_CURVE_SHORTCUT"), ids);
     }
 
     @Test

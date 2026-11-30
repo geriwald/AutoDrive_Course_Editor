@@ -49,7 +49,7 @@ public class HelpLocaleKeysTest {
 
     @Test
     public void panelKeysExist() {
-        for (String k : new String[]{KeyBindingRows.GROUP_NODES, KeyBindingRows.GROUP_CURVES, KeyBindingRows.GROUP_MARKERS,
+        for (String k : new String[]{KeyBindingRows.GROUP_NODES, KeyBindingRows.GROUP_LINKS, KeyBindingRows.GROUP_MARKERS,
                 KeyBindingRows.GROUP_ALIGN, KeyBindingRows.GROUP_EDIT, KeyBindingRows.GROUP_VIEW, KeyBindingRows.GROUP_OTHER,
                 "help_panel_tooltip", "menu_help_controls", "help_section_nodes", "help_section_connections",
                 "help_section_mouse", "help_keys_unassigned", "help_textpanel_tool_mode", "help_textpanel_game_mode", "help_textpanel_game_none", "help_textpanel_game_nudge", "help_textpanel_game_active", "help_textpanel_shortcuts", "help_textpanel_no_tool_hint", "panel_help_title", "panel_legend_title", "panel_close_tooltip", "panel_float", "panel_dock"}) assertKey(k);

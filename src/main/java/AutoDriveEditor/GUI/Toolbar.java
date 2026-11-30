@@ -70,27 +70,27 @@ public class Toolbar extends JPanel {
         //
 
         JPanel nodePanel = addButtonPanel("toolbar_nodes");
-        // In workflow order: select, place nodes (Normal or Secondary mode) and set their priority, connect them, fix
-        // the connections, edit the nodes, delete. Move sits in the last row of the grid,
-        // so hiding it in game controls mode leaves the first two rows in place.
+        // select, place nodes (Normal or Secondary mode) and set their priority, move, rotate,
+        // delete. Hiding Move in game controls mode lets Rotate and Delete close the gap.
         addToolbarButton(new MultiSelectButton(nodePanel));
         addToolbarButton(new AddPrimaryNodeButton(nodePanel));
         addToolbarButton(new SwapNodePriorityButton(nodePanel));
-        addToolbarButton(new NormalConnectionButton(nodePanel));
-        addToolbarButton(new DualConnectionButton(nodePanel));
-        addToolbarButton(new ReverseConnectionButton(nodePanel));
-        addToolbarButton(new CycleConnectionTypeButton(nodePanel));
-        addToolbarButton(new FlipDirectionButton(nodePanel));
         addToolbarButton(new MoveNodeButton(nodePanel));
         addToolbarButton(new RotationButton(nodePanel));
         addToolbarButton(new DeleteNodeButton(nodePanel));
 
         //
-        // Curve panel
+        // Links panel: draw links, fix them, then the curves
         //
 
-        JPanel curvesPanel = addButtonPanel("toolbar_curves");
-        addToolbarButton(new BezierCurveButton(curvesPanel));
+        JPanel linksPanel = addButtonPanel("toolbar_links");
+        addToolbarButton(new NormalConnectionButton(linksPanel));
+        addToolbarButton(new DualConnectionButton(linksPanel));
+        addToolbarButton(new ReverseConnectionButton(linksPanel));
+        addToolbarButton(new CycleConnectionTypeButton(linksPanel));
+        addToolbarButton(new FlipDirectionButton(linksPanel));
+        addToolbarButton(new BezierCurveButton(linksPanel));
+        if (EXPERIMENTAL) addToolbarButton(new ArcSplineButton(linksPanel));
 
         //
         // Marker panel
@@ -129,7 +129,6 @@ public class Toolbar extends JPanel {
         //
         if (EXPERIMENTAL) {
             JPanel experimentalPanel = addButtonPanel("toolbar_experimental");
-            addToolbarButton(new ArcSplineButton(experimentalPanel));
             addToolbarButton(new TestButton(experimentalPanel));
             addToolbarButton(new RoadConnection(experimentalPanel));
             addToolbarButton(new ScaleButton(experimentalPanel));

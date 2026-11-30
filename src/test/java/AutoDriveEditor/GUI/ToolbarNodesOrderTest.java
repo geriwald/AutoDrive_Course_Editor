@@ -16,14 +16,15 @@ import static org.junit.Assert.*;
 
 public class ToolbarNodesOrderTest {
 
-    // select, place nodes and set their priority, connect them, fix connections, edit nodes, delete
+    // select, place nodes and set their priority, edit them, delete
     private static final List<String> NODES_ORDER = Arrays.asList(
-            "MultiSelectButton",
-            "AddPrimaryNodeButton", "SwapNodePriorityButton",
+            "MultiSelectButton", "AddPrimaryNodeButton", "SwapNodePriorityButton",
+            "MoveNodeButton", "RotateButton", "DeleteNodeButton");
+
+    // everything about links: draw them, fix them, then curves
+    private static final List<String> LINKS_ORDER = Arrays.asList(
             "NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton",
-            "CycleConnectionTypeButton", "FlipDirectionButton",
-            "MoveNodeButton", "RotateButton",
-            "DeleteNodeButton");
+            "CycleConnectionTypeButton", "FlipDirectionButton", "BezierCurveButton");
 
     private JPanel nodePanel;
 
@@ -38,9 +39,11 @@ public class ToolbarNodesOrderTest {
         SharedToolbar.reset();
     }
 
-    private List<String> panelOrder() {
+    private List<String> panelOrder() { return panelOrder(nodePanel); }
+
+    private static List<String> panelOrder(JPanel panel) {
         List<String> ids = new ArrayList<>();
-        for (Component c : nodePanel.getComponents()) {
+        for (Component c : panel.getComponents()) {
             BaseButton b = AutoDriveEditor.Managers.ButtonManager.getButton((AbstractButton) c);
             ids.add(b.getButtonID());
         }
@@ -59,12 +62,19 @@ public class ToolbarNodesOrderTest {
     }
 
     @Test
-    public void hidingMoveInGameControlsModeOnlyShiftsTheLastRow() {
+    public void linksHaveTheirOwnGroupWithTheCurves() {
+        JPanel links = (JPanel) SharedToolbar.byId("NormalConnectionButton").getButton().getParent();
+        assertNotSame(nodePanel, links);
+        assertEquals(LINKS_ORDER, panelOrder(links));
+    }
+
+    @Test
+    public void hidingMoveInGameControlsModeLeavesNoHole() {
+        Point move = place("MoveNodeButton");
         List<Point> before = new ArrayList<>();
-        for (String id : NODES_ORDER.subList(0, 8)) before.add(place(id));
+        for (String id : NODES_ORDER.subList(0, 3)) before.add(place(id));
         GameControlsManager.setGameControls(true);
-        for (int i = 0; i < 8; i++) assertEquals(NODES_ORDER.get(i), before.get(i), place(NODES_ORDER.get(i)));
-        assertEquals(before.get(0).y, before.get(3).y);
-        assertNotEquals(before.get(3).y, before.get(4).y);
+        for (int i = 0; i < 3; i++) assertEquals(NODES_ORDER.get(i), before.get(i), place(NODES_ORDER.get(i)));
+        assertEquals(move, place("RotateButton"));
     }
 }

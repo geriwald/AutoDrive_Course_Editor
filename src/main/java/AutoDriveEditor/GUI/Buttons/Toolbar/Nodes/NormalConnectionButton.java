@@ -30,7 +30,7 @@ public class NormalConnectionButton extends LinerLineBaseButton implements Mouse
     public String getButtonAction() { return "ActionButton"; }
 
     @Override
-    public String getButtonPanel() { return "Nodes"; }
+    public String getButtonPanel() { return "Links"; }
 
     @Override
     public String getInfoText() { return getLocaleString("toolbar_nodes_connection_create_infotext"); }
