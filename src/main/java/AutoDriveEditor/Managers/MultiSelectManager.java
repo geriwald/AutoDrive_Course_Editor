@@ -311,12 +311,20 @@ public class MultiSelectManager extends RenderManager.Drawable implements MouseL
     public void mouseExited(MouseEvent e) {}
 
 
+    private static final List<Runnable> selectionWatchers = new ArrayList<>();
+
+    /** Runs the watcher after every change of the selection list (add, remove, clear). */
+    public static void onSelectionChanged(Runnable watcher) { selectionWatchers.add(watcher); }
+
+    private static void selectionChanged() { selectionWatchers.forEach(Runnable::run); }
+
     public static void addToMultiSelectList(MapNode node) {
         if (node != null) {
             if (!multiSelectList.contains(node)) {
                 multiSelectList.add(node);
                 node.setSelected(true);
                 isMultipleSelected = true;
+                selectionChanged();
             }
         }
     }
@@ -326,6 +334,7 @@ public class MultiSelectManager extends RenderManager.Drawable implements MouseL
             if (multiSelectList.contains(node)) {
                 multiSelectList.remove(node);
                 node.setSelected(false);
+                selectionChanged();
                 if (multiSelectList.isEmpty()) clearMultiSelection();
             }
         }
@@ -397,6 +406,7 @@ public class MultiSelectManager extends RenderManager.Drawable implements MouseL
                 node.setSelected(false);
             }
             multiSelectList.clear();
+            selectionChanged();
             LOG.info("Cleared all Selected Nodes");
             for (MultiSelectEventListener listener : listeners) {
                 listener.onMultiSelectCleared();

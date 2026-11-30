@@ -27,7 +27,7 @@ public final class ToolGuides {
                 "ReverseConnectionButton", "AddPrimaryNodeButton", "SwapNodePriorityButton",
                 "FlipDirectionButton", "CutLinkButton", "CycleConnectionTypeButton", "RotateButton", "MergeNodesButton", "DeleteNodeButton", "BezierCurveButton", "AddMarkerButton",
                 "EditMarkerButton", "DeleteMarkerButton", "HorizontalAlignButton", "VerticalAlignButton",
-                "DepthAlignButton", "EditLocationButton", "MultiSelectButton", "LineAlignButton", "DistributeEvenlyButton"}) {
+                "DepthAlignButton", "FixHeightButton", "EditLocationButton", "MultiSelectButton", "LineAlignButton", "DistributeEvenlyButton"}) {
             GUIDES.put(id, new Guide(id));
         }
     }

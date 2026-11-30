@@ -4,6 +4,7 @@ import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.Locale.LocaleManager;
 import AutoDriveEditor.Managers.*;
+import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.XMLConfig.EditorXML;
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -46,8 +47,9 @@ public class ToolbarSimplifiedAlignmentTest {
         assertFalse(byId("HorizontalAlignButton").getButton().isVisible());
         assertFalse(byId("VerticalAlignButton").getButton().isVisible());
         assertEquals("Align", byId("LineAlignButton").getToolbarLabel());
-        assertEquals("Fix height", byId("DepthAlignButton").getToolbarLabel());
-        assertTrue(byId("DepthAlignButton").getButton().getText().contains(">Fix height<"));
+        assertFalse("Align Z hides with the axis tools", byId("DepthAlignButton").getButton().isVisible());
+        assertTrue(byId("FixHeightButton").getButton().isVisible());
+        assertEquals("Fix height", byId("FixHeightButton").getToolbarLabel());
         assertEquals(toolbar.getPreferredSize(), toolbar.getSize());
     }
 
@@ -56,6 +58,8 @@ public class ToolbarSimplifiedAlignmentTest {
         Toolbar.setSimplifiedAlignment(true);
         Toolbar.setSimplifiedAlignment(false);
         assertTrue(byId("HorizontalAlignButton").getButton().isVisible());
+        assertTrue(byId("DepthAlignButton").getButton().isVisible());
+        assertEquals("Align Z", byId("DepthAlignButton").getToolbarLabel());
         assertTrue(byId("LineAlignButton").getButton().getText().contains(">Align line<"));
     }
 
@@ -69,10 +73,37 @@ public class ToolbarSimplifiedAlignmentTest {
     @Test
     public void simplifiedLabelsFitTheirColumn() {
         Toolbar.setSimplifiedAlignment(true);
-        for (String id : new String[]{"LineAlignButton", "DepthAlignButton"}) {
+        for (String id : new String[]{"LineAlignButton", "FixHeightButton"}) {
             BaseButton b = byId(id);
             FontMetrics fm = b.getButton().getFontMetrics(b.getButton().getFont());
             assertTrue(id, fm.stringWidth(b.getToolbarLabel()) <= BaseButton.ROW_LABEL_WIDTH);
+        }
+    }
+
+    @Test
+    public void fixHeightSitsAfterAlignZAndIsGreyedWithoutSelectionOrHeightmap() {
+        java.util.List<BaseButton> buttons = toolbar.getToolbarButtons();
+        int depth = buttons.indexOf(byId("DepthAlignButton"));
+        assertSame(byId("FixHeightButton"), buttons.get(depth + 1));
+        MultiSelectManager.clearMultiSelection();
+        AutoDriveEditor.buttonManager.enableAllButtons();
+        assertFalse(byId("FixHeightButton").getButton().isEnabled());
+        assertTrue(byId("FixHeightButton").getToolTip(), byId("FixHeightButton").getToolTip().contains("T"));
+    }
+
+    @Test
+    public void fixHeightLightsUpWithASelectionAndAHeightmap() {
+        java.awt.image.BufferedImage saved = MapImage.heightMapImage;
+        try {
+            MapImage.heightMapImage = new java.awt.image.BufferedImage(4, 4, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            AutoDriveEditor.buttonManager.enableAllButtons();
+            MapNode n = new MapNode(1, 0, 0, 0, 0, false);
+            MultiSelectManager.addToMultiSelectList(n);
+            assertTrue(byId("FixHeightButton").getButton().isEnabled());
+            MultiSelectManager.clearMultiSelection();
+            assertFalse(byId("FixHeightButton").getButton().isEnabled());
+        } finally {
+            MapImage.heightMapImage = saved;
         }
     }
 }

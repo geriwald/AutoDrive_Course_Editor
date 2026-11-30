@@ -4,6 +4,7 @@ import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.DepthAlignButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.DistributeEvenlyButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.EditLocationButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.FixHeightButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.HorizontalAlignButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.LineAlignButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.VerticalAlignButton;
@@ -38,7 +39,7 @@ public class Toolbar extends JPanel {
     private static final int MAP_MARGIN = 6;
 
     // hidden when the simplified alignment tools are on: Align on line does their job
-    private static final Set<String> AXIS_ALIGN_TOOLS = Set.of("HorizontalAlignButton", "VerticalAlignButton");
+    private static final Set<String> AXIS_ALIGN_TOOLS = Set.of("HorizontalAlignButton", "VerticalAlignButton", "DepthAlignButton");
     private static Toolbar instance;
 
     private final JToggleButton labelToggle;
@@ -111,6 +112,7 @@ public class Toolbar extends JPanel {
         addToolbarButton(new HorizontalAlignButton(alignPanel));
         addToolbarButton(new VerticalAlignButton(alignPanel));
         addToolbarButton(new DepthAlignButton(alignPanel));
+        addToolbarButton(new FixHeightButton(alignPanel));
         addToolbarButton(new LineAlignButton(alignPanel));
         addToolbarButton(new DistributeEvenlyButton(alignPanel));
         addToolbarButton(new EditLocationButton(alignPanel));

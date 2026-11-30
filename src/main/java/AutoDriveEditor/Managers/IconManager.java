@@ -144,6 +144,7 @@ public class IconManager {
     public static final String CURVEPANEL_CONNECTION_REVERSE_ICON = "Curve_Connection_Reverse_Icon";
     public static final String CURVEPANEL_CONNECTION_DUAL_ICON = "Curve_Connection_Dual_Icon";
     public static final String BUTTON_CUT_LINK_ICON = "Cut_Link_Icon";
+    public static final String BUTTON_FIX_HEIGHT_ICON = "Fix_Height_Icon";
 
     public static final String BUTTON_ROTATE_NODE_ICON = "Rotate_Node_Icon";
     public static final String BUTTON_MERGE_NODES_ICON = "Merge_Nodes_Icon";
@@ -332,6 +333,7 @@ public class IconManager {
         iconList.add(new EditorIcon(CURVEPANEL_CONNECTION_REVERSE_ICON, "editor/toolbar/buttons/curve_connection_reverse_icon.svg", 16, 16));
         iconList.add(new EditorIcon(CURVEPANEL_CONNECTION_DUAL_ICON, "editor/toolbar/buttons/curve_connection_dual_icon.svg", 16, 16));
         iconList.add(new EditorIcon(BUTTON_CUT_LINK_ICON, "editor/toolbar/buttons/cut_link_icon.svg", 20, 20));
+        iconList.add(new EditorIcon(BUTTON_FIX_HEIGHT_ICON, "editor/toolbar/buttons/fix_height_icon.svg", 20, 20));
 
         iconList.add(new EditorIcon(BUTTON_ROTATE_NODE_ICON, "editor/toolbar/buttons/rotate_node_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_MERGE_NODES_ICON, "editor/toolbar/buttons/merge_nodes_icon.svg", 20, 20));

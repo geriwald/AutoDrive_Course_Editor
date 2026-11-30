@@ -96,6 +96,10 @@ Curves do not take this gesture: a Bézier or arc curve already ends on two node
 
 The game removes a link by clicking its two nodes again. The editor adds the **Cut** tool to the **Links** group (scissors, shortcut **X**): click a link to remove it whatever its type (one-way, reverse, or both directions of a two-way link), or draw an area to cut every link it crosses. The links to be cut show dashed in red until you release; the nodes stay, and one undo step puts the links back. It is a toolbar tool, so the Select tool's game gestures do not apply while it is on.
 
+## Fix height (not a game gesture)
+
+The **Fix height** button of the **Alignment** group (shortcut **T**) puts the selected nodes on the terrain: each takes the heightmap height under it, bridges included, as one undo step. It is greyed without a selection or without a heightmap. With the simplified alignment tools on, it replaces **Align Z**, which gives the selected nodes the height of a node you click; Align Z is hidden with Align H and Align V.
+
 ## Gestures with no editor equivalent
 
 | Game gesture | Why it is not mapped |

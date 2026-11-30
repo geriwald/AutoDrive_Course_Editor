@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Fix height: a node drops onto the terrain -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 20 20" text-rendering="geometricPrecision" shape-rendering="geometricPrecision" fill="none">
+  <path fill="#009614" d="M-9.5,6.6C-6.5,6.2,-5,3.6,-2.5,3.6C0.5,3.6,1.5,5.4,4,5.4C6.2,5.4,7.6,4.2,9.5,3.9L9.5,9.5L-9.5,9.5Z"/>
+  <path stroke="#00ff23" stroke-width="1.2" d="M-9.5,6.6C-6.5,6.2,-5,3.6,-2.5,3.6C0.5,3.6,1.5,5.4,4,5.4C6.2,5.4,7.6,4.2,9.5,3.9"/>
+  <circle cx="0" cy="-6.2" r="3" fill="#ff0000" stroke="#440000" stroke-width="0.6"/>
+  <path fill="#000000" d="M-0.8,-2.6L0.8,-2.6L0.8,-0.3L2.6,-0.3L0,3.2L-2.6,-0.3L-0.8,-0.3Z"/>
+</svg>
