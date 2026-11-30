@@ -11,7 +11,6 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
-import java.awt.geom.Point2D;
 import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,8 +21,6 @@ import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Curves.ArcSpline.CURVE_TYPE_ARCSPLINE;
 import static AutoDriveEditor.Classes.Curves.BezierCurve.CURVE_TYPE_BEZIER;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
-import static AutoDriveEditor.GUI.MapPanel.nodeSizeScaledHalf;
-import static AutoDriveEditor.GUI.MapPanel.worldPosToScreenPos;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogCurveManagerInfoMenu.bDebugLogCurveManagerInfo;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.ShowCurveManagerInfo.curveManagerGroup;
 import static AutoDriveEditor.Managers.RenderManager.PRIORITY_HIGH;
@@ -501,24 +498,14 @@ public class CurveManager extends RenderManager.Drawable {
      * @return The MapNode at the given screen position, or null if not found.
      */
     public MapNode getControlNodeAt(int pointX, int pointY) {
-        for (CurveInfo curve : curvesList) {
-            ArrayList<MapNode> controlPoints = curve.getCurve().getActiveControlPoints();
-            for (MapNode node : controlPoints) {
-                Point2D cpPosition = worldPosToScreenPos(node.getX(), node.getZ());
-                if (pointX < cpPosition.getX() + nodeSizeScaledHalf && pointX > cpPosition.getX() - nodeSizeScaledHalf && pointY < cpPosition.getY() + nodeSizeScaledHalf && pointY > cpPosition.getY() - nodeSizeScaledHalf) {
-                    return node;
-                }
-            }
+        // curves drawn last are on top, so they win
+        for (int i = curvesList.size() - 1; i >= 0; i--) {
+            MapNode node = curvesList.get(i).getCurve().getControlPointAtScreenPosition(pointX, pointY);
+            if (node != null) return node;
         }
         return null;
     }
 
-    /**
-     * Get the widget associated with the current curve.
-     * @return Widget associated with the current curve, or null if no curve is active.
-     * @see WidgetInterface
-     * @see #currentCurve
-     */
     public WidgetInterface getCurrentCurveWidget() {
         return (this.currentCurve != null) ? this.currentCurve.getWidget() : null;
     }

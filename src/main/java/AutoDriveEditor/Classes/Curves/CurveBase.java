@@ -4,6 +4,7 @@ import AutoDriveEditor.Classes.Interfaces.CurveInterface;
 import AutoDriveEditor.Classes.SnapShot;
 import AutoDriveEditor.Classes.Util_Classes.ExceptionUtils;
 import AutoDriveEditor.GUI.Curves.CurvePanel;
+import AutoDriveEditor.Listeners.ControlPointGestures;
 import AutoDriveEditor.Managers.ChangeManager;
 import AutoDriveEditor.Managers.CurveManager;
 import AutoDriveEditor.RoadNetwork.Connection;
@@ -99,7 +100,7 @@ abstract class CurveBase implements CurveInterface {
     // the hover selection of the control points works
      @Override
     public void mouseMoved(MouseEvent e) {
-        selectedControlPoint = getControlNodeAtScreenPosition(e.getX(), e.getY());
+        selectedControlPoint = getControlPointAtScreenPosition(e.getX(), e.getY());
     }
 
     /**
@@ -116,32 +117,24 @@ abstract class CurveBase implements CurveInterface {
     public void moveControlNodeBy(MapNode node, double diffX, double diffY, boolean applyScaling) {}
 
     /**
-     * This method is used to get the control node at the specified screen position.
-     * @param e MouseEvent containing the screen position
-     * @return MapNode at the specified screen position, null if none found
+     * Default direct drag: move the point like the move widget does, then refresh the preview.
      */
-    private MapNode getControlNodeAtScreenPosition(MouseEvent e) {
-        return getControlNodeAtScreenPosition(e.getX(), e.getY());
+    @Override
+    public void dragControlPoint(MapNode node, double diffX, double diffZ, int mouseX, int mouseY) {
+        moveControlNodeBy(node, diffX, diffZ, true);
+        updateCurve();
     }
 
     /**
-     * This method is used to get the control node at the specified screen position.
-     * @param x X coordinate of the screen position
-     * @param y Y coordinate of the screen position
-     * @return MapNode at the specified screen position, null if none found
+     * Returns the visible control point under the given screen position, or null.
      */
-    private MapNode getControlNodeAtScreenPosition(int x, int y) {
-        MapNode selectedNode = null;
-        for (MapNode controlNode : getActiveControlPoints()) {
-            Point2D cpScreenPosition = worldPosToScreenPos(controlNode.getX(), controlNode.getZ());
-            if (x < cpScreenPosition.getX() + nodeSizeScaledHalf &&
-                    x > cpScreenPosition.getX() - nodeSizeScaledHalf &&
-                    y < cpScreenPosition.getY() + nodeSizeScaledHalf &&
-                    y > cpScreenPosition.getY() - nodeSizeScaledHalf) {
-                return controlNode;
-            }
-        }
-        return null;
+    @Override
+    public MapNode getControlPointAtScreenPosition(int x, int y) {
+        ArrayList<MapNode> handles = getActiveControlPoints();
+        ArrayList<Point2D> screenPositions = new ArrayList<>(handles.size());
+        for (MapNode handle : handles) screenPositions.add(worldPosToScreenPos(handle.getX(), handle.getZ()));
+        int index = ControlPointGestures.hitIndex(screenPositions, x, y, nodeSizeScaledHalf);
+        return (index >= 0) ? handles.get(index) : null;
     }
 
     @Override

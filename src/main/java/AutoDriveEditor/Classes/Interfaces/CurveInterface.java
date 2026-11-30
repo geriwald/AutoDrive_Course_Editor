@@ -33,6 +33,17 @@ public interface CurveInterface {
     void initCurve();
 
     void moveControlNodeBy(MapNode node, double diffX, double diffY, boolean applyScaling);
+
+    /**
+     * Moves a control point that the user drags directly with the mouse.
+     *
+     * @param node the control point
+     * @param diffX world X distance between the point and where the mouse wants it
+     * @param diffZ world Z distance between the point and where the mouse wants it
+     * @param mouseX screen X of the mouse, for handles that follow the mouse angle (rotation)
+     * @param mouseY screen Y of the mouse
+     */
+    void dragControlPoint(MapNode node, double diffX, double diffZ, int mouseX, int mouseY);
     void updateCurve();
     void cancelCurve();
     void commitCurve();
@@ -45,6 +56,7 @@ public interface CurveInterface {
     boolean isControlNode(MapNode node);
     boolean isCurveAnchorNode(MapNode node);
     ArrayList<MapNode> getActiveControlPoints();
+    MapNode getControlPointAtScreenPosition(int x, int y);
     int getNumCurrentControlPoints();
     int getNumInterpolations();
     Connection.ConnectionType getCurveType();

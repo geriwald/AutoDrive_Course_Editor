@@ -17,6 +17,9 @@ import static AutoDriveEditor.GUI.MapPanel.screenPosToWorldPos;
 public class MouseListener implements MouseMotionListener, MouseWheelListener, java.awt.event.MouseListener {
 
     private final MultiSelectManager multiSelectManager;
+    private final ControlPointDragger controlPointDragger = new ControlPointDragger();
+    // the click AWT may report at the end of a control point drag is not a click for the tools
+    private boolean swallowNextClick;
     public static int currentMouseX;
     public static int currentMouseY;
     public static int prevMousePosX;
@@ -32,6 +35,10 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
 
     @Override
     public void mouseClicked(MouseEvent e) {
+        if (swallowNextClick) {
+            swallowNextClick = false;
+            return;
+        }
         storeCurrentMousePos(e.getX(), e.getY());
         multiSelectManager.mouseClicked(e);
         widgetManager.mouseClicked(e);
@@ -44,17 +51,38 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
 
     @Override
     public void mousePressed(MouseEvent e) {
+        swallowNextClick = false;
         storeCurrentMousePos(e.getX(), e.getY());
+        // a press on a curve control point drags it, whatever the tool
+        if (!controlPointDragger.mousePressed(e)) deliverPressed(e);
+        storePreviousMousePos(e.getX(), e.getY());
+    }
+
+    private void deliverPressed(MouseEvent e) {
         multiSelectManager.mousePressed(e);
         widgetManager.mousePressed(e);
         buttonManager.mousePressed(e);
         curveManager.mousePressed(e);
         getMapPanel().mouseButtonPressed(e);
-        storePreviousMousePos(e.getX(), e.getY());
     }
 
     @Override
     public void mouseReleased(MouseEvent e) {
+        if (controlPointDragger.isCapturing()) {
+            // other buttons are ignored until the dragging button is released
+            if (!controlPointDragger.isCapturedButton(e)) return;
+            MouseEvent clickPress = controlPointDragger.mouseReleased(e);
+            if (clickPress == null) {
+                // the control point drag is over, nobody else saw it
+                swallowNextClick = true;
+                storeCurrentMousePos(e.getX(), e.getY());
+                storePreviousMousePos(e.getX(), e.getY());
+                return;
+            }
+            // it was a click: the tools get the press they missed, then the release
+            storeCurrentMousePos(clickPress.getX(), clickPress.getY());
+            deliverPressed(clickPress);
+        }
         storeCurrentMousePos(e.getX(), e.getY());
         multiSelectManager.mouseReleased(e);
         widgetManager.mouseReleased(e);
@@ -77,6 +105,11 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
     @Override
     public void mouseDragged(MouseEvent e) {
         storeCurrentMousePos(e.getX(), e.getY());
+        if (controlPointDragger.isCapturing()) {
+            controlPointDragger.mouseDragged(e);
+            storePreviousMousePos(e.getX(), e.getY());
+            return;
+        }
         multiSelectManager.mouseDragged(e);
         widgetManager.mouseDragged(e);
         buttonManager.mouseDragged(e);
