@@ -69,7 +69,7 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
 
     @Override
     public String getButtonPanel() {
-        return "Nodes";
+        return "Links";
     }
 
     @Override

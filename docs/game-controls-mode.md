@@ -84,7 +84,7 @@ Every change is one step in the editor's undo history.
 
 ## Node spacing wheel (not a game gesture)
 
-**Ctrl + mouse wheel** while a line tool (one-way, two-way, reverse, secondary) has its start node picked changes the spacing of the nodes inserted along the line, live. With a Bezier or arc curve being edited, it changes the same spacing, and the curve re-spreads its nodes at once: curves place their nodes at the line spacing, at equal distances along the curve. The plain wheel still zooms, and the game gestures above use Ctrl only on clicks, so the two do not clash. These are their own toolbar tools, so the game gestures of the Select tool do not apply while they are active.
+**Ctrl + mouse wheel** while a line tool of the **Links** group (one-way, two-way, reverse, secondary) has its start node picked changes the spacing of the nodes inserted along the line, live. With a Bezier or arc curve being edited, it changes the same spacing, and the curve re-spreads its nodes at once: curves place their nodes at the line spacing, at equal distances along the curve. The plain wheel still zooms, and the game gestures above use Ctrl only on clicks, so the two do not clash. These are their own toolbar tools, so the game gestures of the Select tool do not apply while they are active.
 
 ## Gestures with no editor equivalent
 
