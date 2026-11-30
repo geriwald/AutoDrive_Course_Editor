@@ -55,7 +55,7 @@ public class EditorXML {
     public static boolean bTextPanelVisible = false;
     public static boolean bUndoRedoVisible = true;
     public static boolean bCopyPasteVisible = true;
-    public static boolean bToolbarLabels = false;
+    public static boolean bToolbarLabels = true;
     public static final boolean DEFAULT_ACTION_BAR_VISIBLE = true;
     public static final boolean DEFAULT_TOOL_BAR_VISIBLE = true;
     public static boolean bActionBarVisible = DEFAULT_ACTION_BAR_VISIBLE;
