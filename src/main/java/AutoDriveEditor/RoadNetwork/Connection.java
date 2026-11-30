@@ -17,7 +17,7 @@ public class Connection {
         UNKNOWN("Unknown"),
         MULTIPLE( "Multiple"),
         REGULAR("Regular"),
-        SUBPRIO("Subprio"),
+        SUBPRIO("Secondary"),
         DUAL("Dual"),
         REVERSE("Reverse"),
         CROSSED("Crossed"),
