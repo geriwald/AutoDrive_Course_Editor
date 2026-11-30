@@ -209,8 +209,21 @@ public class LinearLine extends RenderManager.Drawable implements MouseMotionLis
      * @param worldY The y-coordinate in the world.
      */
     public void updateLineEndLocation(double worldX, double worldY) {
+        updateLineEndLocation(worldX, worldY, bCreateLinearLineEndNode);
+    }
+
+    /**
+     * Ends the line with a new node at this world position (grid-snapped when the grid snaps),
+     * whatever the "create end node" setting; the next commit() creates it.
+     */
+    public void endAtNewNode(double worldX, double worldY) {
+        this.endNode = null;
+        updateLineEndLocation(worldX, worldY, true);
+    }
+
+    private void updateLineEndLocation(double worldX, double worldY, boolean newEndNode) {
         if (this.startNode != null) {
-            if (bCreateLinearLineEndNode && bGridSnapEnabled) {
+            if (newEndNode && bGridSnapEnabled) {
                 double gridSizeX = bGridSnapSubs ? gridSpacingX / (gridSubDivisions + 1) : gridSpacingX;
                 double gridSizeY = bGridSnapSubs ? gridSpacingY / (gridSubDivisions + 1) : gridSpacingY;
                 double newX = Math.round(worldX / gridSizeX) * gridSizeX;
@@ -251,9 +264,9 @@ public class LinearLine extends RenderManager.Drawable implements MouseMotionLis
         if (linePreviewNodeList.isEmpty()) {
             if (endNode == null) {
                 if (bDebugLogLinearlineInfo) LOG.info("## LinearLine.commit() Debug ## No end node selected, adding mapNode at mouse position");
-                Point2D mousePosWorld = screenPosToWorldPos(currentMouseX, currentMouseY);
-                double heightmapPosition = getYValueFromHeightMap(mousePosWorld.getX(), mousePosWorld.getY());
-                endNode = createNewNetworkNode(mousePosWorld.getX(), heightmapPosition, mousePosWorld.getY(), nodeFlagType, false);
+                // at the line end, which follows the pointer (and the grid when it snaps)
+                double heightmapPosition = getYValueFromHeightMap(lineEndWorld.getX(), lineEndWorld.getY());
+                endNode = createNewNetworkNode(lineEndWorld.getX(), heightmapPosition, lineEndWorld.getY(), nodeFlagType, false);
                 addToNetworkNodeList.add(endNode);
             } else {
                 if (bDebugLogLinearlineInfo) LOG.info("## LinearLine.commit() Debug ## End node {} selected, skipping node creation", endNode);
