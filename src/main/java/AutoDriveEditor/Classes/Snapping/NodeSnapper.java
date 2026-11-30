@@ -2,7 +2,9 @@ package AutoDriveEditor.Classes.Snapping;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -12,14 +14,22 @@ import java.util.Set;
  * The rules, in priority order:
  * <ol>
  *     <li><b>node</b>: within {@code tolerance} of a node, the position lands exactly on it;</li>
+ *     <li><b>intersection</b>: within {@code tolerance} of the crossing of a line through two
+ *     acquired nodes with another acquired line (pair line, or the X or Z axis of an acquired node);</li>
+ *     <li><b>line</b>: within {@code tolerance} of the line through two acquired nodes, extended
+ *     both ways;</li>
+ *     <li><b>acquired axis</b>: X (and independently Z) within {@code tolerance} of the X (Z) of an
+ *     acquired node, however far;</li>
  *     <li><b>extension</b>: within {@code tolerance} of the straight extension of a connection,
  *     past its endpoint, when that endpoint is within {@link #EXTENSION_ENDPOINT_RANGE} of the
  *     position. The closest line wins;</li>
  *     <li><b>axis</b>: X (and independently Z) within {@code tolerance} of the X (Z) of a node
- *     within {@link #ALIGN_SEARCH_RADIUS} of the position.</li>
+ *     within {@link #ALIGN_SEARCH_RADIUS} of the position. Among the matching nodes the one
+ *     nearest to the position wins, so the references next to the cursor are preferred.</li>
  * </ol>
- * Excluded nodes (the moving selection) are never targets, and connections that touch them are
- * never extended.
+ * Acquired nodes are the references the user picked by hovering (see {@link HoverAcquirer}).
+ * Excluded nodes (the moving selection) are never targets nor references, and connections that
+ * touch them are never extended.
  * <p>
  * Nodes are bucketed into a square grid once, at construction, so a query only looks at the cells
  * around the position. Build one per gesture, or cache it until the network changes. The class has
@@ -38,7 +48,21 @@ public final class NodeSnapper<N> {
 
     static final double CELL_SIZE = 50.0;
 
-    public enum Kind { NONE, NODE, EXTENSION, AXIS }
+    public enum Kind { NONE, NODE, INTERSECTION, LINE, EXTENSION, AXIS }
+
+    /**
+     * A guide line to draw: through {@code from} and {@code to} when {@code to} is set (a
+     * connection extension or the line through two acquired nodes), otherwise from
+     * {@code from} straight to the snapped position (an alignment).
+     */
+    public static final class Guide<N> {
+        public final N from, to;
+
+        Guide(N from, N to) {
+            this.from = from;
+            this.to = to;
+        }
+    }
 
     /** How to read the position and the connections of a node. */
     public interface Geometry<N> {
@@ -59,9 +83,19 @@ public final class NodeSnapper<N> {
         /** AXIS: the nodes whose X and Z were matched, or null. */
         public final N alignX, alignZ;
         public final boolean snappedX, snappedZ;
+        /** True when the snap comes from acquired nodes. */
+        public final boolean acquired;
+        /** The guide lines to draw for this snap. */
+        public final List<Guide<N>> guides;
 
         private SnapResult(Kind kind, double x, double z, N target, N lineFrom, N lineTo,
                            N alignX, N alignZ, boolean snappedX, boolean snappedZ) {
+            this(kind, x, z, target, lineFrom, lineTo, alignX, alignZ, snappedX, snappedZ, false, defaultGuides(lineFrom, lineTo, alignX, alignZ));
+        }
+
+        private SnapResult(Kind kind, double x, double z, N target, N lineFrom, N lineTo,
+                           N alignX, N alignZ, boolean snappedX, boolean snappedZ,
+                           boolean acquired, List<Guide<N>> guides) {
             this.kind = kind;
             this.x = x;
             this.z = z;
@@ -72,6 +106,16 @@ public final class NodeSnapper<N> {
             this.alignZ = alignZ;
             this.snappedX = snappedX;
             this.snappedZ = snappedZ;
+            this.acquired = acquired;
+            this.guides = guides;
+        }
+
+        private static <N> List<Guide<N>> defaultGuides(N lineFrom, N lineTo, N alignX, N alignZ) {
+            List<Guide<N>> guides = new ArrayList<>(2);
+            if (lineFrom != null) guides.add(new Guide<>(lineFrom, lineTo));
+            if (alignX != null) guides.add(new Guide<>(alignX, null));
+            if (alignZ != null && alignZ != alignX) guides.add(new Guide<>(alignZ, null));
+            return guides;
         }
 
         static <N> SnapResult<N> none(double x, double z) {
@@ -109,15 +153,148 @@ public final class NodeSnapper<N> {
 
     public int size() { return nodes.size(); }
 
-    /** Full snap: node, then extension, then axis. */
+    /** Full snap without acquired references: node, then extension, then axis. */
     public SnapResult<N> snap(double x, double z, double tolerance, boolean bypass) {
-        if (bypass || nodes.isEmpty()) return SnapResult.none(x, z);
+        return snap(x, z, tolerance, bypass, Collections.emptyList());
+    }
+
+    /** Full snap: node, acquired intersection, acquired line, acquired axis, extension, axis. */
+    public SnapResult<N> snap(double x, double z, double tolerance, boolean bypass, List<N> acquired) {
+        if (bypass) return SnapResult.none(x, z);
+        List<N> refs = new ArrayList<>(acquired.size());
+        for (N n : acquired) {
+            if (n != null && !excluded.contains(n) && !refs.contains(n)) refs.add(n);
+        }
+        if (nodes.isEmpty() && refs.isEmpty()) return SnapResult.none(x, z);
 
         SnapResult<N> r = snapNode(x, z, tolerance);
         if (r != null) return r;
+        if (!refs.isEmpty()) {
+            List<Line<N>> lines = acquiredLines(refs);
+            r = snapIntersection(x, z, tolerance, lines);
+            if (r != null) return r;
+            r = snapPairLine(x, z, tolerance, lines);
+            if (r != null) return r;
+            r = snapAcquiredAxis(x, z, tolerance, refs);
+            if (r != null) return r;
+        }
         r = snapExtension(x, z, tolerance);
         if (r != null) return r;
         return snapAxis(x, z, tolerance, true, true);
+    }
+
+    /** The node nearest to (x, z) within {@code tolerance}, moving nodes excepted, or null. */
+    public N nodeNear(double x, double z, double tolerance) {
+        SnapResult<N> r = snapNode(x, z, tolerance);
+        return r != null ? r.target : null;
+    }
+
+    // a line through (px, pz) along the unit vector (dx, dz)
+    private static final class Line<N> {
+        final double px, pz, dx, dz;
+        final boolean pair;
+        final Guide<N> guide;
+
+        Line(double px, double pz, double dx, double dz, boolean pair, Guide<N> guide) {
+            this.px = px;
+            this.pz = pz;
+            this.dx = dx;
+            this.dz = dz;
+            this.pair = pair;
+            this.guide = guide;
+        }
+    }
+
+    private List<Line<N>> acquiredLines(List<N> refs) {
+        List<Line<N>> lines = new ArrayList<>();
+        for (int i = 0; i < refs.size(); i++) {
+            N a = refs.get(i);
+            double ax = geometry.x(a), az = geometry.z(a);
+            for (int j = i + 1; j < refs.size(); j++) {
+                N b = refs.get(j);
+                double dx = geometry.x(b) - ax, dz = geometry.z(b) - az;
+                double len = Math.sqrt(dx * dx + dz * dz);
+                if (len < 1e-6) continue;
+                lines.add(new Line<>(ax, az, dx / len, dz / len, true, new Guide<>(a, b)));
+            }
+        }
+        for (N a : refs) {
+            double ax = geometry.x(a), az = geometry.z(a);
+            lines.add(new Line<>(ax, az, 0, 1, false, new Guide<>(a, null)));
+            lines.add(new Line<>(ax, az, 1, 0, false, new Guide<>(a, null)));
+        }
+        return lines;
+    }
+
+    private SnapResult<N> snapIntersection(double x, double z, double tolerance, List<Line<N>> lines) {
+        double bestD2 = tolerance * tolerance;
+        double bestX = 0, bestZ = 0;
+        Line<N> bestA = null, bestB = null;
+        for (int i = 0; i < lines.size(); i++) {
+            Line<N> a = lines.get(i);
+            for (int j = i + 1; j < lines.size(); j++) {
+                Line<N> b = lines.get(j);
+                // two axis lines cross at an acquired-axis point, handled by the axis rule
+                if (!a.pair && !b.pair) continue;
+                double cross = a.dx * b.dz - a.dz * b.dx;
+                if (Math.abs(cross) < 1e-9) continue;
+                double t = ((b.px - a.px) * b.dz - (b.pz - a.pz) * b.dx) / cross;
+                double ix = a.px + t * a.dx, iz = a.pz + t * a.dz;
+                double d2 = (ix - x) * (ix - x) + (iz - z) * (iz - z);
+                if (d2 <= bestD2) {
+                    bestD2 = d2;
+                    bestX = ix;
+                    bestZ = iz;
+                    bestA = a;
+                    bestB = b;
+                }
+            }
+        }
+        if (bestA == null) return null;
+        List<Guide<N>> guides = new ArrayList<>(2);
+        guides.add(bestA.guide);
+        guides.add(bestB.guide);
+        return new SnapResult<>(Kind.INTERSECTION, bestX, bestZ, null, null, null, null, null, true, true, true, guides);
+    }
+
+    private SnapResult<N> snapPairLine(double x, double z, double tolerance, List<Line<N>> lines) {
+        double bestPerp = tolerance;
+        Line<N> best = null;
+        for (Line<N> l : lines) {
+            if (!l.pair) continue;
+            double perp = Math.abs((x - l.px) * l.dz - (z - l.pz) * l.dx);
+            if (perp <= bestPerp) {
+                bestPerp = perp;
+                best = l;
+            }
+        }
+        if (best == null) return null;
+        double t = (x - best.px) * best.dx + (z - best.pz) * best.dz;
+        return new SnapResult<>(Kind.LINE, best.px + t * best.dx, best.pz + t * best.dz, null,
+                best.guide.from, best.guide.to, null, null, true, true, true, Collections.singletonList(best.guide));
+    }
+
+    private SnapResult<N> snapAcquiredAxis(double x, double z, double tolerance, List<N> refs) {
+        N bestX = null, bestZ = null;
+        double bestXd2 = Double.MAX_VALUE, bestZd2 = Double.MAX_VALUE;
+        for (N n : refs) {
+            double dx = geometry.x(n) - x, dz = geometry.z(n) - z;
+            double d2 = dx * dx + dz * dz;
+            if (Math.abs(dx) <= tolerance && d2 < bestXd2) {
+                bestXd2 = d2;
+                bestX = n;
+            }
+            if (Math.abs(dz) <= tolerance && d2 < bestZd2) {
+                bestZd2 = d2;
+                bestZ = n;
+            }
+        }
+        if (bestX == null && bestZ == null) return null;
+        return new SnapResult<>(Kind.AXIS,
+                bestX != null ? geometry.x(bestX) : x,
+                bestZ != null ? geometry.z(bestZ) : z,
+                null, null, null, bestX, bestZ, bestX != null, bestZ != null,
+                true, SnapResult.defaultGuides(null, null, bestX, bestZ));
     }
 
     /** Axis snap only, restricted to the given axes (for moves locked to one axis). */
@@ -175,18 +352,20 @@ public final class NodeSnapper<N> {
     }
 
     private SnapResult<N> snapAxis(double x, double z, double tolerance, boolean allowX, boolean allowZ) {
+        // among the nodes aligned within tolerance, the one nearest to the position wins
         int bestX = -1, bestZ = -1;
-        double bestDx = tolerance, bestDz = tolerance;
+        double bestXd2 = Double.MAX_VALUE, bestZd2 = Double.MAX_VALUE;
         double radius2 = ALIGN_SEARCH_RADIUS * ALIGN_SEARCH_RADIUS;
         for (int i : near(x, z, ALIGN_SEARCH_RADIUS)) {
             double dx = xs[i] - x, dz = zs[i] - z;
-            if (dx * dx + dz * dz > radius2) continue;
-            if (allowX && Math.abs(dx) <= bestDx && (bestX < 0 || Math.abs(dx) < bestDx || closer(i, bestX, x, z))) {
-                bestDx = Math.abs(dx);
+            double d2 = dx * dx + dz * dz;
+            if (d2 > radius2) continue;
+            if (allowX && Math.abs(dx) <= tolerance && d2 < bestXd2) {
+                bestXd2 = d2;
                 bestX = i;
             }
-            if (allowZ && Math.abs(dz) <= bestDz && (bestZ < 0 || Math.abs(dz) < bestDz || closer(i, bestZ, x, z))) {
-                bestDz = Math.abs(dz);
+            if (allowZ && Math.abs(dz) <= tolerance && d2 < bestZd2) {
+                bestZd2 = d2;
                 bestZ = i;
             }
         }
@@ -198,13 +377,6 @@ public final class NodeSnapper<N> {
                 bestX >= 0 ? nodes.get(bestX) : null,
                 bestZ >= 0 ? nodes.get(bestZ) : null,
                 bestX >= 0, bestZ >= 0);
-    }
-
-    // on a tie, prefer the node closer to the position: its guide is shorter
-    private boolean closer(int a, int b, double x, double z) {
-        double da = (xs[a] - x) * (xs[a] - x) + (zs[a] - z) * (zs[a] - z);
-        double db = (xs[b] - x) * (xs[b] - x) + (zs[b] - z) * (zs[b] - z);
-        return da < db;
     }
 
     // indices of the nodes in the cells overlapping the square of half side r around (x, z)
