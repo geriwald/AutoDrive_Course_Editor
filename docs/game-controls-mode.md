@@ -14,7 +14,7 @@ In this mode the right button moves things and the left button pans the map, as 
 
 | Button | Starts on | No tool selected | Select tool | Other tools |
 |---|---|---|---|---|
-| Left drag | anywhere (no Shift) | Pan the map | Rectangle (or freeform) selection from empty ground | As without game controls: area selection from empty ground for the tools that select, otherwise nothing |
+| Left drag | anywhere (no Shift) | Pan the map | Rectangle (or freeform) selection | As without game controls: area selection for the tools that select, otherwise nothing |
 | Left Shift + left drag | empty ground | Area selection; the Select tool opens with the result | Area selection (any click in Select toggles) | As without game controls |
 | Left Shift + left drag | a node | Pan the map | Toggle the node, then nothing | As without game controls |
 | Right drag | a node | Move the node, or the whole selection when the node is selected | Same | As without game controls (pan) |
@@ -25,7 +25,7 @@ In this mode the right button moves things and the left button pans the map, as 
 
 A press counts as a click when the mouse moves less than 3 pixels before the release, so a right click keeps its meaning.
 
-With **Pan the map with the middle button** checked (Settings, **Editor** tab), the middle button pans in every case, a left drag from empty ground draws the area selection of the tools that select (as without game controls; with no tool it does nothing, except with left Shift held, which selects as above), and a right drag on a node or a control point still moves it. With the box unchecked (the default), the left button pans while no tool is selected; a selected tool keeps the right-button pan, because its left drag selects, rotates or drags a widget.
+With **Pan the map with the middle button** checked (Settings, **Editor** tab), the middle button pans in every case, a left drag draws the area selection of the tools that select (as without game controls; with no tool it does nothing, except with left Shift held, which selects as above), and a right drag on a node or a control point still moves it. With the box unchecked (the default), the left button pans while no tool is selected; a selected tool keeps the right-button pan, because its left drag selects, rotates or drags a widget.
 
 A tool selected in the toolbar keeps its upstream behaviour, with two exceptions: a right drag on a node moves it while the Select tool is active, and Bézier and arc control points move with the right button only (the left button no longer grabs them). The move widget (arrows, rotation and radius handles) is not shown on control points in this mode, because the right drag replaces it.
 
@@ -68,7 +68,7 @@ The game tells left and right keys apart and uses only four of them: **left Shif
 | (not in game) Right button drag on a node of the editor selection | (the game has no multiple selection) | Move the whole selection with it, as one undo step. Also works while the Select tool is active |
 | (not in game) Right button drag on a Bézier or arc control point | (the game has no curve tool) | Move the control point, even while a curve tool is selected. A right click on the point keeps its usual meaning. The mouse pointer turns into a move cursor over a control point |
 | (not in game) Left button drag | (no editor action in the game) | Pan the map while no tool is selected. A left drag no longer moves a node or a control point in this mode. Outside game controls mode, a left drag on a control point still moves it |
-| (not in game) Left Shift + left button drag from empty ground, no tool selected | (no editor action in the game) | Draw the area selection (rectangle or freeform, as set on the Select tool) and open the Select tool with the result. Left Shift + click selects the same way; a left Shift drag that starts on a node still pans, so the two never clash. Moving with the height kept is left Shift + right drag |
+| (not in game) Left Shift + left button drag, no tool selected | (no editor action in the game) | Draw the area selection (rectangle or freeform, as set on the Select tool) and open the Select tool with the result. Left Shift + click selects the same way; a left Shift drag that starts on a node still pans, so the two never clash. Moving with the height kept is left Shift + right drag |
 | (not in game) Left Ctrl + right click on a node | (destinations are made with the HUD **Create Target** button, on the waypoint closest to the vehicle) | Create a destination on the node, or edit it if it has one. Opens the editor's destination dialog |
 | (not in game) Left Alt + right click on a node | (HUD **Remove Waypoint** button, right click: remove the destination of the closest waypoint) | Delete the destination of the node |
 
@@ -84,7 +84,7 @@ Every change is one step in the editor's undo history.
 
 | Game gesture | Why it is not mapped |
 |---|---|
-| Left Alt + mouse wheel with a node selected, then left Alt + left click | The game grows a selection circle around the selected node and deletes every waypoint in it. The editor uses the wheel to zoom, and its own area selection (the Select tool, left drag from empty space, then Delete) does the same job. |
+| Left Alt + mouse wheel with a node selected, then left Alt + left click | The game grows a selection circle around the selected node and deletes every waypoint in it. The editor uses the wheel to zoom, and its own area selection (the Select tool, left drag, then Delete) does the same job. |
 | Curved connection preview between the selected and the hovered node (`createSplineInterpolationBetween`) | The game bends the new connection along a spline computed from the neighbouring waypoints. The editor connects with a straight line; its Bézier and arc tools make curves. |
 | Record button: left click (one-way), right click (two-way), left Shift + click (secondary), left Ctrl + click (two lanes), left Ctrl + left Shift + click (secondary lanes) | Recording drops waypoints behind a driving vehicle. The editor has no vehicle. |
 | Park button **P**: left Ctrl + right click sets the park destination, left Alt + right click deletes it | Park destinations belong to vehicles and tools. The editor shows them but does not edit them. |
