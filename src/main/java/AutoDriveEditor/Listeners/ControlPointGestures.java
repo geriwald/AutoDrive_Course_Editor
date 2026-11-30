@@ -23,25 +23,14 @@ public final class ControlPointGestures {
     private ControlPointGestures() {}
 
     /**
-     * A left press on a control point grabs it, whatever tool is selected.
-     * Everything else keeps its usual meaning (pan, area selection, tool click, ...).
+     * A left or right press on a control point grabs it, in every mode and with every tool,
+     * before area selection, panning or the tool see it. The middle button and every press
+     * off a control point keep their usual meaning.
      */
     public static PressAction decidePress(int awtButton, PressTarget target) {
-        return decidePress(awtButton, target, false);
-    }
-
-    /**
-     * In game-controls mode the right button moves what it is dragged on, as in
-     * the game: a right press on a control point grabs it, and a left press keeps
-     * the tool's meaning. Outside game-controls mode the left button grabs it.
-     * A press anywhere else keeps its usual meaning (pan, node move, click).
-     *
-     * @param gameControls the game-controls mode setting is on
-     */
-    public static PressAction decidePress(int awtButton, PressTarget target, boolean gameControls) {
         if (target != PressTarget.CONTROL_POINT) return PressAction.DEFAULT;
-        int dragButton = gameControls ? MouseEvent.BUTTON3 : MouseEvent.BUTTON1;
-        return awtButton == dragButton ? PressAction.DRAG_CONTROL_POINT : PressAction.DEFAULT;
+        boolean grabs = awtButton == MouseEvent.BUTTON1 || awtButton == MouseEvent.BUTTON3;
+        return grabs ? PressAction.DRAG_CONTROL_POINT : PressAction.DEFAULT;
     }
 
     /**
