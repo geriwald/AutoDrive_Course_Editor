@@ -26,6 +26,12 @@ import static AutoDriveEditor.GUI.Menus.DebugMenu.ShowNodeHeightMenu.bDebugShowH
 import static AutoDriveEditor.GUI.Menus.DebugMenu.ShowRenderProfileInfo.bDebugShowRenderProfileInfo;
 import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_REGULAR;
 import static AutoDriveEditor.RoadNetwork.MapNode.NodeWarning.NODE_WARNING_OVERLAP;
+import static AutoDriveEditor.XMLConfig.EditorXML.bShowCheckBadges;
+import static AutoDriveEditor.GUI.MapPanel.getCheckBadgeImage;
+import AutoDriveEditor.GUI.Checks.CheckBadges;
+import AutoDriveEditor.GUI.Checks.CheckStatus;
+import AutoDriveEditor.GUI.Checks.ChecksRunner;
+import AutoDriveEditor.GUI.Checks.NodeFindings;
 import static AutoDriveEditor.XMLConfig.EditorXML.*;
 
 public class NodeDrawThread implements Runnable {
@@ -121,14 +127,18 @@ public class NodeDrawThread implements Runnable {
                             textDrawArray.add(TextDisplayStore.centred(newPoint, Segment.strong(String.valueOf(mapNode.y))));
                         }
 
-                        if (mapNode.hasWarning()) {
-                            if (mapNode.getWarningType() == NODE_WARNING_OVERLAP) {
-                                imageDrawArray.add(new ImageDisplayList(getOverlapWarningImage(), (int) nodePos.getX(), (int) nodePos.getY()));
-                            }
-                        } else {
-                            if (mapNode.y == -1) {
-                                imageDrawArray.add(new ImageDisplayList(getNegativeHeightWarningImage(), (int) nodePos.getX(), (int) nodePos.getY()));
-                            }
+                        // one badge per node: the worst of the checks' findings (once nodes are drawn), the
+                        // overlap mark of a scan and the old Y = -1 badge
+                        NodeFindings findings = bShowCheckBadges && nodeSizeScaled >= 2.0 ? ChecksRunner.findingsOf(mapNode) : null;
+                        boolean overlapMarked = mapNode.hasWarning() && mapNode.getWarningType() == NODE_WARNING_OVERLAP;
+                        boolean minusOne = !mapNode.hasWarning() && mapNode.y == -1;
+                        if (findings != null) {
+                            CheckStatus badge = CheckBadges.severity(findings, overlapMarked, minusOne);
+                            imageDrawArray.add(new ImageDisplayList(getCheckBadgeImage(badge), (int) nodePos.getX(), (int) nodePos.getY()));
+                        } else if (overlapMarked) {
+                            imageDrawArray.add(new ImageDisplayList(getOverlapWarningImage(), (int) nodePos.getX(), (int) nodePos.getY()));
+                        } else if (minusOne) {
+                            imageDrawArray.add(new ImageDisplayList(getNegativeHeightWarningImage(), (int) nodePos.getX(), (int) nodePos.getY()));
                         }
 
                         boolean hasName = mapNode.hasMapMarker() && mapNode.getMarkerName() != null;

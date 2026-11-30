@@ -3,6 +3,9 @@ package AutoDriveEditor.GUI.Help;
 import AutoDriveEditor.GUI.Checks.ChecksPanel;
 import AutoDriveEditor.GUI.View.DockablePanel;
 import AutoDriveEditor.GUI.View.ViewItem;
+import AutoDriveEditor.GUI.View.ViewState;
+
+import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 
 import static AutoDriveEditor.XMLConfig.EditorXML.checksPanelState;
 import static AutoDriveEditor.XMLConfig.EditorXML.helpPanelState;
@@ -23,6 +26,7 @@ public final class HelpPanels {
         ChecksPanel checksPanel = new ChecksPanel();
         checks = new DockablePanel(ViewItem.CHECKS_PANEL, "panel_checks_title", checksPanelState, true, checksPanel);
         checksPanel.start();
+        ViewState.setApplier(ViewItem.CHECK_BADGES, shown -> getMapPanel().repaint());
         DockablePanel.restoreAll();
     }
 }
