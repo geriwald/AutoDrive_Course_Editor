@@ -296,13 +296,19 @@ public final class LegendSymbols {
 
         private Font sideFont() { return getFont().deriveFont(Font.BOLD, 7f); }
 
-        // compact caps hug their capital letters, so stacked caps stay close together
-        private int capHeight(FontMetrics fm) { return sideMarks ? fm.getAscent() + 2 : fm.getHeight() + 4; }
+        // compact caps hug their letters: 4 px above the tallest ascender, 3 px below the baseline
+        private static final int COMPACT_TOP = 4, COMPACT_BOTTOM = 3;
+
+        private int ascender(FontMetrics fm) {
+            return (int) Math.ceil(getFont().createGlyphVector(fm.getFontRenderContext(), "ShiftdlC").getVisualBounds().getHeight());
+        }
+
+        private int capHeight(FontMetrics fm) {
+            return sideMarks ? COMPACT_TOP + ascender(fm) + COMPACT_BOTTOM : fm.getHeight() + 4;
+        }
 
         private int baseline(Graphics2D g2, FontMetrics fm, int y, int h) {
-            if (!sideMarks) return y + 2 + fm.getAscent();
-            double capTop = getFont().createGlyphVector(g2.getFontRenderContext(), "H").getVisualBounds().getHeight();
-            return y + (int) Math.round((h + capTop) / 2.0) - 1;
+            return sideMarks ? y + COMPACT_TOP + ascender(fm) : y + 2 + fm.getAscent();
         }
 
         private int capWidth(FontMetrics fm, String k) {

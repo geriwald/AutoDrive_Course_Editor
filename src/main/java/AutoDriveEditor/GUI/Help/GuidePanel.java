@@ -28,7 +28,7 @@ public class GuidePanel extends JPanel implements Scrollable {
     private String shownSignature = "";
 
     public GuidePanel() {
-        super(new MigLayout("wrap 1, insets 6 8 8 8, gap 0 3", "[grow, fill]"));
+        super(new MigLayout("wrap 1, insets 6 8 8 8, gap 0 5", "[grow, fill]"));
         // follows tool changes, setting changes and rebinds
         new Timer(300, e -> { if (isShowing()) refresh(false); }).start();
     }
@@ -90,7 +90,7 @@ public class GuidePanel extends JPanel implements Scrollable {
         chainTitle.setFont(chainTitle.getFont().deriveFont(Font.BOLD, chainTitle.getFont().getSize2D() * 1.2f));
         add(chainTitle);
         add(wrapped(getLocaleString("help_chain_what")), "gaptop 2");
-        add(gestureRows(GameControlRows.chainRows()), "gaptop 6");
+        add(gestureRows(GameControlRows.chainRows()), "gaptop 12");
     }
 
     private static ButtonManager.ButtonInterface currentTool() {
@@ -140,7 +140,7 @@ public class GuidePanel extends JPanel implements Scrollable {
         // in the Select tool), then what this tool adds
         List<GestureRow> gameRows = game ? ToolGuides.gameRows(tool.getButtonID()) : Collections.emptyList();
         if (!gameRows.isEmpty()) {
-            add(title(getLocaleString(tool instanceof MultiSelectButton ? "help_steps_game" : "help_steps_game_in_select")), "gaptop 8");
+            add(title(getLocaleString(tool instanceof MultiSelectButton ? "help_steps_game" : "help_steps_game_in_select")), "gaptop 14");
             add(gestureRows(gameRows));
             // what the tool adds to the gestures; a tool may say "nothing more" to avoid repeating them
             String gameStepsKey = guide == null ? null : "help_tool_" + tool.getButtonID() + "_game_steps";
@@ -148,14 +148,14 @@ public class GuidePanel extends JPanel implements Scrollable {
                     ? ToolGuides.lines(getLocaleString(gameStepsKey), select) : steps;
             if (!toolSteps.isEmpty()) {
                 String label = tool instanceof BaseButton ? ((BaseButton) tool).getToolbarLabel() : name;
-                add(title(getLocaleString("help_steps_with_tool").replace("{tool}", label)), "gaptop 8");
+                add(title(getLocaleString("help_steps_with_tool").replace("{tool}", label)), "gaptop 14");
                 addSteps(toolSteps);
             }
         } else {
-            add(title(getLocaleString("help_steps")), "gaptop 8");
+            add(title(getLocaleString("help_steps")), "gaptop 14");
             addSteps(steps);
         }
-        if (GameControlRows.isSupported() && !game) add(nudge(), "gaptop 8");
+        if (GameControlRows.isSupported() && !game) add(nudge(), "gaptop 14");
     }
 
     /** The step lines; a line that is only {figure:name} shows that illustration. */
@@ -179,10 +179,10 @@ public class GuidePanel extends JPanel implements Scrollable {
 
     private void buildNoTool() {
         add(dim(wrapped(getLocaleString("help_textpanel_no_tool_hint"))));
-        add(title(getLocaleString("help_section_mouse")), "gaptop 6");
+        add(title(getLocaleString("help_section_mouse")), "gaptop 12");
         add(gestureRows(MouseControls.currentRows()));
         if (GameControlRows.isSupported()) {
-            add(GameControlRows.isOn() ? wrapped(getLocaleString("help_textpanel_game_active")) : nudge(), "gaptop 8");
+            add(GameControlRows.isOn() ? wrapped(getLocaleString("help_textpanel_game_active")) : nudge(), "gaptop 14");
         }
     }
 
@@ -198,13 +198,13 @@ public class GuidePanel extends JPanel implements Scrollable {
                     col.add(b.keys.isEmpty() ? dim(new JLabel(getLocaleString("help_keys_unassigned"))) : new LegendSymbols.KeyCaps(b.keys));
                     col.add(new JLabel(b.label));
                 }
-                add(col, first ? "" : "gaptop 6");
+                add(col, first ? "" : "gaptop 12");
                 first = false;
             }
         }
         List<GestureRow> game = GameControlRows.rows(GameControlRows.isOn());
         if (!game.isEmpty()) {
-            add(title(getLocaleString("help_textpanel_game_list")), "gaptop 8");
+            add(title(getLocaleString("help_textpanel_game_list")), "gaptop 14");
             add(gestureRows(game));
         }
     }
@@ -269,7 +269,7 @@ public class GuidePanel extends JPanel implements Scrollable {
             int w = glyph.getPreferredSize().width;
             if (w <= GLYPH_COLUMN_MAX) column = Math.max(column, w);
         }
-        JPanel grid = new JPanel(new MigLayout("wrap 2, insets 0, gap 6 3", "[" + column + "!][grow, fill]"));
+        JPanel grid = new JPanel(new MigLayout("wrap 2, insets 0, gap 6 7", "[" + column + "!][grow, fill]"));
         grid.setOpaque(false);
         for (int i = 0; i < rows.size(); i++) {
             GestureRow r = rows.get(i);
