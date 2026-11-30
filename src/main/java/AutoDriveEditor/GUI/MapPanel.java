@@ -921,11 +921,8 @@ public class MapPanel extends JLayeredPane {
 
     public static void updateNodeScaling() {
         if (pdaImage != null) {
-            nodeSizeScaled = (int) ((nodeSize * zoomLevel) *0.5f);
-            // Ensure nodeSizeScaled is always an odd number
-            if ((int) nodeSizeScaled % 2 == 0) {
-                nodeSizeScaled += 1;
-            }
+            // odd, and capped so nodes stop growing when zoomed far in
+            nodeSizeScaled = NodeScreenSize.nodeSize(nodeSize, zoomLevel);
             nodeSizeScaledHalf = nodeSizeScaled * 0.5f;
             nodeSizeScaledQuarter = nodeSizeScaled * 0.25f;
 
