@@ -30,4 +30,19 @@ public final class DefaultToolRules {
     public static boolean rightClickReturnsToSelect(boolean gameControls, boolean inSelectTool, boolean somethingToCancel, boolean modifierHeld) {
         return gameControls && !inSelectTool && !somethingToCancel && !modifierHeld;
     }
+
+    /**
+     * What a plain right click cancels before it may return to the Select tool.
+     *
+     * @param lineInProgress a line tool has its start node picked
+     * @param curvePreview a curve is being edited
+     * @param chainPending a game-controls chain is under way
+     * @param areaDragging an area selection is being drawn
+     * @param rightClickClearsSelection the tool clears its selection on a right click (its selection is its input)
+     * @param selectionNotEmpty nodes are selected
+     */
+    public static boolean somethingToCancel(boolean lineInProgress, boolean curvePreview, boolean chainPending,
+                                            boolean areaDragging, boolean rightClickClearsSelection, boolean selectionNotEmpty) {
+        return lineInProgress || curvePreview || chainPending || areaDragging || (rightClickClearsSelection && selectionNotEmpty);
+    }
 }

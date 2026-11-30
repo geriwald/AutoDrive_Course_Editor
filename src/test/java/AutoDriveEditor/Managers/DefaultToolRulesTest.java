@@ -33,4 +33,35 @@ public class DefaultToolRulesTest {
         assertFalse(DefaultToolRules.rightClickReturnsToSelect(true, false, false, true));
         assertFalse(DefaultToolRules.rightClickReturnsToSelect(false, false, false, false));
     }
+
+    // what a right click can cancel, per tool family
+
+    @Test
+    public void lineAndCurveToolsCancelTheirPreviewFirst() {
+        assertTrue(DefaultToolRules.somethingToCancel(true, false, false, false, false, false));
+        assertTrue(DefaultToolRules.somethingToCancel(false, true, false, false, false, false));
+    }
+
+    @Test
+    public void aChainUnderWayIsCancelledFirst() {
+        assertTrue(DefaultToolRules.somethingToCancel(false, false, true, false, false, false));
+    }
+
+    @Test
+    public void anAreaSelectionBeingDrawnIsCancelledFirst() {
+        assertTrue(DefaultToolRules.somethingToCancel(false, false, false, true, false, false));
+    }
+
+    @Test
+    public void aToolWhoseRightClickClearsItsSelectionClearsItFirst() {
+        // align, distribute, delete, rotate...: the selection is the tool's input
+        assertTrue(DefaultToolRules.somethingToCancel(false, false, false, false, true, true));
+        assertFalse("nothing selected", DefaultToolRules.somethingToCancel(false, false, false, false, true, false));
+    }
+
+    @Test
+    public void aSelectionTheToolKeepsOnRightClickIsNothingToCancel() {
+        // Cut, Flip, Cycle type and the display filters ignore the right click for their selection
+        assertFalse(DefaultToolRules.somethingToCancel(false, false, false, false, false, true));
+    }
 }
