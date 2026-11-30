@@ -25,7 +25,7 @@ public final class ToolGuides {
     static {
         for (String id : new String[]{"MoveNodeButton", "NormalConnectionButton", "DualConnectionButton",
                 "ReverseConnectionButton", "AddPrimaryNodeButton", "AddSecondaryNodeButton", "SwapNodePriorityButton",
-                "FlipDirectionButton", "RotateButton", "DeleteNodeButton", "BezierCurveButton", "AddMarkerButton",
+                "FlipDirectionButton", "CycleConnectionTypeButton", "RotateButton", "DeleteNodeButton", "BezierCurveButton", "AddMarkerButton",
                 "EditMarkerButton", "DeleteMarkerButton", "HorizontalAlignButton", "VerticalAlignButton",
                 "DepthAlignButton", "EditLocationButton", "MultiSelectButton", "LineAlignButton", "DistributeEvenlyButton"}) {
             GUIDES.put(id, new Guide(id));
@@ -69,6 +69,8 @@ public final class ToolGuides {
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_swap", shift)));
         GAME_ROWS.put("FlipDirectionButton", Collections.singletonList(
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_flip", ctrl)));
+        // the game cycles a whole section between junctions, the closest gesture to the Cycle tool
+        GAME_ROWS.put("CycleConnectionTypeButton", GAME_ROWS.get("FlipDirectionButton"));
         GAME_ROWS.put("DeleteNodeButton", Arrays.asList(
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_delete", alt),
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_section_delete", shift, ctrl, alt)));

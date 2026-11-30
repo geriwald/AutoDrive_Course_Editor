@@ -27,6 +27,12 @@ public class ToolGuidesTest {
     }
 
     @Test
+    public void theCycleToolHasAGuideAndTheGameGesture() {
+        assertNotNull(ToolGuides.forButton("CycleConnectionTypeButton"));
+        assertEquals(ToolGuides.gameRows("FlipDirectionButton"), ToolGuides.gameRows("CycleConnectionTypeButton"));
+    }
+
+    @Test
     public void unknownToolsHaveNoGuide() {
         assertNull(ToolGuides.forButton("NoSuchButton"));
         assertNull(ToolGuides.forButton(null));
