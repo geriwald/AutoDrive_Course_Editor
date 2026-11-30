@@ -81,6 +81,8 @@ public class IconManager {
     public static final String GRID_SNAP_OFF_ICON = "Grid_Snapping_Off";
     public static final String SUB_SNAP_ON_ICON = "Subdivision_Snapping_On";
     public static final String SUB_SNAP_OFF_ICON = "Subdivision_Snapping_Off";
+    public static final String NODE_SNAP_ON_ICON = "Node_Snapping_On";
+    public static final String NODE_SNAP_OFF_ICON = "Node_Snapping_Off";
     public static final String GRID_ON_ICON = "Grid_On";
     public static final String GRID_OFF_ICON = "Grid_Off";
     public static final String ROTATE_SNAP_ON_ICON = "Rotate_Snap_ON";
@@ -258,6 +260,8 @@ public class IconManager {
         iconList.add(new EditorIcon(GRID_SNAP_OFF_ICON,"editor/actionbar/snap_grid_off_icon.svg", 20, 20));
         iconList.add(new EditorIcon(SUB_SNAP_ON_ICON,"editor/actionbar/snap_sub_on_icon.svg", 20, 20));
         iconList.add(new EditorIcon(SUB_SNAP_OFF_ICON,"editor/actionbar/snap_sub_off_icon.svg", 20, 20));
+        iconList.add(new EditorIcon(NODE_SNAP_ON_ICON,"editor/actionbar/snap_node_on_icon.svg", 20, 20));
+        iconList.add(new EditorIcon(NODE_SNAP_OFF_ICON,"editor/actionbar/snap_node_off_icon.svg", 20, 20));
         iconList.add(new EditorIcon(GRID_ON_ICON,"editor/actionbar/grid_on_icon.svg", 20, 20));
         iconList.add(new EditorIcon(GRID_OFF_ICON,"editor/actionbar/grid_off_icon.svg", 20, 20));
         iconList.add(new EditorIcon(ROTATE_SNAP_ON_ICON,"editor/actionbar/rotate_snap_on_icon.svg", 20, 20));

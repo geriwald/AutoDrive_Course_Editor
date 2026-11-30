@@ -134,6 +134,7 @@ public class ActionBar extends JPanel {
         buttonManager.addButton(new SelectHiddenButton(configPanel));
         buttonManager.addButton(new GridDisplayButton(configPanel));
         buttonManager.addButton(new GridSnapButton(configPanel));
+        buttonManager.addButton(new NodeSnapButton(configPanel));
         buttonManager.addButton(new NodeSizeUpButton(configPanel));
         buttonManager.addButton(new NodeSizeDownButton(configPanel));
         buttonManager.addButton(new RotationSnapButton(configPanel));
