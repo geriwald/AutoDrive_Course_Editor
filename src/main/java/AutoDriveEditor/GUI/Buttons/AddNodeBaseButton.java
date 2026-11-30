@@ -1,13 +1,11 @@
 package AutoDriveEditor.GUI.Buttons;
 
-import AutoDriveEditor.Classes.CircularList;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.AddNodeKeyRule;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
-import AutoDriveEditor.Classes.KeyBinds.ShortcutGroup;
 import AutoDriveEditor.Classes.SnapShot;
 import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
 import AutoDriveEditor.Classes.Snapping.NodeSnapper;
 import AutoDriveEditor.Classes.Util_Classes.ExceptionUtils;
-import AutoDriveEditor.Managers.ButtonManager;
 import AutoDriveEditor.Managers.ChangeManager;
 import AutoDriveEditor.RoadNetwork.ConnectionSplitter;
 import AutoDriveEditor.RoadNetwork.MapNode;
@@ -40,7 +38,7 @@ import static AutoDriveEditor.XMLConfig.EditorXML.bGridSnapEnabled;
 import static AutoDriveEditor.XMLConfig.EditorXML.bGridSnapSubs;
 import static AutoDriveEditor.XMLConfig.EditorXML.bNodeSnapEnabled;
 
-public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutGroup.ShortcutGroups {
+public abstract class AddNodeBaseButton extends BaseButton {
 
     protected int nodeType;
     private boolean isActive = false;
@@ -48,35 +46,32 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
     protected static NodeSnapper.SnapResult<MapNode> previewSnap;
     // the connection the node will be inserted on, null when the click creates a free node
     protected static ConnectionSplitter.Hit previewHit;
-    protected static ShortcutGroup addNodeShortcutGroup;
 
     /** How close to a connection, in screen pixels, a click inserts the node on it. */
     public static final int SPLIT_TOLERANCE_PIXELS = 6;
 
+    /** Switches the tool between Normal and Secondary nodes. */
+    protected abstract void switchMode();
+
     @Override
     public void onButtonCreation() {
-        if (addNodeShortcutGroup == null) {
-            addNodeShortcutGroup = ShortcutGroup.createShortcutGroup(ADD_NODE_GROUP);
-            Shortcut addNodeShortcut = getUserShortcutByID(NEW_NODE_SHORTCUT);
-            if (addNodeShortcut != null) {
-                Action addNodeButtonAction = new AbstractAction() {
-                    @Override
-                    public void actionPerformed(ActionEvent e) {
-                        if (button.isEnabled()) {
-                            ShortcutGroup newNodeGroup = ShortcutGroup.getButtonGroup(ADD_NODE_GROUP);
-                            if (newNodeGroup != null) {
-                                if (buttonManager.getCurrentButton() != null && buttonManager.getCurrentButton() == newNodeGroup.getCurrentButton()) {
-                                    ButtonManager.ButtonNode next = newNodeGroup.getNextButton().getButtonNode();
-                                    buttonManager.makeCurrent(next);
-                                } else {
-                                    buttonManager.makeCurrent(newNodeGroup.getCurrentButton().getButtonNode());
-                                }
-                            }
-                        }
+        Shortcut addNodeShortcut = getUserShortcutByID(NEW_NODE_SHORTCUT);
+        if (addNodeShortcut != null) {
+            Action addNodeButtonAction = new AbstractAction() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    if (!button.isEnabled()) return;
+                    switch (AddNodeKeyRule.decide(buttonManager.getCurrentButton() == AddNodeBaseButton.this)) {
+                        case TOOL_ON:
+                            buttonManager.makeCurrent(buttonNode);
+                            break;
+                        case SWITCH_MODE:
+                            switchMode();
+                            break;
                     }
-                };
-                registerShortcut(this, addNodeShortcut, addNodeButtonAction, getMapPanel());
-            }
+                }
+            };
+            registerShortcut(this, addNodeShortcut, addNodeButtonAction, getMapPanel());
         }
     }
 
@@ -93,12 +88,6 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
         previewHit = null;
         MapNodeSnapping.endGesture();
     }
-
-    @Override
-    public ShortcutGroup getGroup() { return addNodeShortcutGroup; }
-
-    @Override
-    public CircularList<BaseButton> getGroupMembers() { return addNodeShortcutGroup.getButtonNodeList(); }
 
     @Override
     public void mouseMoved(MouseEvent e) {

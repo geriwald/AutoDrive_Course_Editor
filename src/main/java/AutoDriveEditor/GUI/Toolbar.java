@@ -70,12 +70,11 @@ public class Toolbar extends JPanel {
         //
 
         JPanel nodePanel = addButtonPanel("toolbar_nodes");
-        // In workflow order: select, place nodes and set their priority, connect them, fix
+        // In workflow order: select, place nodes (Normal or Secondary mode) and set their priority, connect them, fix
         // the connections, edit the nodes, delete. Move sits in the last row of the grid,
         // so hiding it in game controls mode leaves the first two rows in place.
         addToolbarButton(new MultiSelectButton(nodePanel));
         addToolbarButton(new AddPrimaryNodeButton(nodePanel));
-        addToolbarButton(new AddSecondaryNodeButton(nodePanel));
         addToolbarButton(new SwapNodePriorityButton(nodePanel));
         addToolbarButton(new NormalConnectionButton(nodePanel));
         addToolbarButton(new DualConnectionButton(nodePanel));

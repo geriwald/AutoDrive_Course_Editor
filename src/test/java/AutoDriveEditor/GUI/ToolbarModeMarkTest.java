@@ -15,7 +15,7 @@ public class ToolbarModeMarkTest {
 
     // tools with a second state: a right click on the button, or a shared shortcut that cycles a group
     private static final Set<String> WITH_MODES = new HashSet<>(Arrays.asList(
-            "MultiSelectButton", "AddPrimaryNodeButton", "AddSecondaryNodeButton",
+            "MultiSelectButton", "AddPrimaryNodeButton",
             "NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton"));
 
     @Before

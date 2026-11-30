@@ -1,19 +1,34 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
+import AutoDriveEditor.Classes.UI_Components.JToggleStateButton;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton;
-import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.Managers.ShortcutManager;
 
 import javax.swing.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
+import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
+import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.NEW_NODE_SHORTCUT;
 import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_REGULAR;
+import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_SUBPRIO;
 
+/**
+ * The Add node tool. It has two modes, Normal and Secondary nodes: a right click on the
+ * button or a further press of its key (N) switches them. It replaces the former separate
+ * Add secondary node tool, whose ID {@link #SECONDARY_BUTTON_ID} now means this tool in
+ * Secondary mode.
+ */
 public class AddPrimaryNodeButton extends AddNodeBaseButton {
+
+    public static final String SECONDARY_BUTTON_ID = "AddSecondaryNodeButton";
+    private static final String NORMAL_STATE = "Normal";
+    private static final String SECONDARY_STATE = "Secondary";
 
     @Override
     public String getButtonID() { return "AddPrimaryNodeButton"; }
@@ -25,32 +40,60 @@ public class AddPrimaryNodeButton extends AddNodeBaseButton {
     public String getButtonPanel() { return "Nodes"; }
 
     @Override
-    public String getInfoText() {
-        String current = getLocaleString("toolbar_nodes_connection_type_regular");
-        return getLocaleString("toolbar_nodes_create_node_infotext").replace("{current}", current);
+    public boolean hasModes() { return true; }
+
+    @Override
+    public String getModeSuffix() { return isSecondary() ? getLocaleString("toolbar_mode_suffix_secondary") : null; }
+
+    public boolean isSecondary() { return nodeType == NODE_FLAG_SUBPRIO; }
+
+    public void setSecondary(boolean secondary) {
+        if (secondary != isSecondary()) switchMode();
     }
 
     @Override
-    public void onButtonCreation() {
-        super.onButtonCreation();
-        addNodeShortcutGroup.addButton(0, (BaseButton) this);
+    protected void switchMode() {
+        nodeType = isSecondary() ? NODE_FLAG_REGULAR : NODE_FLAG_SUBPRIO;
+        // the states list the next icon first: the secondary icon (orange dot), then the normal one
+        ((JToggleStateButton) button).nextState();
+        updateTooltip();
+        if (button.isSelected()) showInTextArea(getInfoText(), true, false);
+        getMapPanel().repaint();
+    }
+
+    private String modeName() {
+        return getLocaleString(isSecondary() ? "toolbar_nodes_connection_type_subprio" : "toolbar_nodes_connection_type_regular");
+    }
+
+    @Override
+    public String getInfoText() {
+        return getLocaleString("toolbar_nodes_create_node_infotext").replace("{current}", modeName());
     }
 
     public AddPrimaryNodeButton(JPanel panel) {
-        ScaleAnimIcon animAddRegularNodeIcon = createScaleAnimIcon(BUTTON_ADD_NODE_REGULAR_ICON, false);
-        button = createAnimToggleButton(animAddRegularNodeIcon, panel, null, null,  false, false, this);
+        ScaleAnimIcon animAddNodeIcon = createScaleAnimIcon(BUTTON_ADD_NODE_REGULAR_ICON, false);
+        JToggleStateButton addNodeButton = createAnimToggleStateButton(animAddNodeIcon, panel, null, null, false, false, this);
+        addNodeButton.addState(BUTTON_ADD_NODE_SUBPRIO_ICON, SECONDARY_STATE, "");
+        addNodeButton.addState(BUTTON_ADD_NODE_REGULAR_ICON, NORMAL_STATE, "");
+        button = addNodeButton;
         nodeType = NODE_FLAG_REGULAR;
+        button.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (button.isEnabled() && SwingUtilities.isRightMouseButton(e)) {
+                    switchMode();
+                    showInTextArea(getToolTip(), true, false);
+                }
+            }
+        });
     }
 
     @Override
     public String buildToolTip() {
-        String current = getLocaleString("toolbar_nodes_connection_type_regular");
-        String tooltip = getLocaleString("toolbar_nodes_create_node_tooltip").replace("{current}", current);
+        String tooltip = getLocaleString("toolbar_nodes_create_node_tooltip").replace("{current}", modeName())
+                + "\n" + getLocaleString("toolbar_nodes_create_node_mode_tooltip").replace("{current}", getLocaleString(isSecondary()
+                ? "toolbar_nodes_connection_intermediate_secondary" : "toolbar_nodes_connection_intermediate_normal"));
         Shortcut s = ShortcutManager.getUserShortcutByID(NEW_NODE_SHORTCUT);
-        if (s != null) {
-            return tooltip + "\n\n( Shortcut: " + s.getShortcutString() + " )";
-        } else {
-            return tooltip;
-        }
+        return s != null ? tooltip + "\n\n( Shortcut: " + s.getShortcutString() + " )" : tooltip;
     }
 }

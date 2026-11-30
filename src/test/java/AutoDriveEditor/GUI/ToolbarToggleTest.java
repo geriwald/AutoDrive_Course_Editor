@@ -71,12 +71,17 @@ public class ToolbarToggleTest {
 
     @Test
     public void sharedShortcutsKeepCyclingTheirGroup() {
+        AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.AddPrimaryNodeButton add =
+                (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.AddPrimaryNodeButton) SharedToolbar.byId("AddPrimaryNodeButton");
+        add.setSecondary(false);
         press(NEW_NODE_SHORTCUT);
-        assertSame(SharedToolbar.byId("AddPrimaryNodeButton"), buttonManager.getCurrentButton());
+        assertSame(add, buttonManager.getCurrentButton());
+        assertFalse(add.isSecondary());
         press(NEW_NODE_SHORTCUT);
-        assertSame(SharedToolbar.byId("AddSecondaryNodeButton"), buttonManager.getCurrentButton());
+        assertSame(add, buttonManager.getCurrentButton());
+        assertTrue(add.isSecondary());
         press(NEW_NODE_SHORTCUT);
-        assertSame(SharedToolbar.byId("AddPrimaryNodeButton"), buttonManager.getCurrentButton());
+        assertFalse(add.isSecondary());
         buttonManager.deSelectAll();
         press(NEW_LINEAR_LINE_SHORTCUT);
         assertSame(SharedToolbar.byId("NormalConnectionButton"), buttonManager.getCurrentButton());
@@ -115,5 +120,19 @@ public class ToolbarToggleTest {
         String tooltip = SharedToolbar.byId("CycleConnectionTypeButton").getButton().getToolTipText();
         assertTrue(tooltip, tooltip.contains("Shortcut") && tooltip.contains(">C<"));
         assertEquals("C", SharedToolbar.byId("CycleConnectionTypeButton").getRowShortcut());
+    }
+
+    @Test
+    public void rightClickSwitchesTheAddNodeMode() {
+        AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.AddPrimaryNodeButton add =
+                (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.AddPrimaryNodeButton) SharedToolbar.byId("AddPrimaryNodeButton");
+        add.setSecondary(false);
+        AbstractButton b = add.getButton();
+        b.dispatchEvent(new java.awt.event.MouseEvent(b, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 2, 2, 1, false, java.awt.event.MouseEvent.BUTTON3));
+        assertTrue(add.isSecondary());
+        assertTrue(add.getToolTip(), add.getToolTip().contains("Secondary"));
+        assertEquals("2nd", add.getModeSuffix());
+        add.setSecondary(false);
+        assertNull(add.getModeSuffix());
     }
 }

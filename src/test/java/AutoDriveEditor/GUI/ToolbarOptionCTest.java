@@ -27,7 +27,7 @@ public class ToolbarOptionCTest {
     @BeforeClass
     public static void buildToolbar() {
         toolbar = SharedToolbar.get();
-        nodeButtons.addAll(toolbar.getToolbarButtons().subList(0, 12));
+        nodeButtons.addAll(toolbar.getToolbarButtons().subList(0, 11));
     }
 
     @Before
@@ -90,7 +90,7 @@ public class ToolbarOptionCTest {
     @Test
     public void everyToolbarButtonHasAnEnglishShortLabel() {
         ResourceBundle english = ResourceBundle.getBundle("locale.AutoDriveEditor", Locale.US);
-        assertEquals(27, toolbar.getToolbarButtons().size());
+        assertEquals(26, toolbar.getToolbarButtons().size());
         for (BaseButton b : toolbar.getToolbarButtons()) {
             assertTrue("toolbar_label_" + b.getButtonID(), english.containsKey("toolbar_label_" + b.getButtonID()));
         }
@@ -102,8 +102,7 @@ public class ToolbarOptionCTest {
         assertTrue(rowText("NormalConnectionButton"), rowText("NormalConnectionButton").contains(">L 1/3<"));
         assertTrue(rowText("DualConnectionButton"), rowText("DualConnectionButton").contains(">L 2/3<"));
         assertTrue(rowText("ReverseConnectionButton"), rowText("ReverseConnectionButton").contains(">L 3/3<"));
-        assertTrue(rowText("AddPrimaryNodeButton"), rowText("AddPrimaryNodeButton").contains(">N 1/2<"));
-        assertTrue(rowText("AddSecondaryNodeButton"), rowText("AddSecondaryNodeButton").contains(">N 2/2<"));
+        assertTrue(rowText("AddPrimaryNodeButton"), rowText("AddPrimaryNodeButton").contains(">N<"));
         assertTrue(rowText("MoveNodeButton"), rowText("MoveNodeButton").contains(">M<"));
     }
 

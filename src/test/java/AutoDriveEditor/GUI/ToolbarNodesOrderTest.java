@@ -19,7 +19,7 @@ public class ToolbarNodesOrderTest {
     // select, place nodes and set their priority, connect them, fix connections, edit nodes, delete
     private static final List<String> NODES_ORDER = Arrays.asList(
             "MultiSelectButton",
-            "AddPrimaryNodeButton", "AddSecondaryNodeButton", "SwapNodePriorityButton",
+            "AddPrimaryNodeButton", "SwapNodePriorityButton",
             "NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton",
             "CycleConnectionTypeButton", "FlipDirectionButton",
             "MoveNodeButton", "RotateButton",

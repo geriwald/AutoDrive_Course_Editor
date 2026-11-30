@@ -24,7 +24,7 @@ public final class ToolGuides {
     private static final Map<String, Guide> GUIDES = new LinkedHashMap<>();
     static {
         for (String id : new String[]{"MoveNodeButton", "NormalConnectionButton", "DualConnectionButton",
-                "ReverseConnectionButton", "AddPrimaryNodeButton", "AddSecondaryNodeButton", "SwapNodePriorityButton",
+                "ReverseConnectionButton", "AddPrimaryNodeButton", "SwapNodePriorityButton",
                 "FlipDirectionButton", "CycleConnectionTypeButton", "RotateButton", "DeleteNodeButton", "BezierCurveButton", "AddMarkerButton",
                 "EditMarkerButton", "DeleteMarkerButton", "HorizontalAlignButton", "VerticalAlignButton",
                 "DepthAlignButton", "EditLocationButton", "MultiSelectButton", "LineAlignButton", "DistributeEvenlyButton"}) {
@@ -36,7 +36,10 @@ public final class ToolGuides {
 
     /** @return the guide of a tool, or null when the tool has none */
     public static Guide forButton(String buttonId) {
-        return buttonId == null ? null : GUIDES.get(buttonId);
+        if (buttonId == null) return null;
+        // the former Add secondary node tool is now the Add node tool's Secondary mode
+        if (buttonId.equals("AddSecondaryNodeButton")) buttonId = "AddPrimaryNodeButton";
+        return GUIDES.get(buttonId);
     }
 
     public static Collection<Guide> all() {
@@ -58,9 +61,8 @@ public final class ToolGuides {
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_connect_keys", ctrl, alt)));
         GAME_ROWS.put("ReverseConnectionButton", Collections.singletonList(
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_connect_keys", rShift)));
-        GAME_ROWS.put("AddPrimaryNodeButton", Collections.singletonList(
-                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_node", ctrl)));
-        GAME_ROWS.put("AddSecondaryNodeButton", Collections.singletonList(
+        GAME_ROWS.put("AddPrimaryNodeButton", Arrays.asList(
+                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_node", ctrl),
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_subprio", ctrl, shift)));
         // the Select tool is where the game gestures live
         GAME_ROWS.put("MultiSelectButton", GameControlRows.rows(true));

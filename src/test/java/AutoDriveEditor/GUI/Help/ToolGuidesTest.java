@@ -33,6 +33,12 @@ public class ToolGuidesTest {
     }
 
     @Test
+    public void theFormerAddSecondaryToolSharesTheAddNodeGuide() {
+        assertSame(ToolGuides.forButton("AddPrimaryNodeButton"), ToolGuides.forButton("AddSecondaryNodeButton"));
+        assertEquals(2, ToolGuides.gameRows("AddPrimaryNodeButton").size());
+    }
+
+    @Test
     public void unknownToolsHaveNoGuide() {
         assertNull(ToolGuides.forButton("NoSuchButton"));
         assertNull(ToolGuides.forButton(null));
