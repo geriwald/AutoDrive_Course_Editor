@@ -215,7 +215,7 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
     public void mouseWheelMoved(MouseWheelEvent e) {
         if (adjustNodeSpacing(e)) return;
         int num = Math.min(Math.max(e.getWheelRotation(), -1), 1);
-        if (!bIsShiftPressed && pdaImage != null)  getMapPanel().setNewZoomLevel(num);
+        if (!bIsShiftPressed && pdaImage != null)  getMapPanel().setNewZoomLevel(num, e.getX(), e.getY());
         widgetManager.mouseWheelMoved(e);
         buttonManager.mouseWheelMoved(e);
         curveManager.mouseWheelMoved(e);

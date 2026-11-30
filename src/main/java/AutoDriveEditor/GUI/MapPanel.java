@@ -569,6 +569,16 @@ public class MapPanel extends JLayeredPane {
     }
 
     public void setNewZoomLevel(int direction) {
+        setNewZoomLevel(direction, getWidth() / 2, getHeight() / 2);
+    }
+
+    // the screen point the current zoom keeps fixed
+    private int zoomAnchorX, zoomAnchorY;
+
+    /** Zoom by wheel steps, keeping the map point under (anchorX, anchorY) where it is on screen. */
+    public void setNewZoomLevel(int direction, int anchorX, int anchorY) {
+        zoomAnchorX = anchorX;
+        zoomAnchorY = anchorY;
         // Quick exponential scaling calculation
         double newZoomLevel = getNewZoomLevel(direction);
         if (bDebugLogZoomScale) LOG.info("## setNewZoomLevel() ## Applying new zoomLevel - Old = {} , New = {}",zoomLevel, newZoomLevel);
@@ -585,8 +595,18 @@ public class MapPanel extends JLayeredPane {
                 }
             }
         }
-        zoomLevel = newZoomLevel;
+        applyZoomAtAnchor(newZoomLevel);
         updateNodeScaling();
+    }
+
+    private void applyZoomAtAnchor(double newZoomLevel) {
+        if (pdaImage != null) {
+            double[] centre = ZoomAnchor.centreAfterZoom(relativeCentreX, relativeCentreY, zoomLevel, newZoomLevel,
+                    zoomAnchorX, zoomAnchorY, getWidth(), getHeight(), pdaImage.getWidth(), pdaImage.getHeight());
+            relativeCentreX = centre[0];
+            relativeCentreY = centre[1];
+        }
+        zoomLevel = newZoomLevel;
     }
 
     private double getNewZoomLevel(int direction) {
@@ -612,9 +632,9 @@ public class MapPanel extends JLayeredPane {
     }
 
     private void interpolateZoom(double targetZoomLevel) {
-        zoomLevel = zoomLevel + 0.5F * (targetZoomLevel - zoomLevel);
+        applyZoomAtAnchor(zoomLevel + 0.5F * (targetZoomLevel - zoomLevel));
         if (Math.abs(targetZoomLevel - zoomLevel) < 0.01) {
-            zoomLevel = targetZoomLevel;
+            applyZoomAtAnchor(targetZoomLevel);
             zoomTimer.stop();
             zoomTimer = null;
         }
