@@ -30,6 +30,7 @@ The game tells left and right keys apart and uses only four of them: **left Shif
 | Left Shift + left click on a node, nothing selected | Toggle the node between normal and subprio | Same |
 | Left Alt + left click on a node, nothing selected | Delete the node | Same |
 | Left Ctrl + left click on empty ground | Create a node there and select it, so the next one chains from it | Same; the new node takes its height from the heightmap |
+| (not in game) Left Ctrl + left click on a connection, within 6 pixels and not on a node | (editor addition) | Insert the node on the connection, at the click projected onto it. The connection is cut in two of the same type (one-way keeps its direction, dual stays dual, reverse stays reverse). The height is interpolated between the two end nodes. When chaining, the new node is also connected from the previous one, unless that one is an end of the cut connection. One undo step restores the original connection |
 | Left Ctrl + left click on a node, nothing selected | Mark the node as the start of a chain | Same |
 | Left Ctrl + left click on empty ground, after a chain start or a node created that way | Create a node connected from the previous one (one-way) | Same (node and connection are one undo step) |
 | ... with left Shift added | ... the new node is subprio | Same |

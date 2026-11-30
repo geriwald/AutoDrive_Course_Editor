@@ -3,11 +3,14 @@ package AutoDriveEditor.GameControls;
 import AutoDriveEditor.Classes.SnapShot;
 import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
 import AutoDriveEditor.Classes.Snapping.NodeSnapper;
+import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton.AddNodeChanger;
+import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton.InsertNodeChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.DeleteNodeButton.DeleteNodeChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SwapNodePriorityButton.NodePriorityChanger;
 import AutoDriveEditor.Managers.ButtonManager;
 import AutoDriveEditor.Managers.ChangeManager;
+import AutoDriveEditor.RoadNetwork.ConnectionSplitter;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 
@@ -75,10 +78,21 @@ public class AdeGameGraph implements GameGraph<MapNode> {
     public MapNode createNode(double worldX, double worldZ, boolean subprio, MapNode connectFrom, boolean reverse, boolean dual) {
         if (roadMap == null) return null;
         suspendAutoSaving();
-        double y = limitDoubleToDecimalPlaces(getYValueFromHeightMap(worldX, worldZ), 3, RoundingMode.HALF_UP);
+        // editor addition: on a connection, the node is inserted on it and splits it
+        ConnectionSplitter.Hit hit = AddNodeBaseButton.connectionHitAt(worldX, worldZ);
+        if (hit != null) {
+            worldX = hit.x;
+            worldZ = hit.z;
+        }
+        double y = limitDoubleToDecimalPlaces(hit != null ? hit.y() : getYValueFromHeightMap(worldX, worldZ), 3, RoundingMode.HALF_UP);
         MapNode newNode = createNewNetworkNode(worldX, y, worldZ, subprio ? NODE_FLAG_SUBPRIO : NODE_FLAG_REGULAR, false);
-        ChangeManager.Changeable changer = new AddNodeChanger(newNode);
-        if (connectFrom != null) {
+        AddNodeChanger addNode = new AddNodeChanger(newNode);
+        ChangeManager.Changeable changer = hit != null
+                ? new InsertNodeChanger(addNode, ConnectionSplitter.split(hit.start, hit.end, newNode))
+                : addNode;
+        // the split already links the new node to the chain start when the click was on one of its connections
+        boolean linkedBySplit = connectFrom != null && (connectFrom.outgoing.contains(newNode) || newNode.outgoing.contains(connectFrom));
+        if (connectFrom != null && !linkedBySplit) {
             ConnectionStateChanger connection = new ConnectionStateChanger(List.of(connectFrom, newNode));
             GameConnections.toggle(this, connectFrom, newNode, reverse, dual);
             connection.captureAfter();
