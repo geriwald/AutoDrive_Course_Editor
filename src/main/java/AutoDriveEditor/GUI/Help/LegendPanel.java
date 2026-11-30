@@ -35,15 +35,26 @@ public class LegendPanel extends JPanel implements Scrollable {
         }
         add(nodes);
         add(GuidePanel.title(getLocaleString("help_section_connections")), "gaptop 8");
-        JPanel connections = new JPanel(new MigLayout("wrap 2, insets 0, gap 6 3"));
+        // rows: the direction; columns: between main nodes, between secondary nodes
+        JPanel connections = new JPanel(new MigLayout("wrap 3, insets 0, gap 8 3", "[][center][center]"));
         connections.setOpaque(false);
-        for (LegendModel.ConnectionEntry e : LegendModel.connectionEntries(colours)) {
-            connections.add(new JLabel(LegendSymbols.connection(e)));
-            connections.add(new JLabel(getLocaleString(e.labelKey)));
+        connections.add(new JLabel());
+        connections.add(dim(getLocaleString("help_legend_column_main")));
+        connections.add(dim(getLocaleString("help_legend_column_secondary")));
+        for (LegendModel.ConnectionRow row : LegendModel.connectionRows(colours)) {
+            connections.add(new JLabel(getLocaleString(row.labelKey)));
+            connections.add(new JLabel(LegendSymbols.connection(row.main)));
+            connections.add(new JLabel(LegendSymbols.connection(row.secondary)));
         }
         add(connections);
         revalidate();
         repaint();
+    }
+
+    private static JLabel dim(String text) {
+        JLabel label = new JLabel(text);
+        label.setForeground(UIManager.getColor("Label.disabledForeground"));
+        return label;
     }
 
     @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }

@@ -49,7 +49,30 @@ public final class LegendModel {
         }
     }
 
+    /** One row of the connection legend: a direction, drawn between main and between secondary nodes. */
+    public static final class ConnectionRow {
+        public final String labelKey;
+        public final ConnectionEntry main;
+        public final ConnectionEntry secondary;
+
+        ConnectionRow(String labelKey, ConnectionEntry main, ConnectionEntry secondary) {
+            this.labelKey = labelKey;
+            this.main = main;
+            this.secondary = secondary;
+        }
+    }
+
     private LegendModel() {}
+
+    /** @return One-way, Two-way and Reverse, each with its main and its secondary look */
+    public static List<ConnectionRow> connectionRows(LegendColours c) {
+        List<ConnectionEntry> e = connectionEntries(c);
+        List<ConnectionRow> rows = new ArrayList<>();
+        rows.add(new ConnectionRow("help_legend_row_one_way", e.get(0), e.get(3)));
+        rows.add(new ConnectionRow("help_legend_row_two_way", e.get(1), e.get(4)));
+        rows.add(new ConnectionRow("help_legend_row_reverse", e.get(2), e.get(5)));
+        return rows;
+    }
 
     public static List<NodeEntry> nodeEntries(LegendColours c) {
         List<NodeEntry> list = new ArrayList<>();
