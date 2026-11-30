@@ -23,6 +23,7 @@ import static AutoDriveEditor.GUI.MapPanel.isStale;
 import static AutoDriveEditor.GUI.MapPanel.roadMap;
 import static AutoDriveEditor.GUI.MapPanel.setStale;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
+import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
 
 public class FixNodesHeightMenu extends JMenuItemBase {
 
@@ -43,19 +44,31 @@ public class FixNodesHeightMenu extends JMenuItemBase {
         if (roadMap != null) {
             int result = JOptionPane.showConfirmDialog(editor, getLocaleString("dialog_fix_node_height"), "AutoDrive Editor", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
             if (result == JOptionPane.OK_OPTION) {
-                boolean wasStale = isStale();
-                List<NodeHeightChange> changes = fixNodes(RoadMap.networkNodesList, MapPanel::getYValueFromHeightMap);
-                int fixedNodes = changes.size();
-                if (fixedNodes > 0) {
-                    changeManager.addChangeable(new HeightFixChanger(changes, wasStale));
-                    setStale(true);
-                    getMapPanel().repaint();
-                }
+                int fixedNodes = applyHeightFix(MapPanel::getYValueFromHeightMap);
                 LOG.info("Fixed height of {} node(s)", fixedNodes);
             } else {
                 LOG.info("Cancelled node fix");
             }
         }
+    }
+
+    /**
+     * Fixes every invalid node of the network as one undo step and selects the fixed nodes,
+     * so the user sees which ones moved.
+     *
+     * @return the number of fixed nodes
+     */
+    public static int applyHeightFix(ToDoubleBiFunction<Double, Double> heightLookup) {
+        boolean wasStale = isStale();
+        List<NodeHeightChange> changes = fixNodes(RoadMap.networkNodesList, heightLookup);
+        if (!changes.isEmpty()) {
+            HeightFixChanger changer = new HeightFixChanger(changes, wasStale);
+            changeManager.addChangeable(changer);
+            selectOnly(new ArrayList<>(changer.getChangedNodes()));
+            setStale(true);
+            getMapPanel().repaint();
+        }
+        return changes.size();
     }
 
     public static boolean isNodeHeightInvalid(double nodeY, double heightMapY) {

@@ -1,8 +1,13 @@
 package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.GUI.Buttons.AlignBaseButton;
+import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.FlipDirectionButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SwapNodePriorityButton;
 import AutoDriveEditor.GUI.Menus.EditMenu.*;
+import AutoDriveEditor.GUI.Menus.ScanMenu.FixNodesHeightMenu;
 import AutoDriveEditor.Managers.MultiSelectManager;
+import AutoDriveEditor.RoadNetwork.Connection;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 import org.junit.After;
@@ -10,8 +15,10 @@ import org.junit.Before;
 import org.junit.Test;
 
 import javax.swing.*;
+import java.awt.event.MouseEvent;
 import java.util.*;
 
+import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Managers.MultiSelectManager.multiSelectList;
 import static org.junit.Assert.*;
 
@@ -43,6 +50,7 @@ public class ActionsKeepSelectionTest {
     @After
     public void tearDown() {
         MultiSelectManager.clearMultiSelection();
+        ConnectionSelectBaseButton.connectionsList.clear();
     }
 
     private void select(MapNode... nodes) {
@@ -70,4 +78,31 @@ public class ActionsKeepSelectionTest {
     @Test public void lineAlignKeepsTheSelection() { alignWith("LineAlignButton"); }
 
     @Test public void distributeKeepsTheSelection() { alignWith("DistributeEvenlyButton"); }
+
+    @Test
+    public void heightFixSelectsTheFixedNodes() {
+        a.y = -1;
+        c.y = 0;
+        FixNodesHeightMenu.applyHeightFix((x, z) -> 40.0);
+        assertSelected(a, c);
+    }
+
+    @Test
+    public void areaPrioritySwapSelectsTheSwappedNodes() {
+        select(far);
+        ((SwapNodePriorityButton) SharedToolbar.byId("SwapNodePriorityButton"))
+                .swapSelectionPriority(new ArrayList<>(Arrays.asList(a, b)));
+        assertSelected(a, b);
+    }
+
+    @Test
+    public void flipSelectsTheEndsOfTheFlippedConnections() {
+        MapNode.addConnection(new Connection(a, b, Connection.ConnectionType.REGULAR));
+        ConnectionSelectBaseButton.connectionsList.add(new Connection(a, b, Connection.ConnectionType.REGULAR));
+        select(far);
+        FlipDirectionButton flip = (FlipDirectionButton) SharedToolbar.byId("FlipDirectionButton");
+        flip.mouseReleased(new MouseEvent(getMapPanel(), MouseEvent.MOUSE_RELEASED, 0, 0, 0, 0, 1, false, MouseEvent.BUTTON1));
+        assertSelected(a, b);
+        assertTrue(b.outgoing.contains(a));
+    }
 }

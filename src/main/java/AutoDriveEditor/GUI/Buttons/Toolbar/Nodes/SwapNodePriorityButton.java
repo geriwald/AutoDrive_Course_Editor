@@ -18,6 +18,7 @@ import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
+import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.NODE_PRIORITY_SHORTCUT;
 import static AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID;
 import static AutoDriveEditor.Managers.ShortcutManager.registerShortcut;
@@ -107,6 +108,8 @@ public class SwapNodePriorityButton extends BaseButton {
                 node.flag = 1 - node.flag;
                 node.setPreviewNodeFlagChange(false);
             }
+            // the area drag only previews: select the swapped nodes so they stay visible for the next action
+            selectOnly(nodeList);
             setStale(true);
             resumeAutoSaving();
             getMapPanel().repaint();
