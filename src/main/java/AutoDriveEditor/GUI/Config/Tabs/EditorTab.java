@@ -10,6 +10,9 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ItemEvent;
 
+import AutoDriveEditor.GUI.Config.NodeSize;
+import AutoDriveEditor.GUI.Config.NodeSizeControls;
+
 import static AutoDriveEditor.Classes.Util_Classes.GUIUtils.makeCheckBox;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
@@ -171,5 +174,38 @@ public class EditorTab extends JPanel {
 
         add(toolbarLabel, "center, wrap");
         add(toolbarPanel, "center, grow, wrap");
+
+        // Display panel: the node size, applied live (was the Size + / Size - buttons)
+
+        JLabel displayLabel = new JLabel(getLocaleString("panel_config_tab_editor_display"));
+        JPanel displayPanel = new JPanel(new MigLayout("center"));
+        displayPanel.putClientProperty("FlatLaf.style", "border: 10,10,10,10,@disabledForeground,1,16; background: darken($Panel.background,5%)");
+        JLabel nodeSizeLabel = new JLabel(getLocaleString("panel_config_tab_editor_node_size"), JLabel.TRAILING);
+        JSlider nodeSizeSlider = new JSlider(NodeSize.sliderMin(), NodeSize.sliderMax(), NodeSize.toSlider(NodeSize.clamp(nodeSize)));
+        nodeSizeSlider.setMajorTickSpacing(10);
+        nodeSizeSlider.setMinorTickSpacing(5);
+        nodeSizeSlider.setPaintTicks(true);
+        java.util.Hashtable<Integer, JLabel> labels = new java.util.Hashtable<>();
+        for (int i = 10; i <= NodeSize.sliderMax(); i += 10) labels.put(i, new JLabel(String.valueOf(i / 10)));
+        nodeSizeSlider.setLabelTable(labels);
+        nodeSizeSlider.setPaintLabels(true);
+        JLabel nodeSizeValue = new JLabel(String.format(java.util.Locale.ROOT, "%.1f", NodeSize.clamp(nodeSize)));
+        boolean[] syncing = {false};
+        nodeSizeSlider.addChangeListener(e -> {
+            nodeSizeValue.setText(String.format(java.util.Locale.ROOT, "%.1f", NodeSize.fromSlider(nodeSizeSlider.getValue())));
+            if (!syncing[0]) NodeSizeControls.apply(NodeSize.fromSlider(nodeSizeSlider.getValue()));
+        });
+        NodeSizeControls.addListener(() -> {
+            syncing[0] = true;
+            nodeSizeSlider.setValue(NodeSize.toSlider(NodeSize.clamp(nodeSize)));
+            syncing[0] = false;
+        });
+        nodeSizeLabel.setLabelFor(nodeSizeSlider);
+        nodeSizeLabel.setToolTipText(getLocaleString("panel_config_tab_editor_node_size_tooltip"));
+        displayPanel.add(nodeSizeLabel);
+        displayPanel.add(nodeSizeSlider, "w 260!");
+        displayPanel.add(nodeSizeValue, "w 30!, wrap");
+        add(displayLabel, "center, wrap");
+        add(displayPanel, "center, grow, wrap");
     }
 }

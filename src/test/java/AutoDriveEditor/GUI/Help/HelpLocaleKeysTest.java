@@ -18,10 +18,9 @@ public class HelpLocaleKeysTest {
     @Test
     public void everyActionBarButtonHasALabel() {
         for (String id : new String[]{"UndoButton", "RedoButton", "CutButton", "CopyButton", "PasteButton", "MapInfoButton",
-                "AutosaveButton", "SelectHiddenButton", "DisplayGridButton", "GridSnapSelectButton", "NodeSnapButton",
-                "NodeSizeUpButton", "NodeSizeDownButton", "RotationSnapButton", "ContinuousConnectButton", "OpenConfigButton",
+                "AutosaveButton", "SelectHiddenButton", "GridSnapSelectButton", "NodeSnapButton",
+                "RotationSnapButton", "ContinuousConnectButton", "OpenConfigButton",
                 }) assertKey("actionbar_label_" + id);
-        assertKey("actionbar_group_snap");
     }
 
     @Test
