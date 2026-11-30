@@ -60,10 +60,10 @@ public class HoverAcquirerTest {
     }
 
     @Test
-    public void acquisitionsExpire() {
+    public void acquisitionsLastUntilReleasedOrCleared() {
         dwell("a", 0);
-        assertTrue(acq.update(null, DWELL_MS + EXPIRY_MS + 1));
-        assertTrue(acq.getAcquired().isEmpty());
+        assertFalse(acq.update(null, 10 * 60 * 1000));
+        assertEquals(List.of("a"), acq.getAcquired());
     }
 
     @Test
