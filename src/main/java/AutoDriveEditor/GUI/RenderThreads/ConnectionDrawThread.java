@@ -69,6 +69,28 @@ public class ConnectionDrawThread implements Runnable{
         return isSubprio(targetFlag) ? colourConnectReverseSubprio : colourConnectReverse;
     }
 
+    /**
+     * What the map draws for the link start -> target, or null when it draws nothing for it.
+     * A one-way that has a reverse link coming back (crossed) and two reverse links in
+     * opposite directions are drawn as two one-way links, so their centred arrows pair up.
+     */
+    static ConnectionDrawList linkEntry(MapNode start, MapNode target, Point2D startPos, Point2D targetPos, int targetFlag, boolean hidden, boolean endSelected) {
+        if (RoadMap.isRegular(start, target) || RoadMap.isCrossedRegular(start, target)) {
+            return new ConnectionDrawList(startPos, targetPos, regularColour(targetFlag), false, hidden, endSelected);
+        } else if (RoadMap.isDual(start, target)) {
+            // each direction draws its own half, coloured by the node it leads into
+            return new ConnectionDrawList(startPos, targetPos, dualColour(targetFlag), true, hidden, endSelected);
+        } else if (RoadMap.isReverse(start, target) || RoadMap.isCrossedReverse(start, target) || isReverseBothWays(start, target)) {
+            return new ConnectionDrawList(startPos, targetPos, reverseColour(targetFlag), false, hidden, endSelected);
+        }
+        return null;
+    }
+
+    private static boolean isReverseBothWays(MapNode start, MapNode target) {
+        return start.outgoing.contains(target) && target.outgoing.contains(start)
+                && !target.incoming.contains(start) && !start.incoming.contains(target);
+    }
+
     /** The middle of a link, where the half drawn for each direction of a two-way link starts. */
     public static double[] dualHalfStart(double sx, double sy, double ex, double ey) {
         return new double[]{(sx + ex) / 2, (sy + ey) / 2};
@@ -116,19 +138,9 @@ public class ConnectionDrawThread implements Runnable{
                                 int outFlag = (outgoing.getPreviewNodeFlagChange())? toggleSubprio(outgoing.flag) : outgoing.flag;
                                 boolean hidden = mapNode.getPreviewConnectionHiddenList().contains(outgoing) != mapNode.isConnectionHidden(outgoing);
                                 boolean endSelected = SelectionHighlight.isShownSelected(outgoing.isSelected(), outgoing.getPreviewNodeSelectionChange());
-                                if (RoadMap.isRegular(mapNode, outgoing)) {
-                                    if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
-                                        drawList.add(new ConnectionDrawList(nodePos, outPos, regularColour(outFlag), false, hidden, endSelected));
-                                    }
-                                } else if (RoadMap.isDual(mapNode, outgoing)) {
-                                    if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
-                                        // each direction draws its own half, coloured by the node it leads into
-                                        drawList.add(new ConnectionDrawList(nodePos, outPos, dualColour(outFlag), true, hidden, endSelected));
-                                    }
-                                } else if (RoadMap.isReverse(mapNode, outgoing) || RoadMap.isCrossedReverse(mapNode, outgoing)) {
-                                    if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
-                                        drawList.add(new ConnectionDrawList(nodePos, outPos, reverseColour(outFlag), false, hidden, endSelected));
-                                    }
+                                if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
+                                    ConnectionDrawList entry = linkEntry(mapNode, outgoing, nodePos, outPos, outFlag, hidden, endSelected);
+                                    if (entry != null) drawList.add(entry);
                                 }
                             }
                         }

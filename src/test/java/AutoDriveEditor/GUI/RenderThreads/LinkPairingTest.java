@@ -33,4 +33,42 @@ public class LinkPairingTest {
     public void aLoneLinkIsNotPaired() {
         assertArrayEquals(new boolean[]{false}, ConnectionDrawThread.pairedLinks(Arrays.asList(link(a, b, false))));
     }
+
+    private static AutoDriveEditor.RoadNetwork.MapNode node(int id) {
+        return new AutoDriveEditor.RoadNetwork.MapNode(id, id * 10, 0, 0, 0, false);
+    }
+
+    private static ConnectionDrawThread.ConnectionDrawList entry(AutoDriveEditor.RoadNetwork.MapNode s, AutoDriveEditor.RoadNetwork.MapNode t) {
+        return ConnectionDrawThread.linkEntry(s, t, new Point2D.Double(s.x, s.z), new Point2D.Double(t.x, t.z), t.flag, false, false);
+    }
+
+    @Test
+    public void aOneWayAndAReverseTheOtherWayMeetBaseToBaseInTheirOwnColours() {
+        AutoDriveEditor.RoadNetwork.MapNode a = node(1), b = node(2);
+        // a -> b forward (b knows a as incoming), b -> a reverse (a does not)
+        a.outgoing.add(b);
+        b.incoming.add(a);
+        b.outgoing.add(a);
+        ConnectionDrawThread.ConnectionDrawList forward = entry(a, b), back = entry(b, a);
+        assertNotNull("the forward one-way is drawn", forward);
+        assertNotNull("the reverse one is drawn", back);
+        assertFalse(forward.isDual);
+        assertFalse(back.isDual);
+        assertEquals(AutoDriveEditor.XMLConfig.EditorXML.colourConnectRegular, forward.colour);
+        assertEquals(AutoDriveEditor.XMLConfig.EditorXML.colourConnectReverse, back.colour);
+        assertArrayEquals(new boolean[]{true, true}, ConnectionDrawThread.pairedLinks(Arrays.asList(forward, back)));
+    }
+
+    @Test
+    public void twoReverseLinksTheOppositeWayAreDrawnAndPaired() {
+        AutoDriveEditor.RoadNetwork.MapNode a = node(1), b = node(2);
+        a.outgoing.add(b);
+        b.outgoing.add(a);
+        ConnectionDrawThread.ConnectionDrawList there = entry(a, b), back = entry(b, a);
+        assertNotNull(there);
+        assertNotNull(back);
+        assertEquals(AutoDriveEditor.XMLConfig.EditorXML.colourConnectReverse, there.colour);
+        assertEquals(AutoDriveEditor.XMLConfig.EditorXML.colourConnectReverse, back.colour);
+        assertArrayEquals(new boolean[]{true, true}, ConnectionDrawThread.pairedLinks(Arrays.asList(there, back)));
+    }
 }
