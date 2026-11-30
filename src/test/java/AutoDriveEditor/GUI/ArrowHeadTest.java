@@ -32,13 +32,19 @@ public class ArrowHeadTest {
     }
 
     @Test
-    public void shortLinksGetShorterArrows() {
-        // 30 px apart, radius 5.5: 30 - 11 - 2 = 17 px free
+    public void linksLongEnoughKeepTheirFullArrow() {
         assertEquals(9.5, arrowLength(compute(0, 0, 30, 0, 5.5, 9.5, false)), EPS);
-        // 20 px apart: 20 - 11 - 2 = 7 px free
-        assertEquals(7, arrowLength(compute(0, 0, 20, 0, 5.5, 9.5, false)), EPS);
-        // dual links share the free space between two arrows
-        assertEquals(3.5, arrowLength(compute(0, 0, 20, 0, 5.5, 9.5, true)), EPS);
+        // a dual link shares the free space between its two arrows: 40 - 11 - 2 = 27, so 13.5 each
+        assertEquals(9.5, arrowLength(compute(0, 0, 40, 0, 2, 9.5, true)), EPS);
+    }
+
+    @Test
+    public void linksShorterThanThreeArrowsGetNoArrow() {
+        // far out, links are a few pixels long: arrows would only be specks
+        assertTrue(arrowVisible(28.5, 9.5));
+        assertFalse(arrowVisible(28.4, 9.5));
+        assertNull(compute(0, 0, 20, 0, 5.5, 9.5, false));
+        assertNull(compute(0, 0, 10, 0, 1.5, 4.2, true));
     }
 
     @Test
@@ -79,12 +85,9 @@ public class ArrowHeadTest {
     }
 
     @Test
-    public void centredArrowShrinksOnShortLinksAndVanishesWithoutRoom() {
-        double[] a = centred(0, 0, 25, 0, 5.5, 12, false);
-        assertNotNull(a);
-        double depth = Math.abs(a[0] - baseCentre(a)[0]);
-        assertTrue(depth <= 25 - 2 * (5.5 + TIP_GAP) + EPS);
-        assertNull(centred(0, 0, 13, 0, 5.5, 12, false));
+    public void centredArrowsVanishOnLinksShorterThanThreeArrows() {
+        assertNotNull(centred(0, 0, 36, 0, 5.5, 12, false));
+        assertNull(centred(0, 0, 35, 0, 5.5, 12, false));
         assertNull(centred(0, 0, 0, 0, 5.5, 12, false));
     }
 }
