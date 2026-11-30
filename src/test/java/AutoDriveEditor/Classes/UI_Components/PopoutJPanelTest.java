@@ -80,4 +80,25 @@ public class PopoutJPanelTest {
         Rectangle screen = new Rectangle(0, 0, 1920, 1080);
         assertEquals(40, PopoutJPanel.dockAtBottom(map, screen, PANEL, 10).x);
     }
+
+    // floating (the curve panel moved by its grip)
+
+    @Test
+    public void aFloatingPanelStaysWhereItWasPut() {
+        Rectangle screen = new Rectangle(0, 0, 1920, 1040);
+        assertEquals(new Point(300, 200), PopoutJPanel.clampToArea(new Point(300, 200), PANEL, screen));
+    }
+
+    @Test
+    public void aFloatingPanelIsPulledBackInsideTheWorkArea() {
+        Rectangle workArea = new Rectangle(0, 0, 1920, 1040);
+        assertEquals(new Point(1920 - 300, 1040 - 120), PopoutJPanel.clampToArea(new Point(1900, 1030), PANEL, workArea));
+        assertEquals(new Point(0, 0), PopoutJPanel.clampToArea(new Point(-50, -80), PANEL, workArea));
+    }
+
+    @Test
+    public void aFloatingPanelOnASecondScreenUsesThatScreen() {
+        Rectangle right = new Rectangle(1920, 0, 1280, 1024);
+        assertEquals(new Point(1920, 500), PopoutJPanel.clampToArea(new Point(1800, 500), PANEL, right));
+    }
 }

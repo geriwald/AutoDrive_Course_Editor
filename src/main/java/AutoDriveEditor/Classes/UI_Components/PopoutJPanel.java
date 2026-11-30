@@ -253,17 +253,65 @@ public class PopoutJPanel extends JPanel {
         return new Point(x, y);
     }
 
+    // where a floating panel was put on screen; null while it is docked
+    private Point floatingLocation;
+
+    /**
+     * @return the desired location moved just enough to keep the whole panel inside the area
+     *         (the work area of the screen it is on)
+     */
+    static Point clampToArea(Point desired, Dimension size, Rectangle area) {
+        int x = Math.max(area.x, Math.min(desired.x, area.x + area.width - size.width));
+        int y = Math.max(area.y, Math.min(desired.y, area.y + area.height - size.height));
+        return new Point(x, y);
+    }
+
+    private static Rectangle workArea(GraphicsConfiguration gc) {
+        Rectangle screen = gc.getBounds();
+        Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(gc);
+        return new Rectangle(screen.x + insets.left, screen.y + insets.top,
+                screen.width - insets.left - insets.right, screen.height - insets.top - insets.bottom);
+    }
+
+    // the work area of the screen under the point, or of the anchor's screen
+    private Rectangle workAreaAt(Point p) {
+        for (GraphicsDevice device : GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices()) {
+            GraphicsConfiguration gc = device.getDefaultConfiguration();
+            if (gc.getBounds().contains(p)) return workArea(gc);
+        }
+        return workArea(anchor.getGraphicsConfiguration());
+    }
+
     private Point popupScreenLocation() {
         Point anchorOnScreen = anchor.getLocationOnScreen();
         if (!dockedAtAnchorBottom) {
             return screenLocationUnder(anchorOnScreen, anchor.getHeight(), anchor.getWidth(), getPreferredSize().width);
         }
-        GraphicsConfiguration gc = anchor.getGraphicsConfiguration();
-        Rectangle screen = gc.getBounds();
-        Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(gc);
-        Rectangle workArea = new Rectangle(screen.x + insets.left, screen.y + insets.top,
-                screen.width - insets.left - insets.right, screen.height - insets.top - insets.bottom);
-        return dockAtBottom(new Rectangle(anchorOnScreen, anchor.getSize()), workArea, getPreferredSize(), DOCK_MARGIN);
+        if (floatingLocation != null) return clampToArea(floatingLocation, getPreferredSize(), workAreaAt(floatingLocation));
+        return dockAtBottom(new Rectangle(anchorOnScreen, anchor.getSize()), workArea(anchor.getGraphicsConfiguration()), getPreferredSize(), DOCK_MARGIN);
+    }
+
+    /**
+     * Floats a docked panel at a screen location (null docks it back at the bottom of its anchor).
+     * A shown panel moves at once.
+     */
+    public void setFloatingLocation(Point screenLocation) {
+        floatingLocation = screenLocation == null ? null : new Point(screenLocation);
+        reposition();
+    }
+
+    public boolean isFloating() { return floatingLocation != null; }
+
+    /** @return where the shown panel is on screen, or null when it is not shown */
+    public Point getScreenLocation() { return (popup != null && isShowing()) ? getLocationOnScreen() : null; }
+
+    /** Moves a floating panel while it is dragged, without re-creating its window. */
+    public void dragFloatingTo(Point screenLocation) {
+        if (floatingLocation == null || popup == null) return;
+        floatingLocation = clampToArea(screenLocation, getSize(), workAreaAt(screenLocation));
+        Window window = SwingUtilities.getWindowAncestor(this);
+        if (window != null && window != SwingUtilities.getWindowAncestor(anchor)) window.setLocation(floatingLocation);
+        else reposition();
     }
 
     /** A docked panel follows its anchor: re-placed when the map or the window is resized or moved. */
@@ -279,7 +327,8 @@ public class PopoutJPanel extends JPanel {
         if (window != null) window.addComponentListener(replace);
     }
 
-    private void reposition() {
+    /** Places a shown panel again, after its content or its docking changed. */
+    public void reposition() {
         if (popup == null || !anchor.isShowing()) return;
         popup.hide();
         Point at = popupScreenLocation();
