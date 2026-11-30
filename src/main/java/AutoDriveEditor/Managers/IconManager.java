@@ -146,6 +146,7 @@ public class IconManager {
     public static final String BUTTON_CUT_LINK_ICON = "Cut_Link_Icon";
 
     public static final String BUTTON_ROTATE_NODE_ICON = "Rotate_Node_Icon";
+    public static final String BUTTON_MERGE_NODES_ICON = "Merge_Nodes_Icon";
     public static final String BUTTON_DELETE_ICON = "Delete_Icon";
     public static final String BUTTON_BEZIER_CURVE_ICON = "Bezier_Curve_Icon";
     public static final String BUTTON_ARC_SPLINE_ICON = "Arc_Spline_Icon";
@@ -333,6 +334,7 @@ public class IconManager {
         iconList.add(new EditorIcon(BUTTON_CUT_LINK_ICON, "editor/toolbar/buttons/cut_link_icon.svg", 20, 20));
 
         iconList.add(new EditorIcon(BUTTON_ROTATE_NODE_ICON, "editor/toolbar/buttons/rotate_node_icon.svg", 20, 20));
+        iconList.add(new EditorIcon(BUTTON_MERGE_NODES_ICON, "editor/toolbar/buttons/merge_nodes_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_DELETE_ICON, "editor/toolbar/buttons/delete_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_BEZIER_CURVE_ICON, "editor/toolbar/buttons/bezier_curve_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_ARC_SPLINE_ICON, "editor/toolbar/buttons/arc_spline_icon.svg", 20, 20));
