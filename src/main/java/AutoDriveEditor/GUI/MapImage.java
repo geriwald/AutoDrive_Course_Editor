@@ -373,13 +373,23 @@ public class MapImage {
 
     public static float  calculateHeightMapScaling(){
         double heightDiff = 0;
+        int validNodes = 0;
 
         LinkedList<MapNode> mapNodes = RoadMap.networkNodesList;
         if (heightMapImage != null) {
             for (MapNode node : mapNodes) {
-                heightDiff += ((getYValueFromHeightMap(node.x, node.z) - node.y) / node.y);
+                // Nodes at or below 0 (or non-finite) carry no usable height, and dividing
+                // by y == 0 would turn the whole average into Infinity (issue #112)
+                if (!Double.isFinite(node.y) || node.y <= 0) continue;
+                double nodeDiff = (getYValueFromHeightMap(node.x, node.z) - node.y) / node.y;
+                if (!Double.isFinite(nodeDiff)) continue;
+                heightDiff += nodeDiff;
+                validNodes++;
             }
-            int result = Math.round((float)heightDiff / mapNodes.size());
+            if (validNodes == 0) return 1;
+            float average = (float) heightDiff / validNodes;
+            if (!Float.isFinite(average)) return 1;
+            int result = Math.round(average);
             if (result < 1 ) result = 1;
             return result;
         } else {
