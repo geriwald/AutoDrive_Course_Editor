@@ -38,9 +38,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
         scan = actionButton("checks_scan", "checks_scan_tooltip", this::scan);
         merge = actionButton("checks_merge", "checks_merge_tooltip", this::merge);
 
-        distance = new JSpinner(new SpinnerNumberModel(overlapScanDistance, ScanManager.MIN_OVERLAP_DISTANCE, ScanManager.MAX_OVERLAP_DISTANCE, 0.05));
-        distance.setEditor(new JSpinner.NumberEditor(distance, "0.00"));
-        ((JSpinner.DefaultEditor) distance.getEditor()).getTextField().setColumns(4);
+        distance = distanceSpinner(overlapScanDistance);
         distance.setToolTipText(getLocaleString("checks_distance_tooltip"));
         distance.addChangeListener(e -> overlapScanDistance = ScanManager.clampOverlapDistance(((Number) distance.getValue()).doubleValue()));
         JPanel distanceBox = new JPanel(new MigLayout("insets 0, gap 4"));
@@ -61,6 +59,18 @@ public class ChecksPanel extends JPanel implements Scrollable {
     /** Starts checking on its own; call once the editor window is up. */
     public void start() {
         runner.start();
+    }
+
+    /** The overlap distance field, always with a decimal point like the rest of the English interface. */
+    static JSpinner distanceSpinner(double value) {
+        JSpinner spinner = new JSpinner(new SpinnerNumberModel(value, ScanManager.MIN_OVERLAP_DISTANCE, ScanManager.MAX_OVERLAP_DISTANCE, 0.05));
+        JSpinner.NumberEditor editor = new JSpinner.NumberEditor(spinner, "0.00");
+        editor.getFormat().setDecimalFormatSymbols(java.text.DecimalFormatSymbols.getInstance(Locale.ROOT));
+        spinner.setEditor(editor);
+        JFormattedTextField field = editor.getTextField();
+        field.setColumns(4);
+        field.setValue(spinner.getValue());
+        return spinner;
     }
 
     private void addRow(ChecksRunner.Check check, String titleKey, String explainKey, JComponent... actions) {
