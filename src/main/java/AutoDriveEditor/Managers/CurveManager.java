@@ -22,7 +22,7 @@ import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Curves.ArcSpline.CURVE_TYPE_ARCSPLINE;
 import static AutoDriveEditor.Classes.Curves.BezierCurve.CURVE_TYPE_BEZIER;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
-import static AutoDriveEditor.GUI.MapPanel.nodeSizeScaledHalf;
+import static AutoDriveEditor.GUI.MapPanel.curveHandleSize;
 import static AutoDriveEditor.GUI.MapPanel.worldPosToScreenPos;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogCurveManagerInfoMenu.bDebugLogCurveManagerInfo;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.ShowCurveManagerInfo.curveManagerGroup;
@@ -505,7 +505,8 @@ public class CurveManager extends RenderManager.Drawable {
             ArrayList<MapNode> controlPoints = curve.getCurve().getActiveControlPoints();
             for (MapNode node : controlPoints) {
                 Point2D cpPosition = worldPosToScreenPos(node.getX(), node.getZ());
-                if (pointX < cpPosition.getX() + nodeSizeScaledHalf && pointX > cpPosition.getX() - nodeSizeScaledHalf && pointY < cpPosition.getY() + nodeSizeScaledHalf && pointY > cpPosition.getY() - nodeSizeScaledHalf) {
+                double half = curveHandleSize / 2.0;
+                if (pointX < cpPosition.getX() + half && pointX > cpPosition.getX() - half && pointY < cpPosition.getY() + half && pointY > cpPosition.getY() - half) {
                     return node;
                 }
             }

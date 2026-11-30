@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI;
 
+import AutoDriveEditor.Classes.Curves.CurveHandleDisplay;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.Util_Classes.ColourUtils;
 import AutoDriveEditor.Classes.Util_Classes.ProfileUtil;
@@ -107,6 +108,8 @@ public class MapPanel extends JLayeredPane {
     public static float nodeSizeScaled;
     public static float nodeSizeScaledHalf;
     public static float nodeSizeScaledQuarter;
+    // on-screen size of the curve control point icons, see CurveHandleDisplay
+    public static int curveHandleSize = CurveHandleDisplay.MIN_HANDLE_SIZE;
     public static float nodeSizeWorld;
 
     public static float gridSpacingX;
@@ -927,6 +930,7 @@ public class MapPanel extends JLayeredPane {
             }
             nodeSizeScaledHalf = nodeSizeScaled * 0.5f;
             nodeSizeScaledQuarter = nodeSizeScaled * 0.25f;
+            curveHandleSize = CurveHandleDisplay.handleSize(nodeSizeScaled);
 
             Point2D nodeLeftEdge = screenPosToWorldPos((int) (100 - nodeSizeScaledQuarter), 0);
             Point2D nodeRightEdge = screenPosToWorldPos((int) (100 + nodeSizeScaledQuarter), 0);
@@ -969,23 +973,23 @@ public class MapPanel extends JLayeredPane {
                 FlatSVGIcon.ColorFilter controlNodeFilter = new FlatSVGIcon.ColorFilter().addAll(filters);
                 controlNode.setColorFilter(controlNodeFilter);
 
-                controlNodeImage = getSVGBufferImage(controlNode, (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                controlNodeImage = getSVGBufferImage(controlNode, curveHandleSize, curveHandleSize, null);
                 FlatSVGIcon controlNodeSelectRing = getSVGIcon(CONTROL_NODE_SELECTED_ICON);
                 addColourFilter(controlNodeSelectRing, new Color(128, 128, 128), colourNodeSelected);
-                controlNodeSelectedImage = getSVGBufferImage(controlNodeSelectRing, (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                controlNodeSelectedImage = getSVGBufferImage(controlNodeSelectRing, curveHandleSize, curveHandleSize, null);
 
                 FlatSVGIcon rotateNode = getSVGIcon(ROTATE_NODE_ICON);
                 rotateNode.setColorFilter(controlNodeFilter);
                 //addColourFilter(controlNodeSelectRing, new Color(255, 0, 214), colourNodeSelected);
-                rotationNodeImage = getSVGBufferImage(rotateNode, (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                rotationNodeImage = getSVGBufferImage(rotateNode, curveHandleSize, curveHandleSize, null);
 
                 FlatSVGIcon rotateSelectedNode = getSVGIcon(ROTATE_NODE_SELECTED_ICON);
                 addColourFilter(rotateSelectedNode, new Color(128, 128, 128), colourNodeSelected);
-                rotationNodeSelectedImage = getSVGBufferImage(rotateSelectedNode, (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                rotationNodeSelectedImage = getSVGBufferImage(rotateSelectedNode, curveHandleSize, curveHandleSize, null);
 
                 FlatSVGIcon radiusNode = getSVGIcon(RADIUS_NODE_ICON);
                 radiusNode.setColorFilter(controlNodeFilter);
-                radiusNodeImage = getSVGBufferImage(radiusNode, (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                radiusNodeImage = getSVGBufferImage(radiusNode, curveHandleSize, curveHandleSize, null);
 
 
             } else {

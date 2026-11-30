@@ -135,10 +135,11 @@ abstract class CurveBase implements CurveInterface {
         for (Map.Entry<Integer, MapNode> entry : controlPointsMap.entrySet()) {
             MapNode controlNode = entry.getValue();
             Point2D cpScreenPosition = worldPosToScreenPos(controlNode.getX(), controlNode.getZ());
-            if (x < cpScreenPosition.getX() + nodeSizeScaledHalf &&
-                    x > cpScreenPosition.getX() - nodeSizeScaledHalf &&
-                    y < cpScreenPosition.getY() + nodeSizeScaledHalf &&
-                    y > cpScreenPosition.getY() - nodeSizeScaledHalf) {
+            double half = curveHandleSize / 2.0;
+            if (x < cpScreenPosition.getX() + half &&
+                    x > cpScreenPosition.getX() - half &&
+                    y < cpScreenPosition.getY() + half &&
+                    y > cpScreenPosition.getY() - half) {
                 return controlNode;
             }
         }
@@ -344,20 +345,26 @@ abstract class CurveBase implements CurveInterface {
                 }
 
                 if (controlNode.isControlNode()) {
-                    g2d.drawImage(controlNodeImage, (int) (nodePos.x - (double) (controlNodeImage.getWidth() / 2)), (int) (nodePos.y - (double) (controlNodeImage.getHeight() / 2)), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                    drawHandle(g2d, controlNodeImage, nodePos);
                     if (controlNode.isSelected() || /*controlNode.getPreviewNodeSelectionChange() ||*/ selectedControlPoint == controlNode ) {
-                        g2d.drawImage(controlNodeSelectedImage, (int) (nodePos.x - (double) (controlNodeSelectedImage.getWidth() / 2)), (int) (nodePos.y - (double) (controlNodeSelectedImage.getHeight() / 2)), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                        drawHandle(g2d, controlNodeSelectedImage, nodePos);
                     }
                 } else if (controlNode.isRotationNode()) {
                     if (controlNode.isSelected() || /*controlNode.getPreviewNodeSelectionChange() ||*/ selectedControlPoint == controlNode ) {
-                        g2d.drawImage(rotationNodeSelectedImage, (int) (nodePos.x - (double) (controlNodeSelectedImage.getWidth() / 2)), (int) (nodePos.y - (double) (controlNodeSelectedImage.getHeight() / 2)), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                        drawHandle(g2d, rotationNodeSelectedImage, nodePos);
                     } else {
-                        g2d.drawImage(rotationNodeImage, (int) (nodePos.x - (double) (rotationNodeImage.getWidth() / 2)), (int) (nodePos.y - (double) (rotationNodeImage.getHeight() / 2)), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                        drawHandle(g2d, rotationNodeImage, nodePos);
                     }
                 }
             });
             g2d.dispose();
         }
+    }
+
+    /** Draws a handle icon centred on its point, at the fixed handle size. */
+    protected static void drawHandle(Graphics2D g, Image image, Point centre) {
+        int half = curveHandleSize / 2;
+        g.drawImage(image, centre.x - half, centre.y - half, curveHandleSize, curveHandleSize, null);
     }
 
     //
