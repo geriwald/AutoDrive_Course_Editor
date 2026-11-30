@@ -6,6 +6,7 @@ import AutoDriveEditor.GUI.StartPage.StartPage;
 import AutoDriveEditor.GUI.Menus.EditorMenu;
 import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
 import AutoDriveEditor.GUI.RenderThreads.NodeDrawThread;
+import AutoDriveEditor.GUI.Help.HelpPanels;
 import AutoDriveEditor.GUI.TextPanel;
 import AutoDriveEditor.GUI.Toolbar;
 import AutoDriveEditor.Handlers.GlobalExceptionHandler;
@@ -237,7 +238,7 @@ public class AutoDriveEditor extends JFrame {
             Thread.setDefaultUncaughtExceptionHandler(globalExceptionHandler);
             Thread.currentThread().setName("Main");
             new AutoDriveEditor().setVisible(true);
-            TextPanel.applyStartupMode();
+            HelpPanels.install();
         });
     }
 

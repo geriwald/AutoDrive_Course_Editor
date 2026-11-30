@@ -268,6 +268,22 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
         updateLabel();
     }
 
+    /** showBarLabel() - Show the button as a labelled action bar button: its icon with
+     * a short label under it, from the locale key actionbar_label_[buttonID]. The toolbar's
+     * "Aa" toggle shows and hides these labels together with the toolbar rows.
+     **/
+    public void showBarLabel(boolean shown) {
+        showBarLabel(button, shown ? getLocaleStringOrEnglish("actionbar_label_" + getButtonID()) : null);
+    }
+
+    public static void showBarLabel(AbstractButton button, String label) {
+        button.setText(label);
+        button.setVerticalTextPosition(SwingConstants.BOTTOM);
+        button.setHorizontalTextPosition(SwingConstants.CENTER);
+        button.setIconTextGap(0);
+        button.putClientProperty("FlatLaf.style", label != null ? "font: -3" : null);
+    }
+
     /** The short label of the button, from the locale key toolbar_label_[buttonID],
      * or toolbar_label_simplified_[buttonID] when the simplified alignment tools are on. */
     public String getToolbarLabel() {

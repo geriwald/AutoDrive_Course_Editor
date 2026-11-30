@@ -6,6 +6,7 @@ import AutoDriveEditor.GUI.Menus.Display.*;
 import AutoDriveEditor.GUI.Menus.EditMenu.*;
 import AutoDriveEditor.GUI.Menus.FileMenu.*;
 import AutoDriveEditor.GUI.Menus.HelpMenu.*;
+import AutoDriveEditor.GUI.View.ViewMenu;
 import AutoDriveEditor.GUI.Menus.ImportMenu.*;
 import AutoDriveEditor.GUI.Menus.RoutesMenu.OpenRoutesConfig;
 import AutoDriveEditor.GUI.Menus.RoutesMenu.OpenRoutesXML;
@@ -74,6 +75,9 @@ public class EditorMenu extends JMenuBar{
         editMenu.add(new CopyMenu());
         editMenu.add(new PasteMenu());
         editMenu.add(new PasteOriginalLocationMenu());
+
+        // The View menu: show or hide the panels and the action bar groups
+        add(ViewMenu.create());
 
         // Create the Map Menu and it's scale sub menu
 
