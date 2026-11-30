@@ -7,6 +7,8 @@ import javax.swing.border.Border;
 import javax.swing.event.AncestorEvent;
 import javax.swing.event.AncestorListener;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Path2D;
@@ -224,6 +226,67 @@ public class PopoutJPanel extends JPanel {
         return new Point(anchorOnScreen.x + xOffset, anchorOnScreen.y + anchorHeight + 2);
     }
 
+    // docked inside the bottom of its anchor (the curve panel on the map) instead of under it
+    private boolean dockedAtAnchorBottom;
+    private boolean followsAnchor;
+    private static final int DOCK_MARGIN = 8;
+
+    /**
+     * Docks the panel inside the bottom edge of its anchor, centred, and keeps it there
+     * when the anchor or the window is resized or moved.
+     */
+    public void setDockedAtAnchorBottom(boolean docked) { this.dockedAtAnchorBottom = docked; }
+
+    /**
+     * @param anchorOnScreen the anchor's bounds on screen
+     * @param workArea the usable screen area (screen bounds minus the taskbar and other insets)
+     * @return where a docked panel goes on screen: centred at the bottom of the part of the
+     *         anchor that is visible, never past the work area, and never above the visible top
+     */
+    static Point dockAtBottom(Rectangle anchorOnScreen, Rectangle workArea, Dimension size, int margin) {
+        Rectangle visible = anchorOnScreen.intersection(workArea);
+        if (visible.isEmpty()) visible = anchorOnScreen;
+        int x = visible.x + (visible.width - size.width) / 2;
+        x = Math.max(visible.x, Math.min(x, visible.x + visible.width - size.width));
+        int y = visible.y + visible.height - size.height - margin;
+        y = Math.max(visible.y, y);
+        return new Point(x, y);
+    }
+
+    private Point popupScreenLocation() {
+        Point anchorOnScreen = anchor.getLocationOnScreen();
+        if (!dockedAtAnchorBottom) {
+            return screenLocationUnder(anchorOnScreen, anchor.getHeight(), anchor.getWidth(), getPreferredSize().width);
+        }
+        GraphicsConfiguration gc = anchor.getGraphicsConfiguration();
+        Rectangle screen = gc.getBounds();
+        Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(gc);
+        Rectangle workArea = new Rectangle(screen.x + insets.left, screen.y + insets.top,
+                screen.width - insets.left - insets.right, screen.height - insets.top - insets.bottom);
+        return dockAtBottom(new Rectangle(anchorOnScreen, anchor.getSize()), workArea, getPreferredSize(), DOCK_MARGIN);
+    }
+
+    /** A docked panel follows its anchor: re-placed when the map or the window is resized or moved. */
+    private void followAnchor() {
+        if (followsAnchor || !dockedAtAnchorBottom) return;
+        followsAnchor = true;
+        ComponentAdapter replace = new ComponentAdapter() {
+            @Override public void componentResized(ComponentEvent e) { reposition(); }
+            @Override public void componentMoved(ComponentEvent e) { reposition(); }
+        };
+        anchor.addComponentListener(replace);
+        Window window = SwingUtilities.getWindowAncestor(anchor);
+        if (window != null) window.addComponentListener(replace);
+    }
+
+    private void reposition() {
+        if (popup == null || !anchor.isShowing()) return;
+        popup.hide();
+        Point at = popupScreenLocation();
+        popup = PopupFactory.getSharedInstance().getPopup(anchor, this, at.x, at.y);
+        popup.show();
+    }
+
     public void playOpeningAnimation() {
         if (anchor != null && anchor.isShowing() && !GraphicsEnvironment.isHeadless()) {
             if (popup != null) popup.hide();
@@ -231,9 +294,10 @@ public class PopoutJPanel extends JPanel {
             currentHeight = getPreferredSize().height;
             setSize(getPreferredSize());
             setVisible(true);
-            Point at = screenLocationUnder(anchor.getLocationOnScreen(), anchor.getHeight(), anchor.getWidth(), getPreferredSize().width);
+            Point at = popupScreenLocation();
             popup = PopupFactory.getSharedInstance().getPopup(anchor, this, at.x, at.y);
             popup.show();
+            followAnchor();
             return;
         }
         if (animationTimer.isRunning()) animationTimer.stop();
