@@ -39,12 +39,24 @@ public class ArrowHeadTest {
     }
 
     @Test
-    public void linksShorterThanThreeArrowsGetNoArrow() {
-        // far out, links are a few pixels long: arrows would only be specks
-        assertTrue(arrowVisible(28.5, 9.5));
-        assertFalse(arrowVisible(28.4, 9.5));
-        assertNull(compute(0, 0, 20, 0, 5.5, 9.5, false));
-        assertNull(compute(0, 0, 10, 0, 1.5, 4.2, true));
+    public void arrowsNeedALinkOfFiveArrowLengthsAndBigEnoughNodes() {
+        assertTrue(arrowVisible(47.5, 9.5, MIN_ARROW_NODE_SIZE));
+        assertFalse(arrowVisible(47.4, 9.5, MIN_ARROW_NODE_SIZE));
+        assertFalse(arrowVisible(500, 9.5, MIN_ARROW_NODE_SIZE - 2));
+    }
+
+    @Test
+    public void whileZoomingOutArrowsGoAtLeastTwoWheelStepsBeforeTheNodes() {
+        for (double setting : new double[]{1.6, 2.0, 3.0}) {
+            int lastArrowStep = -1, lastNodeStep = -1;
+            double zoom = 40;
+            for (int step = 0; step < 40; step++, zoom /= 1.6) {   // one wheel step out
+                int size = AutoDriveEditor.GUI.NodeScreenSize.nodeSize(setting, zoom);
+                if (size >= MIN_ARROW_NODE_SIZE) lastArrowStep = step;
+                if (size >= AutoDriveEditor.GUI.MapPanel.MIN_VISIBLE_NODE_SIZE) lastNodeStep = step;
+            }
+            assertTrue("setting " + setting, lastNodeStep - lastArrowStep >= 2);
+        }
     }
 
     @Test

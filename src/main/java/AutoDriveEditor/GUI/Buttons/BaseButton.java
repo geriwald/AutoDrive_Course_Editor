@@ -267,8 +267,8 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
         gTrans.drawLine((int) (startX - distCos), (int) (startY - distSin), (int) (targetX + distCos), (int) (targetY + distSin));
 
         // same arrowheads as the map (ConnectionDrawThread), so the preview matches the result
-        if (nodeSizeScaled >= 2.0) {
-            double arrowLength = NodeScreenSize.arrowBase(nodeSize, zoomLevel) * 0.7;
+        double arrowLength = NodeScreenSize.arrowBase(nodeSize, zoomLevel) * 0.7;
+        if (ArrowHead.arrowVisible(Math.hypot(targetX - startX, targetY - startY), arrowLength, nodeSizeScaled)) {
             drawArrowHead(gTrans, p, ArrowHead.compute(startX, startY, targetX, targetY, nodeSizeScaledHalf, arrowLength, dualConnection));
             if (dualConnection) {
                 drawArrowHead(gTrans, p, ArrowHead.compute(targetX, targetY, startX, startY, nodeSizeScaledHalf, arrowLength, true));

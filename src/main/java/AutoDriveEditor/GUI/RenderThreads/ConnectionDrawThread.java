@@ -188,9 +188,9 @@ public class ConnectionDrawThread implements Runnable{
             gTrans.setComposite(AlphaComposite.SrcOver.derive(mapNode.isHidden ? hiddenNodesTransparencyLevel : 1f));
             gTrans.setColor(mapNode.colour);
 
-            if (nodeSizeScaled >= 2.0) {
-                double[] arrow = ArrowHead.compute(sx, sy, ex, ey, nodeSizeScaledHalf,
-                        NodeScreenSize.arrowBase(nodeSize, zoomLevel) * 0.7, mapNode.isDual);
+            double arrowLength = NodeScreenSize.arrowBase(nodeSize, zoomLevel) * 0.7;
+            if (ArrowHead.arrowVisible(maxDistance, arrowLength, nodeSizeScaled)) {
+                double[] arrow = ArrowHead.compute(sx, sy, ex, ey, nodeSizeScaledHalf, arrowLength, mapNode.isDual);
                 if (arrow != null) {
                     if (bFilledArrows) {
                         p.addPoint((int) arrow[0], (int) arrow[1]);

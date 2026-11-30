@@ -22,7 +22,6 @@ public final class ArrowHead {
      */
     public static double[] compute(double sx, double sy, double ex, double ey, double nodeRadius, double arrowLength, boolean dual) {
         double distance = Math.hypot(sx - ex, sy - ey);
-        if (!arrowVisible(distance, arrowLength)) return null;
         double room = distance - 2 * (nodeRadius + TIP_GAP);
         if (dual) room /= 2;
         double length = Math.min(arrowLength, room);
@@ -39,9 +38,16 @@ public final class ArrowHead {
     }
 
     /** Links shorter than this many arrow lengths get no arrow: far out they would only be specks. */
-    public static final double MIN_LINK_IN_ARROWS = 3;
+    public static final double MIN_LINK_IN_ARROWS = 5;
+    /**
+     * Nodes smaller than this on screen get no arrows on their links. Nodes vanish below
+     * MapPanel.MIN_VISIBLE_NODE_SIZE (2 px); with wheel steps of x1.6 this hides the arrows
+     * at least two steps before the nodes when zooming out.
+     */
+    public static final int MIN_ARROW_NODE_SIZE = 7;
 
-    public static boolean arrowVisible(double linkLength, double arrowLength) {
-        return linkLength >= MIN_LINK_IN_ARROWS * arrowLength;
+    /** Whether the map draws an arrowhead on a link of this screen length, used by every link renderer. */
+    public static boolean arrowVisible(double linkLength, double arrowLength, double nodeSize) {
+        return nodeSize >= MIN_ARROW_NODE_SIZE && linkLength >= MIN_LINK_IN_ARROWS * arrowLength;
     }
 }
