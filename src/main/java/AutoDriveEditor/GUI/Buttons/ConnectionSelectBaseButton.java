@@ -86,7 +86,7 @@ public abstract class ConnectionSelectBaseButton extends BaseButton implements B
 
     public void getConnectionsAroundPoint(Point2D point) {
         Point2D mouseWorldPos = screenPosToWorldPos(currentMouseX, currentMouseY);
-        for (Connection connection : connectionsNear(RoadMap.networkNodesList, mouseWorldPos.getX(), mouseWorldPos.getY(), 0.5)) {
+        for (Connection connection : closestConnectionsNear(RoadMap.networkNodesList, mouseWorldPos.getX(), mouseWorldPos.getY(), 0.5)) {
             connectionsList.add(connection);
             lastDetected = connection.getStartNode();
         }
@@ -107,6 +107,36 @@ public abstract class ConnectionSelectBaseButton extends BaseButton implements B
             }
         }
         return hits;
+    }
+
+    /**
+     * The connection under the pointer: of all the links within tolerance, only the closest
+     * node pair (both halves when it is a two-way link). Ties go to the link whose middle is
+     * nearest the point, so at a junction the pointer picks the link it is over.
+     */
+    public static List<Connection> closestConnectionsNear(Collection<MapNode> nodes, double x, double z, double tolerance) {
+        List<Connection> best = new ArrayList<>();
+        double bestDistance = Double.MAX_VALUE, bestMiddle = Double.MAX_VALUE;
+        for (Connection connection : connectionsNear(nodes, x, z, tolerance)) {
+            MapNode s = connection.getStartNode(), e = connection.getEndNode();
+            double distance = segmentDistance(s, e, x, z);
+            double middle = Math.hypot((s.x + e.x) / 2 - x, (s.z + e.z) / 2 - z);
+            boolean samePair = !best.isEmpty() && samePair(best.get(0), connection);
+            if (samePair) {
+                best.add(connection);
+            } else if (distance < bestDistance - 1e-9 || (Math.abs(distance - bestDistance) <= 1e-9 && middle < bestMiddle)) {
+                best.clear();
+                best.add(connection);
+                bestDistance = distance;
+                bestMiddle = middle;
+            }
+        }
+        return best;
+    }
+
+    private static boolean samePair(Connection a, Connection b) {
+        return (a.getStartNode() == b.getStartNode() && a.getEndNode() == b.getEndNode())
+                || (a.getStartNode() == b.getEndNode() && a.getEndNode() == b.getStartNode());
     }
 
     /** Every connection whose segment crosses the rectangle (world units), wherever its nodes are. */
