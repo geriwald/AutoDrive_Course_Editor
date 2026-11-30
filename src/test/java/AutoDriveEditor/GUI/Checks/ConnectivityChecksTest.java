@@ -140,23 +140,53 @@ public class ConnectivityChecksTest {
     }
 
     @Test
-    public void sharpTurnsAreAnglesAboveTheLimitOnAPath() {
-        MapNode a = node(0, 0), b = node(10, 0), c = node(20, 0), d = node(15, 2), e = node(10, 10);
+    public void cornerSpeedFollowsAutoDrive() {
+        // DrivePathModule.lua getMaxSpeedForAngle(): no limit under 5 degrees, 60 down to 12 km/h
+        // from 5 to 30 degrees, 12 km/h up to 50 degrees, 3 km/h from 50 degrees
+        assertEquals(Double.POSITIVE_INFINITY, NetworkChecks.cornerSpeedKmh(4.9), 0);
+        assertEquals(60, NetworkChecks.cornerSpeedKmh(5), 1e-9);
+        assertEquals(36, NetworkChecks.cornerSpeedKmh(17.5), 1e-9);
+        assertEquals(12, NetworkChecks.cornerSpeedKmh(30), 1e-9);
+        assertEquals(12, NetworkChecks.cornerSpeedKmh(49.9), 1e-9);
+        assertEquals(3, NetworkChecks.cornerSpeedKmh(50), 1e-9);
+        assertEquals(3, NetworkChecks.cornerSpeedKmh(170), 1e-9);
+    }
+
+    @Test
+    public void turnsOfFiftyDegreesOrMoreSlowToThreeKmh() {
+        MapNode a = node(0, 0), b = node(10, 0), c = node(20, 0), d = node(15, 2), e = node(10, 10), f = node(15, 7);
         oneWay(a, b);
         oneWay(b, c);        // straight on
         oneWay(c, d);        // back sharply: about 158 degrees at c
         dual(b, e);          // a two-way side road at 90 degrees; going b -> e -> b is not a turn
-        CheckResult r = NetworkChecks.sharpTurns(snap(), 100);
-        assertEquals(Collections.singletonList(c), r.nodes);
+        oneWay(d, f);        // about 68 degrees at d
+        CheckResult r = NetworkChecks.slowTurns(snap());
+        assertEquals(Arrays.asList(b, c, d), r.nodes);
         assertEquals(CheckStatus.INFO, r.status);
+        // nodes, of which over 100 degrees
+        assertArrayEquals(new Object[]{3, 1}, r.args);
     }
 
     @Test
-    public void reverseLinksAreNotTurns() {
+    public void turnsFromThirtyToFiftyDegreesSlowToTwelveKmh() {
+        MapNode a = node(0, 0), b = node(10, 0), c = node(20, 7.3), d = node(30, 7.3);
+        oneWay(a, b);
+        oneWay(b, c);        // about 36 degrees at b
+        oneWay(c, d);        // about 36 degrees at c
+        CheckResult r = NetworkChecks.mediumTurns(snap());
+        assertEquals(Arrays.asList(b, c), r.nodes);
+        assertEquals(CheckStatus.OK, NetworkChecks.slowTurns(snap()).status);
+    }
+
+    @Test
+    public void reverseLinksAreNotTurnsButAreDrivenSlowly() {
         MapNode a = node(0, 0), b = node(10, 0), c = node(2, 1);
         oneWay(a, b);
         reverse(b, c);       // reversing back is a manoeuvre, not a sharp turn
-        assertEquals(CheckStatus.OK, NetworkChecks.sharpTurns(snap(), 100).status);
+        assertEquals(CheckStatus.OK, NetworkChecks.slowTurns(snap()).status);
+        CheckResult r = NetworkChecks.reverseLinks(snap());
+        assertEquals(Collections.singletonList(b), r.nodes);
+        assertEquals(1, r.args[0]);
     }
 
     @Test
@@ -183,7 +213,9 @@ public class ConnectivityChecksTest {
             NetworkChecks.unreachableDestinations(s);
             NetworkChecks.brokenLinks(s);
             NetworkChecks.longSegments(s, 30);
-            NetworkChecks.sharpTurns(s, 100);
+            NetworkChecks.slowTurns(s);
+            NetworkChecks.mediumTurns(s);
+            NetworkChecks.reverseLinks(s);
         }
         long ms = (System.nanoTime() - start) / 2_000_000;
         System.out.println("Connectivity and geometry checks of 15000 nodes: " + ms + " ms");

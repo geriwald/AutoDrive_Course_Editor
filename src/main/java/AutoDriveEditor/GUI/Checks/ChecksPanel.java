@@ -52,6 +52,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
         addRow(CheckGroup.NODE_HEIGHTS, "checks_title_heights", "checks_explain_heights", fix);
         addRow(CheckGroup.CONNECTIVITY, "checks_title_connectivity", "checks_explain_connectivity", deleteIsolated, fixLinks);
         addRow(CheckGroup.GEOMETRY, "checks_title_geometry", "checks_explain_geometry", distanceBox, scan, merge);
+        addRow(CheckGroup.SPEED, "checks_title_speed", "checks_explain_speed");
         addRow(CheckGroup.OUTSIDE_MAP, "checks_title_outside", "checks_explain_outside", delete);
         add(footer, "gaptop 2");
         showWaiting();

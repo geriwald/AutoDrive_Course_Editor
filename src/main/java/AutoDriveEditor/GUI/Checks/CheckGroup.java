@@ -9,7 +9,8 @@ public enum CheckGroup {
     NODE_HEIGHTS(ChecksRunner.Check.HEIGHTMAP, ChecksRunner.Check.SCALE, ChecksRunner.Check.HEIGHTS),
     CONNECTIVITY(ChecksRunner.Check.ISOLATED, ChecksRunner.Check.DEAD_ENDS, ChecksRunner.Check.ISLANDS,
             ChecksRunner.Check.UNREACHABLE, ChecksRunner.Check.LINKS),
-    GEOMETRY(ChecksRunner.Check.OVERLAPS, ChecksRunner.Check.LONG_SEGMENTS, ChecksRunner.Check.SHARP_TURNS),
+    GEOMETRY(ChecksRunner.Check.OVERLAPS, ChecksRunner.Check.LONG_SEGMENTS),
+    SPEED(ChecksRunner.Check.SLOW_TURNS, ChecksRunner.Check.MEDIUM_TURNS, ChecksRunner.Check.REVERSE_LINKS),
     OUTSIDE_MAP(ChecksRunner.Check.BOUNDS);
 
     public final List<ChecksRunner.Check> checks;

@@ -84,9 +84,30 @@ node only and is legitimate.
 | Unreachable destinations | a destination not reachable from, or not able to reach, the largest strongly connected part | error | Select |
 | Inconsistent links | self links, repeated entries, incoming entries without the matching outgoing link | warning | Fix links (one undo step) |
 | Long links | longer than 30 m (3D), counted once per pair | info | Select |
-| Sharp turns | a forward path turning more than 100 degrees at a node; reverse links and going back to the same node left out | info | Select |
 
 Out of scope: destinations placed on unload triggers (needs game data).
+
+## Speed group (third revision)
+
+Read from FS25_AutoDrive 3.0.1.4 (`~/FS25/mods/FS25_AutoDrive.zip`):
+
+| AutoDrive rule | Source | In the panel |
+|---|---|---|
+| Corner speed from the sharpest turn ahead: none under 5°, 60 → 12 km/h from 5° to 30°, 12 km/h to 50°, 3 km/h from 50°, times the « corner speed » setting (default 100%) | `Modules/DrivePathModule.lua:583-597`, `Settings.lua:896-905` | « Turns of 50° or more » (3 km/h, with the count over 100°) and « Turns of 30° to 50° » (12 km/h) |
+| Look-ahead: 20 m × mass and speed factors, at most 20 points, at most 150 m | `DrivePathModule.lua:3-4, 453-461, 463-512` | explained, not modelled |
+| Angle = `angleBetween` of the two link directions on X/Z | `Utils/UtilFuncs.lua:310-317` | same formula |
+| Pathfinder (off-network) paths corner twice as fast, at least 12 km/h | `DrivePathModule.lua:296-300` | n/a (network only) |
+| Last 8 m before the route end: speed clamped towards 8 km/h | `DrivePathModule.lua:302-310` | n/a (every route ends somewhere) |
+| Steering at 95% of full lock: 10 km/h | `DrivePathModule.lua:312-317, 600-617` | n/a (vehicle dependent) |
+| Bunker silo 12 km/h; load/unload target within the trigger distance (25 m default): 5 km/h | `DrivePathModule.lua:319-334`, `Settings.lua:779-787, 2010-2018` | n/a (needs triggers) |
+| Field speed limit on fields | `DrivePathModule.lua:288-291` | n/a (needs field data) |
+| Reverse links driven at 5–11 km/h, 3 km/h for trucks | `Modules/SpecialDrivingModule.lua:518-523`, `DrivePathModule.lua:834-866` | « Reverse links » |
+| Turn > 100° marks the end of a forward/reverse section | `DrivePathModule.lua:854-858` | count of turns over 100° |
+| Slope (height difference ahead) | `DrivePathModule.lua:564-581`, used by `Sensors/CollSensorSplit.lua:134` | none: it tilts the collision sensor, not the speed |
+| Right-of-way centres, secondary (subprio) nodes | `Specialization.lua:1652-1700`, `PathCalculation.lua:105-108` | none: drawing and route cost (×20), not speed |
+
+The former « sharp turns > 100° » line moves into this group as part of « Turns of 50° or more ».
+Proposed, not built: a speed heat overlay on the map colouring each node by its corner speed.
 
 ## Acceptance criteria
 
