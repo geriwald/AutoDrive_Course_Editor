@@ -163,6 +163,7 @@ public class Toolbar extends JPanel {
                     : new MigLayout("hidemode 3, wrap " + GRID_COLUMNS + ", insets 0, gap 2 2", "[fill, sizegroup toolbar]"));
         }
         for (BaseButton toolbarButton : toolbarButtons) toolbarButton.showLabel(shown);
+        ActionBar.setLabelsShown(shown);
         resizeToContent();
     }
 
