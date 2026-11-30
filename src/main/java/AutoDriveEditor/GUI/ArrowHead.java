@@ -41,20 +41,4 @@ public final class ArrowHead {
                 tipX + (ux * cos - uy * sin) * length, tipY + (ux * sin + uy * cos) * length,
                 tipX + (ux * cos + uy * sin) * length, tipY + (-ux * sin + uy * cos) * length};
     }
-
-    private static final double MAX_WIDE_ANGLE = Math.toRadians(35);
-
-    /**
-     * Same as {@link #compute} but at least minHalfWidth wide at its base: the wings open
-     * up to 35 degrees, then grow longer. Used where the arrow must stick out of a wide line.
-     */
-    public static double[] compute(double sx, double sy, double ex, double ey, double nodeRadius, double arrowLength, boolean dual, double minHalfWidth) {
-        double[] normal = compute(sx, sy, ex, ey, nodeRadius, arrowLength, dual);
-        if (normal == null) return null;
-        double length = Math.hypot(normal[2] - normal[0], normal[3] - normal[1]);
-        if (length * Math.sin(WING_ANGLE) >= minHalfWidth) return normal;
-        double angle = Math.asin(Math.min(Math.sin(MAX_WIDE_ANGLE), minHalfWidth / length));
-        if (length * Math.sin(angle) < minHalfWidth) length = minHalfWidth / Math.sin(angle);
-        return wings(sx, sy, ex, ey, nodeRadius, length, angle);
-    }
 }
