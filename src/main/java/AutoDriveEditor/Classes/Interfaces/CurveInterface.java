@@ -60,7 +60,6 @@ public interface CurveInterface {
 
     void setCurvePriority(int nodeType);
     void setCurveType(Connection.ConnectionType type);
-    void setCurveInterpolations(int numPoints);
     void setNumCurrentControlPoints(int value);
 
     //

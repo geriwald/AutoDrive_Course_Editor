@@ -7,6 +7,7 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Map;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
@@ -103,27 +104,27 @@ public class BezierCurve extends CurveBase {
     }
 
     /**
-     * This method generates the interpolation points for the curve.
-     * It calculates the points in-between the start and end nodes
-     * based on the number of interpolations set.
+     * Places the intermediate nodes at the line node spacing, at equal distances
+     * along the curve. The end nodes stay exactly where they are.
      *
+     * @see CurveSpacing
      */
-    @SuppressWarnings("DataFlowIssue")
     @Override
     protected void generateInterpolationPoints() {
-        // clear the previous node preview list
         getCurvePreviewNodesList().clear();
-        // calculate the length of each iteration
-        float iterationLength = (float) (1.0 / (this.getNumInterpolations() +1));
-        // calculate all the points in-between the start and end nodes
+        List<Point2D> controls = new ArrayList<>();
+        controls.add(startNode.getWorldPosition2D());
+        for (int i = 0; i < getNumCurrentControlPoints(); i++) controls.add(virtualControlPointMap.get(controlPointsMap.get(i)));
+        controls.add(endNode.getWorldPosition2D());
+
+        List<Point2D> fine = CurveSpacing.sampleBezier(controls);
+        int segments = CurveSpacing.segmentCount(CurveSpacing.length(fine), getNodeSpacing());
+        List<Point2D> points = CurveSpacing.resample(fine, segments);
+        setNumInterpolations(points.size());
         int id = 0;
-        for (int i = 1; i < getNumInterpolations() + 1; i++) {
-            double step = iterationLength * i;
-            Point2D.Double point = calcPointsForCurve(this.startNode, this.endNode, step);
-            // create the preview node, we don't specify a Y value as it's just for display purposes only.
-            MapNode newNode = createMapNode(id, point.getX(), -1, point.getY(), this.getCurvePriority(), false);
-            getCurvePreviewNodesList().add(newNode);
-            id++;
+        for (Point2D point : points) {
+            // the preview node has no Y value, it is for display only
+            getCurvePreviewNodesList().add(createMapNode(id++, point.getX(), -1, point.getY(), this.getCurvePriority(), false));
         }
     }
 
@@ -143,154 +144,6 @@ public class BezierCurve extends CurveBase {
             curveConnectionList.add(new Connection(startNode, endNode, getCurveType()));
         }
         curveConnectionList.add(new Connection(curveNodesList.getLast(), this.endNode, getCurveType()));
-    }
-
-    // Based on the number of control points, calculate the curve points
-    /**
-     * Calculate the points for the curve based on the number of control points.
-     * It calls the required method for the number of control points set.
-     *
-     * @param startNode The starting MapNode of the curve
-     * @param endNode   The ending MapNode of the curve
-     * @param t         The parameter t, which varies from 0 to 1 along the curve
-     * @return A Point2D.Double representing the calculated point on the curve
-     */
-    private Point2D.Double calcPointsForCurve(MapNode startNode, MapNode endNode, double t) {
-        switch (getNumCurrentControlPoints()) {
-            case 1:
-                return calcPointsForQuadraticCurve(startNode, endNode, t);
-            case 2:
-                return calcPointsForCubicCurve(startNode, endNode, t);
-            case 3:
-                return calcPointsForQuarticCurve(startNode, endNode, t);
-            case 4:
-                return calcPointsForQuinticCurve(startNode, endNode, t);
-            default:
-                return null;
-
-        }
-    }
-
-    /**
-     * Calculates a point on the quadratic Bézier curve using 1 control point.
-     * @param startNode starting MapNode of the curve
-     * @param endNode ending MapNode of the curve
-     * @param t parameter between 0 and 1 representing the position on the curve
-     * @return Point2D.Double representing the calculated point on the curve
-     */
-    public Point2D.Double calcPointsForQuadraticCurve(MapNode startNode, MapNode endNode, double t) {
-        Point2D cp1 = this.virtualControlPointMap.get(controlPointsMap.get(0));
-        double oneMinusT = 1 - t;
-        double powOneMinusT = Math.pow(oneMinusT, 2);
-        double t2 = Math.pow(t, 2);
-        Point2D.Double point = new Point2D.Double();
-        point.x = powOneMinusT * startNode.x + 2 *
-                  oneMinusT * t * cp1.getX() + t2 *
-                  endNode.x;
-        point.y = powOneMinusT * startNode.z + 2 *
-                  oneMinusT * t * cp1.getY() + t2 *
-                  endNode.z;
-        return point;
-    }
-
-    /**
-     * Calculates a point on the cubic Bézier curve using 2 control points.
-     * @param startNode starting MapNode of the curve
-     * @param endNode ending MapNode of the curve
-     * @param t parameter between 0 and 1 representing the position on the curve
-     * @return Point2D.Double representing the calculated point on the curve
-     */
-    public Point2D.Double calcPointsForCubicCurve(MapNode startNode, MapNode endNode, double t) {
-        Point2D cp1 = this.virtualControlPointMap.get(controlPointsMap.get(0));
-        Point2D cp2 = this.virtualControlPointMap.get(controlPointsMap.get(1));
-        double oneMinusT = 1 - t;
-        double oneMinusT2 = Math.pow(oneMinusT, 2);
-        double t2 = Math.pow(t, 2);
-        Point2D.Double point = new Point2D.Double();
-        point.x = oneMinusT2 * oneMinusT * startNode.x + 3 *
-                  oneMinusT2 * t * cp1.getX() + 3 *
-                  oneMinusT * t2 * cp2.getX() + t2 *
-                  t * endNode.x;
-        point.y = oneMinusT2 * oneMinusT * startNode.z + 3 *
-                  oneMinusT2 * t * cp1.getY() + 3 *
-                  oneMinusT * t2 * cp2.getY() + t2 *
-                  t * endNode.z;
-        return point;
-    }
-
-    //
-    // GitHub submission for Quartic/Quintic curve by whitevamp.. Many Thanks
-    //
-
-    /**
-     * Calculates a point on the quartic Bézier curve using 3 control points.
-     * @param startNode starting MapNode of the curve
-     * @param endNode ending MapNode of the curve
-     * @param t parameter between 0 and 1 representing the position on the curve
-     * @return Point2D.Double representing the calculated point on the curve
-     */
-    public Point2D.Double calcPointsForQuarticCurve(MapNode startNode, MapNode endNode, double t) {
-        Point2D cp1 = this.virtualControlPointMap.get(controlPointsMap.get(0));
-        Point2D cp2 = this.virtualControlPointMap.get(controlPointsMap.get(1));
-        Point2D cp3 = this.virtualControlPointMap.get(controlPointsMap.get(2));
-        double oneMinusT = 1 - t;
-        double oneMinusT2 = Math.pow(oneMinusT, 2);
-        double oneMinusT3 = Math.pow(oneMinusT, 3);
-        double oneMinusT4 = Math.pow(oneMinusT, 4);
-        double t2 = Math.pow(t, 2);
-        double t3 = Math.pow(t, 3);
-        double t4 = Math.pow(t, 4);
-
-        Point2D.Double point = new Point2D.Double();
-        point.x = oneMinusT4 * startNode.x +
-                4 * oneMinusT3 * t * cp1.getX() +
-                6 * oneMinusT2 * t2 * cp2.getX() +
-                4 * oneMinusT * t3 * cp3.getX() +
-                t4 * endNode.x;
-        point.y = oneMinusT4 * startNode.z +
-                4 * oneMinusT3 * t * cp1.getY() +
-                6 * oneMinusT2 * t2 * cp2.getY() +
-                4 * oneMinusT * t3 * cp3.getY() +
-                t4 * endNode.z;
-        return point;
-    }
-
-    /**
-     * Calculates a point on the quintic Bézier curve using 4 control points.
-     * @param startNode starting MapNode of the curve
-     * @param endNode ending MapNode of the curve
-     * @param t parameter between 0 and 1 representing the position on the curve
-     * @return Point2D.Double representing the calculated point on the curve
-     */
-    public Point2D.Double calcPointsForQuinticCurve(MapNode startNode, MapNode endNode, double t) {
-        Point2D cp1 = this.virtualControlPointMap.get(controlPointsMap.get(0));
-        Point2D cp2 = this.virtualControlPointMap.get(controlPointsMap.get(1));
-        Point2D cp3 = this.virtualControlPointMap.get(controlPointsMap.get(2));
-        Point2D cp4 = this.virtualControlPointMap.get(controlPointsMap.get(3));
-        double oneMinusT = 1 - t;
-        double oneMinusT2 = Math.pow(oneMinusT, 2);
-        double oneMinusT3 = Math.pow(oneMinusT, 3);
-        double oneMinusT4 = Math.pow(oneMinusT, 4);
-        double oneMinusT5 = Math.pow(oneMinusT, 5);
-        double t2 = Math.pow(t, 2);
-        double t3 = Math.pow(t, 3);
-        double t4 = Math.pow(t, 4);
-        double t5 = Math.pow(t, 5);
-
-        Point2D.Double point = new Point2D.Double();
-        point.x = oneMinusT5 * startNode.x +
-                5 * oneMinusT4 * t * cp1.getX() +
-                10 * oneMinusT3 * t2 * cp2.getX() +
-                10 * oneMinusT2 * t3 * cp3.getX() +
-                5 * oneMinusT * t4 * cp4.getX() +
-                t5 * endNode.x;
-        point.y = oneMinusT5 * startNode.z +
-                5 * oneMinusT4 * t * cp1.getY() +
-                10 * oneMinusT3 * t2 * cp2.getY() +
-                10 * oneMinusT2 * t3 * cp3.getY() +
-                5 * oneMinusT * t4 * cp4.getY() +
-                t5 * endNode.z;
-        return point;
     }
 
     /**

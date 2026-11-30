@@ -312,6 +312,8 @@ public class CurveManager extends RenderManager.Drawable {
             curveInfo.getCurve().updateCurve();
             curveInfo.getWidget().updateWidget();
         }
+        // the node count follows the curve length, keep the panel in step
+        if (curvePanel != null && currentCurve != null) curvePanel.showNodeCount(currentCurve.getCurve().getNumInterpolations());
     }
 
     public void cancelAllCurves() {
@@ -561,12 +563,6 @@ public class CurveManager extends RenderManager.Drawable {
      */
     public void setCurveType(Connection.ConnectionType type) { if (currentCurve != null ) currentCurve.getCurve().setCurveType(type); }
 
-    /**
-     * Sets the number of interpolation points for the current curve
-     * @param numPoints The number of interpolation points to set.
-     * @see CurvePanel
-     */
-    public void setNumInterpolationPoints(int numPoints) { currentCurve.getCurve().setCurveInterpolations(numPoints); }
 
     /**
      * Sets the number of control points for the current curve

@@ -54,7 +54,6 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
     public static JRadioButton curvePathReverse;
     public static JRadioButton curvePathDual;
 
-    public static JSlider numIterationsSlider;
     private final JTextField numIterationsTextField;
 
     private final JSlider numControlPointsSlider;
@@ -114,30 +113,13 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
         JPanel interpolationSliderPanel = new JPanel(new MigLayout("gap 0"));
         interpolationSliderPanel.putClientProperty("FlatLaf.style", "border: 0,0,0,0,@disabledForeground,1,16; background: darken($Panel.background,5%)");
 
-        interpolationSliderPanel.add(new JLabel(getLocaleString("panel_curve_label_interpolation")), "span 2,center, wrap");
+        // the node count follows the line node spacing, so it is shown, not set
+        interpolationSliderPanel.add(new JLabel(getLocaleString("panel_curve_label_node_spacing")), "span 2,center, wrap");
 
-        // create the iterations slider text field and update it with the default value
         numIterationsTextField = new JTextField();
         numIterationsTextField.setEditable(false);
-        updateNumIterationTextField(curveIterationsDefault);
-
-        // create the iterations slider and set its properties
-        numIterationsSlider = new JSlider(JSlider.HORIZONTAL);
-        numIterationsSlider.setBorder(BorderFactory.createEmptyBorder(0,0,0,0));
-        numIterationsSlider.setMinimum(1);
-        numIterationsSlider.setMaximum(curveSliderMax);
-        numIterationsSlider.setValue(curveIterationsDefault);
-        numIterationsSlider.setSnapToTicks(true);
-        numIterationsSlider.addChangeListener(e -> {
-            JSlider source = (JSlider) e.getSource();
-            if (source.getValueIsAdjusting()) {
-                updateNumIterationTextField(numIterationsSlider.getValue());
-                curveManager.setNumInterpolationPoints(numIterationsSlider.getValue());
-                getMapPanel().repaint();
-            }
-        });
-        interpolationSliderPanel.add(numIterationsSlider);
-        interpolationSliderPanel.add(numIterationsTextField, "wrap");
+        numIterationsTextField.setFocusable(false);
+        interpolationSliderPanel.add(numIterationsTextField, "span 2, center, wrap");
 
         interpolationSliderPanel.add(new JLabel(getLocaleString("panel_curve_label_control_points")), "center, span 2, wrap");
 
@@ -217,10 +199,13 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
         getMapPanel().repaint();
     }
 
+    /** Shows how many intermediate nodes the current curve gets at the line node spacing. */
+    public void showNodeCount(int numNodes) {
+        updateNumIterationTextField(numNodes);
+    }
+
     private void updateNumIterationTextField(int numIterations) {
-        String labelText = numIterations + " " + getLocaleString("panel_curve_label_text");
-        numIterationsTextField.setText(labelText);
-        //if (numControlPointsSlider != null) numIterationsSlider.setValue(numIterations);
+        numIterationsTextField.setText(String.format(java.util.Locale.ROOT, getLocaleString("panel_curve_label_node_spacing_value"), numIterations, (double) linearLineNodeDistance));
     }
 
     private void updateNumControlPointsTextField(int numIterations) {
@@ -275,8 +260,6 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
 
     public void updateCurvePanel(int numIterations, int numControlPoints, int numMinControlPoints, int numMaxControlPoints, Connection.ConnectionType connectionType, int nodePriority) {
         if (bDebugLogGUIInfo) LOG.info("Interpolations: {}, ControlPoints: {} ( Min {} , Max {} ), MICurveType: {}, NodePriority: {}", numIterations, numControlPoints, numMinControlPoints, numMaxControlPoints, connectionType, nodePriority);
-        // Set the iterations slider and text field
-        numIterationsSlider.setValue(numIterations);
         updateNumIterationTextField(numIterations);
         // Check if min and max control points are the same, if so disable the slider
         numControlPointsSlider.setEnabled(numMinControlPoints != numMaxControlPoints);
@@ -313,8 +296,6 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
         if (bDebugLogGUIInfo) LOG.info("Resetting CurvePanel");
         nodePriorityRegular.setSelected(true);
         curvePathNormal.setSelected(true);
-        numIterationsSlider.setValue(curveIterationsDefault);
-        updateNumIterationTextField(curveIterationsDefault);
         numControlPointsSlider.setValue(curveControlPointDefault);
         updateNumControlPointsTextField(curveControlPointDefault);
         getMapPanel().repaint();

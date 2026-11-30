@@ -65,7 +65,6 @@ abstract class CurveBase implements CurveInterface {
         if (bDebugLogCurveInfo) LOG.info("## {}.constructor ## Initializing curve", instanceName);
         this.curvePreviewNodesList = new LinkedList<>();
         this.curvePreviewConnectionList = new ArrayList<>();
-        this.numInterpolations = curveIterationsDefault;
         this.curveType = Connection.ConnectionType.REGULAR;
         controlPointsMap = new HashMap<>();
         virtualControlPointMap = new HashMap<>(getMaxControlPoints());
@@ -261,13 +260,19 @@ abstract class CurveBase implements CurveInterface {
     }
 
     /**
-     * Sets the number of interpolations used by the curve.
-     * @param numPoints Integer of the number of interpolations.
+     * Records how many intermediate nodes the curve generated for the current node spacing.
+     * @param numPoints Integer of the number of intermediate nodes.
      */
-    @Override
-    public void setCurveInterpolations(int numPoints) {
+    protected void setNumInterpolations(int numPoints) {
         this.numInterpolations = numPoints;
-        updateCurve();
+    }
+
+    /**
+     * Curves space their nodes like straight lines, with the line node spacing setting.
+     * @return the distance between two curve nodes, in world units
+     */
+    protected double getNodeSpacing() {
+        return linearLineNodeDistance;
     }
 
     /**
