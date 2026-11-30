@@ -99,7 +99,7 @@ public class SessionStoreTest {
         SessionStore store = new SessionStore();
         store.readFrom(parseRoot(oldConfig));
 
-        assertTrue("reopen is on by default", store.isReopenLastFile());
+        assertFalse("reopen is off by default, the start page lists recent maps", store.isReopenLastFile());
         assertNull(store.getLastFilePath());
         assertEquals(0, store.getViewCount());
     }
@@ -121,5 +121,37 @@ public class SessionStoreTest {
         assertEquals(1, store.getViewCount());
         assertNotNull(store.getView("/ok.xml"));
         assertNull("a last file with an invalid type is ignored", store.getLastFilePath());
+    }
+
+    @Test
+    public void reopenIsOffByDefault() {
+        assertFalse(new SessionStore().isReopenLastFile());
+    }
+
+    @Test
+    public void legacyReopenValueWrittenAsADefaultIsIgnored() throws Exception {
+        // builds before the start page wrote <ReopenLastFile>true</ReopenLastFile> without the user choosing it
+        SessionStore store = new SessionStore();
+        store.readFrom(parseRoot("<EditorConfig><ReopenLastFile>true</ReopenLastFile>"
+                + "<LastOpenedFile Path=\"/a.xml\" Type=\"1\"/>"
+                + "<FileViews><View Path=\"/a.xml\" Zoom=\"2\" CentreX=\"0.3\" CentreY=\"0.4\"/></FileViews>"
+                + "</EditorConfig>"));
+        assertFalse(store.isReopenLastFile());
+        assertEquals("/a.xml", store.getLastFilePath());
+        assertNotNull("the saved view is kept for opening from a card", store.getView("/a.xml"));
+    }
+
+    @Test
+    public void explicitOptInSurvivesASaveAndReload() throws Exception {
+        SessionStore store = new SessionStore();
+        store.setReopenLastFile(true);
+        Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+        Element root = doc.createElement("EditorConfig");
+        doc.appendChild(root);
+        store.writeTo(doc, root);
+
+        SessionStore loaded = new SessionStore();
+        loaded.readFrom(root);
+        assertTrue(loaded.isReopenLastFile());
     }
 }
