@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Labels;
 
+import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.util.List;
 
@@ -9,8 +10,8 @@ import java.util.List;
  */
 public final class MapLabelLayout {
 
-    public static final double CHIP_PAD_X = 7;
-    public static final double CHIP_PAD_Y = 3;
+    public static final double CHIP_PAD_X = 4;
+    public static final double CHIP_PAD_Y = 1;
     // distance between the marker pin centre and the label edge
     public static final double PIN_GAP = 11;
     // distance between the hovered node edge and the hover box
@@ -20,6 +21,24 @@ public final class MapLabelLayout {
 
     public static double chipWidth(double textWidth) {
         return textWidth + 2 * CHIP_PAD_X;
+    }
+
+    // space between a leading icon (the parking badge) and the text
+    public static final double ICON_GAP = 3;
+    // marker_icon.svg: the pin tip sits 7.23 units below the centre of its 20-unit viewBox
+    public static final double PIN_TIP_RATIO = 7.229 / 20;
+
+    public static double chipWidth(double textWidth, double iconWidth) {
+        return iconWidth > 0 ? chipWidth(textWidth) + iconWidth + ICON_GAP : chipWidth(textWidth);
+    }
+
+    public static Rectangle2D chipIconBounds(Rectangle2D chip, double iconSize) {
+        return new Rectangle2D.Double(chip.getX() + CHIP_PAD_X, chip.getCenterY() - iconSize / 2, iconSize, iconSize);
+    }
+
+    /** Centre of the marker pin icon so that its tip lands on the node, whatever the zoom. */
+    public static Point2D markerPinCentre(double nodeX, double nodeY, double iconSize) {
+        return new Point2D.Double(nodeX, nodeY - iconSize * PIN_TIP_RATIO);
     }
 
     public static double chipHeight(double ascent, double descent) {

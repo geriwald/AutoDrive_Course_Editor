@@ -14,9 +14,33 @@ public class MapLabelLayoutTest {
     private static final double EPS = 1e-9;
 
     @Test
-    public void chipSizeAddsPaddingAroundText() {
-        assertEquals(40 + 2 * CHIP_PAD_X, chipWidth(40), EPS);
-        assertEquals(10 + 3 + 2 * CHIP_PAD_Y, chipHeight(10, 3), EPS);
+    public void chipSizeAddsTightPaddingAroundText() {
+        assertEquals(48, chipWidth(40), EPS);
+        assertEquals(15, chipHeight(10, 3), EPS);
+    }
+
+    @Test
+    public void chipWidthMakesRoomForALeadingIcon() {
+        assertEquals(chipWidth(40) + 14 + ICON_GAP, chipWidth(40, 14), EPS);
+        assertEquals(chipWidth(40), chipWidth(40, 0), EPS);
+    }
+
+    @Test
+    public void iconSitsAtTheStartOfTheChipVerticallyCentred() {
+        Rectangle2D chip = new Rectangle2D.Double(100, 50, 80, 20);
+        Rectangle2D icon = chipIconBounds(chip, 14);
+        assertEquals(100 + CHIP_PAD_X, icon.getX(), EPS);
+        assertEquals(53, icon.getY(), EPS);
+        assertEquals(14, icon.getWidth(), EPS);
+        assertEquals(14, icon.getHeight(), EPS);
+    }
+
+    @Test
+    public void pinTipLandsOnTheNode() {
+        java.awt.geom.Point2D c = markerPinCentre(100, 200, 25);
+        assertEquals(100, c.getX(), EPS);
+        assertEquals(200, c.getY() + 25 * PIN_TIP_RATIO, EPS);
+        assertTrue("the pin is drawn above its node", c.getY() < 200);
     }
 
     @Test
