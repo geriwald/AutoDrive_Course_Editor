@@ -2,6 +2,7 @@ package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.GUI.Buttons.ActionBar.ChangePanel.*;
 import AutoDriveEditor.GUI.Buttons.ActionBar.ConfigPanel.*;
+import AutoDriveEditor.GUI.Help.ControlsToggle;
 import AutoDriveEditor.Managers.IconManager;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import net.miginfocom.swing.MigLayout;
@@ -141,6 +142,7 @@ public class ActionBar extends JPanel {
         buttonManager.addButton(new ContinuousConnectButton(configPanel));
         configPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)));
         buttonManager.addButton(new ConfigButton(configPanel));
+        configPanel.add(ControlsToggle.create());
 
         add(configPanel, BorderLayout.EAST);
     }
