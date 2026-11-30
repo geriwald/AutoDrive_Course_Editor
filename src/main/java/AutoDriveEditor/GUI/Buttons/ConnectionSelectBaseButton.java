@@ -10,6 +10,8 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import java.util.Iterator;
 
 import static AutoDriveEditor.AutoDriveEditor.buttonManager;
@@ -83,30 +85,51 @@ public abstract class ConnectionSelectBaseButton extends BaseButton implements B
     }
 
     public void getConnectionsAroundPoint(Point2D point) {
-        double startX = point.getX() - padding;
-        double startY = point.getY() - padding;
-        double endX = point.getX() + padding;
-        double endY = point.getY() + padding;
-
-        for (MapNode mapNode : RoadMap.networkNodesList) {
-            if (mapNode.x > startX && mapNode.x < endX && mapNode.z > startY && mapNode.z < endY) {
-                if (!mapNode.outgoing.isEmpty()) {
-                    for (MapNode outgoing : mapNode.outgoing) {
-                        Point2D mouseWorldPos = screenPosToWorldPos(currentMouseX, currentMouseY);
-                        if (pointToLineDistance(mapNode, outgoing, mouseWorldPos.getX(), mouseWorldPos.getY()) < .5) {
-                            Connection.ConnectionType connectionType = RoadMap.getConnection(mapNode, outgoing);
-                            if (connectionType != Connection.ConnectionType.UNKNOWN) {
-                                connectionsList.add(new Connection(mapNode, outgoing, connectionType));
-                            }
-                            lastDetected = mapNode;
-                        }
-                    }
-                }
-            }
+        Point2D mouseWorldPos = screenPosToWorldPos(currentMouseX, currentMouseY);
+        for (Connection connection : connectionsNear(RoadMap.networkNodesList, mouseWorldPos.getX(), mouseWorldPos.getY(), 0.5)) {
+            connectionsList.add(connection);
+            lastDetected = connection.getStartNode();
         }
     }
 
+    /**
+     * Every connection that passes within tolerance (world units) of the point, anywhere
+     * along its length. Only the segment's own bounds are used to skip far connections:
+     * filtering on the start node, as before, missed a long link away from its start.
+     */
+    public static List<Connection> connectionsNear(Collection<MapNode> nodes, double x, double z, double tolerance) {
+        List<Connection> hits = new ArrayList<>();
+        for (MapNode start : nodes) {
+            for (MapNode end : start.outgoing) {
+                if (x < Math.min(start.x, end.x) - tolerance || x > Math.max(start.x, end.x) + tolerance
+                        || z < Math.min(start.z, end.z) - tolerance || z > Math.max(start.z, end.z) + tolerance) continue;
+                if (segmentDistance(start, end, x, z) < tolerance) addConnection(hits, start, end);
+            }
+        }
+        return hits;
+    }
+
+    /** Every connection whose segment crosses the rectangle (world units), wherever its nodes are. */
+    public static List<Connection> connectionsInRectangle(Collection<MapNode> nodes, Rectangle2D rect) {
+        List<Connection> hits = new ArrayList<>();
+        for (MapNode start : nodes) {
+            for (MapNode end : start.outgoing) {
+                if (rect.intersectsLine(start.x, start.z, end.x, end.z)) addConnection(hits, start, end);
+            }
+        }
+        return hits;
+    }
+
+    private static void addConnection(List<Connection> hits, MapNode start, MapNode end) {
+        Connection.ConnectionType type = RoadMap.getConnection(start, end);
+        if (type != Connection.ConnectionType.UNKNOWN) hits.add(new Connection(start, end, type));
+    }
+
     public double pointToLineDistance(MapNode startNode, MapNode endNode, double worldMouseX, double worldMouseY) {
+        return segmentDistance(startNode, endNode, worldMouseX, worldMouseY);
+    }
+
+    private static double segmentDistance(MapNode startNode, MapNode endNode, double worldMouseX, double worldMouseY) {
 
         // calculate the direction vector of the line
         double dx = endNode.x - startNode.x;
@@ -129,25 +152,9 @@ public abstract class ConnectionSelectBaseButton extends BaseButton implements B
     }
 
     private void getConnectionsInSelectionRectangle(Rectangle2D rect) {
-        double startX = rect.getX() - padding;
-        double startY = rect.getY() - padding;
-        double endX = rect.getX() + (rect.getWidth() + padding);
-        double endY = rect.getY() + (rect.getHeight() + padding);
-
-        for (MapNode mapNode : RoadMap.networkNodesList) {
-            if (mapNode.x > startX && mapNode.x < endX && mapNode.z > startY && mapNode.z < endY) {
-                if (!mapNode.outgoing.isEmpty()) {
-                    for (MapNode outgoing : mapNode.outgoing) {
-                        if (rect.intersectsLine(mapNode.x, mapNode.z, outgoing.x, outgoing.z)) {
-                            Connection.ConnectionType connectionType = RoadMap.getConnection(mapNode, outgoing);
-                            if (connectionType != Connection.ConnectionType.UNKNOWN) {
-                                connectionsList.add(new Connection(mapNode, outgoing, connectionType));
-                            }
-                            lastDetected = mapNode;
-                        }
-                    }
-                }
-            }
+        for (Connection connection : connectionsInRectangle(RoadMap.networkNodesList, rect)) {
+            connectionsList.add(connection);
+            lastDetected = connection.getStartNode();
         }
     }
 
@@ -162,9 +169,11 @@ public abstract class ConnectionSelectBaseButton extends BaseButton implements B
             double endY = endWorld.getY() + padding;
 
             for (MapNode mapNode : RoadMap.networkNodesList) {
-                // check if the mapNode is within the bounding box of the selection path
-                if (mapNode.x > startX && mapNode.x < endX && mapNode.z > startY && mapNode.z < endY) {
-                    for (MapNode outgoing : mapNode.outgoing) {
+                for (MapNode outgoing : mapNode.outgoing) {
+                    // skip the links whose own bounds miss the selection's bounds (a long link may cross it far from its nodes)
+                    if (Math.max(mapNode.x, outgoing.x) < startX || Math.min(mapNode.x, outgoing.x) > endX
+                            || Math.max(mapNode.z, outgoing.z) < startY || Math.min(mapNode.z, outgoing.z) > endY) continue;
+                    {
                         Point2D pointStart = worldPosToScreenPos(mapNode.x, mapNode.z);
                         Point2D pointEnd = worldPosToScreenPos(outgoing.x, outgoing.z);
                         int interval = (buttonManager.getCurrentButton() != null)? getLineDetectionInterval() : 10;
