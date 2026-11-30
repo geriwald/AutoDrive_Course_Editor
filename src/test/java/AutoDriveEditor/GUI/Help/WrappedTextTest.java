@@ -63,4 +63,16 @@ public class WrappedTextTest {
     public void explicitLineBreaksAreKept() {
         assertEquals(2, WrappedText.wrapLines("one\ntwo", metrics(), 400).size());
     }
+
+    @Test
+    public void theTextCanChangeAndTheHeightFollows() {
+        WrappedText t = new WrappedText("one");
+        t.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        int oneLine = t.getPreferredSize().height;
+        t.setText("one\ntwo\nthree");
+        assertEquals("one\ntwo\nthree", t.getText());
+        assertTrue(t.getPreferredSize().height > oneLine);
+        t.setText(null);
+        assertEquals("", t.getText());
+    }
 }
