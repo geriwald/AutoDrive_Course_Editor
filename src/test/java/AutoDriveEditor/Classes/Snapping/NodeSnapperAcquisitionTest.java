@@ -124,6 +124,57 @@ public class NodeSnapperAcquisitionTest {
         assertEquals(33, r.x, 1e-9);
     }
 
+    // --- perpendicular from a third acquired node onto a pair line ---
+
+    @Test
+    public void snapsOntoTheFootOfThePerpendicularFromTheThirdAcquiredNode() {
+        N g1 = new N("g1", 0, 0);
+        N g2 = new N("g2", 10, 10);
+        N p = new N("p", 60, 0);
+        // the foot of p on the line x = z is (30, 30); the cursor is also near that line
+        SnapResult<N> r = snapper(List.of(g1, g2, p)).snap(31, 29.5, TOL, false, List.of(g1, g2, p));
+        assertEquals(Kind.INTERSECTION, r.kind);
+        assertEquals(30, r.x, 1e-9);
+        assertEquals(30, r.z, 1e-9);
+        boolean perpendicularGuide = false;
+        for (NodeSnapper.Guide<N> guide : r.guides) {
+            if (guide.from == p && guide.baseFrom == g1 && guide.baseTo == g2) perpendicularGuide = true;
+        }
+        assertTrue(perpendicularGuide);
+    }
+
+    @Test
+    public void snapsOntoThePerpendicularLineAwayFromTheFoot() {
+        N g1 = new N("g1", 0, 0);
+        N g2 = new N("g2", 10, 10);
+        N p = new N("p", 30, 0);
+        // the perpendicular through p is x + z = 30
+        SnapResult<N> r = snapper(List.of(g1, g2, p)).snap(-19, 50, TOL, false, List.of(g1, g2, p));
+        assertEquals(Kind.PERPENDICULAR, r.kind);
+        assertEquals(30, r.x + r.z, 1e-9);
+        assertEquals(-19.5, r.x, 1e-9);
+    }
+
+    @Test
+    public void aNodeStillBeatsTheFoot() {
+        N g1 = new N("g1", 0, 0);
+        N g2 = new N("g2", 10, 10);
+        N p = new N("p", 30, 0);
+        N t = new N("t", 16, 13);
+        SnapResult<N> r = snapper(List.of(g1, g2, p, t)).snap(16, 14, TOL, false, List.of(g1, g2, p));
+        assertEquals(Kind.NODE, r.kind);
+    }
+
+    @Test
+    public void noPerpendicularWhenTheThirdNodeIsOnTheLine() {
+        N g1 = new N("g1", 0, 0);
+        N g2 = new N("g2", 10, 10);
+        N p = new N("p", 30, 30);
+        // on what would be the perpendicular through p, x + z = 60, away from every other line
+        SnapResult<N> r = snapper(List.of(g1, g2, p)).snap(-10, 70, TOL, false, List.of(g1, g2, p));
+        assertEquals(Kind.NONE, r.kind);
+    }
+
     // --- exclusion and bypass ---
 
     @Test

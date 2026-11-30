@@ -163,7 +163,9 @@ public final class MapNodeSnapping {
                 g2d.drawOval(at.x - r, at.y - r, r * 2, r * 2);
             }
             for (NodeSnapper.Guide<MapNode> guide : snap.guides) {
-                if (guide.to == null) {
+                if (guide.baseFrom != null) {
+                    perpendicular(g2d, guide, snap.x, snap.z);
+                } else if (guide.to == null) {
                     dashed(g2d, worldPosToScreenPos(guide.from.x, guide.from.z), at);
                 } else {
                     // a line through both nodes, long enough to reach the snapped point
@@ -177,6 +179,43 @@ public final class MapNodeSnapping {
             }
         }
         g2d.dispose();
+    }
+
+    // the base line, the perpendicular from the node through the snapped point, and a right-angle mark at the foot
+    private static void perpendicular(Graphics2D g2d, NodeSnapper.Guide<MapNode> guide, double snapX, double snapZ) {
+        MapNode a = guide.baseFrom, b = guide.baseTo, p = guide.from;
+        double dx = b.x - a.x, dz = b.z - a.z;
+        double len2 = dx * dx + dz * dz;
+        if (len2 <= 0) return;
+        double t = ((p.x - a.x) * dx + (p.z - a.z) * dz) / len2;
+        double fx = a.x + t * dx, fz = a.z + t * dz;
+        double t0 = Math.min(0, t), t1 = Math.max(1, t);
+        dashed(g2d, worldPosToScreenPos(a.x + t0 * dx, a.z + t0 * dz), worldPosToScreenPos(a.x + t1 * dx, a.z + t1 * dz));
+        // from the node to the farther of the foot and the snapped point
+        Point pn = worldPosToScreenPos(p.x, p.z);
+        Point foot = worldPosToScreenPos(fx, fz);
+        Point snapped = worldPosToScreenPos(snapX, snapZ);
+        Point end = pn.distance(snapped) > pn.distance(foot) ? snapped : foot;
+        dashed(g2d, pn, end);
+        // right-angle mark: a small square corner at the foot, on the node's side
+        double ux = b.x - a.x, uz = b.z - a.z;
+        Point along = worldPosToScreenPos(fx + ux, fz + uz);
+        double sx = along.x - foot.x, sz = along.y - foot.y;
+        double sl = Math.hypot(sx, sz);
+        double nx = pn.x - foot.x, nz = pn.y - foot.y;
+        double nl = Math.hypot(nx, nz);
+        if (sl < 1e-6 || nl < 1e-6) return;
+        int m = 8;
+        int ax = (int) Math.round(foot.x + sx / sl * m), az = (int) Math.round(foot.y + sz / sl * m);
+        int bx = (int) Math.round(foot.x + nx / nl * m), bz = (int) Math.round(foot.y + nz / nl * m);
+        int cx = ax + (bx - foot.x), cz = az + (bz - foot.y);
+        int[] xs = {ax, cx, bx}, zs = {az, cz, bz};
+        g2d.setStroke(RING_HALO_STROKE);
+        g2d.setColor(GUIDE_HALO);
+        g2d.drawPolyline(xs, zs, 3);
+        g2d.setStroke(new BasicStroke(1.5f));
+        g2d.setColor(GUIDE_COLOUR);
+        g2d.drawPolyline(xs, zs, 3);
     }
 
     private static void cross(Graphics2D g2d, Point p) {
