@@ -54,8 +54,8 @@ public class KeyBindingRowsTest {
                 b("NEW_LINEAR_LINE_SHORTCUT", "L"), b("NEW_NODE_SHORTCUT", "N"))).get(0);
         List<String> ids = new java.util.ArrayList<>();
         for (Binding row : nodes.rows) ids.add(row.id);
-        assertEquals(Arrays.asList("NEW_NODE_SHORTCUT", "NEW_LINEAR_LINE_SHORTCUT", "FLIP_CONNECTION_SHORTCUT",
-                "MOVE_NODE_SHORTCUT", "NODE_PRIORITY_SHORTCUT", "ROTATE_NODES_SHORTCUT", "DELETE_SHORTCUT"), ids);
+        assertEquals(Arrays.asList("NEW_NODE_SHORTCUT", "NODE_PRIORITY_SHORTCUT", "NEW_LINEAR_LINE_SHORTCUT",
+                "FLIP_CONNECTION_SHORTCUT", "MOVE_NODE_SHORTCUT", "ROTATE_NODES_SHORTCUT", "DELETE_SHORTCUT"), ids);
     }
 
     @Test

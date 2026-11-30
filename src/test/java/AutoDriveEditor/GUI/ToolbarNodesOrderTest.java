@@ -16,13 +16,13 @@ import static org.junit.Assert.*;
 
 public class ToolbarNodesOrderTest {
 
-    // select, place nodes, connect them, fix connections, edit nodes, delete
+    // select, place nodes and set their priority, connect them, fix connections, edit nodes, delete
     private static final List<String> NODES_ORDER = Arrays.asList(
             "MultiSelectButton",
-            "AddPrimaryNodeButton", "AddSecondaryNodeButton",
+            "AddPrimaryNodeButton", "AddSecondaryNodeButton", "SwapNodePriorityButton",
             "NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton",
             "CycleConnectionTypeButton", "FlipDirectionButton",
-            "MoveNodeButton", "SwapNodePriorityButton", "RotateButton",
+            "MoveNodeButton", "RotateButton",
             "DeleteNodeButton");
 
     private JPanel nodePanel;
