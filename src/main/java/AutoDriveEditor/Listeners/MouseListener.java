@@ -18,6 +18,7 @@ import static AutoDriveEditor.GUI.MapImage.pdaImage;
 import static AutoDriveEditor.GUI.MapPanel.bIsShiftPressed;
 import static AutoDriveEditor.GUI.MapPanel.screenPosToWorldPos;
 import static AutoDriveEditor.Listeners.MouseGestures.*;
+import static AutoDriveEditor.XMLConfig.EditorXML.bGameControls;
 import static AutoDriveEditor.XMLConfig.EditorXML.bMiddleMouseMove;
 import static AutoDriveEditor.XMLConfig.EditorXML.curveIterationsDefault;
 import static AutoDriveEditor.XMLConfig.EditorXML.curveSliderMax;
@@ -47,7 +48,7 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
 
     /** @return the mouse button that pans the map when dragged */
     public static MouseButton currentPanButton() {
-        return panButton(bMiddleMouseMove);
+        return panButton(bMiddleMouseMove, bGameControls && buttonManager != null && buttonManager.getCurrentButton() == null);
     }
 
     @Override
