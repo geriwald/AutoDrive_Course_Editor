@@ -34,7 +34,8 @@ public final class Figures {
 
     /**
      * A line being drawn, as LinearLine.drawToScreen() shows it: the start node, the intermediate
-     * nodes and arrows at 55 % opacity, and the spacing pill of SpacingOverlay at the pointer.
+     * nodes and arrows at 55 % opacity, and the spacing pill of SpacingOverlay at the pointer as it
+     * appears for a moment after Ctrl + wheel.
      */
     static final class LinePreview extends JComponent {
         @Override public Dimension getPreferredSize() { return new Dimension(236, 64); }
