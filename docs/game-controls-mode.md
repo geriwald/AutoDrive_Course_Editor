@@ -36,6 +36,9 @@ The game tells left and right keys apart and uses only four of them: **left Shif
 | ... with left Alt added | ... the connection is dual | Same |
 | ... with right Shift added | ... the connection is reverse; subprio and dual are ignored | Same |
 | Left click with no modifier, after creating nodes | End the chain (unselect) | Same |
+| (not in game) Left click with no modifier on empty ground, with a node selected | (the game keeps the selection) | Unselect the node |
+| (not in game) Right click with no modifier and no movement, on a node or not, with a node selected | (no editor action in the game) | Unselect the node |
+| (not in game) **Esc**, with a node selected | (no editor action in the game) | Unselect the node |
 | Select a junction node, then left Ctrl + left click on the next node of a section | Cycle the direction of the whole section, up to the next junction: one-way, backward, dual | Same |
 | Select a junction node, then left Shift + left click on the next node of a section | Toggle subprio on the inner nodes of the section | Same |
 | Select a junction node, then left Shift + left Ctrl + left Alt + left click on the next node | Delete the inner nodes of the section, and its last node if it is a dead end | Same |
@@ -45,6 +48,8 @@ The game tells left and right keys apart and uses only four of them: **left Shif
 | (not in game) Left button drag on empty ground | (no editor action in the game) | Nothing (a selected tool draws its area selection there) |
 | (not in game) Left Ctrl + right click on a node | (destinations are made with the HUD **Create Target** button, on the waypoint closest to the vehicle) | Create a destination on the node, or edit it if it has one. Opens the editor's destination dialog |
 | (not in game) Left Alt + right click on a node | (HUD **Remove Waypoint** button, right click: remove the destination of the closest waypoint) | Delete the destination of the node |
+
+While a node is selected, the info panel shows a hint ("Click another node to connect ... Esc or right click to cancel"). Esc, a right click and a click on empty ground all cancel the selection and any chain without changing the network. Esc is ignored while a text field or another window has the focus. A right click only cancels when the pointer did not move: a right drag still pans the map (when the right button is the pan button) or moves a node, and never cancels.
 
 Every change is one step in the editor's undo history.
 

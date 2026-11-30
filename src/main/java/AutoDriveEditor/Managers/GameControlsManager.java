@@ -10,6 +10,7 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
 import java.util.Set;
@@ -18,6 +19,8 @@ import static AutoDriveEditor.AutoDriveEditor.buttonManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.MapPanel.*;
+import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
+import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Listeners.MouseListener.currentMouseX;
 import static AutoDriveEditor.Listeners.MouseListener.currentMouseY;
 import static AutoDriveEditor.XMLConfig.EditorXML.*;
@@ -36,10 +39,12 @@ public class GameControlsManager extends RenderManager.Drawable {
     private final ModifierKeyTracker keyTracker = new ModifierKeyTracker();
     private Point pressPoint;
     private boolean dragging;
+    private boolean hintShown;
 
     public GameControlsManager() {
         LOG.info("  Initializing GameControlsManager");
         keyTracker.install();
+        KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(this::escapeKey);
         setRenderPriority(RenderManager.PRIORITY_HIGH);
     }
 
@@ -60,7 +65,28 @@ public class GameControlsManager extends RenderManager.Drawable {
         if (bGameControls && roadMap != null && buttonManager.getCurrentButton() == null) return true;
         // a tool or the settings took over: forget the half-done gesture
         if (controller.getSelected() != null || controller.isMoving()) controller.reset();
+        updateHint();
         return false;
+    }
+
+    /** Escape drops the pending first node. It is left alone when there is none, or when a text field or dialog has the key. */
+    private boolean escapeKey(KeyEvent e) {
+        if (e.getID() != KeyEvent.KEY_PRESSED || e.getKeyCode() != KeyEvent.VK_ESCAPE) return false;
+        if (!isActive() || controller.getSelected() == null) return false;
+        if (e.getComponent() == null || SwingUtilities.getWindowAncestor(getMapPanel()) != SwingUtilities.getWindowAncestor(e.getComponent())) return false;
+        if (e.getComponent() instanceof javax.swing.text.JTextComponent) return false;
+        controller.cancel();
+        updateHint();
+        getMapPanel().repaint();
+        return true;
+    }
+
+    /** Shows the hint in the info panel while a node is pending, and clears it afterwards. */
+    private void updateHint() {
+        boolean pending = controller.getSelected() != null;
+        if (pending == hintShown) return;
+        hintShown = pending;
+        showInTextArea(pending ? getLocaleString("gamecontrols_pending_infotext") : "", true, false);
     }
 
     private static GameMouseButton toGameButton(MouseEvent e) {
@@ -104,6 +130,7 @@ public class GameControlsManager extends RenderManager.Drawable {
         if (button == null) return;
         Point2D world = screenPosToWorldPos(e.getX(), e.getY());
         controller.mouseReleased(button, modifiers(e), nodeAt(e), world.getX(), world.getY());
+        updateHint();
         getMapPanel().repaint();
     }
 
