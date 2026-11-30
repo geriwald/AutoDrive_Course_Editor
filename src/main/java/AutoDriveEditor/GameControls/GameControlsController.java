@@ -1,0 +1,233 @@
+package AutoDriveEditor.GameControls;
+
+import java.util.List;
+import java.util.Set;
+
+import static AutoDriveEditor.GameControls.GameModifier.*;
+
+/**
+ * Mouse handling of AutoDrive's in-game editor (extended editor mode), ported
+ * from AutoDriveHud:mouseEvent() in FS25_AutoDrive 3.0.1.4 (scripts/Hud.lua).
+ * <p>
+ * The steps of a left click run in the same order as in the game, so that
+ * one click can, like in the game, select a node and then act on it.
+ * docs/game-controls-mode.md lists every gesture.
+ * <p>
+ * Differences with the game, all on purpose:
+ * <ul>
+ *     <li>a left drag that starts on a node moves it (the game moves with the
+ *     right or middle button, which still works);</li>
+ *     <li>left Ctrl + right click adds or edits a destination, left Alt + right
+ *     click removes it (the game only does this from HUD buttons, on the
+ *     waypoint closest to the vehicle).</li>
+ * </ul>
+ *
+ * @param <N> the node type
+ */
+public class GameControlsController<N> {
+
+    private final GameGraph<N> graph;
+
+    // AutoDrive's vehicle.ad.selectedNodeId and vehicle.ad.newcreated
+    private N selected;
+    private N chainAnchor;
+
+    // node under a pressed button, that a drag will move
+    private N moveCandidate;
+    private GameMouseButton moveButton;
+    private boolean moving;
+
+    public GameControlsController(GameGraph<N> graph) {
+        this.graph = graph;
+    }
+
+    public N getSelected() { return selected; }
+
+    public boolean isChaining() { return chainAnchor != null && selected == chainAnchor; }
+
+    public boolean isMoving() { return moving; }
+
+    public void reset() {
+        selected = null;
+        chainAnchor = null;
+        moveCandidate = null;
+        moveButton = null;
+        moving = false;
+    }
+
+    private void dropRemovedNodes() {
+        if (selected != null && !graph.exists(selected)) selected = null;
+        if (chainAnchor != null && !graph.exists(chainAnchor)) chainAnchor = null;
+    }
+
+    /**
+     * A mouse button went down.
+     *
+     * @param hovered the node under the mouse, or null
+     * @param middleIsPan true when the middle button pans the map
+     * @return true when the press is used to move a node, so the map must not pan
+     */
+    public boolean mousePressed(GameMouseButton button, Set<GameModifier> mods, N hovered, boolean middleIsPan) {
+        dropRemovedNodes();
+        if (hovered == null || !mods.isEmpty() || moveCandidate != null) return false;
+        if (button == GameMouseButton.MIDDLE && middleIsPan) return false;
+        moveCandidate = hovered;
+        moveButton = button;
+        moving = false;
+        return true;
+    }
+
+    /**
+     * The mouse moved far enough with a button held to count as a drag.
+     *
+     * @return true when a node is being moved
+     */
+    public boolean mouseDragged(Set<GameModifier> mods, double worldX, double worldZ) {
+        if (moveCandidate == null) return false;
+        if (!moving) {
+            moving = true;
+            graph.startMove(moveCandidate);
+        }
+        // like AutoDrive.moveNodeToMousePos(): left Shift keeps the height
+        graph.moveNode(moveCandidate, worldX, worldZ, mods.contains(LEFT_SHIFT));
+        return true;
+    }
+
+    /**
+     * A mouse button went up.
+     *
+     * @param hovered the node under the mouse, or null
+     * @return true when the release did something
+     */
+    public boolean mouseReleased(GameMouseButton button, Set<GameModifier> mods, N hovered, double worldX, double worldZ) {
+        dropRemovedNodes();
+        if (moveCandidate != null && button == moveButton) {
+            N moved = moveCandidate;
+            boolean wasMoving = moving;
+            moveCandidate = null;
+            moveButton = null;
+            moving = false;
+            if (wasMoving) {
+                graph.finishMove(moved);
+                return true;
+            }
+        }
+        if (button == GameMouseButton.LEFT) return leftClick(mods, hovered, worldX, worldZ);
+        if (button == GameMouseButton.RIGHT) return rightClick(mods, hovered);
+        return false;
+    }
+
+    private static boolean only(Set<GameModifier> mods, GameModifier... wanted) {
+        if (mods.size() != wanted.length) return false;
+        for (GameModifier m : wanted) if (!mods.contains(m)) return false;
+        return true;
+    }
+
+    private boolean leftClick(Set<GameModifier> mods, N hovered, double worldX, double worldZ) {
+        boolean lShift = mods.contains(LEFT_SHIFT);
+        boolean lCtrl = mods.contains(LEFT_CTRL);
+        boolean lAlt = mods.contains(LEFT_ALT);
+        boolean rShift = mods.contains(RIGHT_SHIFT);
+        boolean acted = false;
+        boolean adjustedPaths = false;
+
+        // mouseEventResetSelectedNode(): a plain click ends a chain of new nodes
+        if (mods.isEmpty() && chainAnchor != null && selected == chainAnchor) {
+            selected = null;
+            chainAnchor = null;
+            acted = true;
+        }
+
+        if (hovered != null) {
+            // mouseEventSelectOrConnectWaypoint()
+            boolean connectOneWay = !lShift && !lCtrl && !lAlt;
+            boolean connectDual = !lShift && lCtrl && lAlt;
+            if (connectOneWay || connectDual) {
+                if (selected != null) {
+                    if (selected != hovered) graph.toggleConnection(selected, hovered, rShift, connectDual);
+                    selected = null;
+                    adjustedPaths = true;
+                } else {
+                    selected = hovered;
+                }
+                acted = true;
+            }
+        }
+
+        // mouseEventSetupAutoConnection(): left Ctrl on a node starts a chain from it
+        if (only(mods, LEFT_CTRL) && selected == null && hovered != null) {
+            chainAnchor = hovered;
+            selected = hovered;
+            acted = true;
+        }
+
+        // mouseEventToggleWaypointPriority()
+        if (only(mods, LEFT_SHIFT) && hovered != null && selected == null && !adjustedPaths) {
+            graph.toggleSubprio(hovered);
+            acted = true;
+        }
+
+        // mouseEventCreateWaypoint(): left Ctrl on empty ground
+        if (hovered == null && lCtrl) {
+            boolean subprio = lShift && !rShift;
+            boolean dual = lAlt && !rShift;
+            N from = (chainAnchor != null && selected == chainAnchor) ? chainAnchor : null;
+            N created = graph.createNode(worldX, worldZ, subprio, from, rShift, dual);
+            if (created != null) {
+                chainAnchor = created;
+                selected = created;
+            }
+            acted = true;
+        }
+
+        // mouseEventDeleteWaypoint()
+        if (only(mods, LEFT_ALT) && hovered != null && selected == null && !adjustedPaths) {
+            if (chainAnchor == hovered) chainAnchor = null;
+            graph.deleteNodes(List.of(hovered));
+            acted = true;
+        }
+
+        // AutoDrive.handleWayPointSection()
+        if (selected != null && hovered != null && selected != hovered) {
+            int direction = GameConnections.junctionDirection(graph, selected, hovered);
+            if (direction > GameConnections.NO_JUNCTION && direction < GameConnections.REVERSE) {
+                List<N> section = GameConnections.sectionNodes(graph, selected, hovered, direction);
+                if (only(mods, LEFT_CTRL)) {
+                    int next = direction + 1;
+                    if (next > GameConnections.DUAL) next = GameConnections.AHEAD;
+                    if (section.size() > 2) graph.setSectionDirection(section, next);
+                    selected = null;
+                    acted = true;
+                }
+                if (only(mods, LEFT_SHIFT) && section.size() > 2) {
+                    // the second node is the first one inside the section
+                    boolean subprio = graph.isSubprio(section.get(1));
+                    graph.setSubprio(GameConnections.innerNodes(section), !subprio);
+                    selected = null;
+                    acted = true;
+                }
+                if (only(mods, LEFT_SHIFT, LEFT_CTRL, LEFT_ALT)) {
+                    List<N> toDelete = GameConnections.sectionNodesToDelete(graph, section);
+                    if (!toDelete.isEmpty()) graph.deleteNodes(toDelete);
+                    selected = null;
+                    acted = true;
+                }
+            }
+        }
+        return acted;
+    }
+
+    // Editor addition: destinations from the map, see the class comment.
+    private boolean rightClick(Set<GameModifier> mods, N hovered) {
+        if (hovered == null) return false;
+        if (only(mods, LEFT_CTRL)) {
+            graph.addOrEditMarker(hovered);
+            return true;
+        }
+        if (only(mods, LEFT_ALT)) {
+            graph.deleteMarker(hovered);
+            return true;
+        }
+        return false;
+    }
+}
