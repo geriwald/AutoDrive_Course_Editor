@@ -29,6 +29,17 @@ public abstract class LinerLineBaseButton extends BaseButton implements Shortcut
     protected final String SUBPRIO_PRIORITY_STRING = "Subprio";
 
     protected static LinearLine linearLine = new LinearLine();
+
+    /** @return true when the line adds Secondary intermediate nodes (switched by a right click on the button) */
+    public boolean isIntermediateSecondary() { return false; }
+
+    public void setIntermediateSecondary(boolean secondary) {}
+
+    /** The tooltip line that names the intermediate nodes the line adds. */
+    protected String intermediateNodesLine() {
+        String type = getLocaleString(isIntermediateSecondary() ? "toolbar_nodes_connection_intermediate_secondary" : "toolbar_nodes_connection_intermediate_normal");
+        return getLocaleString("toolbar_nodes_connection_intermediate_tooltip").replace("{current}", type);
+    }
     boolean isSelectingEndPoint = false;
     protected static boolean shortcutChanged;
 

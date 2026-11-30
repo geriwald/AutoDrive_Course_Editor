@@ -64,8 +64,13 @@ public class ContinuousConnectButton extends OptionsBaseButton {
     }
 
     @Override
+    public Boolean modelState() { return bContinuousConnections; }
+
+    @Override
+    public void setModelState(boolean on) { bContinuousConnections = on; }
+
+    @Override
     public String buildToolTip() {
-        String connectCurrent = bContinuousConnections ? getLocaleString("actionbar_tooltip_common_enabled") : getLocaleString("actionbar_tooltip_common_disabled");
-        return getLocaleString("actionbar_options_continuous_connection_tooltip").replace("{current}", connectCurrent);
+        return String.format("<html>%s</html>", onOffLine("actionbar_options_continuous_connection_tooltip", bContinuousConnections));
     }
 }

@@ -134,6 +134,12 @@ public class GridSnapButton extends OptionsBaseButton {
     }
 
     @Override
+    public Boolean modelState() { return bGridSnapEnabled; }
+
+    @Override
+    public void setModelState(boolean on) { bGridSnapEnabled = on; }
+
+    @Override
     public String buildToolTip() {
         String snapCurrent = bGridSnapEnabled ? getLocaleString("actionbar_tooltip_common_on") : getLocaleString("actionbar_tooltip_common_off");
         String snapNext = bGridSnapEnabled ? getLocaleString("actionbar_tooltip_common_off").toLowerCase() : getLocaleString("actionbar_tooltip_common_on").toLowerCase();

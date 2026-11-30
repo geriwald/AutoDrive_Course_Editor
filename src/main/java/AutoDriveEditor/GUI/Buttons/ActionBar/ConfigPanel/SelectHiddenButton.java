@@ -75,9 +75,13 @@ public class SelectHiddenButton extends OptionsBaseButton {
     }
 
     @Override
+    public Boolean modelState() { return bSelectHidden; }
+
+    @Override
+    public void setModelState(boolean on) { bSelectHidden = on; }
+
+    @Override
     public String buildToolTip() {
-        String selectCurrent = bSelectHidden ? getLocaleString("actionbar_tooltip_common_on") : getLocaleString("actionbar_tooltip_common_off");
-        String statusLine = getLocaleString("actionbar_options_display_hidden_tooltip").replace("{status}", selectCurrent);
-        return String.format("<html>%s</html>", statusLine);
+        return String.format("<html>%s</html>", onOffLine("actionbar_options_display_hidden_tooltip", bSelectHidden));
     }
 }

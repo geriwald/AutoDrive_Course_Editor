@@ -2,6 +2,7 @@ package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
+import AutoDriveEditor.GUI.Menus.EditorMenu;
 import AutoDriveEditor.Locale.LocaleManager;
 import AutoDriveEditor.Managers.*;
 import AutoDriveEditor.XMLConfig.EditorXML;
@@ -40,6 +41,9 @@ final class SharedToolbar {
             AutoDriveEditor.editorSplitPane.setTopComponent(new MapPanel());
             root.getContentPane().add(AutoDriveEditor.editorSplitPane);
             new TextPanel();
+            // the action bar's copy and paste buttons drive menu items
+            new EditorMenu();
+            new ActionBar();
             toolbar = new Toolbar();
         }
         return toolbar;

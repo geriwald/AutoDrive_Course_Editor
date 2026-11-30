@@ -62,27 +62,41 @@ public class DualConnectionButton extends LinerLineBaseButton implements MouseLi
             @Override
             public void mouseClicked(MouseEvent e) {
                 if (button.isEnabled() && SwingUtilities.isRightMouseButton(e)) {
-                    JToggleStateButton currentButton = (JToggleStateButton) button;
-                    if (currentButton.getCurrentStateName().equals(NORMAL_PRIORITY_STRING)) {
-                        dualConnectionNodePriority = NODE_FLAG_REGULAR;
-                        linearLine.setNodeFlagType(dualConnectionNodePriority);
-                    } else {
-                        dualConnectionNodePriority = NODE_FLAG_SUBPRIO;
-                        linearLine.setNodeFlagType(dualConnectionNodePriority);
-                    }
-                    showInTextArea(currentButton.getCurrentStateTooltip(), true, false);
-                    currentButton.nextState();
-                    updateTooltip();
+                    switchIntermediateNodes();
+                    showInTextArea(getToolTip(), true, false);
                 }
             }
         });
         setRenderPriority(PRIORITY_HIGH);
     }
 
+    // the right click on the button: the intermediate nodes the line adds switch Normal / Secondary
+    private void switchIntermediateNodes() {
+        JToggleStateButton currentButton = (JToggleStateButton) button;
+        if (currentButton.getCurrentStateName().equals(NORMAL_PRIORITY_STRING)) {
+            dualConnectionNodePriority = NODE_FLAG_REGULAR;
+            linearLine.setNodeFlagType(dualConnectionNodePriority);
+        } else {
+            dualConnectionNodePriority = NODE_FLAG_SUBPRIO;
+            linearLine.setNodeFlagType(dualConnectionNodePriority);
+        }
+        currentButton.nextState();
+        updateTooltip();
+    }
+
+    @Override
+    public boolean isIntermediateSecondary() { return dualConnectionNodePriority == NODE_FLAG_SUBPRIO; }
+
+    @Override
+    public void setIntermediateSecondary(boolean secondary) {
+        if (secondary != isIntermediateSecondary()) switchIntermediateNodes();
+    }
+
     @Override
     public String buildToolTip() {
         String current = getLocaleString("toolbar_nodes_connection_type_dual");
-        String tooltip = getLocaleString("toolbar_nodes_connection_create_tooltip").replace("{current}", current);
+        String tooltip = getLocaleString("toolbar_nodes_connection_create_tooltip").replace("{current}", current)
+                + "\n" + intermediateNodesLine();
         Shortcut s = ShortcutManager.getUserShortcutByID(NEW_LINEAR_LINE_SHORTCUT);
         if (s != null) {
             return tooltip + "\n\n( Shortcut: " + s.getShortcutString() + " )";

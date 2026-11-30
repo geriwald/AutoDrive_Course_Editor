@@ -106,10 +106,15 @@ public class RotationSnapButton extends OptionsBaseButton {
     }
 
     @Override
-    public String buildToolTip() {
-        String rotationSnapCurrent = bRotationSnapEnabled ? getLocaleString("actionbar_tooltip_common_enabled") : getLocaleString("actionbar_tooltip_common_disabled");
-        String statusLine = getLocaleString("actionbar_options_rotation_tooltip").replace("{current}", rotationSnapCurrent);
+    public Boolean modelState() { return bRotationSnapEnabled; }
 
-        return String.format("<html>%s</html>", statusLine);
+    @Override
+    public void setModelState(boolean on) { bRotationSnapEnabled = on; }
+
+    @Override
+    public String buildToolTip() {
+        String statusLine = onOffLine("actionbar_options_rotation_tooltip", bRotationSnapEnabled);
+        String stepLine = getLocaleString("actionbar_options_rotation_step_tooltip").replace("{step}", String.valueOf(rotationStep));
+        return String.format("<html>%s<hr>%s</html>", statusLine, stepLine);
     }
 }

@@ -58,6 +58,8 @@ public class ConfigGUI extends JFrame {
                 @Override
                 public void windowClosed(WindowEvent e) {
                     isConfigWindowOpen = false;
+                    // a setting may have changed what a toggle shows
+                    if (AutoDriveEditor.AutoDriveEditor.buttonManager != null) AutoDriveEditor.AutoDriveEditor.buttonManager.refreshAllStates();
                     configWinX = configGUI.getX();
                     configWinY = configGUI.getY();
                     configWinW = configGUI.getWidth();
