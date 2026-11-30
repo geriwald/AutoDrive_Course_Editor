@@ -35,8 +35,6 @@ public interface GameGraph<N> {
     /** Switches to the Select tool and adds the nodes to its selection. */
     void selectNodes(List<N> nodes);
 
-    /** Sets every connection along the section to the given AutoDrive direction (1 ahead, 2 backward, 3 dual). */
-    void setSectionDirection(List<N> section, int direction);
 
     /** Opens the destination dialog: create one when the node has none, edit it otherwise. */
     void addOrEditMarker(N node);

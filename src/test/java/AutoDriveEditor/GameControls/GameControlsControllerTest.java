@@ -287,49 +287,18 @@ public class GameControlsControllerTest {
         assertTrue(graph.log.isEmpty());
     }
 
-    //
-    // Sections: a chain of single nodes between two junctions
-    //
-
-    /** J1 (junction) -> s1 -> s2 -> J2 (junction), one way, plus side roads on both junctions */
-    private Node[] section() {
-        Node j1 = graph.node("J1"), s1 = graph.node("s1"), s2 = graph.node("s2"), j2 = graph.node("J2");
-        Node x1 = graph.node("x1"), y1 = graph.node("y1"), x2 = graph.node("x2"), y2 = graph.node("y2");
-        graph.link(x1, j1);
-        graph.link(y1, j1);
-        graph.link(j1, s1);
-        graph.link(s1, s2);
-        graph.link(s2, j2);
-        graph.link(j2, x2);
-        graph.link(j2, y2);
-        return new Node[]{j1, s1, s2, j2};
-    }
-
     @Test
-    public void ctrlClickOnASectionCyclesItsDirection() {
-        Node[] s = section();
-        leftClick(s[0], LEFT_CTRL);
-        leftClick(s[1], LEFT_CTRL);
-        assertEquals(List.of("section [J1, s1, s2, J2] direction 2"), graph.log);
-        assertTrue("s1 now leads back to J1", s[1].out.contains(s[0]));
-        assertFalse(s[0].out.contains(s[1]));
-        assertNull(controller.getSelected());
-    }
-
-    @Test
-    public void shiftClickFromAJunctionAddsItToTheSelectionInsteadOfTheSectionSubprio() {
-        Node[] s = section();
-        leftClick(s[0], LEFT_CTRL);
-        leftClick(s[1], LEFT_SHIFT);
-        assertEquals(List.of("select [J1]"), graph.log);
-    }
-
-    @Test
-    public void shiftCtrlAltClickOnASectionDeletesItsInnerNodes() {
-        Node[] s = section();
-        leftClick(s[0], LEFT_CTRL);
-        leftClick(s[1], LEFT_SHIFT, LEFT_CTRL, LEFT_ALT);
-        assertEquals(List.of("delete [s1, s2]"), graph.log);
+    public void theGameSectionGesturesAreNotMapped() {
+        // AutoDrive.handleWayPointSection(): left Ctrl / left Shift+Ctrl+Alt from a selected junction to its
+        // neighbour. Dropped here: the Flip and Cycle tools cover it
+        Node j = graph.node("J"), s1 = graph.node("s1"), x = graph.node("x"), y = graph.node("y");
+        graph.link(x, j);
+        graph.link(y, j);
+        graph.link(j, s1);
+        leftClick(j, LEFT_CTRL);
+        leftClick(s1, LEFT_CTRL);
+        leftClick(s1, LEFT_SHIFT, LEFT_CTRL, LEFT_ALT);
+        assertTrue(graph.log.isEmpty());
     }
 
     // ---- cancelling a pending selection ----

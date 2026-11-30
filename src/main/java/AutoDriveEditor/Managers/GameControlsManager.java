@@ -90,6 +90,11 @@ public class GameControlsManager extends RenderManager.Drawable {
         return false;
     }
 
+    /** @return true while a chain is under way (a pending node), so the Help panel shows the Chain guide */
+    public boolean isChainActive() {
+        return bGameControls && controller.getSelected() != null;
+    }
+
     /** Escape drops the pending first node. It is left alone when there is none, or when a text field or dialog has the key. */
     private boolean escapeKey(KeyEvent e) {
         if (e.getID() != KeyEvent.KEY_PRESSED || e.getKeyCode() != KeyEvent.VK_ESCAPE) return false;
@@ -110,11 +115,9 @@ public class GameControlsManager extends RenderManager.Drawable {
         showInTextArea(pending ? getLocaleString("gamecontrols_pending_infotext") : "", true, false);
     }
 
+    // the event's button number: SwingUtilities also reads the button masks, where Alt can pass for the middle button
     private static GameMouseButton toGameButton(MouseEvent e) {
-        if (SwingUtilities.isLeftMouseButton(e)) return GameMouseButton.LEFT;
-        if (SwingUtilities.isMiddleMouseButton(e)) return GameMouseButton.MIDDLE;
-        if (SwingUtilities.isRightMouseButton(e)) return GameMouseButton.RIGHT;
-        return null;
+        return GameMouseButton.fromAwt(e.getButton());
     }
 
     private static MapNode nodeAt(MouseEvent e) {

@@ -89,7 +89,7 @@ public class AddMarkerButton extends MarkerBaseButton {
     //
 
     @SuppressWarnings({"rawtypes", "unchecked", "Java8ListSort"})
-    private void showNewMarkerDialog(MapNode selectedNode) {
+    public void showNewMarkerDialog(MapNode selectedNode) {
         JTextField destName = new JTextField();
         String[] group = new String[1];
 

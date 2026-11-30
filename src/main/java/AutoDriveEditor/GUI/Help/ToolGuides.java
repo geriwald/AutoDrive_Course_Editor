@@ -65,20 +65,13 @@ public final class ToolGuides {
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_node", ctrl),
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_subprio", ctrl, shift)));
         // the Select tool is where the game gestures live
-        GAME_ROWS.put("MultiSelectButton", GameControlRows.rows(true));
-        GAME_ROWS.put("FlipDirectionButton", Collections.singletonList(
-                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_flip", ctrl)));
-        // the game cycles a whole section between junctions, the closest gesture to the Cycle tool
-        GAME_ROWS.put("CycleConnectionTypeButton", GAME_ROWS.get("FlipDirectionButton"));
-        GAME_ROWS.put("DeleteNodeButton", Arrays.asList(
-                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_delete", alt),
-                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_section_delete", shift, ctrl, alt)));
-        GAME_ROWS.put("AddMarkerButton", Collections.singletonList(
-                new GestureRow(GestureRow.Mouse.RIGHT_CLICK, "help_game_destination_edit", ctrl)));
-        GAME_ROWS.put("EditMarkerButton", Collections.singletonList(
-                new GestureRow(GestureRow.Mouse.RIGHT_CLICK, "help_game_destination_edit", ctrl)));
-        GAME_ROWS.put("DeleteMarkerButton", Collections.singletonList(
-                new GestureRow(GestureRow.Mouse.RIGHT_CLICK, "help_game_destination_delete", alt)));
+        GAME_ROWS.put("MultiSelectButton", GameControlRows.selectRows());
+        GAME_ROWS.put("DeleteNodeButton", Collections.singletonList(
+                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_delete", alt)));
+        // the node's destination (map marker) from the map: both gestures with each marker tool
+        GAME_ROWS.put("AddMarkerButton", GameControlRows.destinationRows());
+        GAME_ROWS.put("EditMarkerButton", GameControlRows.destinationRows());
+        GAME_ROWS.put("DeleteMarkerButton", GameControlRows.destinationRows());
     }
 
     /** Splits a locale text into its lines, filling in the area-selection gesture. */

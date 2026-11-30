@@ -7,6 +7,9 @@ import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton.AddNodeChanger;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton.InsertNodeChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.DeleteNodeButton.DeleteNodeChanger;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.AddMarkerButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.DeleteMarkerButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.EditMarkerButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 import AutoDriveEditor.Managers.ButtonManager;
 import AutoDriveEditor.Managers.ChangeManager;
@@ -138,37 +141,30 @@ public class AdeGameGraph implements GameGraph<MapNode> {
     }
 
     @Override
-    public void setSectionDirection(List<MapNode> section, int direction) {
-        ConnectionStateChanger changer = new ConnectionStateChanger(section);
-        for (int i = 0; i < section.size() - 1; i++) {
-            GameConnections.setDirection(this, section.get(i), section.get(i + 1), direction);
-        }
-        changer.captureAfter();
-        commit(changer);
-    }
-
-    @Override
     public void addOrEditMarker(MapNode node) {
-        clickMarkerButton(node.hasMapMarker() ? "EditMarkerButton" : "AddMarkerButton", node);
+        if (node.hasMapMarker()) {
+            EditMarkerButton.editMarker(node);
+        } else {
+            AddMarkerButton add = markerTool(AddMarkerButton.class);
+            if (add != null) add.showNewMarkerDialog(node);
+        }
+        getMapPanel().repaint();
     }
 
     @Override
     public void deleteMarker(MapNode node) {
-        if (node.hasMapMarker()) clickMarkerButton("DeleteMarkerButton", node);
+        if (!node.hasMapMarker()) return;
+        DeleteMarkerButton delete = markerTool(DeleteMarkerButton.class);
+        if (delete != null) delete.removeMarkerFromNode(node);
     }
 
-    // The marker tools act on a left click on the node: replay one, so the
-    // dialogs and undo steps stay exactly the tools' own.
-    private void clickMarkerButton(String buttonID, MapNode node) {
+    // Act on this very node through the marker tools, so the dialogs and undo steps stay the
+    // tools' own. A replayed click would hit-test again and could land on an overlapping node.
+    private static <T> T markerTool(Class<T> type) {
         for (ButtonManager.ButtonInterface button : buttonManager.getPanelGroup("Markers")) {
-            if (button.getButtonID().equals(buttonID)) {
-                Point p = worldPosToScreenPos(node.x, node.z);
-                button.mouseClicked(new MouseEvent(getMapPanel(), MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(),
-                        0, p.x, p.y, 1, false, MouseEvent.BUTTON1));
-                getMapPanel().repaint();
-                return;
-            }
+            if (type.isInstance(button)) return type.cast(button);
         }
+        return null;
     }
 
     @Override

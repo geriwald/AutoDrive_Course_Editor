@@ -27,22 +27,52 @@ public final class GameControlRows {
         return bGameControls;
     }
 
-    /** @param gameControlsOn the Game Controls setting */
+    /** The Select tool guide in game-controls mode: selecting, moving, and how to start a chain. */
+    public static List<GestureRow> selectRows() {
+        List<GestureRow> rows = new ArrayList<>();
+        rows.add(new GestureRow(LEFT_CLICK, "help_game_select_click"));
+        rows.add(new GestureRow(LEFT_DRAG, "help_game_select_drag"));
+        rows.add(new GestureRow(RIGHT_DRAG, "help_game_right_drag_node"));
+        rows.add(new GestureRow(RIGHT_DRAG, "help_game_shift_drag_node", L_SHIFT));
+        rows.add(new GestureRow(LEFT_CLICK, "help_game_chain_start", L_CTRL));
+        return rows;
+    }
+
+    /** The Chain guide, shown while a chain is under way (a ringed node and a dotted line to the pointer). */
+    public static List<GestureRow> chainRows() {
+        List<GestureRow> rows = new ArrayList<>();
+        rows.add(new GestureRow(LEFT_CLICK, "help_chain_add", L_CTRL));
+        rows.add(new GestureRow(LEFT_CLICK, "help_chain_secondary", L_CTRL, L_SHIFT));
+        rows.add(new GestureRow(LEFT_CLICK, "help_chain_two_way", L_CTRL, L_ALT));
+        rows.add(new GestureRow(LEFT_CLICK, "help_chain_reverse", L_CTRL, R_SHIFT));
+        rows.add(new GestureRow(LEFT_CLICK, "help_chain_reverse_to_node", R_SHIFT));
+        rows.add(new GestureRow(LEFT_CLICK, "help_chain_select", L_SHIFT));
+        rows.add(new GestureRow(LEFT_CLICK, "help_chain_end"));
+        return rows;
+    }
+
+    /** Destinations from the map, also listed with the marker tools. */
+    public static List<GestureRow> destinationRows() {
+        List<GestureRow> rows = new ArrayList<>();
+        rows.add(new GestureRow(RIGHT_CLICK, "help_game_destination_edit", L_CTRL));
+        rows.add(new GestureRow(RIGHT_CLICK, "help_game_destination_delete", L_ALT));
+        return rows;
+    }
+
+    /** @param gameControlsOn the Game Controls setting; @return every game gesture, for the shortcut list */
     public static List<GestureRow> rows(boolean gameControlsOn) {
         if (!gameControlsOn) return Collections.emptyList();
         List<GestureRow> rows = new ArrayList<>();
-        rows.add(new GestureRow(LEFT_CLICK, "help_game_ctrl_click", L_CTRL));
-        rows.add(new GestureRow(LEFT_CLICK, "help_game_ctrl_alt_click", L_CTRL, L_ALT));
-        rows.add(new GestureRow(LEFT_CLICK, "help_game_rshift_click", R_SHIFT));
-        rows.add(new GestureRow(LEFT_CLICK, "help_game_shift_click", L_SHIFT));
-        rows.add(new GestureRow(LEFT_CLICK, "help_game_alt_click", L_ALT));
-        rows.add(new GestureRow(LEFT_CLICK, "help_game_ctrl_shift_click", L_CTRL, L_SHIFT));
-        rows.add(new GestureRow(LEFT_CLICK, "help_game_ctrl_rshift_click", L_CTRL, R_SHIFT));
-        rows.add(new GestureRow(LEFT_CLICK, "help_game_section_delete", L_SHIFT, L_CTRL, L_ALT));
-        rows.add(new GestureRow(RIGHT_DRAG, "help_game_right_drag_node"));
-        rows.add(new GestureRow(RIGHT_DRAG, "help_game_shift_drag_node", L_SHIFT));
-        rows.add(new GestureRow(RIGHT_CLICK, "help_game_destination_edit", L_CTRL));
-        rows.add(new GestureRow(RIGHT_CLICK, "help_game_destination_delete", L_ALT));
+        List<GestureRow> all = new ArrayList<>(selectRows());
+        all.add(new GestureRow(LEFT_CLICK, "help_game_alt_click", L_ALT));
+        all.addAll(chainRows());
+        all.addAll(destinationRows());
+        // a gesture that means one thing outside a chain and another inside is listed once, with its first meaning
+        for (GestureRow r : all) {
+            boolean seen = false;
+            for (GestureRow k : rows) if (k.mouse == r.mouse && k.keys.equals(r.keys)) seen = true;
+            if (!seen) rows.add(r);
+        }
         return rows;
     }
 }

@@ -244,26 +244,6 @@ public class GameControlsController<N> {
             acted = true;
         }
 
-        // AutoDrive.handleWayPointSection()
-        if (selected != null && hovered != null && selected != hovered) {
-            int direction = GameConnections.junctionDirection(graph, selected, hovered);
-            if (direction > GameConnections.NO_JUNCTION && direction < GameConnections.REVERSE) {
-                List<N> section = GameConnections.sectionNodes(graph, selected, hovered, direction);
-                if (only(mods, LEFT_CTRL)) {
-                    int next = direction + 1;
-                    if (next > GameConnections.DUAL) next = GameConnections.AHEAD;
-                    if (section.size() > 2) graph.setSectionDirection(section, next);
-                    selected = null;
-                    acted = true;
-                }
-                if (only(mods, LEFT_SHIFT, LEFT_CTRL, LEFT_ALT)) {
-                    List<N> toDelete = GameConnections.sectionNodesToDelete(graph, section);
-                    if (!toDelete.isEmpty()) graph.deleteNodes(toDelete);
-                    selected = null;
-                    acted = true;
-                }
-            }
-        }
         return acted;
     }
 
