@@ -72,6 +72,14 @@ public final class ConnectionSplitter {
     }
 
     /**
+     * The connection a click at the world position would split, or null: a click on a
+     * node never splits, otherwise the closest connection within the tolerance.
+     */
+    public static Hit splitTarget(Collection<MapNode> nodes, double worldX, double worldZ, double tolerance, boolean pointerOnNode) {
+        return pointerOnNode ? null : findClosest(nodes, worldX, worldZ, tolerance);
+    }
+
+    /**
      * Replaces every link between a and b with the same link through n.
      * n is expected to have no connections yet.
      *
