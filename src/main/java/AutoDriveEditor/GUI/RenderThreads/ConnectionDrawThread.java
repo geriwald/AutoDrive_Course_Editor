@@ -34,7 +34,7 @@ public class ConnectionDrawThread implements Runnable{
     public static int connectionDrawTotal;
     public static int skippedConnections;
 
-    private static class ConnectionDrawList {
+    static class ConnectionDrawList {
         final Point2D startPos;
         final Point2D endPos;
         final Color colour;
@@ -48,6 +48,29 @@ public class ConnectionDrawThread implements Runnable{
             this.isDual = dual;
             this.isHidden = hidden;
         }
+    }
+
+    /**
+     * What the map draws for the link start -> target, or null when it draws nothing for it.
+     * A one-way link with a reverse link coming back (crossed regular) and two reverse links
+     * in opposite directions are drawn as two one-way links.
+     */
+    static ConnectionDrawList linkEntry(MapNode start, MapNode target, Point2D startPos, Point2D targetPos, int startFlag, int targetFlag, boolean hidden) {
+        if (RoadMap.isRegular(start, target) || RoadMap.isCrossedRegular(start, target)) {
+            return new ConnectionDrawList(startPos, targetPos, startFlag == NODE_FLAG_SUBPRIO ? colourConnectSubprio : colourConnectRegular, false, hidden);
+        } else if (RoadMap.isDual(start, target)) {
+            // for node type preview, if either node is subprio draw both arrows the correct colour
+            Color colour = (startFlag == NODE_FLAG_REGULAR && targetFlag == NODE_FLAG_REGULAR) ? colourConnectDual : colourConnectDualSubprio;
+            return new ConnectionDrawList(startPos, targetPos, colour, true, hidden);
+        } else if (RoadMap.isReverse(start, target) || RoadMap.isCrossedReverse(start, target) || isReverseBothWays(start, target)) {
+            return new ConnectionDrawList(startPos, targetPos, startFlag == NODE_FLAG_REGULAR ? colourConnectReverse : colourConnectReverseSubprio, false, hidden);
+        }
+        return null;
+    }
+
+    private static boolean isReverseBothWays(MapNode start, MapNode target) {
+        return start.outgoing.contains(target) && target.outgoing.contains(start)
+                && !target.incoming.contains(start) && !start.incoming.contains(target);
     }
 
     public static void setVisibleNodes(ArrayList<MapNode> nodeList) {
@@ -83,7 +106,6 @@ public class ConnectionDrawThread implements Runnable{
                 }
 
                 if (renderGraphics != null && pdaImage != null) {
-                    Color colour;
                     for (MapNode mapNode : visibleNodes) {
                         if (!mapNode.outgoing.isEmpty()) {
                             Point2D nodePos = worldPosToScreenPos(mapNode.x, mapNode.z);
@@ -92,33 +114,9 @@ public class ConnectionDrawThread implements Runnable{
                                 int mapNodeFlag = (mapNode.getPreviewNodeFlagChange())? 1 - mapNode.flag : mapNode.flag;
                                 int outFlag = (outgoing.getPreviewNodeFlagChange())? 1 - outgoing.flag : outgoing.flag;
                                 boolean hidden = mapNode.getPreviewConnectionHiddenList().contains(outgoing) != mapNode.isConnectionHidden(outgoing);
-                                if (RoadMap.isRegular(mapNode, outgoing)) {
-                                    if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
-                                        if (mapNodeFlag == NODE_FLAG_SUBPRIO) {
-                                            drawList.add(new ConnectionDrawList(nodePos, outPos, colourConnectSubprio, false, hidden));
-                                        } else {
-                                            drawList.add(new ConnectionDrawList(nodePos, outPos, colourConnectRegular, false, hidden));
-                                        }
-                                    }
-                                } else if (RoadMap.isDual(mapNode, outgoing)) {
-                                    if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
-                                        // for node type preview, if either node is subprio draw both arrows the correct colour
-                                        if (mapNodeFlag == NODE_FLAG_REGULAR && outFlag == NODE_FLAG_REGULAR) {
-                                            colour = colourConnectDual;
-                                        } else {
-                                            colour = colourConnectDualSubprio;
-                                        }
-                                        drawList.add(new ConnectionDrawList(nodePos, outPos, colour, true, hidden));
-                                    }
-                                } else if (RoadMap.isReverse(mapNode, outgoing) || RoadMap.isCrossedReverse(mapNode, outgoing)) {
-                                    if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
-                                        if (mapNodeFlag == NODE_FLAG_REGULAR) {
-                                            colour = colourConnectReverse;
-                                        } else {
-                                            colour = colourConnectReverseSubprio;
-                                        }
-                                        drawList.add(new ConnectionDrawList(nodePos, outPos, colour, false, hidden));
-                                    }
+                                if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
+                                    ConnectionDrawList entry = linkEntry(mapNode, outgoing, nodePos, outPos, mapNodeFlag, outFlag, hidden);
+                                    if (entry != null) drawList.add(entry);
                                 }
                             }
                         }
