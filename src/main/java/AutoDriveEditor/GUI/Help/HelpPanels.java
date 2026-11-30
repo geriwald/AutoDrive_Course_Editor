@@ -21,7 +21,7 @@ public final class HelpPanels {
         help = new DockablePanel(ViewItem.HELP_PANEL, "panel_help_title", helpPanelState, true, guide, guide.createShortcutsToggle());
         legend = new DockablePanel(ViewItem.LEGEND_PANEL, "panel_legend_title", legendPanelState, false, new LegendPanel());
         ChecksPanel checksPanel = new ChecksPanel();
-        checks = new DockablePanel(ViewItem.CHECKS_PANEL, "panel_checks_title", checksPanelState, false, checksPanel);
+        checks = new DockablePanel(ViewItem.CHECKS_PANEL, "panel_checks_title", checksPanelState, true, checksPanel);
         checksPanel.start();
         DockablePanel.restoreAll();
     }
