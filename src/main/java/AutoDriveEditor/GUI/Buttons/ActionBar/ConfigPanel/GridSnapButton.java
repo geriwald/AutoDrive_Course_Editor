@@ -2,7 +2,9 @@ package AutoDriveEditor.GUI.Buttons.ActionBar.ConfigPanel;
 
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
-import AutoDriveEditor.Classes.UI_Components.StateButton;
+import AutoDriveEditor.Classes.UI_Components.DropdownToggleButton;
+import AutoDriveEditor.Classes.UI_Components.PopoutJPanel;
+import AutoDriveEditor.Managers.PopupManager;
 import AutoDriveEditor.GUI.Buttons.OptionsBaseButton;
 
 import javax.swing.*;
@@ -19,6 +21,7 @@ import static AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID;
 import static AutoDriveEditor.Managers.ShortcutManager.registerShortcut;
 import static AutoDriveEditor.XMLConfig.EditorXML.bGridSnapEnabled;
 import static AutoDriveEditor.XMLConfig.EditorXML.bGridSnapSubs;
+import static javax.swing.JLayeredPane.POPUP_LAYER;
 
 public class GridSnapButton extends OptionsBaseButton {
 
@@ -31,15 +34,26 @@ public class GridSnapButton extends OptionsBaseButton {
     @Override
     public String getButtonPanel() { return "ActionBar"; }
 
+    private ScaleAnimIcon gridIcon, subIcon;
+    private PopoutJPanel snapPopoutJPanel;
+
     public GridSnapButton(JPanel panel) {
 
-        ScaleAnimIcon newGridSnap = createToggleScalingAnimatedIcon(GRID_SNAP_OFF_ICON, GRID_SNAP_ON_ICON, bGridSnapEnabled, 20, 20, 1.0f, 0.25f, 100);
-        ScaleAnimIcon newGridSubSnap = createToggleScalingAnimatedIcon(SUB_SNAP_OFF_ICON, SUB_SNAP_ON_ICON, !bGridSnapSubs, 20, 20, 1.0f, 0.25f, 100);
+        gridIcon = createToggleScalingAnimatedIcon(GRID_SNAP_OFF_ICON, GRID_SNAP_ON_ICON, bGridSnapEnabled, 20, 20, 1.0f, 0.25f, 100);
+        subIcon = createToggleScalingAnimatedIcon(SUB_SNAP_OFF_ICON, SUB_SNAP_ON_ICON, bGridSnapEnabled, 20, 20, 1.0f, 0.25f, 100);
 
-        StateButton gridSnapButton = new StateButton((bGridSnapSubs) ? newGridSubSnap : newGridSnap, panel, null, null, bGridSnapEnabled, false, this);
-        gridSnapButton.addState("ALT_1", (bGridSnapSubs) ? newGridSnap : newGridSubSnap, null, null);
-
-        button = gridSnapButton;
+        // a dropdown like Rotate's: the arrow opens the grid size, shared with Show grid
+        button = createAnimDropdownToggleButton(bGridSnapSubs ? subIcon : gridIcon, panel, null, null, bGridSnapEnabled, false, null);
+        snapPopoutJPanel = PopupManager.makePopupPanel(button, "actionbar_options_grid_snap_popup_title");
+        snapPopoutJPanel.add(new GridSizePanel(snapPopoutJPanel.getBackgroundColor()), "span, center");
+        getMapPanel().add(snapPopoutJPanel, POPUP_LAYER);
+        ((DropdownToggleButton) button).addDropdownButtonListener(event -> {
+            if (snapPopoutJPanel.isVisible()) {
+                PopupManager.hidePopupPanel(button);
+            } else {
+                PopupManager.showPopupPanel(button);
+            }
+        });
 
         button.addMouseListener(new MouseAdapter() {
             @Override
@@ -50,7 +64,7 @@ public class GridSnapButton extends OptionsBaseButton {
                     }
                     if (SwingUtilities.isRightMouseButton(e)) {
                         bGridSnapSubs = !bGridSnapSubs;
-                        gridSnapButton.swapIcon();
+                        swapIcon();
                     }
                 }
                 forceShowToolTip(button);
@@ -84,7 +98,7 @@ public class GridSnapButton extends OptionsBaseButton {
                 public void actionPerformed(ActionEvent e) {
                     if (button.isEnabled()) {
                         bGridSnapSubs = !bGridSnapSubs;
-                        gridSnapButton.swapIcon();
+                        swapIcon();
                         updateTooltip();
                     }
                 }
@@ -92,6 +106,14 @@ public class GridSnapButton extends OptionsBaseButton {
             registerShortcut(this, subSnapShortcut, subSnapAction, getMapPanel());
         }
 
+    }
+
+    // the grid or the subdivision icon, in the button's on/off state
+    private void swapIcon() {
+        ScaleAnimIcon icon = bGridSnapSubs ? subIcon : gridIcon;
+        icon.setSelected(button.isSelected());
+        button.setIcon(icon);
+        button.repaint();
     }
 
     @Override
