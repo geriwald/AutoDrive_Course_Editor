@@ -166,6 +166,7 @@ public class EditorXML {
 
     public static boolean bGridSnapSubs = false;
     public static boolean bGridSnapEnabled = false;
+    public static boolean bNodeSnapEnabled = false;
     public static boolean bShowGrid = false;
     public enum GRID_TYPE {GRID_1x1, GRID_2x2, GRID_4x4, GRID_CUSTOM}
     public static GRID_TYPE gridType = GRID_TYPE.GRID_1x1;
@@ -233,6 +234,7 @@ public class EditorXML {
             bShowGrid = getBooleanValue(rootElement, "ShowGrid", bShowGrid);
             bGridSnapEnabled = getBooleanValue(rootElement, "GridSnapEnabled", bGridSnapEnabled);
             bGridSnapSubs = getBooleanValue(rootElement, "SnapSubDivision", bGridSnapSubs);
+            bNodeSnapEnabled = getBooleanValue(rootElement, "NodeSnapEnabled", bNodeSnapEnabled);
             rotationStep = getIntegerValue(rootElement, "RotationStep", rotationStep);
             bFilledArrows = getBooleanValue(rootElement, "FilledConnectionArrows", bFilledArrows);
             hiddenNodesTransparencyLevel = getFloatValue(rootElement, "HiddenNodeTransparency", hiddenNodesTransparencyLevel);
@@ -536,6 +538,7 @@ public class EditorXML {
             setBooleanValue(doc, rootElement, "ShowGrid", bShowGrid);
             setBooleanValue(doc, rootElement, "GridSnapEnabled", bGridSnapEnabled);
             setBooleanValue(doc, rootElement, "SnapSubDivision", bGridSnapSubs);
+            setBooleanValue(doc, rootElement, "NodeSnapEnabled", bNodeSnapEnabled);
             setIntegerValue(doc, rootElement, "RotationStep", rotationStep);
             setBooleanValue(doc, rootElement, "RotationSnapEnabled", bRotationSnapEnabled);
             setBooleanValue(doc, rootElement, "FilledConnectionArrows", bFilledArrows);
