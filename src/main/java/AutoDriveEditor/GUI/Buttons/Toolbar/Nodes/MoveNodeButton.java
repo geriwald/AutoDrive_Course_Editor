@@ -5,9 +5,11 @@ import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.Classes.Widgets.MoveWidget;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
+import AutoDriveEditor.GUI.Toolbar;
 import AutoDriveEditor.Managers.ShortcutManager;
 
 import javax.swing.*;
+import java.awt.*;
 import java.awt.event.ActionEvent;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
@@ -58,6 +60,7 @@ public class MoveNodeButton extends BaseButton {
             Action moveButtonAction = new AbstractAction() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
+                    if (!button.isVisible()) return;
                     if (button.isEnabled() && !button.isSelected()) {
                         buttonManager.makeCurrent(buttonNode);
                     } else {
@@ -66,6 +69,18 @@ public class MoveNodeButton extends BaseButton {
                 }
             };
             registerShortcut(this, moveShortcut, moveButtonAction, getMapPanel());
+        }
+    }
+
+    /** Shows or hides the tool, deselecting it first when it goes away. */
+    public void showInToolbar(boolean show) {
+        if (!show && buttonManager.getCurrentButton() == this) buttonManager.deSelectAll();
+        button.setVisible(show);
+        Container toolbar = SwingUtilities.getAncestorOfClass(Toolbar.class, button);
+        if (toolbar != null) {
+            toolbar.setSize(toolbar.getPreferredSize());
+            toolbar.revalidate();
+            toolbar.repaint();
         }
     }
 

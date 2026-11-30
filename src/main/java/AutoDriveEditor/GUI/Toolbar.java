@@ -13,6 +13,7 @@ import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.AddMarkerButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.DeleteMarkerButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.EditMarkerButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.*;
+import AutoDriveEditor.Managers.GameControlsManager;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
@@ -98,6 +99,8 @@ public class Toolbar extends JPanel {
             //buttonManager.addButton(new BoundaryButton(experimentalPanel));
         }
 
+        GameControlsManager.updateToolbar();
+
         // Calculate toolbar location
 
         setSize(getPreferredSize());
@@ -112,7 +115,7 @@ public class Toolbar extends JPanel {
         ScaleAnimIcon animIcon = createScaleAnimIcon(icon, false);
         ToolbarButton toggleButton = createAnimToolbarButton(animIcon, this, title, null, false, true, null);
 
-        JPanel subPanel = new JPanel(new MigLayout("wrap 2"));
+        JPanel subPanel = new JPanel(new MigLayout("hidemode 3, wrap 2"));
         subPanel.setVisible(false);
         subPanel.setOpaque(false);
 

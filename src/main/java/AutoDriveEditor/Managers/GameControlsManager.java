@@ -1,5 +1,6 @@
 package AutoDriveEditor.Managers;
 
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MoveNodeButton;
 import AutoDriveEditor.GameControls.AdeGameGraph;
 import AutoDriveEditor.GameControls.GameControlsController;
 import AutoDriveEditor.GameControls.GameModifier;
@@ -40,6 +41,19 @@ public class GameControlsManager extends RenderManager.Drawable {
         LOG.info("  Initializing GameControlsManager");
         keyTracker.install();
         setRenderPriority(RenderManager.PRIORITY_HIGH);
+    }
+
+    /** Turns the mode on or off and updates the toolbar at once. */
+    public static void setGameControls(boolean on) {
+        bGameControls = on;
+        updateToolbar();
+    }
+
+    /** The mode moves nodes by dragging them, so the Move tool is hidden while it is on. */
+    public static void updateToolbar() {
+        for (ButtonManager.ButtonInterface b : buttonManager.getPanelGroup("Nodes")) {
+            if (b instanceof MoveNodeButton) ((MoveNodeButton) b).showInToolbar(!bGameControls);
+        }
     }
 
     private boolean isActive() {
