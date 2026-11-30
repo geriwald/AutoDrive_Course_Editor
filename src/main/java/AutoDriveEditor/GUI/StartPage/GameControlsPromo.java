@@ -85,7 +85,8 @@ public final class GameControlsPromo {
             JPanel gestures = new JPanel(new MigLayout("insets 0, gap 10 3", "[right][left]"));
             gestures.setOpaque(false);
             for (GestureRow r : c.gestures) {
-                gestures.add(new GestureGlyph(r));
+                GestureGlyph glyph = new GestureGlyph(r);
+                gestures.add(glyph, glyph.isMouseOnly() ? "alignx center" : "");
                 JLabel meaning = new JLabel(getLocaleString(r.meaningKey));
                 meaning.setForeground(secondary);
                 gestures.add(meaning, "wrap");

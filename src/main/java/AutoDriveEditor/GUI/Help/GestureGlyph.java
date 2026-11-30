@@ -9,8 +9,11 @@ import java.awt.*;
  */
 public class GestureGlyph extends JPanel {
 
+    private final boolean mouseOnly;
+
     public GestureGlyph(GestureRow row) {
         super(new FlowLayout(FlowLayout.LEFT, 1, 0));
+        mouseOnly = row.keys.isEmpty();
         setOpaque(false);
         if (!row.keys.isEmpty()) {
             add(new LegendSymbols.KeyCaps(row.keys).compact());
@@ -22,4 +25,10 @@ public class GestureGlyph extends JPanel {
         mouse.setToolTipText(row.mouse.name().toLowerCase().replace('_', ' '));
         add(mouse);
     }
+
+    /** @return true when the glyph is the mouse alone: it is centred in its column */
+    public boolean isMouseOnly() { return mouseOnly; }
+
+    /** The layout constraint that centres a mouse-only glyph in a glyph column. */
+    public String columnAlignment() { return mouseOnly ? "alignx center" : "alignx left"; }
 }

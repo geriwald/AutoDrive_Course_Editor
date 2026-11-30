@@ -33,4 +33,23 @@ public class GestureRowsTest {
             }
         }
     }
+
+    @Test
+    public void miceAreCentredInTheGlyphColumn() {
+        java.util.List<GestureRow> rows = MouseControls.rows(false, true);
+        javax.swing.JComponent grid = GuidePanel.gestureRows(rows);
+        grid.setSize(300, 600);
+        for (int i = 0; i < 3; i++) { grid.doLayout(); for (java.awt.Component c : grid.getComponents()) c.doLayout(); }
+        int column = 0;
+        for (java.awt.Component c : grid.getComponents()) if (c instanceof GestureGlyph) column = Math.max(column, c.getX() + c.getWidth());
+        int checked = 0;
+        for (java.awt.Component c : grid.getComponents()) {
+            if (c instanceof GestureGlyph && ((GestureGlyph) c).isMouseOnly()) {
+                int centre = c.getX() + c.getWidth() / 2;
+                assertTrue("centre " + centre + " vs column " + column, Math.abs(centre - column / 2) <= 2);
+                checked++;
+            }
+        }
+        assertTrue(checked >= 3);
+    }
 }

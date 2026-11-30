@@ -241,7 +241,8 @@ public class GuidePanel extends JPanel implements Scrollable {
                 grid.add(glyph, "span 2, gaptop 2");
                 grid.add(wrapped(getLocaleString(r.meaningKey)), "skip 1");
             } else {
-                grid.add(glyph, "aligny top");
+                // the mice are centred in the column (option B)
+                grid.add(glyph, "aligny top, " + glyph.columnAlignment());
                 grid.add(wrapped(getLocaleString(r.meaningKey)));
             }
         }
