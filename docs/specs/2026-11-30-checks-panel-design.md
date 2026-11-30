@@ -120,6 +120,11 @@ check badges are drawn only once nodes are drawn. View › « Show Check Badges 
 (key `ShowCheckBadges`, on by default) hides them; the overlap scan badge stays as before.
 Per-group toggles: not built.
 
+While the checks are out of date (the network fingerprint differs from the one of the shown
+report), every check badge turns grey at 40 % opacity and the panel dims its verdicts and icons
+and says « Checking again after the change... »; both come back as soon as the report for the
+current state arrives, or at once when the change is undone.
+
 ## Acceptance criteria
 
 - AC1 The View menu has a "Checks" checkbox; the panel is shown by default, docks and
