@@ -39,16 +39,16 @@ public class GameControlRowsTest {
     @Test
     public void listsTheGestureTableWhenOn() {
         List<GestureRow> rows = GameControlRows.rows(true);
-        assertNull("a plain click no longer starts or ends a connection", find(rows, LEFT_CLICK));
+        assertEquals("a plain click is the selection click", "help_game_select_click", find(rows, LEFT_CLICK).meaningKey);
         assertNotNull(find(rows, LEFT_CLICK, "L-Ctrl"));
         assertNotNull(find(rows, LEFT_CLICK, "L-Ctrl", "L-Alt"));
         assertNotNull(find(rows, LEFT_CLICK, "R-Shift"));
         assertNotNull(find(rows, LEFT_CLICK, "L-Alt"));
-        assertNotNull(find(rows, LEFT_CLICK, "L-Shift", "L-Ctrl", "L-Alt"));
+        assertNull("the junction section gestures are dropped", find(rows, LEFT_CLICK, "L-Shift", "L-Ctrl", "L-Alt"));
         assertNotNull(find(rows, RIGHT_DRAG, "L-Shift"));
         assertNotNull(find(rows, RIGHT_DRAG));
         assertNotNull(find(rows, LEFT_CLICK, "L-Shift"));
-        assertNull("the left drag selects, as in the Select tool", find(rows, LEFT_DRAG));
+        assertEquals("help_game_select_drag", find(rows, LEFT_DRAG).meaningKey);
         for (GestureRow r : rows) assertFalse(r.meaningKey, EN.getString(r.meaningKey).toLowerCase().contains("no tool"));
         assertNotNull(find(rows, RIGHT_CLICK, "L-Ctrl"));
         assertNotNull(find(rows, RIGHT_CLICK, "L-Alt"));
@@ -72,9 +72,11 @@ public class GameControlRowsTest {
         assertNotNull(find(ToolGuides.gameRows("ReverseConnectionButton"), LEFT_CLICK, "R-Shift"));
         assertNotNull(find(ToolGuides.gameRows("AddPrimaryNodeButton"), LEFT_CLICK, "L-Ctrl"));
         assertNotNull(find(ToolGuides.gameRows("DeleteNodeButton"), LEFT_CLICK, "L-Alt"));
+        assertNull(find(ToolGuides.gameRows("DeleteNodeButton"), LEFT_CLICK, "L-Shift", "L-Ctrl", "L-Alt"));
+        assertTrue(ToolGuides.gameRows("FlipDirectionButton").isEmpty());
         assertNotNull(find(ToolGuides.gameRows("MoveNodeButton"), RIGHT_DRAG));
         assertNull(find(ToolGuides.gameRows("MoveNodeButton"), LEFT_DRAG));
-        assertEquals("the Select tool carries every game gesture", GameControlRows.rows(true).toString(), ToolGuides.gameRows("MultiSelectButton").toString());
+        assertEquals("the Select guide keeps to selecting, moving and starting a chain", GameControlRows.selectRows().toString(), ToolGuides.gameRows("MultiSelectButton").toString());
         assertTrue("no plain click connects any more", ToolGuides.gameRows("NormalConnectionButton").isEmpty());
         assertTrue("left Shift no longer swaps the priority", ToolGuides.gameRows("SwapNodePriorityButton").isEmpty());
         assertNotNull(find(ToolGuides.gameRows("DeleteMarkerButton"), RIGHT_CLICK, "L-Alt"));
@@ -89,5 +91,39 @@ public class GameControlRowsTest {
         for (String id : new String[]{"MultiSelectButton", "LineAlignButton", "DistributeEvenlyButton"}) {
             assertNotNull(id, ToolGuides.forButton(id));
         }
+    }
+
+    @Test
+    public void theSelectGuideOnlySelectsMovesAndStartsAChain() {
+        List<GestureRow> rows = GameControlRows.selectRows();
+        assertNotNull(find(rows, LEFT_CLICK));
+        assertNotNull(find(rows, LEFT_DRAG));
+        assertNotNull(find(rows, RIGHT_DRAG));
+        assertNotNull(find(rows, RIGHT_DRAG, "L-Shift"));
+        assertNotNull("one line: how to start a chain", find(rows, LEFT_CLICK, "L-Ctrl"));
+        for (GestureRow r : rows) {
+            assertNotEquals("destinations live elsewhere", RIGHT_CLICK, r.mouse);
+            assertTrue("no chain modifier in the Select guide: " + r, r.keys.size() <= 1);
+        }
+    }
+
+    @Test
+    public void theChainGuideListsCreationConnectionsModifiersAndHowToEnd() {
+        List<GestureRow> rows = GameControlRows.chainRows();
+        assertNotNull(find(rows, LEFT_CLICK, "L-Ctrl"));
+        assertNotNull(find(rows, LEFT_CLICK, "L-Ctrl", "L-Shift"));
+        assertNotNull(find(rows, LEFT_CLICK, "L-Ctrl", "L-Alt"));
+        assertNotNull(find(rows, LEFT_CLICK, "L-Ctrl", "R-Shift"));
+        assertNotNull(find(rows, LEFT_CLICK, "R-Shift"));
+        assertNotNull("how to end it", find(rows, LEFT_CLICK));
+        for (GestureRow r : rows) assertTrue(r.meaningKey, EN.containsKey(r.meaningKey));
+    }
+
+    @Test
+    public void destinationsSayTheNodesDestinationMapMarker() {
+        for (String k : new String[]{"help_game_destination_edit", "help_game_destination_delete"}) {
+            assertTrue(k, EN.getString(k).contains("the node's destination (map marker)"));
+        }
+        assertEquals("help_game_destination_delete", find(ToolGuides.gameRows("DeleteMarkerButton"), RIGHT_CLICK, "L-Alt").meaningKey);
     }
 }

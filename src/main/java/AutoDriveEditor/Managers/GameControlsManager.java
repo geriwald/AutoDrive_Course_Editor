@@ -90,6 +90,11 @@ public class GameControlsManager extends RenderManager.Drawable {
         return false;
     }
 
+    /** @return true while a chain is under way (a pending node), so the Help panel shows the Chain guide */
+    public boolean isChainActive() {
+        return bGameControls && controller.getSelected() != null;
+    }
+
     /** Escape drops the pending first node. It is left alone when there is none, or when a text field or dialog has the key. */
     private boolean escapeKey(KeyEvent e) {
         if (e.getID() != KeyEvent.KEY_PRESSED || e.getKeyCode() != KeyEvent.VK_ESCAPE) return false;
