@@ -19,7 +19,7 @@ import static AutoDriveEditor.XMLConfig.EditorXML.bMiddleMouseMove;
  * does, its steps (Tool mode) and the matching in-game gestures (Game controls). With no tool: the
  * mouse rules and the legend of the map symbols. The Shortcuts toggle swaps in the keyboard list.
  */
-public class GuidePanel extends JPanel {
+public class GuidePanel extends JPanel implements Scrollable {
 
     private boolean showShortcuts;
     private String shownSignature = "";
@@ -98,7 +98,8 @@ public class GuidePanel extends JPanel {
 
         JPanel about = column(name, width);
         for (String s : what) about.add(wrapped(s, width));
-        for (String s : tooltip) about.add(dim(wrapped(s, width)));
+        // of the rest of the tooltip, only the shortcut line is worth repeating
+        for (String s : tooltip) if (s.contains("Shortcut")) about.add(dim(wrapped(s, width)));
         add(about, "aligny top");
 
         JPanel toolMode = column(getLocaleString("help_textpanel_tool_mode"), width);
@@ -128,7 +129,7 @@ public class GuidePanel extends JPanel {
         rows.setOpaque(false);
         for (GestureRow r : MouseControls.rows(bMiddleMouseMove)) {
             rows.add(gesture(r));
-            rows.add(new JLabel(getLocaleString(r.meaningKey)));
+            rows.add(wrapped(getLocaleString(r.meaningKey), width - 130));
         }
         mouse.add(rows);
         if (GameControlRows.isSupported()) {
@@ -138,7 +139,7 @@ public class GuidePanel extends JPanel {
 
         LegendColours colours = LegendColours.fromEditorSettings();
         JPanel nodes = column(getLocaleString("help_section_nodes"), width);
-        JPanel nodeGrid = new JPanel(new MigLayout("wrap 4, insets 0, gap 6 2", "[][]14[][]"));
+        JPanel nodeGrid = new JPanel(new MigLayout(gridLayout(width), "[][]14[][]"));
         nodeGrid.setOpaque(false);
         for (LegendModel.NodeEntry e : LegendModel.nodeEntries(colours)) {
             nodeGrid.add(new JLabel(LegendSymbols.node(e)));
@@ -148,7 +149,7 @@ public class GuidePanel extends JPanel {
         add(nodes, "aligny top");
 
         JPanel connections = column(getLocaleString("help_section_connections"), width);
-        JPanel connectionGrid = new JPanel(new MigLayout("wrap 4, insets 0, gap 6 2", "[][]14[][]"));
+        JPanel connectionGrid = new JPanel(new MigLayout(gridLayout(width), "[][]14[][]"));
         connectionGrid.setOpaque(false);
         // left column: regular kinds, right column: their subprio twins
         List<LegendModel.ConnectionEntry> entries = LegendModel.connectionEntries(colours);
@@ -178,12 +179,29 @@ public class GuidePanel extends JPanel {
             }
             add(col, "aligny top");
         }
+        List<GestureRow> game = GameControlRows.rows(GameControlRows.isOn());
+        if (!game.isEmpty()) {
+            int width = 420;
+            JPanel col = new JPanel(new MigLayout("wrap 1, insets 0, gap 0 2", "[" + width + "!]"));
+            col.setOpaque(false);
+            col.add(title(getLocaleString("help_textpanel_game_list")));
+            for (GestureRow r : game) {
+                col.add(gesture(r), "gaptop 2");
+                col.add(wrapped(getLocaleString(r.meaningKey), width - 20), "gapleft 20");
+            }
+            add(col, "aligny top, newline, span");
+        }
     }
 
     @Override
     public void removeAll() {
         super.removeAll();
         setLayout(new MigLayout("insets 4 10 6 10, gap 24 2, hidemode 3"));
+    }
+
+    /** Two symbol/label pairs per row when the column has room, one otherwise. */
+    private static String gridLayout(int width) {
+        return (width >= 380 ? "wrap 4" : "wrap 2") + ", insets 0, gap 6 2";
     }
 
     private JPanel column(String heading, int width) {
@@ -229,4 +247,11 @@ public class GuidePanel extends JPanel {
         String html = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
         return new JLabel("<html><div style='width:" + (int) (widthPx * 0.75) + "px'>" + html + "</div></html>");
     }
+
+    // Scrollable: follow the viewport width so the columns fit the panel
+    @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+    @Override public int getScrollableUnitIncrement(Rectangle r, int o, int d) { return 16; }
+    @Override public int getScrollableBlockIncrement(Rectangle r, int o, int d) { return Math.max(16, r.height - 32); }
+    @Override public boolean getScrollableTracksViewportWidth() { return true; }
+    @Override public boolean getScrollableTracksViewportHeight() { return false; }
 }
