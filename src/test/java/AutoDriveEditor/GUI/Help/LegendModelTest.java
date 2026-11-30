@@ -1,0 +1,88 @@
+package AutoDriveEditor.GUI.Help;
+
+import AutoDriveEditor.GUI.Help.LegendModel.ConnectionEntry;
+import AutoDriveEditor.GUI.Help.LegendModel.ConnectionKind;
+import AutoDriveEditor.GUI.Help.LegendModel.NodeEntry;
+import AutoDriveEditor.GUI.Help.LegendModel.NodeKind;
+import AutoDriveEditor.XMLConfig.EditorXML;
+import org.junit.Test;
+
+import java.awt.*;
+import java.util.List;
+
+import static org.junit.Assert.*;
+
+public class LegendModelTest {
+
+    // ten distinct colours, so a swapped colour cannot go unnoticed
+    private static final LegendColours COLOURS = new LegendColours(
+            new Color(1, 0, 0), new Color(2, 0, 0), new Color(3, 0, 0), new Color(4, 0, 0),
+            new Color(5, 0, 0), new Color(6, 0, 0), new Color(7, 0, 0), new Color(8, 0, 0),
+            new Color(9, 0, 0), new Color(10, 0, 0));
+
+    private static NodeEntry node(NodeKind kind) {
+        for (NodeEntry e : LegendModel.nodeEntries(COLOURS)) if (e.kind == kind) return e;
+        throw new AssertionError("missing " + kind);
+    }
+
+    private static ConnectionEntry connection(ConnectionKind kind) {
+        for (ConnectionEntry e : LegendModel.connectionEntries(COLOURS)) if (e.kind == kind) return e;
+        throw new AssertionError("missing " + kind);
+    }
+
+    @Test
+    public void nodesUseTheNodeColours() {
+        assertEquals(COLOURS.nodeRegular, node(NodeKind.REGULAR).fill);
+        assertNull(node(NodeKind.REGULAR).ring);
+        assertEquals(COLOURS.nodeSubprio, node(NodeKind.SUBPRIO).fill);
+        assertEquals(COLOURS.nodeControl, node(NodeKind.CONTROL).fill);
+    }
+
+    @Test
+    public void selectedAndHoveredNodesGetTheSelectionRing() {
+        assertEquals(COLOURS.nodeSelected, node(NodeKind.SELECTED).ring);
+        assertEquals(COLOURS.nodeSelected, node(NodeKind.HOVERED).ring);
+    }
+
+    @Test
+    public void everyNodeKindIsListedOnce() {
+        List<NodeEntry> entries = LegendModel.nodeEntries(COLOURS);
+        assertEquals(NodeKind.values().length, entries.size());
+    }
+
+    @Test
+    public void regularConnectionsFollowTheMapRenderer() {
+        assertEquals(COLOURS.connectRegular, connection(ConnectionKind.REGULAR).colour);
+        assertFalse(connection(ConnectionKind.REGULAR).dual);
+        assertEquals(COLOURS.connectDual, connection(ConnectionKind.DUAL).colour);
+        assertTrue(connection(ConnectionKind.DUAL).dual);
+        assertEquals(COLOURS.connectReverse, connection(ConnectionKind.REVERSE).colour);
+        assertFalse(connection(ConnectionKind.REVERSE).dual);
+        assertEquals(COLOURS.nodeRegular, connection(ConnectionKind.REGULAR).fromNode);
+    }
+
+    @Test
+    public void subprioConnectionsStartFromSubprioNodes() {
+        ConnectionEntry oneWay = connection(ConnectionKind.SUBPRIO);
+        assertEquals(COLOURS.connectSubprio, oneWay.colour);
+        assertEquals(COLOURS.nodeSubprio, oneWay.fromNode);
+        ConnectionEntry dual = connection(ConnectionKind.SUBPRIO_DUAL);
+        assertEquals(COLOURS.connectDualSubprio, dual.colour);
+        assertTrue(dual.dual);
+        assertEquals(COLOURS.nodeSubprio, dual.toNode);
+        assertEquals(COLOURS.connectReverseSubprio, connection(ConnectionKind.SUBPRIO_REVERSE).colour);
+    }
+
+    @Test
+    public void coloursComeFromTheCurrentSettings() {
+        Color saved = EditorXML.colourConnectDual;
+        try {
+            EditorXML.colourConnectDual = new Color(12, 34, 56);
+            LegendColours live = LegendColours.fromEditorSettings();
+            assertEquals(new Color(12, 34, 56), live.connectDual);
+            assertNotEquals(live, COLOURS);
+        } finally {
+            EditorXML.colourConnectDual = saved;
+        }
+    }
+}
