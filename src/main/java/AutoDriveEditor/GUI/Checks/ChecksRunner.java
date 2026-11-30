@@ -43,6 +43,12 @@ public final class ChecksRunner {
     // read by the map renderer and the hover box; replaced whole by each report
     private static volatile Map<AutoDriveEditor.RoadNetwork.MapNode, NodeFindings> latestFindings = Collections.emptyMap();
 
+    // true while the network differs from the one the shown findings describe
+    private static volatile boolean stale;
+
+    /** @return true while the shown findings describe an older state of the network */
+    public static boolean isStale() { return stale; }
+
     /** What the latest checks found on this node, or null. */
     public static NodeFindings findingsOf(AutoDriveEditor.RoadNetwork.MapNode node) {
         return latestFindings.get(node);
@@ -51,16 +57,26 @@ public final class ChecksRunner {
     private final ChangeDebouncer debouncer = new ChangeDebouncer(DEBOUNCE_MS);
     private final AsyncLoader<Report> loader = new AsyncLoader<>(WORKER, SwingUtilities::invokeLater);
     private final Consumer<Report> onReport;
+    private final Consumer<Boolean> onStale;
+    private final StaleTracker staleTracker = new StaleTracker();
     private Timer timer;
 
     public ChecksRunner(Consumer<Report> onReport) {
+        this(onReport, staleNow -> {});
+    }
+
+    /** @param onStale told on the EDT when the shown report goes out of date, or up to date again */
+    public ChecksRunner(Consumer<Report> onReport, Consumer<Boolean> onStale) {
         this.onReport = onReport;
+        this.onStale = onStale;
     }
 
     public void start() {
         if (timer != null) return;
         timer = new Timer(POLL_MS, e -> {
-            if (debouncer.poll(fingerprint(), System.currentTimeMillis())) run();
+            Object fingerprint = fingerprint();
+            if (staleTracker.observe(fingerprint)) staleChanged();
+            if (debouncer.poll(fingerprint, System.currentTimeMillis())) run(fingerprint);
         });
         timer.start();
     }
@@ -81,7 +97,12 @@ public final class ChecksRunner {
                 heightMapScale, mapScale, overlapScanDistance);
     }
 
-    private void run() {
+    private void staleChanged() {
+        stale = staleTracker.isStale();
+        onStale.accept(stale);
+    }
+
+    private void run(Object fingerprint) {
         if (roadMap == null || RoadMap.networkNodesList == null || pdaImage == null) return;
         long start = System.nanoTime();
         NetworkSnapshot snapshot = NetworkSnapshot.of(RoadMap.networkNodesList);
@@ -90,6 +111,7 @@ public final class ChecksRunner {
         String type = !present ? null : heightmapType == HeightmapFormat.USHORT_GREY ? "16-bit grey" : "8-bit RGB";
         Inputs in = new Inputs(snapshot, present, type, present ? heightMapImage.getWidth() : 0, present ? heightMapImage.getHeight() : 0,
                 heightMapScale, OutOfBoundsFix.halfExtentX(), OutOfBoundsFix.halfExtentZ(), overlapScanDistance, MapPanel::getYValueFromHeightMap);
+        staleTracker.runStarted(fingerprint);
         loader.request(() -> compute(in), report -> {
             report.snapshotMillis = snapshotMillis;
             StringBuilder times = new StringBuilder();
@@ -97,6 +119,7 @@ public final class ChecksRunner {
             LOG.info("Checks: {} nodes, snapshot {} ms on the EDT; off the EDT (ms){}, total {}", report.nodeCount, fmt(snapshotMillis), times, fmt(report.totalMillis));
             latestFindings = report.findings;
             onReport.accept(report);
+            if (staleTracker.reported()) staleChanged();
         }, e -> LOG.warn("Checks failed: {}", e.getMessage()));
     }
 
