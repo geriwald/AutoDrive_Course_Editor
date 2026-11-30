@@ -93,7 +93,7 @@ Read from FS25_AutoDrive 3.0.1.4 (`~/FS25/mods/FS25_AutoDrive.zip`):
 
 | AutoDrive rule | Source | In the panel |
 |---|---|---|
-| Corner speed from the sharpest turn ahead: none under 5°, 60 → 12 km/h from 5° to 30°, 12 km/h to 50°, 3 km/h from 50°, times the « corner speed » setting (default 100%) | `Modules/DrivePathModule.lua:583-597`, `Settings.lua:896-905` | « Turns of 50° or more » (3 km/h, with the count over 100°) and « Turns of 30° to 50° » (12 km/h) |
+| Corner speed from the sharpest turn ahead (per node: for each arriving link the gentlest way on, the node taking the worst of these, so a wye fork is no turn): none under 5°, 60 → 12 km/h from 5° to 30°, 12 km/h to 50°, 3 km/h from 50°, times the « corner speed » setting (default 100%) | `Modules/DrivePathModule.lua:583-597`, `Settings.lua:896-905` | « Turns of 50° or more » (3 km/h, with the count over 100°) and « Turns of 30° to 50° » (12 km/h) |
 | Look-ahead: 20 m × mass and speed factors, at most 20 points, at most 150 m | `DrivePathModule.lua:3-4, 453-461, 463-512` | explained, not modelled |
 | Angle = `angleBetween` of the two link directions on X/Z | `Utils/UtilFuncs.lua:310-317` | same formula |
 | Pathfinder (off-network) paths corner twice as fast, at least 12 km/h | `DrivePathModule.lua:296-300` | n/a (network only) |
