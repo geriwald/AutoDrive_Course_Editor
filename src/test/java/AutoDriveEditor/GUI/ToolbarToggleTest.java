@@ -83,4 +83,29 @@ public class ToolbarToggleTest {
         press(NEW_LINEAR_LINE_SHORTCUT);
         assertSame(SharedToolbar.byId("DualConnectionButton"), buttonManager.getCurrentButton());
     }
+
+    @Test
+    public void deleteKeyTogglesTheDeleteToolWhenNothingIsSelected() {
+        AutoDriveEditor.Managers.MultiSelectManager.multiSelectList.clear();
+        press(DELETE_SHORTCUT);
+        assertSame(SharedToolbar.byId("DeleteNodeButton"), buttonManager.getCurrentButton());
+        press(DELETE_SHORTCUT);
+        assertNull(buttonManager.getCurrentButton());
+    }
+
+    @Test
+    public void backspaceDoesWhatDeleteDoes() {
+        Object id = getMapPanel().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .get(KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_BACK_SPACE, 0));
+        assertNotNull(id);
+        assertSame(getMapPanel().getActionMap().get(DELETE_SHORTCUT), getMapPanel().getActionMap().get(id));
+    }
+
+    @Test
+    public void deleteToolTooltipNamesBothKeys() {
+        String tooltip = SharedToolbar.byId("DeleteNodeButton").getButton().getToolTipText();
+        assertTrue(tooltip, tooltip.contains("Delete / Backspace"));
+        // the labelled row is too narrow for both keys
+        assertEquals("Del", SharedToolbar.byId("DeleteNodeButton").getRowShortcut());
+    }
 }

@@ -58,7 +58,7 @@ public final class ToolbarLabel {
 
     /** A shortcut written short enough for the row: Shift becomes \u21e7, Delete becomes Del. */
     public static String compactShortcut(String shortcut) {
-        return shortcut.replace("Shift + ", "\u21e7").replace(" + ", "+").replace("Delete", "Del");
+        return shortcut.replace("Shift + ", "\u21e7").replace(" + ", "+").replace("Delete", "Del").replace(" / Backspace", "");
     }
 
     /** A key shared by a cycle of tools, with the tool's place in the cycle: "L 2/3". */

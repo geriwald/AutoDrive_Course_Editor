@@ -11,10 +11,12 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 
 import javax.swing.*;
 import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Collection;
 
+import static AutoDriveEditor.AutoDriveEditor.buttonManager;
 import static AutoDriveEditor.AutoDriveEditor.changeManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
@@ -35,6 +37,8 @@ import static AutoDriveEditor.XMLConfig.AutoSave.resumeAutoSaving;
 import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
 
 public class DeleteNodeButton extends BaseButton {
+
+    private static final String BACKSPACE_ALIAS = "DELETE_BACKSPACE_ALIAS";
 
     @Override
     public String getButtonID() { return "DeleteNodeButton"; }
@@ -60,17 +64,24 @@ public class DeleteNodeButton extends BaseButton {
             Action deleteButtonAction = new AbstractAction() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
-                    if (!multiSelectList.isEmpty()) {
-                        removeSelectedListNodes();
-                    } else {
-                        if (getMapPanel().hoveredNode != null) {
-                            removeNode(getMapPanel().hoveredNode);
-                        }
+                    switch (DeleteKeyRule.decide(!multiSelectList.isEmpty(), buttonManager.getCurrentButton() == DeleteNodeButton.this)) {
+                        case DELETE_SELECTION:
+                            removeSelectedListNodes();
+                            break;
+                        case TOOL_ON:
+                            if (button.isEnabled()) buttonManager.makeCurrent(buttonNode);
+                            break;
+                        case TOOL_OFF:
+                            buttonManager.deSelectAll();
+                            break;
                     }
                     getMapPanel().repaint();
                 }
             };
             registerShortcut(this, deleteShortcut, deleteButtonAction, getMapPanel());
+            // Backspace always does what the Delete shortcut does
+            getMapPanel().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0), BACKSPACE_ALIAS);
+            getMapPanel().getActionMap().put(BACKSPACE_ALIAS, deleteButtonAction);
         }
     }
 
@@ -132,7 +143,7 @@ public class DeleteNodeButton extends BaseButton {
     public String buildToolTip() {
         Shortcut s = ShortcutManager.getUserShortcutByID(DELETE_SHORTCUT);
         if (s != null) {
-            return getLocaleString("toolbar_nodes_remove_tooltip") + "\n\n( Shortcut: " + s.getShortcutString() + " )";
+            return getLocaleString("toolbar_nodes_remove_tooltip") + "\n\n( Shortcut: " + s.getShortcutString() + " / Backspace )";
         } else {
             return getLocaleString("toolbar_nodes_remove_tooltip");
         }
