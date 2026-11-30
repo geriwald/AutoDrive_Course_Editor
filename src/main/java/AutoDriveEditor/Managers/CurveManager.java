@@ -309,8 +309,8 @@ public class CurveManager extends RenderManager.Drawable {
             curveInfo.getCurve().updateCurve();
             curveInfo.getWidget().updateWidget();
         }
-        // the node count follows the curve length, keep the panel in step
-        if (curvePanel != null && currentCurve != null) curvePanel.showNodeCount(currentCurve.getCurve().getNumInterpolations());
+        // the spacing can change with Ctrl + wheel, keep the panel hint in step
+        if (curvePanel != null) curvePanel.refreshSpacingHint();
     }
 
     public void cancelAllCurves() {
