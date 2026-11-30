@@ -55,4 +55,28 @@ public class ToolGuidesTest {
         assertTrue(EN.containsKey(MouseControls.areaSelectPhraseKey(false)));
         assertTrue(EN.containsKey(MouseControls.areaSelectPhraseKey(true)));
     }
+
+    @Test
+    public void everyIconAndFigureTheGuidesNameExists() {
+        new AutoDriveEditor.Managers.IconManager();
+        java.util.regex.Pattern icon = java.util.regex.Pattern.compile("\\{icon:([A-Za-z_]+)\\}");
+        java.util.regex.Pattern figure = java.util.regex.Pattern.compile("\\{figure:([a-z_]+)\\}");
+        for (ToolGuides.Guide g : ToolGuides.all()) {
+            String steps = EN.getString(g.stepsKey);
+            java.util.regex.Matcher m = icon.matcher(steps);
+            while (m.find()) assertNotNull(g.stepsKey + " icon " + m.group(1), AutoDriveEditor.Managers.IconManager.getSVGIcon(m.group(1)));
+            m = figure.matcher(steps);
+            while (m.find()) assertTrue(g.stepsKey + " figure " + m.group(1), Figures.NAMES.contains(m.group(1)));
+        }
+    }
+
+    @Test
+    public void theConnectToolsShowTheLinePreviewAndTheirButtonIcons() {
+        for (String id : new String[]{"NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton"}) {
+            String steps = EN.getString("help_tool_" + id + "_steps");
+            assertTrue(id, steps.contains("{figure:line_preview}"));
+            assertTrue(id, steps.contains("{icon:"));
+            assertTrue(id, steps.contains("Settings"));
+        }
+    }
 }

@@ -81,9 +81,19 @@ public class WrappedText extends JComponent {
 
     private Font boldFont() { return getFont().deriveFont(Font.BOLD); }
 
+    // a mouse word is followed by its glyph, drawn at this share of its size
+    private static final float GLYPH_SCALE = 0.68f;
+
+    private int glyphWidth(String word) {
+        return Math.round(LegendSymbols.mouse(ControlText.mouseFor(word)).getIconWidth() * GLYPH_SCALE);
+    }
+
+    private int iconSize() { return lineHeight() - 3; }
+
     private int pieceWidth(Piece p, FontMetrics plain, FontMetrics bold) {
         if (p.kind == ControlText.Kind.KEY) return bold.stringWidth(p.text) + CAP_PAD * 2;
-        if (p.kind == ControlText.Kind.MOUSE) return bold.stringWidth(p.text);
+        if (p.kind == ControlText.Kind.MOUSE) return bold.stringWidth(p.text) + 2 + glyphWidth(p.text);
+        if (p.kind == ControlText.Kind.ICON) return iconSize();
         return plain.stringWidth(p.text);
     }
 
@@ -188,6 +198,17 @@ public class WrappedText extends JComponent {
                 g2.setFont(boldFont);
                 g2.setColor(ControlText.mouseColour());
                 g2.drawString(p.text, x, baseline);
+                Icon glyph = LegendSymbols.mouse(ControlText.mouseFor(p.text));
+                Graphics2D gg = (Graphics2D) g2.create();
+                int gx = x + bold.stringWidth(p.text) + 2;
+                int gy = top + Math.round((lh - glyph.getIconHeight() * GLYPH_SCALE) / 2f);
+                gg.translate(gx, gy);
+                gg.scale(GLYPH_SCALE, GLYPH_SCALE);
+                glyph.paintIcon(this, gg, 0, 0);
+                gg.dispose();
+            } else if (p.kind == ControlText.Kind.ICON) {
+                Icon icon = AutoDriveEditor.Managers.IconManager.getSVGIcon(p.text, iconSize(), iconSize());
+                if (icon != null) icon.paintIcon(this, g2, x, top + 1);
             } else {
                 g2.setFont(plainFont);
                 g2.setColor(getForeground());

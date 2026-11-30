@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
  */
 public final class ControlText {
 
-    public enum Kind { PLAIN, KEY, MOUSE }
+    public enum Kind { PLAIN, KEY, MOUSE, ICON }
 
     public static final class Token {
         public final String text;
@@ -28,7 +28,9 @@ public final class ControlText {
 
     private static final String KEY = "(?<![\\w-])(?:[LR]-)?(?:Ctrl|Shift|Alt)(?![\\w-])|\\b(?:Esc|Del|Enter|Tab|F\\d{1,2})\\b";
     private static final String MOUSE = "(?i)\\b(?:(?:left|right|middle|double)[ -])?(?:click|drag)(?:s|ed|ing)?\\b|(?i)\\bwheel\\b";
-    private static final Pattern CONTROL = Pattern.compile("(" + KEY + ")|(" + MOUSE + ")");
+    // {icon:Name} puts an editor icon in the help text, e.g. a tool button in one of its states
+    private static final String ICON = "\\{icon:([A-Za-z_]+)\\}";
+    private static final Pattern CONTROL = Pattern.compile("(" + KEY + ")|(" + MOUSE + ")|" + ICON);
 
     private ControlText() {}
 
@@ -39,7 +41,8 @@ public final class ControlText {
         int last = 0;
         while (m.find()) {
             if (m.start() > last) tokens.add(new Token(text.substring(last, m.start()), Kind.PLAIN));
-            tokens.add(new Token(m.group(), m.group(1) != null ? Kind.KEY : Kind.MOUSE));
+            if (m.group(3) != null) tokens.add(new Token(m.group(3), Kind.ICON));
+            else tokens.add(new Token(m.group(), m.group(1) != null ? Kind.KEY : Kind.MOUSE));
             last = m.end();
         }
         if (last < text.length()) tokens.add(new Token(text.substring(last), Kind.PLAIN));
@@ -75,11 +78,21 @@ public final class ControlText {
                 sb.append("<span style='background-color:").append(hex(keyBackground())).append(";font-weight:bold'>").append(t.text).append("</span>");
             } else if (t.kind == Kind.MOUSE) {
                 sb.append("<span style='color:").append(hex(mouseColour())).append(";font-weight:bold'>").append(t.text).append("</span>");
-            } else {
+            } else if (t.kind == Kind.PLAIN) {
                 sb.append(t.text);
             }
         }
         return sb.toString();
+    }
+
+    /** @return the glyph of a mouse word: which button, click or drag, or the wheel */
+    public static GestureRow.Mouse mouseFor(String word) {
+        String w = word.toLowerCase();
+        if (w.contains("wheel")) return GestureRow.Mouse.WHEEL;
+        boolean drag = w.contains("drag");
+        if (w.startsWith("right")) return drag ? GestureRow.Mouse.RIGHT_DRAG : GestureRow.Mouse.RIGHT_CLICK;
+        if (w.startsWith("middle")) return drag ? GestureRow.Mouse.MIDDLE_DRAG : GestureRow.Mouse.MIDDLE_CLICK;
+        return drag ? GestureRow.Mouse.LEFT_DRAG : GestureRow.Mouse.LEFT_CLICK;
     }
 
     /** The background of a key cap. */

@@ -85,6 +85,9 @@ public class GuidePanel extends JPanel implements Scrollable {
         // the tooltip gives the tool name and its shortcut
         List<String> tooltip = ToolGuides.tooltipLines(tool instanceof BaseButton ? ((BaseButton) tool).getToolTip() : "");
         String name = tooltip.isEmpty() ? tool.getButtonID() : tooltip.remove(0);
+        // the title is the tool's name: the first sentence of its tooltip
+        int stop = name.indexOf(". ");
+        if (stop > 0) name = name.substring(0, stop);
         List<String> what, steps;
         if (guide != null) {
             what = ToolGuides.lines(getLocaleString(guide.whatKey), select);
@@ -96,23 +99,45 @@ public class GuidePanel extends JPanel implements Scrollable {
         }
 
         add(header(tool, name));
-        for (String s : what) add(wrapped(s));
+        boolean game = GameControlRows.isSupported() && GameControlRows.isOn();
+        // the mode decides which steps are true, so it comes first
+        if (GameControlRows.isSupported()) add(left(new ModeChip(getLocaleString(game ? "help_mode_game" : "help_mode_legacy"))));
+        for (String s : what) add(wrapped(s), "gaptop 2");
         // of the rest of the tooltip, only the shortcut line is worth repeating
         for (String s : tooltip) if (s.contains("Shortcut")) add(dim(wrapped(s)));
 
-        add(title(getLocaleString("help_textpanel_tool_mode")), "gaptop 8");
-        for (String s : steps) add(wrapped(s));
-
-        if (GameControlRows.isSupported()) {
-            add(title(getLocaleString("help_textpanel_game_mode")), "gaptop 8");
-            if (!GameControlRows.isOn()) {
-                add(nudge());
-            } else {
-                List<GestureRow> rows = ToolGuides.gameRows(tool.getButtonID());
-                if (rows.isEmpty()) add(dim(wrapped(getLocaleString("help_textpanel_game_none"))));
-                add(gestureRows(rows));
-            }
+        // only the steps of the active mode: in Game Controls mode, the in-game gestures that
+        // need no tool, then what the tool still adds when it is selected
+        List<GestureRow> gameRows = game ? ToolGuides.gameRows(tool.getButtonID()) : Collections.emptyList();
+        if (!gameRows.isEmpty()) {
+            add(title(getLocaleString("help_steps_no_tool")), "gaptop 8");
+            add(gestureRows(gameRows));
+            String label = tool instanceof BaseButton ? ((BaseButton) tool).getToolbarLabel() : name;
+            add(title(getLocaleString("help_steps_with_tool").replace("{tool}", label)), "gaptop 8");
+        } else {
+            add(title(getLocaleString("help_steps")), "gaptop 8");
         }
+        addSteps(steps);
+        if (GameControlRows.isSupported() && !game) add(nudge(), "gaptop 8");
+    }
+
+    /** The step lines; a line that is only {figure:name} shows that illustration. */
+    private void addSteps(List<String> steps) {
+        for (String s : steps) {
+            java.util.regex.Matcher m = FIGURE.matcher(s.trim());
+            JComponent figure = m.matches() ? Figures.create(m.group(1)) : null;
+            if (figure != null) add(left(figure), "gaptop 2, gapleft 12");
+            else add(wrapped(s));
+        }
+    }
+
+    private static final java.util.regex.Pattern FIGURE = java.util.regex.Pattern.compile("\\{figure:([a-z_]+)\\}");
+
+    private static JPanel left(JComponent c) {
+        JPanel p = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+        p.setOpaque(false);
+        p.add(c);
+        return p;
     }
 
     private void buildNoTool() {

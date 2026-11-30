@@ -56,4 +56,21 @@ public class ControlTextTest {
         assertEquals("Grid", ControlText.toHtml("Grid"));
         assertTrue(ControlText.toHtml("Press Esc").startsWith("<html>"));
     }
+
+    @Test
+    public void iconTokensNameAnEditorIcon() {
+        List<Token> t = ControlText.tokens("between Normal {icon:Add_Normal_Connection_Icon} and Secondary");
+        assertEquals(java.util.Collections.singletonList("Add_Normal_Connection_Icon"), of(t, Kind.ICON));
+    }
+
+    @Test
+    public void mouseWordsMapToTheirGlyph() {
+        assertEquals(GestureRow.Mouse.LEFT_CLICK, ControlText.mouseFor("Click"));
+        assertEquals(GestureRow.Mouse.LEFT_CLICK, ControlText.mouseFor("left click"));
+        assertEquals(GestureRow.Mouse.RIGHT_CLICK, ControlText.mouseFor("Right click"));
+        assertEquals(GestureRow.Mouse.LEFT_DRAG, ControlText.mouseFor("drag"));
+        assertEquals(GestureRow.Mouse.RIGHT_DRAG, ControlText.mouseFor("right drag"));
+        assertEquals(GestureRow.Mouse.WHEEL, ControlText.mouseFor("wheel"));
+        assertEquals(GestureRow.Mouse.MIDDLE_DRAG, ControlText.mouseFor("middle drag"));
+    }
 }
