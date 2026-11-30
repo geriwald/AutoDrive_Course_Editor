@@ -56,14 +56,16 @@ public final class ToolGuides {
         String ctrl = GameControlRows.L_CTRL, alt = GameControlRows.L_ALT, shift = GameControlRows.L_SHIFT, rShift = GameControlRows.R_SHIFT;
         GAME_ROWS.put("MoveNodeButton", Arrays.asList(
                 new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_game_right_drag_node"),
-                new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_game_shift_drag_node", shift)));
+                new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_game_shift_drag_node", shift),
+                new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_game_alt_drag_node", alt)));
         GAME_ROWS.put("DualConnectionButton", Collections.singletonList(
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_connect_keys", ctrl, alt)));
         GAME_ROWS.put("ReverseConnectionButton", Collections.singletonList(
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_connect_keys", rShift)));
         GAME_ROWS.put("AddPrimaryNodeButton", Arrays.asList(
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_node", ctrl),
-                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_subprio", ctrl, shift)));
+                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_subprio", ctrl, shift),
+                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_end_chain")));
         // the Select tool is where the game gestures live
         GAME_ROWS.put("MultiSelectButton", GameControlRows.selectRows());
         GAME_ROWS.put("DeleteNodeButton", Collections.singletonList(
