@@ -22,22 +22,7 @@ public class ToolbarSelectionTest {
 
     @BeforeClass
     public static void buildToolbar() {
-        System.setProperty("java.awt.headless", "true");
-        LocaleManager.setLocale();
-        AutoDriveEditor.debugDisplayManager = new DebugDisplayManager();
-        AutoDriveEditor.shortcutManager = new ShortcutManager();
-        AutoDriveEditor.iconManager = new IconManager();
-        AutoDriveEditor.buttonManager = new ButtonManager();
-        AutoDriveEditor.changeManager = new ChangeManager();
-        AutoDriveEditor.widgetManager = new WidgetManager();
-        AutoDriveEditor.curveManager = new CurveManager();
-        EditorXML.loadEditorXMLConfig();
-
-        JRootPane root = new JRootPane();
-        AutoDriveEditor.editorSplitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
-        AutoDriveEditor.editorSplitPane.setTopComponent(new MapPanel());
-        root.getContentPane().add(AutoDriveEditor.editorSplitPane);
-        new Toolbar();
+        SharedToolbar.get();
 
         ArrayList<ButtonManager.ButtonInterface> nodes = buttonManager.getPanelGroup("Nodes");
         for (ButtonManager.ButtonInterface b : nodes) {

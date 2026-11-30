@@ -32,6 +32,8 @@ public class VerticalAlignButton extends AlignBaseButton {
             Action verticalAlignButtonAction = new AbstractAction() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
+                    // hidden by the simplified alignment tools: the shortcut does nothing
+                    if (!button.isVisible()) return;
                     if (button.isEnabled() && !button.isSelected()) {
                         buttonManager.makeCurrent(buttonNode);
                     } else {

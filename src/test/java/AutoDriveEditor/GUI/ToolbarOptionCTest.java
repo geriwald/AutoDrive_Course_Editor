@@ -26,30 +26,13 @@ public class ToolbarOptionCTest {
 
     @BeforeClass
     public static void buildToolbar() {
-        System.setProperty("java.awt.headless", "true");
-        LocaleManager.setLocale();
-        AutoDriveEditor.debugDisplayManager = new DebugDisplayManager();
-        AutoDriveEditor.shortcutManager = new ShortcutManager();
-        AutoDriveEditor.iconManager = new IconManager();
-        AutoDriveEditor.buttonManager = new ButtonManager();
-        AutoDriveEditor.changeManager = new ChangeManager();
-        AutoDriveEditor.widgetManager = new WidgetManager();
-        AutoDriveEditor.curveManager = new CurveManager();
-        EditorXML.loadEditorXMLConfig();
-        EditorXML.bToolbarLabels = false;
-        EditorXML.bGameControls = false;
-
-        JRootPane root = new JRootPane();
-        AutoDriveEditor.editorSplitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
-        AutoDriveEditor.editorSplitPane.setTopComponent(new MapPanel());
-        root.getContentPane().add(AutoDriveEditor.editorSplitPane);
-        toolbar = new Toolbar();
+        toolbar = SharedToolbar.get();
         nodeButtons.addAll(toolbar.getToolbarButtons().subList(0, 11));
     }
 
     @Before
     public void iconsOnly() {
-        if (toolbar.getLabelToggle().isSelected()) toolbar.getLabelToggle().doClick();
+        SharedToolbar.reset();
         layout(toolbar);
     }
 
@@ -61,10 +44,7 @@ public class ToolbarOptionCTest {
 
     private static int y(int i) { return nodeButtons.get(i).getButton().getY(); }
 
-    private static BaseButton byId(String id) {
-        for (BaseButton b : toolbar.getToolbarButtons()) if (b.getButtonID().equals(id)) return b;
-        throw new AssertionError("no button " + id);
-    }
+    private static BaseButton byId(String id) { return SharedToolbar.byId(id); }
 
     private static String rowText(String id) { return byId(id).getButton().getText(); }
 
@@ -150,5 +130,16 @@ public class ToolbarOptionCTest {
     public void toolbarKeepsAMarginFromTheMapEdge() {
         assertTrue("x " + toolbar.getX(), toolbar.getX() >= 6);
         assertTrue("y " + toolbar.getY(), toolbar.getY() >= 6);
+    }
+
+    @Test
+    public void bothLabelStatesWorkWithSimplifiedAlignment() {
+        Toolbar.setSimplifiedAlignment(true);
+        toolbar.getLabelToggle().doClick();
+        for (BaseButton b : toolbar.getToolbarButtons()) assertTrue(b.getButtonID(), b.getButton().getText().startsWith("<html>"));
+        assertEquals(toolbar.getPreferredSize(), toolbar.getSize());
+        toolbar.getLabelToggle().doClick();
+        for (BaseButton b : toolbar.getToolbarButtons()) assertNull(b.getButtonID(), b.getButton().getText());
+        assertEquals(toolbar.getPreferredSize(), toolbar.getSize());
     }
 }
