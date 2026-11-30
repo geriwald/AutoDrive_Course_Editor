@@ -4,6 +4,7 @@ import AutoDriveEditor.GUI.StartPage.GameControlsPromo;
 import AutoDriveEditor.GUI.StartPage.StartPage;
 import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
 import AutoDriveEditor.Classes.Snapping.NodeSnapper;
+import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MoveNodeButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 import AutoDriveEditor.GameControls.AdeGameGraph;
@@ -12,6 +13,7 @@ import AutoDriveEditor.GameControls.GameModifier;
 import AutoDriveEditor.GameControls.GameMouseButton;
 import AutoDriveEditor.GameControls.ModifierKeyTracker;
 import AutoDriveEditor.Listeners.MouseGestures;
+import AutoDriveEditor.RoadNetwork.ConnectionSplitter;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
 import javax.swing.*;
@@ -45,6 +47,8 @@ public class GameControlsManager extends RenderManager.Drawable {
     // snap of the node a left Ctrl click would create, and whether that gesture is running
     private NodeSnapper.SnapResult<MapNode> createSnap;
     private boolean creatingGesture;
+    // the connection a left Ctrl click would insert the new node on, for the "+" indicator
+    private ConnectionSplitter.Hit insertHit;
     private final GameControlsController<MapNode> controller = new GameControlsController<>(graph);
     private final ModifierKeyTracker keyTracker = new ModifierKeyTracker();
     private Point pressPoint;
@@ -227,11 +231,13 @@ public class GameControlsManager extends RenderManager.Drawable {
         }
         controller.mouseReleased(button, modifiers(e), nodeAt(e), world.getX(), world.getY());
         updateHint();
+        updateInsertHit(e);
         getMapPanel().repaint();
     }
 
     public void mouseMoved(MouseEvent e) {
         updateCreateSnap(e);
+        updateInsertHit(e);
         if (controller.getSelected() != null && isActive()) getMapPanel().repaint();
     }
 
@@ -260,6 +266,19 @@ public class GameControlsManager extends RenderManager.Drawable {
         getMapPanel().repaint();
     }
 
+    /** Finds the connection a left Ctrl click here would split, at the position the click would use. */
+    private void updateInsertHit(MouseEvent e) {
+        ConnectionSplitter.Hit hit = null;
+        if (isActive() && !controller.isMoving() && controller.wouldCreateNode(modifiers(e), nodeAt(e))) {
+            Point2D at = MapNodeSnapping.isActive(createSnap) ? new Point2D.Double(createSnap.x, createSnap.z) : screenPosToWorldPos(e.getX(), e.getY());
+            hit = AddNodeBaseButton.connectionHitAt(at.getX(), at.getY());
+        }
+        if (hit != insertHit) {
+            insertHit = hit;
+            getMapPanel().repaint();
+        }
+    }
+
     /** Draws the selected node and a line from it to the mouse, like the game's editor. */
     @Override
     public void drawToScreen(Graphics g) {
@@ -268,6 +287,7 @@ public class GameControlsManager extends RenderManager.Drawable {
         if (controller.isMoving()) MapNodeSnapping.drawGuides(g, graph.getNodeSnap());
         if (buttonManager.getCurrentButton() != null) return;
         if (creatingGesture && !controller.isMoving()) MapNodeSnapping.drawGuides(g, createSnap);
+        if (insertHit != null && !controller.isMoving()) AddNodeBaseButton.drawInsertIndicator(g, insertHit);
         MapNode selected = controller.getSelected();
         if (selected == null) return;
         Graphics2D g2d = (Graphics2D) g.create();
