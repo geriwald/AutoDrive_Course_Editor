@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons;
 
+import AutoDriveEditor.GUI.ArrowHead;
 import AutoDriveEditor.GUI.NodeScreenSize;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Managers.RenderManager.Drawable;
@@ -15,7 +16,6 @@ import java.util.ArrayList;
 
 import static AutoDriveEditor.AutoDriveEditor.buttonManager;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
-import static AutoDriveEditor.Classes.Util_Classes.MathUtils.normalizeAngle;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogGUIInfoMenu.bDebugLogGUIInfo;
 import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
@@ -252,6 +252,7 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
     public static void drawArrowBetween(Graphics g, Point2D startNode, Point2D targetNode, boolean dualConnection, Color colour) {
 
         Graphics2D gTrans = (Graphics2D) g.create();
+        gTrans.setColor(colour);
         Polygon p = new Polygon();
 
         double startX = startNode.getX();
@@ -259,112 +260,34 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
         double targetX = targetNode.getX();
         double targetY = targetNode.getY();
 
+        // the line runs between the node edges
         double angleRad = Math.atan2(startY - targetY, startX - targetX);
+        double distCos = nodeSizeScaledHalf * Math.cos(angleRad);
+        double distSin = nodeSizeScaledHalf * Math.sin(angleRad);
+        gTrans.drawLine((int) (startX - distCos), (int) (startY - distSin), (int) (targetX + distCos), (int) (targetY + distSin));
 
-        // calculate where to start the line based around the circumference of the node
-
-        double distCos = (nodeSizeScaledHalf) * Math.cos(angleRad);
-        double distSin = (nodeSizeScaledHalf) * Math.sin(angleRad);
-
-        double lineStartX = startX - distCos;
-        double lineStartY = startY - distSin;
-
-        // calculate where to finish the line based around the circumference of the node
-
-        double lineEndX = targetX + distCos;
-        double lineEndY = targetY + distSin;
-
-        double maxDistance = Math.sqrt(Math.pow((targetX - startX), 2) + Math.pow((targetY - startY), 2));
-
-        //set the transparency level
-        //float tr = (hidden) ? hiddenNodesTransparencyLevel:  1f;
-        //gTrans.setComposite(AlphaComposite.SrcOver.derive(tr));
-        gTrans.setColor(colour);
-
+        // same arrowheads as the map (ConnectionDrawThread), so the preview matches the result
         if (nodeSizeScaled >= 2.0) {
-
-            double lineLength = maxDistance - nodeSizeScaled;
-            int diff = 0;
-
-            // arrow size adjustment code
-
+            double arrowLength = NodeScreenSize.arrowBase(nodeSize, zoomLevel) * 0.7;
+            drawArrowHead(gTrans, p, ArrowHead.compute(startX, startY, targetX, targetY, nodeSizeScaledHalf, arrowLength, dualConnection));
             if (dualConnection) {
-                if (lineLength <= (nodeSizeScaled * 2)) {
-                    diff =(int) ((nodeSizeScaled * 2) - lineLength) / 2;
-                }
-            } else {
-                if (lineLength <= nodeSizeScaled) {
-                    diff = (int) (nodeSizeScaled - lineLength);
-                }
+                drawArrowHead(gTrans, p, ArrowHead.compute(targetX, targetY, startX, startY, nodeSizeScaledHalf, arrowLength, true));
             }
-            double adjustedArrowLength = (NodeScreenSize.arrowBase(nodeSize, zoomLevel) * 0.7) - (diff / 1.15);
+        }
+        gTrans.dispose();
+    }
 
-            // Calculate where the center of the edge closest to the start point is
-            double targetPolygonCenterX = targetX + (Math.cos(angleRad) * (adjustedArrowLength));
-            double targetPolygonCenterY = targetY + (Math.sin(angleRad) * (adjustedArrowLength));
-
-            double arrowLeft = normalizeAngle(angleRad + Math.toRadians(-20));
-            double arrowLeftX = targetX + (Math.cos(arrowLeft) * adjustedArrowLength);
-            double arrowLeftY = targetY + (Math.sin(arrowLeft) * adjustedArrowLength);
-
-            double arrowRight = normalizeAngle(angleRad + Math.toRadians(20));
-            double arrowRightX = targetX + (Math.cos(arrowRight) * adjustedArrowLength);
-            double arrowRightY = targetY + (Math.sin(arrowRight) * adjustedArrowLength);
-
-            if (maxDistance >= nodeSizeScaled) {
-                if (bFilledArrows) {
-                    // filled arrows look better, but have a performance impact on the draw times
-                    p.addPoint((int) lineEndX, (int) lineEndY);
-                    p.addPoint((int) arrowLeftX, (int) arrowLeftY);
-                    p.addPoint((int) arrowRightX, (int) arrowRightY);
-                    gTrans.fillPolygon(p);
-                    p.reset();
-                } else {
-                    gTrans.drawLine((int) lineStartX, (int) lineStartY, (int) lineEndX, (int) (lineEndY));
-                    gTrans.drawLine((int) lineEndX, (int) lineEndY, (int) arrowLeftX, (int) arrowLeftY);
-                    gTrans.drawLine((int) lineEndX, (int) lineEndY, (int) arrowRightX, (int) arrowRightY);
-                }
-
-
-                if (dualConnection) {
-                    angleRad = normalizeAngle(angleRad+Math.PI);
-
-
-                    arrowLeft = normalizeAngle(angleRad + Math.toRadians(-20));
-                    arrowLeftX = startX + (Math.cos(arrowLeft) * adjustedArrowLength);
-                    arrowLeftY = startY + (Math.sin(arrowLeft) * adjustedArrowLength);
-
-                    arrowRight = normalizeAngle(angleRad + Math.toRadians(20));
-                    arrowRightX = startX + (Math.cos(arrowRight) * adjustedArrowLength);
-                    arrowRightY = startY + (Math.sin(arrowRight) * adjustedArrowLength);
-
-                    if (bFilledArrows) {
-                        // filled arrows look better, but have a performance impact on the draw times
-                        p.addPoint((int) lineStartX, (int) lineStartY);
-                        p.addPoint((int) arrowLeftX, (int) arrowLeftY);
-                        p.addPoint((int) arrowRightX, (int) arrowRightY);
-                        gTrans.fillPolygon(p);
-                        p.reset();
-                    } else {
-                        gTrans.drawLine((int) lineStartX, (int) lineStartY, (int) lineEndX, (int) (lineEndY));
-                        gTrans.drawLine((int) lineEndX, (int) lineEndY, (int) arrowLeftX, (int) arrowLeftY);
-                        gTrans.drawLine((int) lineEndX, (int) lineEndY, (int) arrowRightX, (int) arrowRightY);
-                    }
-                }
-
-                if (dualConnection) {
-                    double startPolygonCenterX = startX + (Math.cos(angleRad) * adjustedArrowLength);
-                    double startPolygonCenterY = startY + (Math.sin(angleRad) * adjustedArrowLength);
-                    gTrans.drawLine((int) startPolygonCenterX, (int) startPolygonCenterY, (int) targetPolygonCenterX, (int) targetPolygonCenterY);
-                } else {
-                    gTrans.drawLine((int) lineStartX, (int) lineStartY, (int) targetPolygonCenterX, (int) targetPolygonCenterY);
-
-                }
-            }
+    private static void drawArrowHead(Graphics2D g, Polygon p, double[] arrow) {
+        if (arrow == null) return;
+        if (bFilledArrows) {
+            p.addPoint((int) arrow[0], (int) arrow[1]);
+            p.addPoint((int) arrow[2], (int) arrow[3]);
+            p.addPoint((int) arrow[4], (int) arrow[5]);
+            g.fillPolygon(p);
+            p.reset();
         } else {
-            // small zoomLevel's don't draw the actual Nodes, draw from the start to the end of
-            // the node position, no visible gaps are seen between the node points.
-            gTrans.drawLine((int) lineStartX, (int) lineStartY, (int) lineEndX, (int) (lineEndY));
+            g.drawLine((int) arrow[0], (int) arrow[1], (int) arrow[2], (int) arrow[3]);
+            g.drawLine((int) arrow[0], (int) arrow[1], (int) arrow[4], (int) arrow[5]);
         }
     }
 
