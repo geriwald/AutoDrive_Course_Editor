@@ -108,12 +108,10 @@ public class MapPanel extends JLayeredPane {
 
     public static BufferedImage regularNodeImage;
     public static BufferedImage rotationNodeImage;
-    public static BufferedImage rotationNodeSelectedImage;
     public static BufferedImage subprioNodeImage;
     public static BufferedImage junctionNodeImage;
     public static BufferedImage selectedNodeOverlayImage;
     public static BufferedImage controlNodeImage;
-    public static BufferedImage controlNodeSelectedImage;
     public static BufferedImage radiusNodeImage;
     private static BufferedImage overlapWarningImage;
     private static BufferedImage negativeHeightWarningImage;
@@ -960,18 +958,10 @@ public class MapPanel extends JLayeredPane {
                 controlNode.setColorFilter(controlNodeFilter);
 
                 controlNodeImage = getSVGBufferImage(controlNode, curveHandleSize, curveHandleSize, null);
-                FlatSVGIcon controlNodeSelectRing = getSVGIcon(CONTROL_NODE_SELECTED_ICON);
-                addColourFilter(controlNodeSelectRing, new Color(128, 128, 128), colourNodeSelected);
-                controlNodeSelectedImage = getSVGBufferImage(controlNodeSelectRing, curveHandleSize, curveHandleSize, null);
 
                 FlatSVGIcon rotateNode = getSVGIcon(ROTATE_NODE_ICON);
                 rotateNode.setColorFilter(controlNodeFilter);
-                //addColourFilter(controlNodeSelectRing, new Color(255, 0, 214), colourNodeSelected);
                 rotationNodeImage = getSVGBufferImage(rotateNode, curveHandleSize, curveHandleSize, null);
-
-                FlatSVGIcon rotateSelectedNode = getSVGIcon(ROTATE_NODE_SELECTED_ICON);
-                addColourFilter(rotateSelectedNode, new Color(128, 128, 128), colourNodeSelected);
-                rotationNodeSelectedImage = getSVGBufferImage(rotateSelectedNode, curveHandleSize, curveHandleSize, null);
 
                 FlatSVGIcon radiusNode = getSVGIcon(RADIUS_NODE_ICON);
                 radiusNode.setColorFilter(controlNodeFilter);

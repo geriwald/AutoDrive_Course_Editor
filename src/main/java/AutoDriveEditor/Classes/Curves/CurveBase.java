@@ -46,7 +46,6 @@ abstract class CurveBase implements CurveInterface {
 
     private final LinkedList<MapNode> curvePreviewNodesList;
     private final ArrayList<Connection> curvePreviewConnectionList;
-    protected MapNode selectedControlPoint;
     private int curvePriority;
     private Connection.ConnectionType curveType;
     private int numInterpolations;
@@ -82,8 +81,6 @@ abstract class CurveBase implements CurveInterface {
     // The CurveBase class does not use most of the mouse events by design, it is implemented
     // here to allow the extended classes to override them and add functionality if needed.
     //
-    // NOTE: Any extended classes that uses mouseMoved() must call super() or the
-    // highlight on hover for control nodes won't occur.
     @Override
     public void mousePressed(MouseEvent e) {}
 
@@ -99,12 +96,8 @@ abstract class CurveBase implements CurveInterface {
     @Override
     public void mouseWheelMoved(MouseWheelEvent e) {}
 
-    // if an extended class overwrites mouseHover(), they should call super.mouseMoved(e) to ensure
-    // the hover selection of the control points works
-     @Override
-    public void mouseMoved(MouseEvent e) {
-        selectedControlPoint = getControlPointAtScreenPosition(e.getX(), e.getY());
-    }
+    @Override
+    public void mouseMoved(MouseEvent e) {}
 
     /**
      * <p>Basic checks are performed before the interpolation points
@@ -340,17 +333,11 @@ abstract class CurveBase implements CurveInterface {
             controlPointsMap.entrySet().stream().limit(numCurrentControlPoints).forEach(entry -> {
                 MapNode controlNode = entry.getValue();
                 Point nodePos = worldPosToScreenPos(controlNode.x, controlNode.z);
+                // drawn the same whether selected or hovered: the move cursor is the hover feedback
                 if (controlNode.isControlNode()) {
                     drawHandle(g2d, controlNodeImage, nodePos);
-                    if (controlNode.isSelected() || /*controlNode.getPreviewNodeSelectionChange() ||*/ selectedControlPoint == controlNode ) {
-                        drawHandle(g2d, controlNodeSelectedImage, nodePos);
-                    }
                 } else if (controlNode.isRotationNode()) {
-                    if (controlNode.isSelected() || /*controlNode.getPreviewNodeSelectionChange() ||*/ selectedControlPoint == controlNode ) {
-                        drawHandle(g2d, rotationNodeSelectedImage, nodePos);
-                    } else {
-                        drawHandle(g2d, rotationNodeImage, nodePos);
-                    }
+                    drawHandle(g2d, rotationNodeImage, nodePos);
                 }
             });
             g2d.dispose();
