@@ -13,6 +13,8 @@ import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.GUI.MapImage.pdaImage;
 import static AutoDriveEditor.GUI.MapPanel.bIsShiftPressed;
 import static AutoDriveEditor.GUI.MapPanel.screenPosToWorldPos;
+import static AutoDriveEditor.Listeners.MouseGestures.*;
+import static AutoDriveEditor.XMLConfig.EditorXML.bMiddleMouseMove;
 
 public class MouseListener implements MouseMotionListener, MouseWheelListener, java.awt.event.MouseListener {
 
@@ -22,6 +24,11 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
     public static int prevMousePosX;
     public static int prevMousePosY;
 
+    // a pan button press, held back from the tools until we know it is a click
+    private MouseEvent heldPanPress;
+    private boolean heldPanPressDragged;
+    private int swallowClickButton = MouseEvent.NOBUTTON;
+
     public MouseListener(MapPanel mapPanel) {
         this.multiSelectManager = new MultiSelectManager();
     }
@@ -30,8 +37,18 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         this.multiSelectManager = new MultiSelectManager();
     }
 
+    /** @return the mouse button that pans the map when dragged */
+    public static MouseButton currentPanButton() {
+        return panButton(bMiddleMouseMove);
+    }
+
     @Override
     public void mouseClicked(MouseEvent e) {
+        // the click that ends a pan drag is not a click for the tools
+        if (e.getButton() == swallowClickButton) {
+            swallowClickButton = MouseEvent.NOBUTTON;
+            return;
+        }
         storeCurrentMousePos(e.getX(), e.getY());
         multiSelectManager.mouseClicked(e);
         widgetManager.mouseClicked(e);
@@ -44,17 +61,45 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
 
     @Override
     public void mousePressed(MouseEvent e) {
+        swallowClickButton = MouseEvent.NOBUTTON;
         storeCurrentMousePos(e.getX(), e.getY());
+        MouseButton button = MouseButton.fromAwt(e.getButton());
+        if (heldPanPress == null && button != null && holdsPressUntilClick(button, currentPanButton())) {
+            // a pan drag must not reach the tools (it would cancel a line, toggle nodes, ...),
+            // so only the release tells if this press was a click
+            heldPanPress = e;
+            heldPanPressDragged = false;
+            getMapPanel().mouseButtonPressed(e);
+        } else {
+            deliverPressedToTools(e);
+            getMapPanel().mouseButtonPressed(e);
+        }
+        storePreviousMousePos(e.getX(), e.getY());
+    }
+
+    private void deliverPressedToTools(MouseEvent e) {
         multiSelectManager.mousePressed(e);
         widgetManager.mousePressed(e);
         buttonManager.mousePressed(e);
         curveManager.mousePressed(e);
-        getMapPanel().mouseButtonPressed(e);
-        storePreviousMousePos(e.getX(), e.getY());
     }
 
     @Override
     public void mouseReleased(MouseEvent e) {
+        if (heldPanPress != null && e.getButton() == heldPanPress.getButton()) {
+            MouseEvent press = heldPanPress;
+            heldPanPress = null;
+            if (heldPanPressDragged) {
+                swallowClickButton = e.getButton();
+                storeCurrentMousePos(e.getX(), e.getY());
+                getMapPanel().mouseButtonReleased(e);
+                storePreviousMousePos(e.getX(), e.getY());
+                return;
+            }
+            // it was a click: the tools get the press they missed, then the release
+            storeCurrentMousePos(press.getX(), press.getY());
+            deliverPressedToTools(press);
+        }
         storeCurrentMousePos(e.getX(), e.getY());
         multiSelectManager.mouseReleased(e);
         widgetManager.mouseReleased(e);
@@ -77,6 +122,13 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
     @Override
     public void mouseDragged(MouseEvent e) {
         storeCurrentMousePos(e.getX(), e.getY());
+        if (heldPanPress != null) {
+            // a pan drag only moves the map
+            if (isPastDragThreshold(heldPanPress.getX(), heldPanPress.getY(), e.getX(), e.getY())) heldPanPressDragged = true;
+            getMapPanel().mouseDragged(e.getX(), e.getY());
+            storePreviousMousePos(e.getX(), e.getY());
+            return;
+        }
         multiSelectManager.mouseDragged(e);
         widgetManager.mouseDragged(e);
         buttonManager.mouseDragged(e);
