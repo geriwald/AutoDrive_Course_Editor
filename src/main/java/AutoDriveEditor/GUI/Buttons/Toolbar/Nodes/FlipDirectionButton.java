@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
+import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
@@ -176,9 +177,9 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
             for (Connection connection : removeList) {
                 if (connection.isRegular()) {
                     if (bDebugLogFlipConnection) {
-                        if (connection.getStartNode().flag == NODE_FLAG_REGULAR) {
+                        if (!MapNode.isSubprio(connection.getStartNode().flag)) {
                             LOG.info("## Remove Regular {} --> {} isEnabled {}", connection.getStartNode().id, connection.getEndNode().id, connection.isHidden());
-                        } else if (connection.getStartNode().flag == NODE_FLAG_SUBPRIO) {
+                        } else if (MapNode.isSubprio(connection.getStartNode().flag)) {
                             LOG.info("## Remove Subprio {} --> {} isEnabled {}", connection.getStartNode().id, connection.getEndNode().id, connection.isHidden());
                         } else {
                             LOG.info("## Ignoring UNKNOWN Regular Connection ## {} --> {}", connection.getStartNode().id, connection.getEndNode().id);
@@ -197,9 +198,9 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
             for (Connection connection : removeList) {
                 if (connection.isReverse()) {
                     if (bDebugLogFlipConnection) {
-                        if (connection.getStartNode().flag == NODE_FLAG_REGULAR) {
+                        if (!MapNode.isSubprio(connection.getStartNode().flag)) {
                             LOG.info("## Remove Reverse Regular {} --> {} isEnabled {}", connection.getStartNode().id, connection.getEndNode().id,connection.isHidden());
-                        } else if (connection.getStartNode().flag == NODE_FLAG_SUBPRIO) {
+                        } else if (MapNode.isSubprio(connection.getStartNode().flag)) {
                             LOG.info("## Remove Reverse Subprio {} --> {} isEnabled {}", connection.getStartNode().id, connection.getEndNode().id, connection.isHidden());
                         } else {
                             LOG.info("## Ignoring UNKNOWN Reverse Connection ## {} --> {}", connection.getStartNode().id, connection.getEndNode().id);
@@ -217,9 +218,9 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
             for (Connection connection : removeList) {
                 if (connection.isRegular()) {
                     if (bDebugLogFlipConnection) {
-                        if (connection.getEndNode().flag == NODE_FLAG_REGULAR || connection.getConnectionType() == Connection.ConnectionType.SUBPRIO) {
+                        if (!MapNode.isSubprio(connection.getEndNode().flag) || connection.getConnectionType() == Connection.ConnectionType.SUBPRIO) {
                             LOG.info("## Add Regular {} --> {} isEnabled {}", connection.getEndNode().id, connection.getStartNode().id, connection.isHidden());
-                        } else if (connection.getEndNode().flag == NODE_FLAG_SUBPRIO) {
+                        } else if (MapNode.isSubprio(connection.getEndNode().flag)) {
                             LOG.info("## Add Subprio {} --> {} isEnabled {}", connection.getEndNode().id, connection.getStartNode().id, connection.isHidden());
                         } else {
                             LOG.info("## Ignoring UNKNOWN standard Connection ## {} --> {}", connection.getEndNode().id, connection.getStartNode().id);
@@ -238,9 +239,9 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
             for (Connection connection : removeList) {
                 if (connection.isReverse()) {
                     if (bDebugLogFlipConnection) {
-                        if (connection.getEndNode().flag == NODE_FLAG_REGULAR) {
+                        if (!MapNode.isSubprio(connection.getEndNode().flag)) {
                             LOG.info("## Add Reverse Regular {} --> {} isEnabled {}", connection.getEndNode().id, connection.getStartNode().id, connection.isHidden());
-                        } else if (connection.getEndNode().flag == NODE_FLAG_SUBPRIO) {
+                        } else if (MapNode.isSubprio(connection.getEndNode().flag)) {
                             LOG.info("## Add Reverse Subprio {} --> {} isEnabled {}", connection.getEndNode().id, connection.getStartNode().id, connection.isHidden());
                         } else {
                             LOG.info("## Ignoring UNKNOWN Reverse Connection ## {} --> {}", connection.getEndNode().id, connection.getStartNode().id);

@@ -14,8 +14,8 @@ import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.MapImage.pdaImage;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.ShowRenderProfileInfo.bDebugShowRenderProfileInfo;
-import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_REGULAR;
-import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_SUBPRIO;
+import static AutoDriveEditor.RoadNetwork.MapNode.isSubprio;
+import static AutoDriveEditor.RoadNetwork.MapNode.toggleSubprio;
 import static AutoDriveEditor.XMLConfig.EditorXML.*;
 
 public class ConnectionDrawThread implements Runnable{
@@ -53,6 +53,19 @@ public class ConnectionDrawThread implements Runnable{
         }
     }
 
+    // colours by priority; only the subprio bit counts, see MapNode.isSubprio()
+    public static Color regularColour(int startFlag) {
+        return isSubprio(startFlag) ? colourConnectSubprio : colourConnectRegular;
+    }
+
+    public static Color dualColour(int startFlag, int endFlag) {
+        return isSubprio(startFlag) || isSubprio(endFlag) ? colourConnectDualSubprio : colourConnectDual;
+    }
+
+    public static Color reverseColour(int startFlag) {
+        return isSubprio(startFlag) ? colourConnectReverseSubprio : colourConnectReverse;
+    }
+
     public static void setVisibleNodes(ArrayList<MapNode> nodeList) {
         visibleNodes = nodeList;
     }
@@ -86,42 +99,27 @@ public class ConnectionDrawThread implements Runnable{
                 }
 
                 if (renderGraphics != null && pdaImage != null) {
-                    Color colour;
                     for (MapNode mapNode : visibleNodes) {
                         if (!mapNode.outgoing.isEmpty()) {
                             Point2D nodePos = worldPosToScreenPos(mapNode.x, mapNode.z);
                             for (MapNode outgoing : mapNode.outgoing) {
                                 Point2D outPos = worldPosToScreenPos(outgoing.x, outgoing.z);
-                                int mapNodeFlag = (mapNode.getPreviewNodeFlagChange())? 1 - mapNode.flag : mapNode.flag;
-                                int outFlag = (outgoing.getPreviewNodeFlagChange())? 1 - outgoing.flag : outgoing.flag;
+                                int mapNodeFlag = (mapNode.getPreviewNodeFlagChange())? toggleSubprio(mapNode.flag) : mapNode.flag;
+                                int outFlag = (outgoing.getPreviewNodeFlagChange())? toggleSubprio(outgoing.flag) : outgoing.flag;
                                 boolean hidden = mapNode.getPreviewConnectionHiddenList().contains(outgoing) != mapNode.isConnectionHidden(outgoing);
                                 boolean endSelected = SelectionHighlight.isShownSelected(outgoing.isSelected(), outgoing.getPreviewNodeSelectionChange());
                                 if (RoadMap.isRegular(mapNode, outgoing)) {
                                     if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
-                                        if (mapNodeFlag == NODE_FLAG_SUBPRIO) {
-                                            drawList.add(new ConnectionDrawList(nodePos, outPos, colourConnectSubprio, false, hidden, endSelected));
-                                        } else {
-                                            drawList.add(new ConnectionDrawList(nodePos, outPos, colourConnectRegular, false, hidden, endSelected));
-                                        }
+                                        drawList.add(new ConnectionDrawList(nodePos, outPos, regularColour(mapNodeFlag), false, hidden, endSelected));
                                     }
                                 } else if (RoadMap.isDual(mapNode, outgoing)) {
                                     if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
                                         // for node type preview, if either node is subprio draw both arrows the correct colour
-                                        if (mapNodeFlag == NODE_FLAG_REGULAR && outFlag == NODE_FLAG_REGULAR) {
-                                            colour = colourConnectDual;
-                                        } else {
-                                            colour = colourConnectDualSubprio;
-                                        }
-                                        drawList.add(new ConnectionDrawList(nodePos, outPos, colour, true, hidden, endSelected));
+                                        drawList.add(new ConnectionDrawList(nodePos, outPos, dualColour(mapNodeFlag, outFlag), true, hidden, endSelected));
                                     }
                                 } else if (RoadMap.isReverse(mapNode, outgoing) || RoadMap.isCrossedReverse(mapNode, outgoing)) {
                                     if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
-                                        if (mapNodeFlag == NODE_FLAG_REGULAR) {
-                                            colour = colourConnectReverse;
-                                        } else {
-                                            colour = colourConnectReverseSubprio;
-                                        }
-                                        drawList.add(new ConnectionDrawList(nodePos, outPos, colour, false, hidden, endSelected));
+                                        drawList.add(new ConnectionDrawList(nodePos, outPos, reverseColour(mapNodeFlag), false, hidden, endSelected));
                                     }
                                 }
                             }

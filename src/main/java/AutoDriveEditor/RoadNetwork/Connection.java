@@ -36,7 +36,7 @@ public class Connection {
             Color colour;
             switch (this) {
                 case DUAL:
-                    if (startNode.getFlag() == NODE_FLAG_SUBPRIO) {
+                    if (MapNode.isSubprio(startNode.getFlag())) {
                         colour = colourConnectDualSubprio;
                     } else {
                         colour = colourConnectDual;
@@ -44,7 +44,7 @@ public class Connection {
                     break;
                 case REVERSE:
                 case CROSSED_REVERSE:
-                    if (startNode.getFlag() == NODE_FLAG_REGULAR) {
+                    if (!MapNode.isSubprio(startNode.getFlag())) {
                         colour = colourConnectReverse;
                     } else {
                         colour = colourConnectReverseSubprio;
@@ -53,7 +53,7 @@ public class Connection {
                 case REGULAR:
                 case CROSSED_REGULAR:
                 case SUBPRIO:
-                    if (startNode.getFlag() == NODE_FLAG_REGULAR) {
+                    if (!MapNode.isSubprio(startNode.getFlag())) {
                         colour = colourConnectRegular;
                     } else {
                         colour = colourConnectSubprio;
@@ -106,7 +106,7 @@ public class Connection {
                 c = colourConnectSubprio;
                 break;
             case DUAL:
-                if (startNode.getFlag() == NODE_FLAG_SUBPRIO || endNode.getFlag() == NODE_FLAG_SUBPRIO) {
+                if (MapNode.isSubprio(startNode.getFlag()) || MapNode.isSubprio(endNode.getFlag())) {
                     c = colourConnectDualSubprio;
                 } else {
                     c = colourConnectDual;
@@ -114,7 +114,7 @@ public class Connection {
                 break;
             case CROSSED_REVERSE:
             case REVERSE:
-                if (startNode.getFlag() == NODE_FLAG_REGULAR) {
+                if (!MapNode.isSubprio(startNode.getFlag())) {
                     c = colourConnectReverse;
                 } else {
                     c = colourConnectReverseSubprio;
@@ -145,7 +145,7 @@ public class Connection {
     public String getConnectionTypeString() { return connectionType.getDescription(); }
 
     public boolean isRegular() { return connectionType == ConnectionType.REGULAR || connectionType == ConnectionType.CROSSED_REGULAR || connectionType == ConnectionType.SUBPRIO; }
-    public boolean isSubprio() { return connectionType == ConnectionType.REGULAR && startNode.getFlag() == NODE_FLAG_SUBPRIO; }
+    public boolean isSubprio() { return connectionType == ConnectionType.REGULAR && MapNode.isSubprio(startNode.getFlag()); }
     public boolean isReverse() { return connectionType == ConnectionType.REVERSE || connectionType == ConnectionType.CROSSED_REVERSE; }
     public boolean isCrossed() { return connectionType == ConnectionType.CROSSED || connectionType == ConnectionType.CROSSED_REGULAR || connectionType == ConnectionType.CROSSED_REVERSE; }
     public boolean isCrossedRegular() { return connectionType == ConnectionType.CROSSED_REGULAR; }

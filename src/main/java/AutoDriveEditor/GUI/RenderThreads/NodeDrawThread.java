@@ -107,7 +107,7 @@ public class NodeDrawThread implements Runnable {
                             if (mapNode != getMapPanel().hoveredNode || !mapNode.isSpecialNode()) {
                                 vis = mapNode.isNodeHidden() == mapNode.getPreviewNodeHiddenChange();
                                 select = SelectionHighlight.isShownSelected(mapNode.isSelected(), mapNode.getPreviewNodeSelectionChange());
-                                flag = (mapNode.getPreviewNodeFlagChange())? 1 - mapNode.flag : mapNode.flag;
+                                flag = (mapNode.getPreviewNodeFlagChange())? MapNode.toggleSubprio(mapNode.flag) : mapNode.flag;
                                 nodeDrawArray.add(new NodeDisplayList((int) nodePos.getX(), (int) nodePos.getY(), flag, select, vis, bShowJunctionNodes && mapNode.isJunction()));
                             }
                         }
@@ -212,7 +212,7 @@ public class NodeDrawThread implements Runnable {
 
             for (NodeDisplayList node : nodeList) {
                 gTrans.setComposite((node.isVisible) ? visible : hidden);
-                gTrans.drawImage(node.isJunction ? junctionNodeImage : (node.flag == NODE_FLAG_REGULAR) ? regularNodeImage : subprioNodeImage, (int) (node.x - (double) (regularNodeImage.getWidth()-1) / 2), (int) (node.y - (double) (regularNodeImage.getHeight()-1) / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                gTrans.drawImage(node.isJunction ? junctionNodeImage : (!MapNode.isSubprio(node.flag)) ? regularNodeImage : subprioNodeImage, (int) (node.x - (double) (regularNodeImage.getWidth()-1) / 2), (int) (node.y - (double) (regularNodeImage.getHeight()-1) / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
 
                 if (node.isSelected) {
                     // the ring image is larger than the node: centre it, at its own size
