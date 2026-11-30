@@ -49,7 +49,8 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         widgetManager.mousePressed(e);
         buttonManager.mousePressed(e);
         curveManager.mousePressed(e);
-        getMapPanel().mouseButtonPressed(e);
+        // a press that grabs a node in game-controls mode must not pan the map
+        if (!gameControlsManager.mousePressed(e)) getMapPanel().mouseButtonPressed(e);
         storePreviousMousePos(e.getX(), e.getY());
     }
 
@@ -60,6 +61,7 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         widgetManager.mouseReleased(e);
         buttonManager.mouseReleased(e);
         curveManager.mouseReleased(e);
+        gameControlsManager.mouseReleased(e);
         getMapPanel().mouseButtonReleased(e);
         storePreviousMousePos(e.getX(), e.getY());
     }
@@ -81,6 +83,7 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         widgetManager.mouseDragged(e);
         buttonManager.mouseDragged(e);
         curveManager.mouseDragged(e);
+        gameControlsManager.mouseDragged(e);
         getMapPanel().mouseDragged(e.getX(), e.getY());
         storePreviousMousePos(e.getX(), e.getY());
     }
@@ -92,6 +95,7 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         widgetManager.mouseMoved(e);
         buttonManager.mouseMoved(e);
         curveManager.mouseMoved(e);
+        gameControlsManager.mouseMoved(e);
         getMapPanel().mouseMoved(e.getX(), e.getY());
         storePreviousMousePos(e.getX(), e.getY());
     }

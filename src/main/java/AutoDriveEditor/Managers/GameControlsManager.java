@@ -1,0 +1,118 @@
+package AutoDriveEditor.Managers;
+
+import AutoDriveEditor.GameControls.AdeGameGraph;
+import AutoDriveEditor.GameControls.GameControlsController;
+import AutoDriveEditor.GameControls.GameModifier;
+import AutoDriveEditor.GameControls.GameMouseButton;
+import AutoDriveEditor.GameControls.ModifierKeyTracker;
+import AutoDriveEditor.RoadNetwork.MapNode;
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.MouseEvent;
+import java.awt.geom.Point2D;
+import java.util.Set;
+
+import static AutoDriveEditor.AutoDriveEditor.buttonManager;
+import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
+import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
+import static AutoDriveEditor.GUI.MapPanel.*;
+import static AutoDriveEditor.Listeners.MouseListener.currentMouseX;
+import static AutoDriveEditor.Listeners.MouseListener.currentMouseY;
+import static AutoDriveEditor.XMLConfig.EditorXML.*;
+
+/**
+ * Game-controls mode: when it is on and no toolbar tool is selected, the map
+ * reacts to the mouse gestures of AutoDrive's in-game editor. A selected
+ * toolbar tool always takes precedence. See docs/game-controls-mode.md.
+ */
+public class GameControlsManager extends RenderManager.Drawable {
+
+    // a press that moves less than this, in pixels, is a click and not a drag
+    private static final int DRAG_THRESHOLD = 3;
+
+    private final GameControlsController<MapNode> controller = new GameControlsController<>(new AdeGameGraph());
+    private final ModifierKeyTracker keyTracker = new ModifierKeyTracker();
+    private Point pressPoint;
+    private boolean dragging;
+
+    public GameControlsManager() {
+        LOG.info("  Initializing GameControlsManager");
+        keyTracker.install();
+        setRenderPriority(RenderManager.PRIORITY_HIGH);
+    }
+
+    private boolean isActive() {
+        if (bGameControls && roadMap != null && buttonManager.getCurrentButton() == null) return true;
+        // a tool or the settings took over: forget the half-done gesture
+        if (controller.getSelected() != null || controller.isMoving()) controller.reset();
+        return false;
+    }
+
+    private static GameMouseButton toGameButton(MouseEvent e) {
+        if (SwingUtilities.isLeftMouseButton(e)) return GameMouseButton.LEFT;
+        if (SwingUtilities.isMiddleMouseButton(e)) return GameMouseButton.MIDDLE;
+        if (SwingUtilities.isRightMouseButton(e)) return GameMouseButton.RIGHT;
+        return null;
+    }
+
+    private static MapNode nodeAt(MouseEvent e) {
+        MapNode node = getNodeAtScreenPosition(e.getX(), e.getY());
+        return (node != null && node.isMapNode() && node.isSelectable()) ? node : null;
+    }
+
+    private Set<GameModifier> modifiers(MouseEvent e) {
+        return keyTracker.modifiersFor(e.getModifiersEx());
+    }
+
+    /** @return true when the press belongs to a node move, so the map must not pan */
+    public boolean mousePressed(MouseEvent e) {
+        if (!isActive()) return false;
+        GameMouseButton button = toGameButton(e);
+        if (button == null) return false;
+        pressPoint = e.getPoint();
+        dragging = false;
+        return controller.mousePressed(button, modifiers(e), nodeAt(e), bMiddleMouseMove);
+    }
+
+    public void mouseDragged(MouseEvent e) {
+        if (!isActive() || pressPoint == null) return;
+        if (!dragging && pressPoint.distance(e.getPoint()) < DRAG_THRESHOLD) return;
+        dragging = true;
+        Point2D world = screenPosToWorldPos(e.getX(), e.getY());
+        controller.mouseDragged(modifiers(e), world.getX(), world.getY());
+    }
+
+    public void mouseReleased(MouseEvent e) {
+        if (!isActive()) return;
+        GameMouseButton button = toGameButton(e);
+        pressPoint = null;
+        if (button == null) return;
+        Point2D world = screenPosToWorldPos(e.getX(), e.getY());
+        controller.mouseReleased(button, modifiers(e), nodeAt(e), world.getX(), world.getY());
+        getMapPanel().repaint();
+    }
+
+    public void mouseMoved(MouseEvent e) {
+        if (controller.getSelected() != null && isActive()) getMapPanel().repaint();
+    }
+
+    /** Draws the selected node and a line from it to the mouse, like the game's editor. */
+    @Override
+    public void drawToScreen(Graphics g) {
+        if (!bGameControls || buttonManager == null || buttonManager.getCurrentButton() != null) return;
+        MapNode selected = controller.getSelected();
+        if (selected == null) return;
+        Graphics2D g2d = (Graphics2D) g.create();
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        Point p = worldPosToScreenPos(selected.x, selected.z);
+        int r = Math.max(6, (int) nodeSizeScaledHalf + 3);
+        g2d.setColor(colourNodeSelected);
+        g2d.setStroke(new BasicStroke(2f));
+        g2d.drawOval(p.x - r, p.y - r, r * 2, r * 2);
+        g2d.setColor(controller.isChaining() ? colourConnectSubprio : colourConnectRegular);
+        g2d.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[]{6f, 6f}, 0f));
+        g2d.drawLine(p.x, p.y, currentMouseX, currentMouseY);
+        g2d.dispose();
+    }
+}
