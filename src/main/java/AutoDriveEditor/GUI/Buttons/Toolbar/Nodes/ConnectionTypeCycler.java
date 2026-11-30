@@ -117,6 +117,8 @@ public class ConnectionTypeCycler {
             }
         }
 
+        public Collection<MapNode> getNodes() { return links.keySet(); }
+
         public void restore() {
             for (Map.Entry<MapNode, List<MapNode>[]> entry : links.entrySet()) {
                 MapNode node = entry.getKey();

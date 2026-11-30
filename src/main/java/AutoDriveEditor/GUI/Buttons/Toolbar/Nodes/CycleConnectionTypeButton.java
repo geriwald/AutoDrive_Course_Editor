@@ -10,6 +10,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -17,6 +18,7 @@ import java.util.Set;
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
+import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
 import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.XMLConfig.AutoSave.resumeAutoSaving;
 import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
@@ -71,6 +73,8 @@ public final class CycleConnectionTypeButton extends ConnectionSelectBaseButton 
         resetConnectionList();
         if (!changed.isEmpty()) {
             changeManager.addChangeable(new CycleConnectionChanger(before, new ConnectionTypeCycler.LinkSnapshot(nodes)));
+            // the cycled connections' nodes become the selection, as after Flip
+            selectOnly(new ArrayList<>(changed));
             setStale(true);
         }
         getMapPanel().repaint();
@@ -121,6 +125,9 @@ public final class CycleConnectionTypeButton extends ConnectionSelectBaseButton 
             this.after = after;
             this.isStale = isStale();
         }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() { return after.getNodes(); }
 
         public void undo() {
             suspendAutoSaving();
