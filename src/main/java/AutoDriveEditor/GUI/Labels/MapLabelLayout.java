@@ -36,9 +36,9 @@ public final class MapLabelLayout {
         return new Rectangle2D.Double(chip.getX() + CHIP_PAD_X, chip.getCenterY() - iconSize / 2, iconSize, iconSize);
     }
 
-    /** Centre of the marker pin icon so that its tip lands on the node, whatever the zoom. */
-    public static Point2D markerPinCentre(double nodeX, double nodeY, double iconSize) {
-        return new Point2D.Double(nodeX, nodeY - iconSize * PIN_TIP_RATIO);
+    /** Centre of the marker pin icon so that its tip touches the top edge of the node, whatever the zoom. */
+    public static Point2D markerPinCentre(double nodeX, double nodeY, double iconSize, double nodeHalf) {
+        return new Point2D.Double(nodeX, nodeY - nodeHalf - iconSize * PIN_TIP_RATIO);
     }
 
     public static double chipHeight(double ascent, double descent) {

@@ -135,7 +135,7 @@ public class NodeDrawThread implements Runnable {
                         if (hasName) {
                             // the pin tip sits on the node at every zoom; the label goes beside the pin,
                             // or beside the node when pins are hidden
-                            Point2D pinPos = markerPinCentre(nodePos.getX(), nodePos.getY(), getMarkerImage().getHeight());
+                            Point2D pinPos = markerPinCentre(nodePos.getX(), nodePos.getY(), getMarkerImage().getHeight(), nodeSizeScaledHalf);
                             if (showLabel) {
                                 Point2D anchor = bShowMarkerIcons ? pinPos : nodePos;
                                 Segment name = Segment.strong(mapNode.getMarkerName());
