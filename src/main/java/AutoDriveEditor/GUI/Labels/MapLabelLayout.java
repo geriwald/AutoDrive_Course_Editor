@@ -106,4 +106,20 @@ public final class MapLabelLayout {
         }
         return new String[]{text};
     }
+
+    /** Clickable box of a marker pin: its drawn width, from the top of the head down to the tip. */
+    public static Rectangle2D pinHitBounds(double pinCentreX, double pinCentreY, double iconSize) {
+        double halfWidth = iconSize * 0.3;
+        double top = pinCentreY - iconSize * 0.45;
+        return new Rectangle2D.Double(pinCentreX - halfWidth, top, 2 * halfWidth, pinCentreY + iconSize * PIN_TIP_RATIO - top);
+    }
+
+    /** The marker whose pin or label contains the point, the last drawn one first, or null. */
+    public static <T> T markerAt(List<MarkerHit<T>> hits, double x, double y) {
+        for (int i = hits.size() - 1; i >= 0; i--) {
+            MarkerHit<T> hit = hits.get(i);
+            if ((hit.pin != null && hit.pin.contains(x, y)) || (hit.label != null && hit.label.contains(x, y))) return hit.target;
+        }
+        return null;
+    }
 }
