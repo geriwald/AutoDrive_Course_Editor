@@ -48,11 +48,24 @@ public class SelectionHighlightTest {
     }
 
     @Test
-    public void linkCasingIsWiderThanItsColouredCore() {
-        assertEquals(5, casingOuterWidth(5), EPS);
-        assertEquals(3, casingInnerWidth(5), EPS);
-        assertEquals(13.5, casingOuterWidth(30), EPS);
-        assertEquals(9, casingInnerWidth(30), EPS);
-        assertTrue(casingOuterWidth(11) > casingInnerWidth(11));
+    public void selectedLinkKeepsAThickCoreInItsOwnColour() {
+        assertEquals(3, linkCoreWidth(5), EPS);
+        assertEquals(4.4, linkCoreWidth(11), EPS);
+        assertTrue("the core grows with the node", linkCoreWidth(13) > linkCoreWidth(9));
+    }
+
+    @Test
+    public void selectionOutlineIsThinOnEachSide() {
+        assertEquals(1, linkOutlineWidth(5), EPS);
+        assertEquals(1.1, linkOutlineWidth(11), EPS);
+        for (double size : new double[]{5, 11, 13, 27}) {
+            assertTrue("core readable at size " + size, linkCoreWidth(size) >= 2 * linkOutlineWidth(size));
+        }
+    }
+
+    @Test
+    public void outlineWrapsTheCoreAndTheDarkEdgeWrapsTheOutline() {
+        assertEquals(linkCoreWidth(11) + 2 * linkOutlineWidth(11), linkOutlineStroke(11), EPS);
+        assertEquals(linkOutlineStroke(11) + 2, linkEdgeStroke(11), EPS);
     }
 }

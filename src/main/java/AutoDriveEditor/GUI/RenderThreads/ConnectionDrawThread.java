@@ -173,7 +173,7 @@ public class ConnectionDrawThread implements Runnable{
                 double angle = Math.atan2(mapNode.startPos.getY() - mapNode.endPos.getY(), mapNode.startPos.getX() - mapNode.endPos.getX());
                 double ox = nodeSizeScaledHalf * Math.cos(angle), oy = nodeSizeScaledHalf * Math.sin(angle);
                 SelectionHighlight.drawLinkCasing(gTrans, new Line2D.Double(mapNode.startPos.getX() - ox, mapNode.startPos.getY() - oy,
-                        mapNode.endPos.getX() + ox, mapNode.endPos.getY() + oy), nodeSizeScaled, colourNodeSelected);
+                        mapNode.endPos.getX() + ox, mapNode.endPos.getY() + oy), nodeSizeScaled, colourNodeSelected, mapNode.colour);
             }
             if (!drawConnection(gTrans, p, (int) mapNode.startPos.getX(), (int) mapNode.startPos.getY(),
                     (int) mapNode.endPos.getX(), (int) mapNode.endPos.getY(), mapNode.isDual,
