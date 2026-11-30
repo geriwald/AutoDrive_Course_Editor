@@ -307,7 +307,7 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
     }
 
     // widths of the label and shortcut columns of a labelled toolbar row, in pixels
-    public static final int ROW_LABEL_WIDTH = 84;
+    public static final int ROW_LABEL_WIDTH = 92;
     public static final int ROW_SHORTCUT_WIDTH = 40;
     // icon size in a labelled row, smaller so every row fits the map height
     private static final int ROW_ICON_SIZE = 18;
