@@ -15,6 +15,7 @@ import static AutoDriveEditor.AutoDriveEditor.changeManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.GUI.MapImage.pdaImage;
 import static AutoDriveEditor.GUI.MapPanel.*;
+import static AutoDriveEditor.XMLConfig.EditorXML.bNodeSnapAcquisition;
 import static AutoDriveEditor.XMLConfig.EditorXML.bNodeSnapAxisAlignment;
 import static AutoDriveEditor.XMLConfig.EditorXML.bSelectHidden;
 
@@ -71,6 +72,10 @@ public final class MapNodeSnapping {
      * acquisition. Holding Alt ({@code bypass}) acquires nothing.
      */
     public static void track(NodeSnapper<MapNode> snapper, double rawX, double rawZ, boolean bypass) {
+        if (!bNodeSnapAcquisition) {
+            if (trackSnapper != null || !ACQUIRER.getAcquired().isEmpty()) endGesture();
+            return;
+        }
         trackSnapper = snapper;
         trackX = rawX;
         trackZ = rawZ;
