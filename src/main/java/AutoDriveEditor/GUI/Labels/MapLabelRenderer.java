@@ -128,8 +128,10 @@ public final class MapLabelRenderer {
     /**
      * Marker name chip beside its pin, flipped left if the right side is taken in this frame.
      * A parking destination shows its P badge at the start of the chip.
+     *
+     * @return the chip bounds, so a click on the label can be matched to its marker
      */
-    public static void drawMarkerLabel(Graphics2D g, double pinX, double pinY, List<Rectangle2D> placed, boolean parking, Segment... segments) {
+    public static Rectangle2D drawMarkerLabel(Graphics2D g, double pinX, double pinY, List<Rectangle2D> placed, boolean parking, Segment... segments) {
         FontMetrics fm = g.getFontMetrics();
         int iconSize = parking ? fm.getAscent() + fm.getDescent() - 2 : 0;
         int w = (int) Math.ceil(chipWidth(segmentsWidth(g, segments), iconSize));
@@ -145,6 +147,7 @@ public final class MapLabelRenderer {
         }
         drawSegments(g, segments, (float) textX, (float) (bounds.getY() + CHIP_PAD_Y + fm.getAscent()));
         g.setFont(base);
+        return bounds;
     }
 
     private static BufferedImage parkingBadge;

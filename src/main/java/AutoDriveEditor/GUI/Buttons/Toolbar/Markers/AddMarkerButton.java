@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.Objects;
+import java.util.Collection;
 
 import static AutoDriveEditor.AutoDriveEditor.changeManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
@@ -201,6 +202,9 @@ public class AddMarkerButton extends MarkerBaseButton {
             this.markerGroup = markerGroup;
             this.isStale = isStale();
         }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() { return Collections.singletonList(this.markerNode); }
 
         public void undo(){
             suspendAutoSaving();

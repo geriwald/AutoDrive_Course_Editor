@@ -10,6 +10,8 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
+import java.util.Collection;
+import java.util.Collections;
 
 import static AutoDriveEditor.AutoDriveEditor.changeManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
@@ -98,6 +100,9 @@ public class DeleteMarkerButton extends MarkerBaseButton {
             this.markerGroup = mapnode.getMarkerGroup();
             this.isStale = isStale();
         }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() { return Collections.singletonList(this.markerNode); }
 
         public void undo() {
             suspendAutoSaving();

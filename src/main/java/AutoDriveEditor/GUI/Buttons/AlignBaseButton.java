@@ -7,6 +7,8 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.curveManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
@@ -37,17 +39,22 @@ public abstract class AlignBaseButton extends BaseButton implements ButtonManage
         super.mouseClicked(e);
         if (e.getButton() == MouseEvent.BUTTON1 && !releaseEndedAreaSelection()) {
             MapNode clickedNode = getNodeAtScreenPosition(e.getX(), e.getY());
-            if (!multiSelectList.isEmpty() && isMultipleSelected &&  clickedNode != null) {
-                suspendAutoSaving();
-                adjustNodesTo(clickedNode);
-                if (curveManager.isCurvePreviewCreated()) curveManager.updateAllCurves();
-                setStale(true);
-                clearMultiSelection();
-                getMapPanel().repaint();
-                resumeAutoSaving();
-                drawLine = false;
-            }
+            if (!multiSelectList.isEmpty() && isMultipleSelected &&  clickedNode != null) alignTo(clickedNode);
         }
+    }
+
+    /**
+     * Applies the tool to the selection, using the clicked node as reference. The aligned nodes stay
+     * selected, so another alignment (typically distribute after align on line) can follow at once.
+     */
+    public void alignTo(MapNode clickedNode) {
+        suspendAutoSaving();
+        adjustNodesTo(clickedNode);
+        if (curveManager.isCurvePreviewCreated()) curveManager.updateAllCurves();
+        setStale(true);
+        getMapPanel().repaint();
+        resumeAutoSaving();
+        drawLine = false;
     }
 
     @Override
@@ -90,6 +97,13 @@ public abstract class AlignBaseButton extends BaseButton implements ButtonManage
             for (MapNode node : nodeList) {
                 this.nodeList.add(new ZStore(node, x, y, z));
             }
+        }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() {
+            List<MapNode> nodes = new ArrayList<>();
+            for (ZStore stored : nodeList) nodes.add(stored.mapNode);
+            return nodes;
         }
 
         public void undo() {

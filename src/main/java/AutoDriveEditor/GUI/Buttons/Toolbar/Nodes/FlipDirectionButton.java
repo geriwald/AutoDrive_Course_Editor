@@ -6,6 +6,7 @@ import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
 import AutoDriveEditor.Managers.ChangeManager;
 import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.RoadNetwork.Connection;
+import AutoDriveEditor.RoadNetwork.MapNode;
 
 import javax.swing.*;
 import java.awt.*;
@@ -13,6 +14,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
@@ -20,6 +23,7 @@ import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogFlipConnectionMenu.bDebugLogFlipConnection;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
+import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.FLIP_CONNECTION_SHORTCUT;
 import static AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID;
 import static AutoDriveEditor.Managers.ShortcutManager.registerShortcut;
@@ -115,7 +119,8 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
         connectionsList.addAll(crossedList);
 
         if (!connectionsList.isEmpty()) {
-            changeManager.addChangeable(new FlipConnectionChanger(connectionsList));
+            FlipConnectionChanger changer = new FlipConnectionChanger(connectionsList);
+            changeManager.addChangeable(changer);
 
             //
             // WARNING: Until createConnections has been re-factored, the connection
@@ -146,6 +151,8 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
             if (bDebugLogFlipConnection) LOG.info("--------------------------");
 
             resetConnectionList();
+            // the flipped connections' nodes become the selection, so the change stays visible
+            selectOnly(new ArrayList<>(changer.getChangedNodes()));
             setStale(true);
             getMapPanel().repaint();
         }
@@ -298,6 +305,16 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
                 flippedList.add(new Connection(connection.getStartNode(), connection.getEndNode(), connection.getConnectionType()));
             }
             this.isStale = isStale();
+        }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() {
+            LinkedHashSet<MapNode> nodes = new LinkedHashSet<>();
+            for (Connection connection : flippedList) {
+                nodes.add(connection.getStartNode());
+                nodes.add(connection.getEndNode());
+            }
+            return nodes;
         }
 
         public void undo() {

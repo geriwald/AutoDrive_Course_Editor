@@ -1,5 +1,11 @@
 package AutoDriveEditor.Managers;
 
+import AutoDriveEditor.RoadNetwork.MapNode;
+import AutoDriveEditor.RoadNetwork.RoadMap;
+
+import java.util.*;
+import java.util.function.Consumer;
+
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogUndoRedoMenu.bDebugLogUndoRedoInfo;
 import static AutoDriveEditor.GUI.Menus.EditMenu.RedoMenu.menu_Redo;
@@ -26,7 +32,24 @@ public class ChangeManager {
 
         // Redoes an action
         void redo();
+
+        /**
+         * Nodes this change moved, created, removed, restored or otherwise modified. After an undo or
+         * redo, the ones still in the network become the selection, so the user sees what changed.
+         * Returning nothing here and in {@link #getNeighbourNodes()} leaves the selection untouched.
+         */
+        default Collection<MapNode> getChangedNodes() { return Collections.emptyList(); }
+
+        /**
+         * Nodes connected to the changed ones but not changed themselves, such as the node a new node
+         * was linked from. They are selected only when none of the changed nodes exist after the
+         * undo or redo (an undone add, a redone delete), so the user still sees where the change was.
+         */
+        default Collection<MapNode> getNeighbourNodes() { return Collections.emptyList(); }
     }
+
+    // replaced in tests, as the real selection drives the GUI
+    static Consumer<List<MapNode>> selectNodes = MultiSelectManager::selectOnly;
 
     //the current index node
     private Node currentIndex;
@@ -96,6 +119,7 @@ public class ChangeManager {
         //undo
         if (currentIndex.changeable != null) {
             currentIndex.changeable.undo();
+            selectAffectedNodes(currentIndex.changeable);
         } else {
             LOG.info("Unable to Undo");
         }
@@ -155,11 +179,31 @@ public class ChangeManager {
         //redo
         if (currentIndex.changeable != null) {
             currentIndex.changeable.redo();
+            selectAffectedNodes(currentIndex.changeable);
         } else {
             LOG.info("Unable to Redo");
         }
         // resume auto saving
         resumeAutoSaving();
+    }
+
+    private static void selectAffectedNodes(Changeable changeable) {
+        Collection<MapNode> changed = changeable.getChangedNodes();
+        Collection<MapNode> neighbours = changeable.getNeighbourNodes();
+        if (changed.isEmpty() && neighbours.isEmpty()) return;
+        Set<MapNode> network = RoadMap.networkNodesList == null ? Collections.emptySet() : new HashSet<>(RoadMap.networkNodesList);
+        List<MapNode> selection = existing(changed, network);
+        if (selection.isEmpty()) selection = existing(neighbours, network);
+        selectNodes.accept(selection);
+    }
+
+    private static List<MapNode> existing(Collection<MapNode> nodes, Set<MapNode> network) {
+        List<MapNode> result = new ArrayList<>();
+        Set<MapNode> seen = new HashSet<>();
+        for (MapNode node : nodes) {
+            if (node != null && network.contains(node) && seen.add(node)) result.add(node);
+        }
+        return result;
     }
 
     /**

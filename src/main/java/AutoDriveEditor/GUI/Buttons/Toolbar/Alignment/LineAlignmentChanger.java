@@ -1,8 +1,10 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Alignment;
 
 import AutoDriveEditor.Managers.ChangeManager;
+import AutoDriveEditor.RoadNetwork.MapNode;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
@@ -25,6 +27,13 @@ public class LineAlignmentChanger implements ChangeManager.Changeable {
     public LineAlignmentChanger(List<LineAligner.NodeMove> moves) {
         this.isStale = isStale();
         this.moves = new ArrayList<>(moves);
+    }
+
+    @Override
+    public Collection<MapNode> getChangedNodes() {
+        List<MapNode> nodes = new ArrayList<>();
+        for (LineAligner.NodeMove move : moves) nodes.add(move.node);
+        return nodes;
     }
 
     void revertPositions() { LineAligner.revert(moves); }
