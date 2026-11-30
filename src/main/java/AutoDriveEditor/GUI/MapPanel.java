@@ -448,7 +448,7 @@ public class MapPanel extends JLayeredPane {
                 if (!hoveredNode.isControlNode()) infoList.add(new NodeHoverTextList(getLocaleString("dialog_node_position_y") + ": " + hoveredNode.y, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
                 infoList.add(new NodeHoverTextList(getLocaleString("dialog_node_position_z") + ": " + hoveredNode.z, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
                 if (!hoveredNode.isControlNode()) {
-                    String flagType = (hoveredNode.flag == 0)?" (Regular)" : " (Subprio)";
+                    String flagType = (hoveredNode.flag == 0)?" (Regular)" : " (Secondary)";
                     infoList.add(new NodeHoverTextList("Flag: " + hoveredNode.flag + flagType, TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
                     if (hoveredNode.isNodeHidden()) infoList.add(new NodeHoverTextList("Hidden: " + hoveredNode.isNodeHidden(), TYPE_FOOTER, nodeInfoFGColour, nodeInfoBGColour, false, 0.75f));
                     infoList.add(new NodeHoverTextList("Connections", TYPE_HEADER, connectionFGColour, Color.ORANGE, true, 1.0f));

@@ -8,6 +8,8 @@ import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.AddMarkerButton.MarkerAddChan
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.DeleteMarkerButton.MarkerRemoveChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.EditMarkerButton.MarkerEditChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.DeleteNodeButton.DeleteNodeChanger;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ConnectionTypeCycler;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.CycleConnectionTypeButton.CycleConnectionChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.FlipDirectionButton.FlipConnectionChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.RotationButton.RotateNodeChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SwapNodePriorityButton.NodePriorityChanger;
@@ -118,6 +120,12 @@ public class ChangerAffectedNodesTest {
     public void flippedConnectionsChangeTheirEnds() {
         ArrayList<Connection> flipped = new ArrayList<>(Collections.singletonList(new Connection(b, c, Connection.ConnectionType.REGULAR)));
         assertEquals(set(b, c), set(new FlipConnectionChanger(flipped).getChangedNodes()));
+    }
+
+    @Test
+    public void cycledConnectionsChangeTheirEnds() {
+        ConnectionTypeCycler.LinkSnapshot links = new ConnectionTypeCycler.LinkSnapshot(Arrays.asList(b, c));
+        assertEquals(set(b, c), set(new CycleConnectionChanger(links, links).getChangedNodes()));
     }
 
     @Test

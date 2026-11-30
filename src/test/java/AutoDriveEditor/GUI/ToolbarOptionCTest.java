@@ -27,7 +27,7 @@ public class ToolbarOptionCTest {
     @BeforeClass
     public static void buildToolbar() {
         toolbar = SharedToolbar.get();
-        nodeButtons.addAll(toolbar.getToolbarButtons().subList(0, 11));
+        nodeButtons.addAll(toolbar.getToolbarButtons().subList(0, 12));
     }
 
     @Before
@@ -62,10 +62,10 @@ public class ToolbarOptionCTest {
         layout(toolbar);
         assertTrue(EditorXML.bToolbarLabels);
         assertTrue(y(1) > y(0));
-        String move = nodeButtons.get(1).getButton().getText();
+        String move = rowText("MoveNodeButton");
         assertTrue(move, move.contains(">Move<"));
         assertTrue(move, move.contains(">M<"));
-        assertEquals(18, nodeButtons.get(1).getButton().getIcon().getIconHeight());
+        assertEquals(18, byId("MoveNodeButton").getButton().getIcon().getIconHeight());
     }
 
     @Test
@@ -90,7 +90,7 @@ public class ToolbarOptionCTest {
     @Test
     public void everyToolbarButtonHasAnEnglishShortLabel() {
         ResourceBundle english = ResourceBundle.getBundle("locale.AutoDriveEditor", Locale.US);
-        assertEquals(26, toolbar.getToolbarButtons().size());
+        assertEquals(27, toolbar.getToolbarButtons().size());
         for (BaseButton b : toolbar.getToolbarButtons()) {
             assertTrue("toolbar_label_" + b.getButtonID(), english.containsKey("toolbar_label_" + b.getButtonID()));
         }
