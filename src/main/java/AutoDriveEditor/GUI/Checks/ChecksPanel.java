@@ -26,7 +26,8 @@ public class ChecksPanel extends JPanel implements Scrollable {
     private final EnumMap<CheckGroup, Row> rows = new EnumMap<>(CheckGroup.class);
     private final WrappedText footer = dimText("");
     private final ChecksRunner runner = new ChecksRunner(this::show);
-    private final JButton fix, delete, scan, merge;
+    private final JButton fix, deleteIsolated, fixLinks, delete, scan, merge;
+    private ChecksRunner.Report last;
     private final JSpinner distance;
 
     public ChecksPanel() {
@@ -34,6 +35,8 @@ public class ChecksPanel extends JPanel implements Scrollable {
 
         fix = actionButton("checks_fix", "checks_fix_tooltip", NodeHeightFix::confirmAndFix);
         delete = actionButton("checks_delete", "checks_delete_tooltip", OutOfBoundsFix::confirmAndDelete);
+        deleteIsolated = actionButton("checks_delete_isolated", "checks_delete_isolated_tooltip", this::deleteIsolated);
+        fixLinks = actionButton("checks_fix_links", "checks_fix_links_tooltip", this::fixLinks);
         scan = actionButton("checks_scan", "checks_scan_tooltip", this::scan);
         merge = actionButton("checks_merge", "checks_merge_tooltip", this::merge);
 
@@ -47,7 +50,8 @@ public class ChecksPanel extends JPanel implements Scrollable {
         distanceBox.add(new JLabel("m"));
 
         addRow(CheckGroup.NODE_HEIGHTS, "checks_title_heights", "checks_explain_heights", fix);
-        addRow(CheckGroup.OVERLAPS, "checks_title_overlaps", "checks_explain_overlaps", distanceBox, scan, merge);
+        addRow(CheckGroup.CONNECTIVITY, "checks_title_connectivity", "checks_explain_connectivity", deleteIsolated, fixLinks);
+        addRow(CheckGroup.GEOMETRY, "checks_title_geometry", "checks_explain_geometry", distanceBox, scan, merge);
         addRow(CheckGroup.OUTSIDE_MAP, "checks_title_outside", "checks_explain_outside", delete);
         add(footer, "gaptop 2");
         showWaiting();
@@ -80,24 +84,40 @@ public class ChecksPanel extends JPanel implements Scrollable {
     public final void showWaiting() {
         for (Row row : rows.values()) row.showWaiting();
         footer.setText("");
-        for (JButton b : new JButton[]{fix, delete, merge}) b.setEnabled(false);
+        for (JButton b : new JButton[]{fix, deleteIsolated, fixLinks, delete, merge}) b.setEnabled(false);
         rows.get(CheckGroup.OUTSIDE_MAP).explain(1024, 1024);
         revalidate();
         repaint();
     }
 
     public void show(ChecksRunner.Report report) {
+        last = report;
         for (Row row : rows.values()) row.show(report);
         CheckResult bounds = report.get(ChecksRunner.Check.BOUNDS);
         rows.get(CheckGroup.OUTSIDE_MAP).explain(bounds.args[bounds.args.length - 2], bounds.args[bounds.args.length - 1]);
         fix.setEnabled(!report.get(ChecksRunner.Check.HEIGHTS).nodes.isEmpty());
         delete.setEnabled(!bounds.nodes.isEmpty());
+        deleteIsolated.setEnabled(!report.get(ChecksRunner.Check.ISOLATED).nodes.isEmpty());
+        fixLinks.setEnabled(!report.get(ChecksRunner.Check.LINKS).nodes.isEmpty());
         merge.setEnabled(!report.get(ChecksRunner.Check.OVERLAPS).nodes.isEmpty());
         if (((Number) distance.getValue()).doubleValue() != overlapScanDistance) distance.setValue(overlapScanDistance);
         footer.setText(String.format(Locale.ROOT, getLocaleString("checks_footer"), report.nodeCount,
                 String.format(Locale.ROOT, "%.0f", report.totalMillis + report.snapshotMillis)));
         revalidate();
         repaint();
+    }
+
+    private void deleteIsolated() {
+        if (last != null) OutOfBoundsFix.confirmAndDelete(last.get(ChecksRunner.Check.ISOLATED).nodes, "dialog_delete_isolated_nodes");
+    }
+
+    private void fixLinks() {
+        LinkFix fix = new LinkFix(RoadMap.networkNodesList);
+        if (fix.isEmpty()) return;
+        fix.applyAsAction();
+        AutoDriveEditor.AutoDriveEditor.changeManager.addChangeable(fix);
+        getMapPanel().repaint();
+        runner.recheck();
     }
 
     private void scan() {
@@ -136,18 +156,16 @@ public class ChecksPanel extends JPanel implements Scrollable {
         return t;
     }
 
-    /** One group: icon, title and count, one verdict line per check, explanation, actions. */
+    /** One group: icon and title, one line per check with its icon, verdict and Select link, explanation, actions. */
     private static final class Row extends JPanel {
         private final CheckGroup group;
         private final StatusIcon icon = new StatusIcon(16);
-        private final JLabel iconLabel = new JLabel(icon);
         private final List<StatusIcon> lineIcons = new ArrayList<>();
-        private final List<JLabel> lineIconLabels = new ArrayList<>();
         private final List<WrappedText> lines = new ArrayList<>();
+        private final List<JButton> selects = new ArrayList<>();
+        private final List<List<MapNode>> lineNodes = new ArrayList<>();
         private final WrappedText explanation;
         private final String explainKey;
-        private final JButton count = new JButton();
-        private List<MapNode> nodes = Collections.emptyList();
 
         Row(CheckGroup group, String titleKey, String explainKey, JComponent... actions) {
             super(new MigLayout("insets 0, gap 6 3, fillx, hidemode 3", "[]" + "[grow, fill]"));
@@ -157,37 +175,24 @@ public class ChecksPanel extends JPanel implements Scrollable {
             explanation = dimText(getLocaleString(explainKey));
             JLabel title = new JLabel(getLocaleString(titleKey));
             title.setFont(title.getFont().deriveFont(Font.BOLD));
-            count.putClientProperty("JButton.buttonType", "toolBarButton");
-            count.setMargin(new Insets(0, 4, 0, 4));
-            count.setFocusable(false);
-            count.setForeground(UIManager.getColor("Component.linkColor") != null ? UIManager.getColor("Component.linkColor") : new Color(0x2f6fd6));
-            count.setToolTipText(getLocaleString("checks_select_tooltip"));
-            count.addActionListener(e -> selectAndShow(nodes));
-
-            JPanel head = new JPanel(new MigLayout("insets 0, gap 4, fillx, hidemode 3", "[grow][]"));
-            head.setOpaque(false);
-            head.add(title);
-            head.add(count);
-            add(iconLabel, "top, gaptop 2");
-            add(head, "wrap");
-            // one line per check; with several checks each line gets its own small icon
-            boolean several = group.checks.size() > 1;
+            add(new JLabel(icon), "top, gaptop 2");
+            add(title, "wrap");
             for (int i = 0; i < group.checks.size(); i++) {
+                StatusIcon small = new StatusIcon(11);
                 WrappedText line = new WrappedText("");
+                JButton select = selectLink();
+                int index = i;
+                lineNodes.add(Collections.emptyList());
+                select.addActionListener(e -> selectAndShow(lineNodes.get(index)));
+                lineIcons.add(small);
                 lines.add(line);
-                if (several) {
-                    StatusIcon small = new StatusIcon(11);
-                    JLabel smallLabel = new JLabel(small);
-                    lineIcons.add(small);
-                    lineIconLabels.add(smallLabel);
-                    JPanel sub = new JPanel(new MigLayout("insets 0, gap 5 0, fillx", "[][grow, fill]"));
-                    sub.setOpaque(false);
-                    sub.add(smallLabel, "top, gaptop 4");
-                    sub.add(line);
-                    add(sub, "skip 1, wrap");
-                } else {
-                    add(line, "skip 1, wrap");
-                }
+                selects.add(select);
+                JPanel sub = new JPanel(new MigLayout("insets 0, gap 5 0, fillx, hidemode 3", "[][grow, fill][]"));
+                sub.setOpaque(false);
+                sub.add(new JLabel(small), "top, gaptop 4");
+                sub.add(line);
+                sub.add(select, "top");
+                add(sub, "skip 1, wrap");
             }
             add(explanation, "skip 1, wrap");
             if (actions.length > 0) {
@@ -198,11 +203,25 @@ public class ChecksPanel extends JPanel implements Scrollable {
             }
         }
 
+        private static JButton selectLink() {
+            JButton b = new JButton();
+            b.putClientProperty("JButton.buttonType", "toolBarButton");
+            b.setMargin(new Insets(0, 4, 0, 4));
+            b.setFocusable(false);
+            Color link = UIManager.getColor("Component.linkColor");
+            b.setForeground(link != null ? link : new Color(0x2f6fd6));
+            b.setToolTipText(getLocaleString("checks_select_tooltip"));
+            b.setVisible(false);
+            return b;
+        }
+
         void showWaiting() {
             icon.status = null;
-            for (StatusIcon i : lineIcons) i.status = null;
-            for (int i = 0; i < lines.size(); i++) lines.get(i).setText(i == 0 ? getLocaleString("checks_waiting") : "");
-            setNodes(Collections.emptyList());
+            for (int i = 0; i < lines.size(); i++) {
+                lineIcons.get(i).status = null;
+                lines.get(i).setText(i == 0 ? getLocaleString("checks_waiting") : "");
+                setNodes(i, Collections.emptyList());
+            }
             repaint();
         }
 
@@ -211,16 +230,17 @@ public class ChecksPanel extends JPanel implements Scrollable {
             for (int i = 0; i < group.checks.size(); i++) {
                 CheckResult r = report.get(group.checks.get(i));
                 lines.get(i).setText(String.format(getLocaleString(r.verdictKey), r.args));
-                if (!lineIcons.isEmpty()) lineIcons.get(i).status = r.status;
+                lineIcons.get(i).status = r.status;
+                setNodes(i, r.nodes);
             }
-            setNodes(group.nodes(report));
             repaint();
         }
 
-        private void setNodes(List<MapNode> nodes) {
-            this.nodes = nodes;
-            count.setVisible(!nodes.isEmpty());
-            count.setText(String.format(getLocaleString(nodes.size() == 1 ? "checks_select_one" : "checks_select"), nodes.size()));
+        private void setNodes(int i, List<MapNode> nodes) {
+            lineNodes.set(i, nodes);
+            JButton b = selects.get(i);
+            b.setVisible(!nodes.isEmpty());
+            b.setText(String.format(getLocaleString(nodes.size() == 1 ? "checks_select_one" : "checks_select"), nodes.size()));
         }
 
         void explain(Object halfX, Object halfZ) {
@@ -230,7 +250,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
 
     /** A disc in the status colour with its sign: tick, exclamation mark, cross or dash. */
     static final class StatusIcon implements Icon {
-        static final Color OK = new Color(0x3a9d5d), WARNING = new Color(0xd99a1e), ERROR = new Color(0xd2483e), NONE = new Color(0x9a9a9a);
+        static final Color OK = new Color(0x3a9d5d), INFO = new Color(0x3d7fc4), WARNING = new Color(0xd99a1e), ERROR = new Color(0xd2483e), NONE = new Color(0x9a9a9a);
         private final int size;
         CheckStatus status;
 
@@ -253,7 +273,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
                 g2.dispose();
                 return;
             }
-            g2.setColor(status == CheckStatus.OK ? OK : status == CheckStatus.WARNING ? WARNING : status == CheckStatus.ERROR ? ERROR : NONE);
+            g2.setColor(status == CheckStatus.OK ? OK : status == CheckStatus.INFO ? INFO : status == CheckStatus.WARNING ? WARNING : status == CheckStatus.ERROR ? ERROR : NONE);
             g2.fillOval(0, 0, 16 - 1, 16 - 1);
             g2.setColor(Color.WHITE);
             g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
@@ -264,6 +284,10 @@ public class ChecksPanel extends JPanel implements Scrollable {
                 case WARNING:
                     g2.drawLine(7, 4, 7, 8);
                     g2.fillOval(6, 10, 3, 3);
+                    break;
+                case INFO:
+                    g2.fillOval(6, 3, 3, 3);
+                    g2.drawLine(7, 8, 7, 11);
                     break;
                 case ERROR:
                     g2.drawLine(5, 5, 10, 10);
