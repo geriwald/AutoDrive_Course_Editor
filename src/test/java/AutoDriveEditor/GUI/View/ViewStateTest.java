@@ -11,7 +11,7 @@ import static org.junit.Assert.*;
 
 public class ViewStateTest {
 
-    private boolean text, undo, copy, help, legend, actionBar, toolBar;
+    private boolean text, undo, copy, help, legend, checks, actionBar, toolBar;
 
     @Before
     public void save() {
@@ -20,6 +20,7 @@ public class ViewStateTest {
         copy = EditorXML.bCopyPasteVisible;
         help = EditorXML.helpPanelState.visible;
         legend = EditorXML.legendPanelState.visible;
+        checks = EditorXML.checksPanelState.visible;
         actionBar = EditorXML.bActionBarVisible;
         toolBar = EditorXML.bToolBarVisible;
         ViewState.clearForTests();
@@ -32,6 +33,7 @@ public class ViewStateTest {
         EditorXML.bCopyPasteVisible = copy;
         EditorXML.helpPanelState.visible = help;
         EditorXML.legendPanelState.visible = legend;
+        EditorXML.checksPanelState.visible = checks;
         EditorXML.bActionBarVisible = actionBar;
         EditorXML.bToolBarVisible = toolBar;
         ViewState.clearForTests();
@@ -39,7 +41,7 @@ public class ViewStateTest {
 
     @Test
     public void theMenuListsThePanelsFirstThenTheBars() {
-        assertEquals(Arrays.asList(ViewItem.HELP_PANEL, ViewItem.LEGEND_PANEL, ViewItem.ACTION_BAR, ViewItem.TOOL_BAR,
+        assertEquals(Arrays.asList(ViewItem.HELP_PANEL, ViewItem.LEGEND_PANEL, ViewItem.CHECKS_PANEL, ViewItem.ACTION_BAR, ViewItem.TOOL_BAR,
                 ViewItem.TEXT_PANEL, ViewItem.UNDO_REDO, ViewItem.COPY_PASTE), Arrays.asList(ViewItem.values()));
     }
 
@@ -98,6 +100,28 @@ public class ViewStateTest {
         ViewState.setConfigLoaded(false);
         assertEquals(Boolean.FALSE, help.get(help.size() - 1));
         assertTrue(EditorXML.helpPanelState.visible);
+    }
+
+    @Test
+    public void theChecksPanelKeepsItsStateAndHidesOnTheStartPage() {
+        List<Boolean> applied = new ArrayList<>();
+        ViewState.setApplier(ViewItem.CHECKS_PANEL, applied::add);
+        ViewState.setConfigLoaded(false);
+        ViewState.setShown(ViewItem.CHECKS_PANEL, true);
+        assertTrue(EditorXML.checksPanelState.visible);
+        assertFalse(ViewState.isDisplayed(ViewItem.CHECKS_PANEL));
+        ViewState.setConfigLoaded(true);
+        assertTrue(ViewState.isDisplayed(ViewItem.CHECKS_PANEL));
+        ViewState.setShown(ViewItem.CHECKS_PANEL, false);
+        assertFalse(EditorXML.checksPanelState.visible);
+        // start page, still hidden once shown, config loaded, closed
+        assertEquals(Arrays.asList(false, false, true, false), applied);
+    }
+
+    @Test
+    public void theChecksPanelIsShownByDefaultAndSavedUnderItsOwnKeys() {
+        assertTrue(EditorXML.DEFAULT_CHECKS_PANEL_VISIBLE);
+        assertEquals("ChecksPanel", EditorXML.checksPanelState.prefix);
     }
 
     @Test
