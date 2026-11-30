@@ -71,12 +71,13 @@ public class Toolbar extends JPanel {
 
         JPanel nodePanel = addButtonPanel("toolbar_nodes");
         // select, place nodes (Normal or Secondary mode) and set their priority, move, rotate,
-        // delete. Hiding Move in game controls mode lets Rotate and Delete close the gap.
+        // merge, delete. Hiding Move in game controls mode lets the others close the gap.
         addToolbarButton(new MultiSelectButton(nodePanel));
         addToolbarButton(new AddPrimaryNodeButton(nodePanel));
         addToolbarButton(new SwapNodePriorityButton(nodePanel));
         addToolbarButton(new MoveNodeButton(nodePanel));
         addToolbarButton(new RotationButton(nodePanel));
+        addToolbarButton(new MergeNodesButton(nodePanel));
         addToolbarButton(new DeleteNodeButton(nodePanel));
 
         //

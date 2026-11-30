@@ -37,6 +37,7 @@ public class ShortcutManager {
         CYCLE_CONNECTION_TYPE_SHORTCUT("CYCLE_TYPE"),
         CUT_LINK_SHORTCUT("CUT_LINK"),
         ROTATE_NODES_SHORTCUT("ROTATE_NODES"),
+        MERGE_NODES_SHORTCUT("MERGE_NODES"),
         BEZIER_CURVE_SHORTCUT("BEZIER_CURVE"),
         ADD_MARKER_SHORTCUT("ADD_MARKER"),
         EDIT_MARKER_SHORTCUT("EDIT_MARKER"),
@@ -97,6 +98,7 @@ public class ShortcutManager {
         defaultShortcutList.add(new Shortcut(CYCLE_CONNECTION_TYPE_SHORTCUT, "panel_config_tab_keybinds_shortcut_cycle_connection_type", KeyEvent.VK_C, 0));
         defaultShortcutList.add(new Shortcut(CUT_LINK_SHORTCUT, "panel_config_tab_keybinds_shortcut_cut_link", KeyEvent.VK_X, 0));
         defaultShortcutList.add(new Shortcut(ROTATE_NODES_SHORTCUT, "panel_config_tab_keybinds_shortcut_rotate_nodes", KeyEvent.VK_R, 0));
+        defaultShortcutList.add(new Shortcut(MERGE_NODES_SHORTCUT, "panel_config_tab_keybinds_shortcut_merge_nodes", KeyEvent.VK_M, KeyEvent.SHIFT_DOWN_MASK));
         defaultShortcutList.add(new Shortcut(BEZIER_CURVE_SHORTCUT, "panel_config_tab_keybinds_shortcut_create_bezier_curve", KeyEvent.VK_B, 0));
         defaultShortcutList.add(new Shortcut(ADD_MARKER_SHORTCUT, "panel_config_tab_keybinds_shortcut_add_marker", KeyEvent.VK_W, 0));
         defaultShortcutList.add(new Shortcut(EDIT_MARKER_SHORTCUT, "panel_config_tab_keybinds_shortcut_edit_marker", KeyEvent.VK_E, 0));

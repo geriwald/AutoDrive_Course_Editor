@@ -35,6 +35,8 @@ public class ToolbarToggleTest {
         for (BaseButton b : SharedToolbar.get().getToolbarButtons()) {
             // the Move tool builds its widget on a loaded map; it toggles through the same code
             if (b.getButtonID().equals("MoveNodeButton")) continue;
+            // plain buttons (Merge nodes) are actions, not tools
+            if (!(b.getButton() instanceof JToggleButton)) continue;
             try {
                 b.getButton().doClick();
                 if (buttonManager.getCurrentButton() != b) failures.append(b.getButtonID()).append(" not on; ");
