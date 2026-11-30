@@ -5,12 +5,14 @@ import AutoDriveEditor.Classes.Snapping.NodeSnapper.SnapResult;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 
+import javax.swing.Timer;
 import java.awt.*;
 import java.awt.geom.Point2D;
 import java.util.*;
 import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.changeManager;
+import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.GUI.MapImage.pdaImage;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.XMLConfig.EditorXML.bSelectHidden;
@@ -48,7 +50,48 @@ public final class MapNodeSnapping {
     private static int cachedSize;
     private static boolean cachedSelectHidden;
 
+    // hover acquisition for the gesture in progress: the snapper and the last cursor position
+    private static final HoverAcquirer<MapNode> ACQUIRER = new HoverAcquirer<>();
+    private static NodeSnapper<MapNode> trackSnapper;
+    private static double trackX, trackZ;
+    private static boolean trackBypass;
+    // the dwell must complete while the mouse rests, when no mouse event arrives
+    private static Timer dwellTimer;
+    private static final int DWELL_TICK_MS = 50;
+
     private MapNodeSnapping() {}
+
+    /** The nodes acquired by hovering during the current gesture, oldest first. */
+    public static List<MapNode> acquired() { return ACQUIRER.getAcquired(); }
+
+    /**
+     * Feeds the cursor of the running gesture (a move or an add node tool) to the hover
+     * acquisition. Holding Alt ({@code bypass}) acquires nothing.
+     */
+    public static void track(NodeSnapper<MapNode> snapper, double rawX, double rawZ, boolean bypass) {
+        trackSnapper = snapper;
+        trackX = rawX;
+        trackZ = rawZ;
+        trackBypass = bypass;
+        tick();
+        if (dwellTimer == null) dwellTimer = new Timer(DWELL_TICK_MS, e -> tick());
+        if (!dwellTimer.isRunning()) dwellTimer.start();
+    }
+
+    /** Ends the gesture: stops tracking and forgets the acquired nodes. */
+    public static void endGesture() {
+        if (dwellTimer != null) dwellTimer.stop();
+        boolean hadAcquired = !ACQUIRER.getAcquired().isEmpty();
+        trackSnapper = null;
+        ACQUIRER.clear();
+        if (hadAcquired && getMapPanel() != null) getMapPanel().repaint();
+    }
+
+    private static void tick() {
+        if (trackSnapper == null) return;
+        MapNode hovered = trackBypass ? null : trackSnapper.nodeNear(trackX, trackZ, toleranceWorld());
+        if (ACQUIRER.update(hovered, System.currentTimeMillis()) && getMapPanel() != null) getMapPanel().repaint();
+    }
 
     /** A snapper over the visible network nodes, without the given (moving) nodes. */
     public static NodeSnapper<MapNode> build(Collection<MapNode> excluded) {
@@ -97,14 +140,20 @@ public final class MapNodeSnapping {
         return snap != null && snap.kind != Kind.NONE;
     }
 
-    /** Draws the guides of an active snap: ring, extension line or alignment lines. */
+    /**
+     * Draws the acquired nodes (small crosses) and the guides of an active snap: a ring on the
+     * target node, or the dashed alignment, extension and acquired lines.
+     */
     public static void drawGuides(Graphics g, SnapResult<MapNode> snap) {
-        if (!isActive(snap) || pdaImage == null) return;
+        if (pdaImage == null) return;
         Graphics2D g2d = (Graphics2D) g.create();
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        Point at = worldPosToScreenPos(snap.x, snap.z);
-        switch (snap.kind) {
-            case NODE:
+        if (trackSnapper != null) {
+            for (MapNode node : ACQUIRER.getAcquired()) cross(g2d, worldPosToScreenPos(node.x, node.z));
+        }
+        if (isActive(snap)) {
+            Point at = worldPosToScreenPos(snap.x, snap.z);
+            if (snap.kind == Kind.NODE) {
                 int r = (int) Math.max(8, nodeSizeScaled) + 3;
                 g2d.setStroke(RING_HALO_STROKE);
                 g2d.setColor(GUIDE_HALO);
@@ -112,18 +161,34 @@ public final class MapNodeSnapping {
                 g2d.setStroke(RING_STROKE);
                 g2d.setColor(GUIDE_COLOUR);
                 g2d.drawOval(at.x - r, at.y - r, r * 2, r * 2);
-                break;
-            case EXTENSION:
-                dashed(g2d, worldPosToScreenPos(snap.lineFrom.x, snap.lineFrom.z), at);
-                break;
-            case AXIS:
-                if (snap.alignX != null) dashed(g2d, worldPosToScreenPos(snap.alignX.x, snap.alignX.z), at);
-                if (snap.alignZ != null) dashed(g2d, worldPosToScreenPos(snap.alignZ.x, snap.alignZ.z), at);
-                break;
-            default:
-                break;
+            }
+            for (NodeSnapper.Guide<MapNode> guide : snap.guides) {
+                if (guide.to == null) {
+                    dashed(g2d, worldPosToScreenPos(guide.from.x, guide.from.z), at);
+                } else {
+                    // a line through both nodes, long enough to reach the snapped point
+                    double dx = guide.to.x - guide.from.x, dz = guide.to.z - guide.from.z;
+                    double len2 = dx * dx + dz * dz;
+                    double t = len2 > 0 ? ((snap.x - guide.from.x) * dx + (snap.z - guide.from.z) * dz) / len2 : 0;
+                    double t0 = Math.min(0, t), t1 = Math.max(1, t);
+                    dashed(g2d, worldPosToScreenPos(guide.from.x + t0 * dx, guide.from.z + t0 * dz),
+                            worldPosToScreenPos(guide.from.x + t1 * dx, guide.from.z + t1 * dz));
+                }
+            }
         }
         g2d.dispose();
+    }
+
+    private static void cross(Graphics2D g2d, Point p) {
+        int r = 5;
+        g2d.setStroke(RING_HALO_STROKE);
+        g2d.setColor(GUIDE_HALO);
+        g2d.drawLine(p.x - r, p.y - r, p.x + r, p.y + r);
+        g2d.drawLine(p.x - r, p.y + r, p.x + r, p.y - r);
+        g2d.setStroke(RING_STROKE);
+        g2d.setColor(GUIDE_COLOUR);
+        g2d.drawLine(p.x - r, p.y - r, p.x + r, p.y + r);
+        g2d.drawLine(p.x - r, p.y + r, p.x + r, p.y - r);
     }
 
     private static void dashed(Graphics2D g2d, Point2D from, Point2D to) {
