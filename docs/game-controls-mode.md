@@ -23,7 +23,7 @@ The **Move nodes** tool and its shortcut are gone from the toolbar while the mod
 | Left click | a node | Add it to or remove it from the selection (left Shift too) | The tool's click |
 | Left drag | anywhere | Rectangle (or freeform) selection | As without game controls: area selection for the tools that select |
 | Right drag | a node | Move the node, or the whole selection when the node is selected | Pan the map |
-| Right drag | a Bézier or arc control point | Move the control point | Same |
+| Left or right drag | a Bézier or arc control point | Move the control point (before any area selection or pan) | Same |
 | Right drag | elsewhere | Pan the map | Pan the map |
 | Middle drag | a node | Move the node, like in the game | As without game controls |
 | Right click (no movement) | anywhere | End a chain, clear the selection; left Ctrl / left Alt on a node: edit / delete its destination | Cancel what the tool has under way; with nothing to cancel, back to the Select tool |
@@ -32,7 +32,7 @@ A press counts as a click when the mouse moves less than 3 pixels before the rel
 
 With **Pan the map with the middle button** checked (Settings, **Editor** tab), the middle button pans, a right drag off the nodes draws the area selection of the tools that select (Select included), and a right drag on a node or a control point still moves it.
 
-Bézier and arc control points move with the right button only in this mode (the left button no longer grabs them). The move widget (arrows, rotation and radius handles) is not shown on control points, because the right drag replaces it.
+Bézier and arc control points move with the left or the right button, in this mode as without it, with every tool. A left press on a control point wins over the area selection, and a right press on one wins over the pan. The move widget (arrows, rotation and radius handles) is not shown on control points, because the right drag replaces it.
 
 The gestures come from FS25_AutoDrive 3.0.1.4: `scripts/Hud.lua` (`AutoDriveHud:mouseEvent()` and the `mouseEvent*` steps it calls), `scripts/Manager/GraphManager.lua` (connection and section rules) and `scripts/Hud/HudButton.lua`. The code is in `src/main/java/AutoDriveEditor/GameControls/`.
 
@@ -68,7 +68,7 @@ The game tells left and right keys apart and uses only four of them: **left Shif
 | Right or middle button drag on a node | Move the node; the height follows the terrain | Same with the right button (the middle button pans when it is the pan button). Node snapping applies; left Alt places the node freely |
 | ... with left Shift held while dragging | Move the node and keep its height | Same. Left Shift and left Alt may already be held when the button goes down |
 | (not in game) Right button drag on a node of the editor selection | (the game has no multiple selection) | Move the whole selection with it, as one undo step |
-| (not in game) Right button drag on a Bézier or arc control point | (the game has no curve tool) | Move the control point, even while a curve tool is selected. A right click on the point keeps its usual meaning. The mouse pointer turns into a move cursor over a control point |
+| (not in game) Left or right button drag on a Bézier or arc control point | (the game has no curve tool) | Move the control point, with every tool. A click on the point without moving keeps its usual meaning. The mouse pointer turns into a move cursor over a control point |
 | (not in game) Left button drag | (no editor action in the game) | Area selection (the Select tool) |
 | (not in game) Left click on a destination pin or its name | (no editor action in the game) | Edit the destination |
 | (not in game) Left Ctrl + right click on a node | (destinations are made with the HUD **Create Target** button, on the waypoint closest to the vehicle) | Create a destination on the node, or edit it if it has one. The selection stays |
