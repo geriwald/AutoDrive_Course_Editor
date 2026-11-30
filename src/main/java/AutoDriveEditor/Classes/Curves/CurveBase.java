@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.Map;
+import java.util.Collection;
 
 import static AutoDriveEditor.AutoDriveEditor.curveManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
@@ -368,6 +369,12 @@ abstract class CurveBase implements CurveInterface {
             this.curveSnapShot = snapShot;
             this.isStale = isStale();
         }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() { return this.curveSnapShot.getOriginalNodeList(); }
+
+        @Override
+        public Collection<MapNode> getNeighbourNodes() { return this.curveSnapShot.getConnectedNodes(); }
 
         public void undo() {
             suspendAutoSaving();

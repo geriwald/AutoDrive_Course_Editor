@@ -572,6 +572,28 @@ public class SnapShot {
     }
 
     /**
+     * Gets the nodes at the other end of the stored connections, excluding the snapshot's own nodes:
+     * for a node snapshot, the network nodes its nodes were linked to; for a connection only
+     * snapshot, the two connected nodes.
+     *
+     * @return An ArrayList of the connected MapNodes, without duplicates.
+     */
+    public ArrayList<MapNode> getConnectedNodes() {
+        Set<MapNode> own = new HashSet<>(getOriginalNodeList());
+        LinkedHashSet<MapNode> connected = new LinkedHashSet<>();
+        List<Connection> all = new ArrayList<>(connectionList);
+        all.addAll(otherOutgoing);
+        all.addAll(otherIncoming);
+        for (Connection connection : all) {
+            connected.add(connection.getStartNode());
+            connected.add(connection.getEndNode());
+        }
+        connected.removeAll(own);
+        connected.remove(null);
+        return new ArrayList<>(connected);
+    }
+
+    /**
      * The NodeBackup class is the main way the snapshot stores all the node/connection information
      * so it can be used to remove/restore the original nodes and connections at a later time
      */

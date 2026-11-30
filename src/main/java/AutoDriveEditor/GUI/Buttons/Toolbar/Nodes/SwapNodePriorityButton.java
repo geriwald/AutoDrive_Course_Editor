@@ -12,6 +12,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.LinkedList;
+import java.util.Collection;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.GUI.MapPanel.*;
@@ -147,6 +148,9 @@ public class SwapNodePriorityButton extends BaseButton {
             this.nodesPriorityChanged.add(nodeToChange);
             this.isStale = isStale();
         }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() { return this.nodesPriorityChanged; }
 
         public void undo(){
             suspendAutoSaving();
