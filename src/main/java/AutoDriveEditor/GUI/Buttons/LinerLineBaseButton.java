@@ -38,6 +38,15 @@ public abstract class LinerLineBaseButton extends BaseButton implements Shortcut
     @Override
     public String getModeSuffix() { return isIntermediateSecondary() ? getLocaleString("toolbar_mode_suffix_secondary") : null; }
 
+    @Override
+    public java.util.List<String> modeNames() { return java.util.Arrays.asList(getLocaleString("help_mode_normal"), getLocaleString("help_mode_secondary")); }
+
+    @Override
+    public int currentMode() { return isIntermediateSecondary() ? 1 : 0; }
+
+    @Override
+    public String modeNoun() { return getLocaleString("help_mode_noun_intermediate"); }
+
     /** The tooltip line that names the intermediate nodes the line adds. */
     protected String intermediateNodesLine() {
         String type = getLocaleString(isIntermediateSecondary() ? "toolbar_nodes_connection_intermediate_secondary" : "toolbar_nodes_connection_intermediate_normal");

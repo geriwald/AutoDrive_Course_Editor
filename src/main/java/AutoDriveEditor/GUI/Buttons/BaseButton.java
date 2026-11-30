@@ -376,6 +376,15 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
      * right click on the button switches it. The button then carries a corner mark. */
     public boolean hasModes() { return shortcutCycle() != null; }
 
+    /** @return the modes a right click on the button switches between, or null when it has none */
+    public java.util.List<String> modeNames() { return null; }
+
+    /** @return the index of the current mode in {@link #modeNames()} */
+    public int currentMode() { return 0; }
+
+    /** @return what the modes are about, after their names (e.g. "intermediate nodes"), or null */
+    public String modeNoun() { return null; }
+
     /** A short name of the current mode for the labelled row, or null in the default mode. */
     public String getModeSuffix() { return null; }
 

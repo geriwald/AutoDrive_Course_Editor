@@ -46,6 +46,15 @@ public class AddPrimaryNodeButton extends AddNodeBaseButton {
     public String getModeSuffix() { return isSecondary() ? getLocaleString("toolbar_mode_suffix_secondary") : null; }
 
     @Override
+    public java.util.List<String> modeNames() { return java.util.Arrays.asList(getLocaleString("help_mode_main"), getLocaleString("help_mode_secondary")); }
+
+    @Override
+    public int currentMode() { return isSecondary() ? 1 : 0; }
+
+    @Override
+    public String modeNoun() { return getLocaleString("help_mode_noun_nodes"); }
+
+    @Override
     public String getModeLabel() {
         return getLocaleString(isSecondary() ? "toolbar_label_mode_AddPrimaryNodeButton_secondary" : "toolbar_label_mode_AddPrimaryNodeButton_main");
     }

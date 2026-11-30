@@ -129,6 +129,7 @@ public class IconManager {
     public static final String BUTTON_ADD_NODE_REGULAR_ICON = "Add_Regular_Node_Icon";
     public static final String BUTTON_ADD_NODE_SUBPRIO_ICON = "Add_Subprio_Node_Icon";
     public static final String BUTTON_ADD_NORMAL_CONNECTION_ICON = "Add_Normal_Connection_Icon";
+    public static final String CHAIN_GUIDE_ICON = "Chain_Guide_Icon";
     public static final String BUTTON_ADD_SUBPRIO_NORMAL_CONNECTION_ICON = "Add_Subprio_Normal_Connection_Icon";
     public static final String BUTTON_ADD_DUAL_CONNECTION_ICON = "Add_Dual_Connection_Icon";
     public static final String BUTTON_ADD_SUBPRIO_DUAL_CONNECTION_ICON = "Add_Subprio_Dual_Connection_Icon";
@@ -316,6 +317,7 @@ public class IconManager {
         iconList.add(new EditorIcon(BUTTON_ADD_NODE_REGULAR_ICON, "editor/toolbar/buttons/add_node_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_ADD_NODE_SUBPRIO_ICON, "editor/toolbar/buttons/add_subprio_node_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_ADD_NORMAL_CONNECTION_ICON, "editor/toolbar/buttons/connection_regular_icon.svg", 20, 20));
+        iconList.add(new EditorIcon(CHAIN_GUIDE_ICON, "editor/toolbar/buttons/chain_guide_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_ADD_SUBPRIO_NORMAL_CONNECTION_ICON, "editor/toolbar/buttons/connection_regular_alt_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_ADD_DUAL_CONNECTION_ICON, "editor/toolbar/buttons/connection_dual_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_ADD_SUBPRIO_DUAL_CONNECTION_ICON, "editor/toolbar/buttons/connection_dual_alt_icon.svg", 20, 20));
