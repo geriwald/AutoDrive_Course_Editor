@@ -32,7 +32,7 @@ public class HelpLocaleKeysTest {
         assertKey("help_legend_column_main");
         assertKey("help_legend_column_secondary");
         assertKey("help_legend_secondary_rule");
-        assertKey("help_legend_row_two_way_mixed");
+        assertKey("help_legend_row_two_way_to_secondary");
     }
 
     @Test

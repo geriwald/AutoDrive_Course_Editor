@@ -125,17 +125,12 @@ public class LegendModelTest {
     }
 
     @Test
-    public void aMixedTwoWayLinkIsHalfNormalHalfSecondary() {
-        ConnectionEntry mixed = LegendModel.mixedDualEntry(COLOURS);
-        assertTrue(mixed.dual);
-        assertEquals(COLOURS.nodeRegular, mixed.fromNode);
-        assertEquals(COLOURS.nodeSubprio, mixed.toNode);
-        assertEquals("half next to the secondary node", COLOURS.connectDualSubprio, mixed.colour);
-        assertEquals("half next to the normal node", COLOURS.connectDual, mixed.startHalfColour);
-    }
-
-    @Test
-    public void otherLinksUseOneColourOnBothHalves() {
-        for (ConnectionEntry e : LegendModel.connectionEntries(COLOURS)) assertEquals(e.colour, e.startHalfColour);
+    public void aTwoWayLinkToASecondaryNodeIsWhollySecondary() {
+        ConnectionEntry e = LegendModel.twoWayToSecondaryEntry(COLOURS);
+        assertTrue(e.dual);
+        assertEquals("help_legend_row_two_way_to_secondary", e.labelKey);
+        assertEquals(COLOURS.nodeRegular, e.fromNode);
+        assertEquals(COLOURS.nodeSubprio, e.toNode);
+        assertEquals(COLOURS.connectDualSubprio, e.colour);
     }
 }

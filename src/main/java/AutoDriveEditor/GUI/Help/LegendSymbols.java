@@ -155,11 +155,7 @@ public final class LegendSymbols {
                 Polygon p = new Polygon();
                 // the map draws connections first, then the nodes on top
                 ConnectionDrawThread.drawConnection(g2, p, ax, cy, bx, cy, entry.dual, NODE, NODE * 2, bFilledArrows);
-                if (entry.dual) {
-                    // the way back draws the half next to the start node
-                    g2.setColor(entry.startHalfColour);
-                    ConnectionDrawThread.drawConnection(g2, p, bx, cy, ax, cy, true, NODE, NODE * 2, bFilledArrows);
-                }
+                if (entry.dual) ConnectionDrawThread.drawConnection(g2, p, bx, cy, ax, cy, true, NODE, NODE * 2, bFilledArrows);
                 drawNode(g2, entry.fromNode, ax, cy);
                 drawNode(g2, entry.toNode, bx, cy);
                 g2.dispose();

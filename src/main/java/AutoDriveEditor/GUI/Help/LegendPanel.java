@@ -47,11 +47,14 @@ public class LegendPanel extends JPanel implements Scrollable {
             connections.add(new JLabel(LegendSymbols.connection(row.main)));
             connections.add(new JLabel(LegendSymbols.connection(row.secondary)));
         }
-        LegendModel.ConnectionEntry mixed = LegendModel.mixedDualEntry(colours);
-        connections.add(new JLabel(getLocaleString(mixed.labelKey)));
-        connections.add(new JLabel(LegendSymbols.connection(mixed)), "span 2");
+        LegendModel.ConnectionEntry toSecondary = LegendModel.twoWayToSecondaryEntry(colours);
+        connections.add(new JLabel(getLocaleString(toSecondary.labelKey)));
+        connections.add(new JLabel(LegendSymbols.connection(toSecondary)), "span 2");
         add(connections);
-        add(dim(getLocaleString("help_legend_secondary_rule")), "gaptop 4");
+        // wraps to the panel width instead of being cut off
+        WrappedText rule = new WrappedText(getLocaleString("help_legend_secondary_rule"));
+        rule.setForeground(UIManager.getColor("Label.disabledForeground"));
+        add(rule, "gaptop 4, growx, wmin 0");
         revalidate();
         repaint();
     }
