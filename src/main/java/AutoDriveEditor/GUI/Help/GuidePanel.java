@@ -1,6 +1,7 @@
 package AutoDriveEditor.GUI.Help;
 
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
+import AutoDriveEditor.Classes.UI_Components.ScaledIcon;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.Managers.ButtonManager;
 import AutoDriveEditor.Managers.ShortcutManager;
@@ -25,7 +26,7 @@ public class GuidePanel extends JPanel implements Scrollable {
     private String shownSignature = "";
 
     public GuidePanel() {
-        super(new MigLayout("wrap 1, insets 6 8 8 8, gap 0 3"));
+        super(new MigLayout("wrap 1, insets 6 8 8 8, gap 0 3", "[grow, fill]"));
         // follows tool changes, setting changes and rebinds
         new Timer(300, e -> { if (isShowing()) refresh(false); }).start();
     }
@@ -49,7 +50,7 @@ public class GuidePanel extends JPanel implements Scrollable {
 
     String signature(ButtonManager.ButtonInterface tool) {
         StringBuilder sb = new StringBuilder();
-        sb.append(showShortcuts).append(tool == null ? "-" : tool.getButtonID()).append(getWidth() / 40)
+        sb.append(showShortcuts).append(tool == null ? "-" : tool.getButtonID())
                 .append(bMiddleMouseMove).append(GameControlRows.isOn());
         List<Shortcut> shortcuts = ShortcutManager.getAllShortcuts();
         if (showShortcuts && shortcuts != null) for (Shortcut s : shortcuts) sb.append(s.getKeyCode()).append(':').append(s.getModifier()).append(';');
@@ -63,13 +64,12 @@ public class GuidePanel extends JPanel implements Scrollable {
         if (!force && now.equals(shownSignature)) return;
         shownSignature = now;
         removeAll();
-        int width = Math.max(220, (getWidth() > 0 ? getWidth() : 360) - 24);
         if (showShortcuts) {
-            buildShortcuts(width);
+            buildShortcuts();
         } else if (tool != null) {
-            buildTool(tool, width);
+            buildTool(tool);
         } else {
-            buildNoTool(width);
+            buildNoTool();
         }
         revalidate();
         repaint();
@@ -79,7 +79,7 @@ public class GuidePanel extends JPanel implements Scrollable {
         return AutoDriveEditor.AutoDriveEditor.buttonManager == null ? null : AutoDriveEditor.AutoDriveEditor.buttonManager.getCurrentButton();
     }
 
-    private void buildTool(ButtonManager.ButtonInterface tool, int width) {
+    private void buildTool(ButtonManager.ButtonInterface tool) {
         String select = getLocaleString(MouseControls.areaSelectPhraseKey(bMiddleMouseMove));
         ToolGuides.Guide guide = ToolGuides.forButton(tool.getButtonID());
         // the tooltip gives the tool name and its shortcut
@@ -95,45 +95,43 @@ public class GuidePanel extends JPanel implements Scrollable {
             steps = ToolGuides.lines(tool.getInfoText(), select);
         }
 
-        add(title(name));
-        for (String s : what) add(wrapped(s, width));
+        add(header(tool, name));
+        for (String s : what) add(wrapped(s));
         // of the rest of the tooltip, only the shortcut line is worth repeating
-        for (String s : tooltip) if (s.contains("Shortcut")) add(dim(wrapped(s, width)));
+        for (String s : tooltip) if (s.contains("Shortcut")) add(dim(wrapped(s)));
 
         add(title(getLocaleString("help_textpanel_tool_mode")), "gaptop 8");
-        for (String s : steps) add(wrapped(s, width));
+        for (String s : steps) add(wrapped(s));
 
         if (GameControlRows.isSupported()) {
             add(title(getLocaleString("help_textpanel_game_mode")), "gaptop 8");
             if (!GameControlRows.isOn()) {
-                add(nudge(width));
+                add(nudge());
             } else {
                 List<GestureRow> rows = ToolGuides.gameRows(tool.getButtonID());
-                if (rows.isEmpty()) add(dim(wrapped(getLocaleString("help_textpanel_game_none"), width)));
+                if (rows.isEmpty()) add(dim(wrapped(getLocaleString("help_textpanel_game_none"))));
                 for (GestureRow r : rows) {
                     add(gesture(r), "gaptop 2");
-                    add(wrapped(getLocaleString(r.meaningKey), width - 16), "gapleft 16");
+                    add(wrapped(getLocaleString(r.meaningKey)), "gapleft 16");
                 }
             }
         }
     }
 
-    private void buildNoTool(int width) {
-        add(dim(wrapped(getLocaleString("help_textpanel_no_tool_hint"), width)));
+    private void buildNoTool() {
+        add(dim(wrapped(getLocaleString("help_textpanel_no_tool_hint"))));
         add(title(getLocaleString("help_section_mouse")), "gaptop 6");
-        JPanel rows = new JPanel(new MigLayout("wrap 2, insets 0, gap 8 3", "[][grow,fill]"));
-        rows.setOpaque(false);
+        // gesture on its own line, meaning under it: reads the same at any panel width
         for (GestureRow r : MouseControls.currentRows()) {
-            rows.add(gesture(r), "aligny top");
-            rows.add(wrapped(getLocaleString(r.meaningKey), width - 130));
+            add(gesture(r), "gaptop 2");
+            add(wrapped(getLocaleString(r.meaningKey)), "gapleft 16");
         }
-        add(rows);
         if (GameControlRows.isSupported()) {
-            add(GameControlRows.isOn() ? wrapped(getLocaleString("help_textpanel_game_active"), width) : nudge(width), "gaptop 8");
+            add(GameControlRows.isOn() ? wrapped(getLocaleString("help_textpanel_game_active")) : nudge(), "gaptop 8");
         }
     }
 
-    private void buildShortcuts(int width) {
+    private void buildShortcuts() {
         List<Shortcut> shortcuts = ShortcutManager.getAllShortcuts();
         if (shortcuts != null) {
             boolean first = true;
@@ -154,8 +152,49 @@ public class GuidePanel extends JPanel implements Scrollable {
             add(title(getLocaleString("help_textpanel_game_list")), "gaptop 8");
             for (GestureRow r : game) {
                 add(gesture(r), "gaptop 2");
-                add(wrapped(getLocaleString(r.meaningKey), width - 16), "gapleft 16");
+                add(wrapped(getLocaleString(r.meaningKey)), "gapleft 16");
             }
+        }
+    }
+
+    /** The tool's icon at 24 px and its name, a bit larger than the text, wrapped like it. */
+    private static JComponent header(ButtonManager.ButtonInterface tool, String name) {
+        JPanel header = new JPanel(new MigLayout("insets 0 0 4 0, gap 8 0", "[][grow, fill]"));
+        header.setOpaque(false);
+        AbstractButton button = tool instanceof BaseButton ? ((BaseButton) tool).getButton() : null;
+        Icon icon = button != null ? button.getIcon() : null;
+        if (icon instanceof ScaledIcon) icon = ((ScaledIcon) icon).getIcon();
+        if (icon != null) header.add(new JLabel(new ButtonIcon(button, icon, 24)), "aligny top");
+        WrappedText title = new WrappedText(name);
+        Font font = title.getFont();
+        title.setFont(font.deriveFont(Font.BOLD, font.getSize2D() * 1.2f));
+        header.add(title, "aligny center");
+        return header;
+    }
+
+    /** The tool's icon at a given size. Animated tool icons only paint on their own button, so it paints through it. */
+    private static final class ButtonIcon implements Icon {
+        private final AbstractButton button;
+        private final Icon icon;
+        private final int size;
+
+        ButtonIcon(AbstractButton button, Icon icon, int size) {
+            this.button = button;
+            this.icon = icon;
+            this.size = size;
+        }
+
+        @Override public int getIconWidth() { return size; }
+        @Override public int getIconHeight() { return size; }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g2.translate(x, y);
+            g2.scale(size / (double) icon.getIconWidth(), size / (double) icon.getIconHeight());
+            icon.paintIcon(button, g2, 0, 0);
+            g2.dispose();
         }
     }
 
@@ -178,22 +217,21 @@ public class GuidePanel extends JPanel implements Scrollable {
         return gesture;
     }
 
-    private static JLabel nudge(int width) {
-        JLabel nudge = wrapped(getLocaleString("help_textpanel_game_nudge"), width);
+    private static JComponent nudge() {
+        JComponent nudge = wrapped(getLocaleString("help_textpanel_game_nudge"));
         Color accent = UIManager.getColor("Component.accentColor");
         if (accent != null) nudge.setForeground(accent);
         return nudge;
     }
 
-    private static JLabel dim(JLabel label) {
+    private static <T extends JComponent> T dim(T label) {
         label.setForeground(UIManager.getColor("Label.disabledForeground"));
         return label;
     }
 
-    /** A label that wraps at the given width in pixels; Swing scales CSS px by about 4/3. */
-    static JLabel wrapped(String s, int widthPx) {
-        String html = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-        return new JLabel("<html><div style='width:" + (int) (widthPx * 0.75) + "px'>" + html + "</div></html>");
+    /** Text that wraps to the panel width, left-aligned. */
+    static WrappedText wrapped(String s) {
+        return new WrappedText(s);
     }
 
     // Scrollable: follow the viewport width so the text wraps to the panel
