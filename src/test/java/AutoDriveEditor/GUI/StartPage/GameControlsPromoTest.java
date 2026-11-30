@@ -1,6 +1,9 @@
 package AutoDriveEditor.GUI.StartPage;
 
+import AutoDriveEditor.GUI.Help.GestureRow;
 import org.junit.Test;
+
+import java.util.List;
 
 import java.util.Locale;
 import java.util.ResourceBundle;
@@ -30,8 +33,22 @@ public class GameControlsPromoTest {
         for (boolean on : new boolean[]{false, true}) {
             GameControlsPromo.Content c = GameControlsPromo.content(on);
             assertEquals("startpage_gc_title", c.titleKey);
-            assertTrue("two or three short lines", c.lineKeys.size() >= 2 && c.lineKeys.size() <= 3);
+            assertEquals("startpage_gc_line_game", c.introKey);
         }
+    }
+
+    @Test
+    public void listsTheFourKeyGesturesWithTheirGlyphs() {
+        List<GestureRow> g = GameControlsPromo.content(true).gestures;
+        assertEquals(4, g.size());
+        assertEquals(GestureRow.Mouse.LEFT_DRAG, g.get(0).mouse);
+        assertTrue(g.get(0).keys.isEmpty());
+        assertEquals(GestureRow.Mouse.LEFT_DRAG, g.get(1).mouse);
+        assertEquals(List.of("L-Shift"), g.get(1).keys);
+        assertEquals(GestureRow.Mouse.RIGHT_DRAG, g.get(2).mouse);
+        assertTrue(g.get(2).keys.isEmpty());
+        assertEquals(GestureRow.Mouse.LEFT_CLICK, g.get(3).mouse);
+        assertEquals(List.of("L-Ctrl"), g.get(3).keys);
     }
 
     @Test
@@ -41,9 +58,10 @@ public class GameControlsPromoTest {
             assertTrue(EN.containsKey(c.titleKey));
             assertTrue(EN.containsKey(c.actionKey));
             if (c.statusKey != null) assertTrue(EN.containsKey(c.statusKey));
-            for (String k : c.lineKeys) {
-                assertTrue(k, EN.containsKey(k));
-                assertTrue("short line: " + k, EN.getString(k).length() <= 64);
+            assertTrue(EN.containsKey(c.introKey));
+            for (GestureRow r : c.gestures) {
+                assertTrue(r.meaningKey, EN.containsKey(r.meaningKey));
+                assertTrue("short line: " + r.meaningKey, EN.getString(r.meaningKey).length() <= 48);
             }
         }
     }
