@@ -11,14 +11,14 @@ import static AutoDriveEditor.XMLConfig.EditorXML.*;
 /**
  * What the View menu shows or hides. Each item keeps its EditorConfig.xml flag; the component
  * that owns the item registers an applier that shows or hides it, and menus and buttons listen
- * to stay in step. The appliers get {@link #isDisplayed}, which keeps the Help and Legend panels
+ * to stay in step. The appliers get {@link #isDisplayed}, which keeps the Help, Legend and Checks panels
  * off the start page.
  */
 public final class ViewState {
 
     private static final Map<ViewItem, Consumer<Boolean>> appliers = new EnumMap<>(ViewItem.class);
     private static final List<Runnable> listeners = new ArrayList<>();
-    // the start page (no config loaded) hides the Help and Legend panels, whatever their setting
+    // the start page (no config loaded) hides the Help, Legend and Checks panels, whatever their setting
     private static boolean configLoaded;
 
     private ViewState() {}
@@ -27,6 +27,7 @@ public final class ViewState {
         switch (item) {
             case HELP_PANEL: return helpPanelState.visible;
             case LEGEND_PANEL: return legendPanelState.visible;
+            case CHECKS_PANEL: return checksPanelState.visible;
             case ACTION_BAR: return bActionBarVisible;
             case TOOL_BAR: return bToolBarVisible;
             case TEXT_PANEL: return bTextPanelVisible;
@@ -39,6 +40,7 @@ public final class ViewState {
         switch (item) {
             case HELP_PANEL: helpPanelState.visible = shown; break;
             case LEGEND_PANEL: legendPanelState.visible = shown; break;
+            case CHECKS_PANEL: checksPanelState.visible = shown; break;
             case ACTION_BAR: bActionBarVisible = shown; break;
             case TOOL_BAR: bToolBarVisible = shown; break;
             case TEXT_PANEL: bTextPanelVisible = shown; break;
@@ -55,7 +57,7 @@ public final class ViewState {
     }
 
     private static boolean hiddenOnStartPage(ViewItem item) {
-        return item == ViewItem.HELP_PANEL || item == ViewItem.LEGEND_PANEL;
+        return item == ViewItem.HELP_PANEL || item == ViewItem.LEGEND_PANEL || item == ViewItem.CHECKS_PANEL;
     }
 
     /** Called when a config is loaded or closed: the panels follow, their settings stay as they are. */

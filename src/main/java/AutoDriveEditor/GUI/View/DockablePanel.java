@@ -12,7 +12,7 @@ import static AutoDriveEditor.AutoDriveEditor.editor;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
- * Hosts a panel (Help, Legend) that is either docked in a column on the right of the map or
+ * Hosts a panel (Help, Legend, Checks) that is either docked in a column on the right of the map or
  * floating in a small undecorated window above it. Its {@link PanelState} keeps the choice and
  * the window bounds; the View menu shows and hides it through {@link ViewState}.
  */
@@ -120,7 +120,8 @@ public class DockablePanel {
                 window.validate();
                 window.setVisible(true);
             } else {
-                dock().add(frame, fillsDock ? "grow, pushy" : "growx");
+                // the panels that fill the column share the height left by the others evenly; those keep their height
+                dock().add(frame, fillsDock ? "grow, pushy, h 160:160" : "growx, hmin pref");
             }
         }
         updateDock();

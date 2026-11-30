@@ -6,7 +6,7 @@ import org.w3c.dom.Element;
 import static AutoDriveEditor.Classes.Util_Classes.XMLUtils.*;
 
 /**
- * Saved state of a dockable panel (Help, Legend): shown or not, docked or floating, and the
+ * Saved state of a dockable panel (Help, Legend, Checks): shown or not, docked or floating, and the
  * floating window bounds. Stored in EditorConfig.xml as [prefix]Visible, [prefix]Floating,
  * [prefix]X, [prefix]Y, [prefix]Width and [prefix]Height.
  */

@@ -1,4 +1,4 @@
-package AutoDriveEditor.GUI.Menus.ScanMenu;
+package AutoDriveEditor.GUI.Checks;
 
 import AutoDriveEditor.RoadNetwork.MapNode;
 import org.junit.Test;
@@ -14,8 +14,8 @@ public class HeightFixChangerNodesTest {
     public void reportsTheFixedNodes() {
         MapNode low = new MapNode(1, 0, -1, 0, MapNode.NODE_FLAG_REGULAR, false);
         MapNode fine = new MapNode(2, 5, 40, 5, MapNode.NODE_FLAG_REGULAR, false);
-        FixNodesHeightMenu.HeightFixChanger changer = new FixNodesHeightMenu.HeightFixChanger(
-                FixNodesHeightMenu.fixNodes(Arrays.asList(low, fine), (x, z) -> 40.0), false);
+        NodeHeightFix.HeightFixChanger changer = new NodeHeightFix.HeightFixChanger(
+                NodeHeightFix.fixNodes(Arrays.asList(low, fine), (x, z) -> 40.0), false);
         assertEquals(Collections.singletonList(low), changer.getChangedNodes());
     }
 }

@@ -1,23 +1,21 @@
-package AutoDriveEditor.GUI.Menus.ScanMenu;
+package AutoDriveEditor.GUI.Checks;
 
-import AutoDriveEditor.GUI.Menus.JMenuItemBase;
 import AutoDriveEditor.Managers.ChangeManager;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 
 import javax.swing.*;
-import java.awt.event.ActionEvent;
-import java.awt.geom.Point2D;
-import java.util.LinkedList;
-import java.util.Collection;
-import java.util.List;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedList;
+import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.MapImage.pdaImage;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
+import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
 import static AutoDriveEditor.XMLConfig.AutoSave.resumeAutoSaving;
 import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
 
@@ -26,53 +24,58 @@ import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
 // Fixes issue #57 ( https://github.com/KillBait/AutoDrive_Course_Editor/issues/57 )
 //
 
-public class OutOfBoundsFixMenu extends JMenuItemBase {
+/**
+ * Brings back nodes that lie beyond the map edge: every node whose X or Z is outside
+ * ±(map image half size × map scale) metres moves to the map centre (X 0, Z 0), keeping its
+ * height, as one undo step.
+ */
+public final class OutOfBoundsFix {
 
-    public static JMenuItem menu_OutOfBoundsFix;
+    private OutOfBoundsFix() {}
 
-    public OutOfBoundsFixMenu() {
-        menu_OutOfBoundsFix = makeMenuItem("menu_scan_fix_oob_nodes", false);
+    /** Half the map size in metres along X, the out-of-bounds limit. */
+    public static int halfExtentX() { return (pdaImage.getWidth() / 2) * mapScale; }
+
+    /** Half the map size in metres along Z. */
+    public static int halfExtentZ() { return (pdaImage.getHeight() / 2) * mapScale; }
+
+    /** Asks for confirmation with the bounds, then moves the nodes, selects them and centres the view on them. */
+    public static void confirmAndCentre() {
+        if (roadMap == null || pdaImage == null) return;
+        int halfX = halfExtentX(), halfZ = halfExtentZ();
+        String bounds = String.format("\n    X: %d to %d\n    Z: %d to %d", -halfX, halfX, -halfZ, halfZ);
+        int result = JOptionPane.showConfirmDialog(editor, getLocaleString("dialog_fix_out-of-bound_nodes") + bounds, "AutoDrive Editor", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) {
+            LOG.info("Cancelled out-of-bound node fix.");
+            return;
+        }
+        ChangeManager.Changeable change = moveToCentre(RoadMap.networkNodesList, halfX, halfZ);
+        if (change == null) return;
+        changeManager.addChangeable(change);
+        List<MapNode> moved = new ArrayList<>(change.getChangedNodes());
+        LOG.info("Moved {} out-of-bounds node(s) to the map centre", moved.size());
+        setStale(true);
+        selectOnly(moved);
+        getMapPanel().centreNodeInMapPanel(moved.get(0));
     }
 
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        super.actionPerformed(e);
-        if (roadMap != null) {
-
-            //determine bounds
-            int centerPointOffsetX = (pdaImage.getWidth() / 2) * mapScale;
-            int centerPointOffsetY = (pdaImage.getHeight() / 2) * mapScale;
-
-            String bounds = String.format("\n    X: %d to %d\n    Z: %d to %d", -centerPointOffsetX, centerPointOffsetX, -centerPointOffsetY, centerPointOffsetY);
-            int result = JOptionPane.showConfirmDialog(editor, getLocaleString("dialog_fix_out-of-bound_nodes") + bounds, "AutoDrive Editor", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
-            if (result == JOptionPane.OK_OPTION) {
-
-                CoordinateChanger coordChanger = new CoordinateChanger();
-                MapNode firstMapNode = null;
-                for (MapNode node : RoadMap.networkNodesList) {
-                    if ((node.x > centerPointOffsetX) || (node.x < -centerPointOffsetX) || (node.z > centerPointOffsetY) || (node.z < -centerPointOffsetY)) {
-                        if (EXPERIMENTAL)
-                            LOG.info("## fixOutOfBoundsNodes() ## found out-of-bounds node: ID={}, X={}, Y={}, Z={}", node.id, node.x, node.z, node.z);
-                        coordChanger.addCoordinateChange(node, 0, node.y, 0);
-                        node.x = 0.0;
-                        node.z = 0.0;
-                        //store first node found
-                        if (firstMapNode == null)
-                            firstMapNode = node;
-                    }
-                }
-                // Centre screen on first node found and add changes to change manager
-                if (firstMapNode != null) {
-                    Point2D target = worldPosToScreenPos(firstMapNode.x, firstMapNode.z);
-                    double x = (pdaImage.getWidth() >> 1) - target.getX();
-                    double y = (pdaImage.getHeight() >> 1) - target.getY();
-                    moveMapBy((int)x,(int)y);
-                    changeManager.addChangeable(coordChanger);
-                }
-            } else {
-                LOG.info("Cancelled out-of-bound node fix.");
-            }
+    /**
+     * Moves the nodes beyond ±halfX / ±halfZ (the rule of {@link NetworkChecks#outOfBounds}) to
+     * X 0, Z 0.
+     *
+     * @return the undo step, or null when no node was out of bounds
+     */
+    public static ChangeManager.Changeable moveToCentre(Collection<MapNode> nodes, int halfX, int halfZ) {
+        List<MapNode> outside = NetworkChecks.outOfBounds(NetworkSnapshot.of(nodes), halfX, halfZ).nodes;
+        if (outside.isEmpty()) return null;
+        CoordinateChanger coordChanger = new CoordinateChanger();
+        for (MapNode node : outside) {
+            if (EXPERIMENTAL) LOG.info("## fixOutOfBoundsNodes() ## found out-of-bounds node: ID={}, X={}, Y={}, Z={}", node.id, node.x, node.y, node.z);
+            coordChanger.addCoordinateChange(node, 0, node.y, 0);
+            node.x = 0.0;
+            node.z = 0.0;
         }
+        return coordChanger;
     }
 
     /**

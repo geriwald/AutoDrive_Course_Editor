@@ -5,7 +5,7 @@ import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.FlipDirectionButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SwapNodePriorityButton;
 import AutoDriveEditor.GUI.Menus.EditMenu.*;
-import AutoDriveEditor.GUI.Menus.ScanMenu.FixNodesHeightMenu;
+import AutoDriveEditor.GUI.Checks.NodeHeightFix;
 import AutoDriveEditor.Managers.MultiSelectManager;
 import AutoDriveEditor.RoadNetwork.Connection;
 import AutoDriveEditor.RoadNetwork.MapNode;
@@ -83,7 +83,7 @@ public class ActionsKeepSelectionTest {
     public void heightFixSelectsTheFixedNodes() {
         a.y = -1;
         c.y = 0;
-        FixNodesHeightMenu.applyHeightFix((x, z) -> 40.0);
+        NodeHeightFix.applyHeightFix((x, z) -> 40.0);
         assertSelected(a, c);
     }
 

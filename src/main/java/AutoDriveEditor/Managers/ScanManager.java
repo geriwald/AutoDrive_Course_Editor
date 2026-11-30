@@ -7,6 +7,7 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 
 import javax.swing.*;
+import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -23,6 +24,7 @@ import static AutoDriveEditor.RoadNetwork.RoadMap.networkNodesList;
 import static AutoDriveEditor.RoadNetwork.RoadMap.removeMapNode;
 import static AutoDriveEditor.XMLConfig.AutoSave.resumeAutoSaving;
 import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
+import static AutoDriveEditor.XMLConfig.EditorXML.overlapScanDistance;
 import static AutoDriveEditor.XMLConfig.GameXML.saveGameConfig;
 import static AutoDriveEditor.XMLConfig.GameXML.xmlConfigFile;
 import static AutoDriveEditor.XMLConfig.RoutesXML.saveRouteManagerXML;
@@ -30,12 +32,20 @@ import static AutoDriveEditor.XMLConfig.RoutesXML.saveRouteManagerXML;
 
 public class ScanManager {
 
-    public static final double searchDistance = 0.1;
+    public static final double DEFAULT_OVERLAP_DISTANCE = 0.1;
+    public static final double MIN_OVERLAP_DISTANCE = 0.01;
+    public static final double MAX_OVERLAP_DISTANCE = 10;
     private static final ProfileUtil treeInsertTimer = new ProfileUtil();
     private static final ProfileUtil treeSearchTimer = new ProfileUtil();
 
+    /** Keeps the distance in range, to the millimetre (it is stored as a float). */
+    public static double clampOverlapDistance(double distance) {
+        if (!(distance >= MIN_OVERLAP_DISTANCE)) return MIN_OVERLAP_DISTANCE;
+        return Math.round(Math.min(distance, MAX_OVERLAP_DISTANCE) * 1000) / 1000.0;
+    }
+
     public static void  scanNetworkForOverlapNodes() {
-        scanNetworkForOverlapNodes(searchDistance);
+        scanNetworkForOverlapNodes(overlapScanDistance);
     }
 
     @SuppressWarnings("UnusedReturnValue")
@@ -43,21 +53,35 @@ public class ScanManager {
 
         showInTextArea("Starting scan for overlapping nodes, search distance " + distance + " meters", true, true);
 
+        // start profile timers
+        treeSearchTimer.resetTimer();
+        treeSearchTimer.startTimer();
+        int numOverlaps = markOverlappingNodes(RoadMap.networkNodesList, distance);
+        treeSearchTimer.stopTimer();
+
+        showInTextArea("Network scan completed, Checked " + networkNodesList.size() + " Roadmap nodes --- Found " + numOverlaps + " nodes overlapping --- Time Taken " + treeSearchTimer.getTime(2) + "ms", true, true);
+        return numOverlaps;
+    }
+
+    /**
+     * Gives every node that has other nodes within {@code distance} metres the overlap warning,
+     * listing those nodes, and clears the warning of the others.
+     *
+     * @return the number of overlapping nodes
+     */
+    public static int markOverlappingNodes(Collection<MapNode> nodes, double distance) {
         // clear all previous warnings
-        for (MapNode node : RoadMap.networkNodesList) {
+        for (MapNode node : nodes) {
             node.clearWarningNodes();
             node.getWarningNodes().clear();
         }
 
-        // start profile timers
         if (bDebugLogScanManagerInfo) treeInsertTimer.startTimer();
-        treeSearchTimer.resetTimer();
-        treeSearchTimer.startTimer();
 
         // Create the KDTree and populate it with all the nodes from the network
         KDTree3D networkTree = new KDTree3D();
 
-        for (MapNode node : RoadMap.networkNodesList) {
+        for (MapNode node : nodes) {
             networkTree.insert(node);
         }
 
@@ -70,8 +94,8 @@ public class ScanManager {
         List<MapNode> nodesWithinDistance;
         int numOverlaps = 0;
         StringBuilder list = new StringBuilder();
-        for (MapNode mapNode : RoadMap.networkNodesList) {
-            nodesWithinDistance = networkTree.withinDistance(mapNode, 0.1);
+        for (MapNode mapNode : nodes) {
+            nodesWithinDistance = networkTree.withinDistance(mapNode, distance);
             if (!nodesWithinDistance.isEmpty()) {
                 numOverlaps++;
                 for (MapNode overlapNode : nodesWithinDistance) {
@@ -83,10 +107,7 @@ public class ScanManager {
                 }
             }
         }
-        treeSearchTimer.stopTimer();
-
         if (bDebugLogScanManagerInfo) { LOG.info("## ScanManager DEBUG ## KDTree matches {}", list); }
-        showInTextArea("Network scan completed, Checked " + networkNodesList.size() + " Roadmap nodes --- Found " + numOverlaps + " nodes overlapping --- Time Taken " + treeSearchTimer.getTime(2) + "ms", true, true);
         return numOverlaps;
     }
 
@@ -95,6 +116,7 @@ public class ScanManager {
         int result = 0;
 
         if (roadMap != null) {
+            double searchDistance = overlapScanDistance;
             double searchAreaHalf = searchDistance / 2;
 
             double worldStartX = node.x - searchAreaHalf;

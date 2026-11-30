@@ -14,7 +14,7 @@ public class WrappedText extends JComponent {
     // the width used to measure the text before the first layout
     private static final int FALLBACK_WIDTH = 300;
 
-    private final String text;
+    private String text;
     private int laidOutLines = -1;
 
     public WrappedText(String text) {
@@ -24,6 +24,16 @@ public class WrappedText extends JComponent {
     }
 
     public String getText() { return text; }
+
+    /** Changes the text; the layout follows when the number of lines changes. */
+    public void setText(String text) {
+        String newText = text == null ? "" : text;
+        if (newText.equals(this.text)) return;
+        this.text = newText;
+        laidOutLines = -1;
+        revalidate();
+        repaint();
+    }
 
     /** Breaks text into lines no wider than width; explicit line breaks are kept, too long words are cut. */
     public static List<String> wrapLines(String text, FontMetrics fm, int width) {

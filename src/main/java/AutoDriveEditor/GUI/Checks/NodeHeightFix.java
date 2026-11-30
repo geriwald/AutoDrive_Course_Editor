@@ -1,6 +1,5 @@
-package AutoDriveEditor.GUI.Menus.ScanMenu;
+package AutoDriveEditor.GUI.Checks;
 
-import AutoDriveEditor.GUI.Menus.JMenuItemBase;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 
@@ -8,7 +7,6 @@ import AutoDriveEditor.GUI.MapPanel;
 import AutoDriveEditor.Managers.ChangeManager;
 
 import javax.swing.*;
-import java.awt.event.ActionEvent;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -25,22 +23,21 @@ import static AutoDriveEditor.GUI.MapPanel.setStale;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
 
-public class FixNodesHeightMenu extends JMenuItemBase {
-
-    public static JMenuItem menu_FixNodesHeight;
+/**
+ * Puts nodes with an unusable height back on the terrain: Y not a number, Y &lt;= 0 (the legacy
+ * -1 included) or more than {@link #BELOW_TERRAIN_THRESHOLD} metres under the heightmap.
+ */
+public final class NodeHeightFix {
 
     // A node more than this many metres under the heightmap is treated as invalid.
     // Nodes above the terrain, or less than this below it, are left alone so
     // that bridges, tunnels and underpasses keep their height.
     public static final double BELOW_TERRAIN_THRESHOLD = 2.0;
 
-    public FixNodesHeightMenu() {
-        menu_FixNodesHeight = makeMenuItem("menu_scan_fix_node_height", false);
-    }
+    private NodeHeightFix() {}
 
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        super.actionPerformed(e);
+    /** Asks for confirmation, then fixes the network against the loaded heightmap. */
+    public static void confirmAndFix() {
         if (roadMap != null) {
             int result = JOptionPane.showConfirmDialog(editor, getLocaleString("dialog_fix_node_height"), "AutoDrive Editor", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
             if (result == JOptionPane.OK_OPTION) {
