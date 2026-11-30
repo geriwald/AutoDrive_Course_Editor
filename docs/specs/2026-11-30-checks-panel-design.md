@@ -114,7 +114,7 @@ Proposed, not built: a speed heat overlay on the map colouring each node by its 
 Every node a check flags shows the editor's warning badge, recoloured by severity (error red,
 warning yellow as the overlap badge, info blue); one badge per node, the worst wins, together
 with the overlap mark of a scan and the old Y = -1 badge. The hover box lists every finding of
-the node, one line each (« Buried 3.2 m under the ground », « Dead end: no way on », « Turn
+the node, one line each; reverse links are counted in the panel but not badged, since every one of them is driven slowly (« Buried 3.2 m under the ground », « Dead end: no way on », « Turn
 72°, AutoDrive slows to 3 km/h »…). The findings are built on the worker with each run;
 check badges are drawn only once nodes are drawn. View › « Show Check Badges on the Map »
 (key `ShowCheckBadges`, on by default) hides them; the overlap scan badge stays as before.

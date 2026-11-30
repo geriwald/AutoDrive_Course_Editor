@@ -89,4 +89,17 @@ public class CheckFindingsTest {
                 String.format(en.getString(n.key), n.args);
             }
     }
+
+    @Test
+    public void reverseLinksAreNotBadged() {
+        // every reverse link is driven slowly: a badge on each would tell nothing
+        MapNode a = new MapNode(1, 0, GROUND, 0, 0, false), b = new MapNode(2, 10, GROUND, 0, 0, false), c = new MapNode(3, 20, GROUND, 0, 0, false);
+        oneWay(a, b);
+        oneWay(b, a);
+        b.outgoing.add(c);   // reverse
+        c.outgoing.add(b);   // reverse
+        ChecksRunner.Report r = report(a, b, c);
+        assertFalse(r.get(ChecksRunner.Check.REVERSE_LINKS).nodes.isEmpty());
+        for (NodeFindings f : CheckFindings.build(r).values()) assertFalse(keys(f).contains("finding_reverse"));
+    }
 }
