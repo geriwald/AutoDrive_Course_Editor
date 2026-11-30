@@ -78,7 +78,7 @@ public abstract class AddNodeBaseButton extends BaseButton {
     @Override
     public void onButtonSelect() {
         isActive = true;
-        calcPosition(currentMouseX, currentMouseY, false);
+        calcPosition(currentMouseX, currentMouseY, false, false);
     }
 
     @Override
@@ -91,7 +91,7 @@ public abstract class AddNodeBaseButton extends BaseButton {
 
     @Override
     public void mouseMoved(MouseEvent e) {
-        if (isActive) calcPosition(e.getX(), e.getY(), e.isAltDown());
+        if (isActive) calcPosition(e.getX(), e.getY(), e.isAltDown(), e.isShiftDown());
     }
 
     @Override
@@ -99,7 +99,7 @@ public abstract class AddNodeBaseButton extends BaseButton {
         if (e.getButton() == MouseEvent.BUTTON1) {
             if (isActive) {
                 // the preview may be stale if the mouse did not move since the last click
-                calcPosition(e.getX(), e.getY(), e.isAltDown());
+                calcPosition(e.getX(), e.getY(), e.isAltDown(), e.isShiftDown());
                 if (previewHit != null) {
                     insertNodeOnConnection(previewHit, nodeType);
                 } else {
@@ -112,21 +112,21 @@ public abstract class AddNodeBaseButton extends BaseButton {
         }
     }
 
-    private void calcPosition(int screenPosX, int screenPosY, boolean bypassNodeSnap) {
+    /**
+     * Shift held on the event swaps grid snapping for this placement. The event's own Shift state
+     * is used: the key-binding flag MapPanel.bIsShiftPressed stays set when Shift is released with
+     * Ctrl still held, or while another window has the focus, and then snapped to the grid with
+     * grid snapping off.
+     */
+    public static boolean snapsToGrid(boolean gridSnapEnabled, boolean shiftDown) {
+        return gridSnapEnabled != shiftDown;
+    }
+
+    private void calcPosition(int screenPosX, int screenPosY, boolean bypassNodeSnap, boolean shiftDown) {
         previewSnap = null;
-        if (bGridSnapEnabled) {
-            if (bIsShiftPressed) {
-                previewWorldPos = screenPosToWorldPos(screenPosX, screenPosY);
-            } else {
-                previewWorldPos = calcWorldSnapPosition(screenPosX, screenPosY);
-            }
-        } else {
-            if (bIsShiftPressed) {
-                previewWorldPos = calcWorldSnapPosition(screenPosX, screenPosY);
-            } else {
-                previewWorldPos = screenPosToWorldPos(screenPosX, screenPosY);
-            }
-        }
+        previewWorldPos = snapsToGrid(bGridSnapEnabled, shiftDown)
+                ? calcWorldSnapPosition(screenPosX, screenPosY)
+                : screenPosToWorldPos(screenPosX, screenPosY);
         if (bNodeSnapEnabled) {
             // node snapping wins over the grid on every axis it snaps; the grid keeps the other axis
             Point2D raw = screenPosToWorldPos(screenPosX, screenPosY);
