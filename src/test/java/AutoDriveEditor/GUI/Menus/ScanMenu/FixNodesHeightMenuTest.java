@@ -1,6 +1,10 @@
 package AutoDriveEditor.GUI.Menus.ScanMenu;
 
+import AutoDriveEditor.RoadNetwork.MapNode;
 import org.junit.Test;
+
+import java.util.Arrays;
+import java.util.List;
 
 import static AutoDriveEditor.GUI.Menus.ScanMenu.FixNodesHeightMenu.BELOW_TERRAIN_THRESHOLD;
 import static AutoDriveEditor.GUI.Menus.ScanMenu.FixNodesHeightMenu.isNodeHeightInvalid;
@@ -60,5 +64,20 @@ public class FixNodesHeightMenuTest {
         assertFalse(isNodeHeightInvalid(0, -1));
         assertFalse(isNodeHeightInvalid(-1, -1));
         assertFalse(isNodeHeightInvalid(0, Double.NaN));
+    }
+
+    @Test
+    public void fixNodesReturnsOneChangePerFixedNodeAndUndoRestores() {
+        MapNode bad = new MapNode(1, 0, -1, 0, 0, false);
+        MapNode good = new MapNode(2, 0, TERRAIN, 0, 0, false);
+        List<FixNodesHeightMenu.NodeHeightChange> changes =
+                FixNodesHeightMenu.fixNodes(Arrays.asList(bad, good), (x, z) -> TERRAIN);
+        assertEquals(1, changes.size());
+        assertEquals(TERRAIN, bad.y, 0.0);
+        FixNodesHeightMenu.HeightFixChanger changer = new FixNodesHeightMenu.HeightFixChanger(changes, false);
+        changer.applyOldHeights();
+        assertEquals(-1, bad.y, 0.0);
+        changer.applyNewHeights();
+        assertEquals(TERRAIN, bad.y, 0.0);
     }
 }
