@@ -180,9 +180,8 @@ public class GameControlsController<N> {
         boolean acted = false;
         boolean adjustedPaths = false;
 
-        // editor addition, in place of the game's subprio toggles: in the Select tool a left Shift + click
-        // selects; the tool toggles the clicked node itself, this drops the pending node into the selection
-        // a left Shift + click is a selection click of the Select tool: like a plain click, it ends a chain
+        // editor rule, in place of the game's subprio toggles: a left Shift + click is a selection click
+        // of the Select tool; like a plain click, it ends a chain
         if (only(mods, LEFT_SHIFT)) {
             if (selected == null) return false;
             selected = null;
