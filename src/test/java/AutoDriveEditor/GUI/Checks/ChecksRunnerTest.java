@@ -66,4 +66,11 @@ public class ChecksRunnerTest {
             }
         }
     }
+
+    @Test
+    public void theReportCarriesTheFindingsOfEachNode() {
+        MapNode far = new MapNode(2, 3000, -1, 0, 0, false);
+        ChecksRunner.Report report = ChecksRunner.compute(inputs(true, new MapNode(1, 0, 50, 0, 0, false), far));
+        assertEquals(CheckStatus.ERROR, report.findings.get(far).severity);
+    }
 }

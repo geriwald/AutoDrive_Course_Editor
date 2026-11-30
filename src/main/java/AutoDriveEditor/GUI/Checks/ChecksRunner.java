@@ -40,6 +40,14 @@ public final class ChecksRunner {
         return t;
     });
 
+    // read by the map renderer and the hover box; replaced whole by each report
+    private static volatile Map<AutoDriveEditor.RoadNetwork.MapNode, NodeFindings> latestFindings = Collections.emptyMap();
+
+    /** What the latest checks found on this node, or null. */
+    public static NodeFindings findingsOf(AutoDriveEditor.RoadNetwork.MapNode node) {
+        return latestFindings.get(node);
+    }
+
     private final ChangeDebouncer debouncer = new ChangeDebouncer(DEBOUNCE_MS);
     private final AsyncLoader<Report> loader = new AsyncLoader<>(WORKER, SwingUtilities::invokeLater);
     private final Consumer<Report> onReport;
@@ -87,6 +95,7 @@ public final class ChecksRunner {
             StringBuilder times = new StringBuilder();
             for (Check c : Check.values()) times.append(", ").append(c.name().toLowerCase(Locale.ROOT)).append(' ').append(fmt(report.get(c).millis));
             LOG.info("Checks: {} nodes, snapshot {} ms on the EDT; off the EDT (ms){}, total {}", report.nodeCount, fmt(snapshotMillis), times, fmt(report.totalMillis));
+            latestFindings = report.findings;
             onReport.accept(report);
         }, e -> LOG.warn("Checks failed: {}", e.getMessage()));
     }
@@ -117,6 +126,7 @@ public final class ChecksRunner {
         results.add(timed(() -> NetworkChecks.reverseLinks(in.snapshot)));
         results.add(timed(() -> NetworkChecks.outOfBounds(in.snapshot, in.halfX, in.halfZ)));
         Report report = new Report(results, in.snapshot.size());
+        report.findings = CheckFindings.build(report);
         report.totalMillis = (System.nanoTime() - all) / 1e6;
         return report;
     }
@@ -159,6 +169,8 @@ public final class ChecksRunner {
         public final List<CheckResult> results;
         public final int nodeCount;
         public double totalMillis, snapshotMillis;
+        /** each flagged node with what the checks say about it, built on the worker */
+        public Map<AutoDriveEditor.RoadNetwork.MapNode, NodeFindings> findings = Collections.emptyMap();
 
         Report(List<CheckResult> results, int nodeCount) {
             this.results = Collections.unmodifiableList(results);
