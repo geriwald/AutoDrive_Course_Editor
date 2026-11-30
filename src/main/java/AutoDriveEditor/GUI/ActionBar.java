@@ -130,6 +130,12 @@ public class ActionBar extends JPanel {
             repaint();
         });
 
+        // hiding the Action Bar keeps its shortcuts: they are registered on the map panel
+        ViewState.setApplier(ViewItem.ACTION_BAR, shown -> {
+            setVisible(shown);
+            if (getParent() != null) getParent().revalidate();
+        });
+        setVisible(bActionBarVisible);
         instance = this;
         setLabelsShown(bToolbarLabels);
 

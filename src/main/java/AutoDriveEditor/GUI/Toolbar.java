@@ -15,6 +15,8 @@ import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.DeleteMarkerButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.EditMarkerButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.*;
 import AutoDriveEditor.Managers.GameControlsManager;
+import AutoDriveEditor.GUI.View.ViewItem;
+import AutoDriveEditor.GUI.View.ViewState;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
@@ -27,6 +29,7 @@ import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.XMLConfig.EditorXML.bSimplifiedAlignment;
 import static AutoDriveEditor.XMLConfig.EditorXML.bToolbarLabels;
+import static AutoDriveEditor.XMLConfig.EditorXML.bToolBarVisible;
 
 public class Toolbar extends JPanel {
 
@@ -139,6 +142,9 @@ public class Toolbar extends JPanel {
         setLabelsShown(bToolbarLabels);
         GameControlsManager.updateToolbar();
         instance = this;
+        // hiding the Tool Bar keeps its shortcuts: they are registered on the map panel
+        ViewState.setApplier(ViewItem.TOOL_BAR, this::setVisible);
+        setVisible(bToolBarVisible);
         applySimplifiedAlignment();
 
         // Calculate toolbar location

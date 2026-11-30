@@ -56,6 +56,10 @@ public class EditorXML {
     public static boolean bUndoRedoVisible = true;
     public static boolean bCopyPasteVisible = true;
     public static boolean bToolbarLabels = false;
+    public static final boolean DEFAULT_ACTION_BAR_VISIBLE = true;
+    public static final boolean DEFAULT_TOOL_BAR_VISIBLE = true;
+    public static boolean bActionBarVisible = DEFAULT_ACTION_BAR_VISIBLE;
+    public static boolean bToolBarVisible = DEFAULT_TOOL_BAR_VISIBLE;
     public static boolean bSimplifiedAlignment = true;
     public static final PanelState helpPanelState = new PanelState("HelpPanel");
     public static final PanelState legendPanelState = new PanelState("LegendPanel");
@@ -244,6 +248,8 @@ public class EditorXML {
 
             bCopyPasteVisible = getBooleanValue(rootElement, "CopyPasteVisible", true);
             helpPanelState.read(rootElement);
+            bActionBarVisible = getBooleanValue(rootElement, "ActionBarVisible", DEFAULT_ACTION_BAR_VISIBLE);
+            bToolBarVisible = getBooleanValue(rootElement, "ToolBarVisible", DEFAULT_TOOL_BAR_VISIBLE);
             legendPanelState.read(rootElement);
 //            public static boolean bCopyPasteVisible = true;
             bUseOnlineMapImages = getBooleanValue(rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
@@ -565,6 +571,8 @@ public class EditorXML {
             setBooleanValue(doc, rootElement, "UndoRedoVisible", bUndoRedoVisible);
             setBooleanValue(doc, rootElement, "CopyPasteVisible", bCopyPasteVisible);
             helpPanelState.write(doc, rootElement);
+            setBooleanValue(doc, rootElement, "ActionBarVisible", bActionBarVisible);
+            setBooleanValue(doc, rootElement, "ToolBarVisible", bToolBarVisible);
             legendPanelState.write(doc, rootElement);
 //            bCopyPasteVisible
             setBooleanValue(doc, rootElement, "Check_Online_MapImages", bUseOnlineMapImages);

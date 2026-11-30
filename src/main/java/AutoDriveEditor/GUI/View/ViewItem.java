@@ -4,6 +4,8 @@ package AutoDriveEditor.GUI.View;
 public enum ViewItem {
     HELP_PANEL("menu_view_help_panel"),
     LEGEND_PANEL("menu_view_legend_panel"),
+    ACTION_BAR("menu_view_action_bar"),
+    TOOL_BAR("menu_view_tool_bar"),
     TEXT_PANEL("menu_view_text_panel"),
     UNDO_REDO("menu_view_undo_redo"),
     COPY_PASTE("menu_view_copy_paste");
