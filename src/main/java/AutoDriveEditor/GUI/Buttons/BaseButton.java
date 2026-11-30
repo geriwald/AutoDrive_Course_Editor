@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons;
 
+import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Managers.RenderManager.Drawable;
 import AutoDriveEditor.Managers.ShortcutManager;
@@ -248,22 +249,6 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
      * @param targetNode End point of the connection arrow
      * @param dualConnection Should it be drawn as a dual connection
      */
-    /**
-     * Same as {@link #drawArrowBetween(Graphics, Point2D, Point2D, boolean, Color)}, with the half
-     * of a two-way link next to the start node drawn in startHalfColour, since each half is
-     * coloured by the node it leads into.
-     */
-    public static void drawArrowBetween(Graphics g, Point2D startNode, Point2D targetNode, boolean dualConnection, Color colour, Color startHalfColour) {
-        drawArrowBetween(g, startNode, targetNode, dualConnection, colour);
-        if (!dualConnection || startHalfColour.equals(colour)) return;
-        Graphics2D gHalf = (Graphics2D) g.create();
-        double angleRad = Math.atan2(startNode.getY() - targetNode.getY(), startNode.getX() - targetNode.getX());
-        gHalf.setColor(startHalfColour);
-        gHalf.drawLine((int) (startNode.getX() - nodeSizeScaledHalf * Math.cos(angleRad)), (int) (startNode.getY() - nodeSizeScaledHalf * Math.sin(angleRad)),
-                (int) ((startNode.getX() + targetNode.getX()) / 2), (int) ((startNode.getY() + targetNode.getY()) / 2));
-        gHalf.dispose();
-    }
-
     public static void drawArrowBetween(Graphics g, Point2D startNode, Point2D targetNode, boolean dualConnection, Color colour) {
 
         Graphics2D gTrans = (Graphics2D) g.create();
@@ -383,8 +368,9 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
         }
     }
 
-    /** Colour of a link leading into endNode, see ConnectionDrawThread.regularColour(). */
+    /** Colour of a link leading into endNode (into both nodes for a two-way link), see ConnectionDrawThread. */
     public static Color getConnectionColour(MapNode startNode, MapNode endNode, Connection.ConnectionType type) {
+        if (type == Connection.ConnectionType.DUAL) return ConnectionDrawThread.dualColour(startNode.getFlag(), endNode.getFlag());
         return type.getColor(endNode);
     }
 }

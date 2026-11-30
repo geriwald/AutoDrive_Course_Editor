@@ -52,23 +52,18 @@ public class ConnectionDrawThread implements Runnable{
 
     // A link is secondary when it leads into a secondary node, like AutoDrive's route cost
     // (PathCalculation.lua applies its x20 factor when entering a subprio node). Only the
-    // subprio bit counts, see MapNode.isSubprio(). A two-way link is drawn as two halves,
-    // each coloured by the node it leads into.
+    // subprio bit counts, see MapNode.isSubprio(). A two-way link leads into both of its
+    // nodes, so it is secondary when either node is.
     public static Color regularColour(int targetFlag) {
         return isSubprio(targetFlag) ? colourConnectSubprio : colourConnectRegular;
     }
 
-    public static Color dualColour(int targetFlag) {
-        return isSubprio(targetFlag) ? colourConnectDualSubprio : colourConnectDual;
+    public static Color dualColour(int startFlag, int endFlag) {
+        return isSubprio(startFlag) || isSubprio(endFlag) ? colourConnectDualSubprio : colourConnectDual;
     }
 
     public static Color reverseColour(int targetFlag) {
         return isSubprio(targetFlag) ? colourConnectReverseSubprio : colourConnectReverse;
-    }
-
-    /** The middle of a link, where the half drawn for each direction of a two-way link starts. */
-    public static double[] dualHalfStart(double sx, double sy, double ex, double ey) {
-        return new double[]{(sx + ex) / 2, (sy + ey) / 2};
     }
 
     public static void setVisibleNodes(ArrayList<MapNode> nodeList) {
@@ -119,7 +114,7 @@ public class ConnectionDrawThread implements Runnable{
                                 } else if (RoadMap.isDual(mapNode, outgoing)) {
                                     if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
                                         // for node type preview, if either node is subprio draw both arrows the correct colour
-                                        drawList.add(new ConnectionDrawList(nodePos, outPos, dualColour(outFlag), true, hidden));
+                                        drawList.add(new ConnectionDrawList(nodePos, outPos, dualColour(mapNodeFlag, outFlag), true, hidden));
                                     }
                                 } else if (RoadMap.isReverse(mapNode, outgoing) || RoadMap.isCrossedReverse(mapNode, outgoing)) {
                                     if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
@@ -234,13 +229,7 @@ public class ConnectionDrawThread implements Runnable{
                     }
                 }
             }
-            if (mapNode.isDual) {
-                // each direction draws the half next to the node it leads into
-                double[] mid = dualHalfStart(sx, sy, ex, ey);
-                gTrans.drawLine((int) mid[0], (int) mid[1], (int) (ex + offsetX), (int) (ey + offsetY));
-            } else {
-                gTrans.drawLine((int) (sx - offsetX), (int) (sy - offsetY), (int) (ex + offsetX), (int) (ey + offsetY));
-            }
+            gTrans.drawLine((int) (sx - offsetX), (int) (sy - offsetY), (int) (ex + offsetX), (int) (ey + offsetY));
         }
         return skipped;
     }
