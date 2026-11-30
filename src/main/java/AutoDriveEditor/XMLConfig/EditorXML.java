@@ -207,7 +207,8 @@ public class EditorXML {
     public static boolean bShowParkingIcons = true;
     public static boolean bShowJunctionNodes = true;
     // Centred: one arrowhead in the middle of one-way links, none on dual links; Classic: arrowheads at the end node
-    public static final boolean DEFAULT_CENTRED_ARROWS = false;
+    // local build: Géraud prefers the centred style; upstream keeps the classic arrows
+    public static final boolean DEFAULT_CENTRED_ARROWS = true;
     public static boolean bCentredArrows = DEFAULT_CENTRED_ARROWS;
     public static boolean bShowSelectedNodeID = false;
 
