@@ -24,6 +24,7 @@ import static AutoDriveEditor.RoadNetwork.RoadMap.networkNodesList;
 import static AutoDriveEditor.RoadNetwork.RoadMap.removeMapNode;
 import static AutoDriveEditor.XMLConfig.AutoSave.resumeAutoSaving;
 import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
+import static AutoDriveEditor.XMLConfig.EditorXML.overlapScanDistance;
 import static AutoDriveEditor.XMLConfig.GameXML.saveGameConfig;
 import static AutoDriveEditor.XMLConfig.GameXML.xmlConfigFile;
 import static AutoDriveEditor.XMLConfig.RoutesXML.saveRouteManagerXML;
@@ -31,12 +32,20 @@ import static AutoDriveEditor.XMLConfig.RoutesXML.saveRouteManagerXML;
 
 public class ScanManager {
 
-    public static final double searchDistance = 0.1;
+    public static final double DEFAULT_OVERLAP_DISTANCE = 0.1;
+    public static final double MIN_OVERLAP_DISTANCE = 0.01;
+    public static final double MAX_OVERLAP_DISTANCE = 10;
     private static final ProfileUtil treeInsertTimer = new ProfileUtil();
     private static final ProfileUtil treeSearchTimer = new ProfileUtil();
 
+    /** Keeps the distance in range, to the millimetre (it is stored as a float). */
+    public static double clampOverlapDistance(double distance) {
+        if (!(distance >= MIN_OVERLAP_DISTANCE)) return MIN_OVERLAP_DISTANCE;
+        return Math.round(Math.min(distance, MAX_OVERLAP_DISTANCE) * 1000) / 1000.0;
+    }
+
     public static void  scanNetworkForOverlapNodes() {
-        scanNetworkForOverlapNodes(searchDistance);
+        scanNetworkForOverlapNodes(overlapScanDistance);
     }
 
     @SuppressWarnings("UnusedReturnValue")
@@ -107,6 +116,7 @@ public class ScanManager {
         int result = 0;
 
         if (roadMap != null) {
+            double searchDistance = overlapScanDistance;
             double searchAreaHalf = searchDistance / 2;
 
             double worldStartX = node.x - searchAreaHalf;

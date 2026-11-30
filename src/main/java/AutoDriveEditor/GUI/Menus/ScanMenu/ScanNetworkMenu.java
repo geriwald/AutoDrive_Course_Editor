@@ -11,7 +11,7 @@ import static AutoDriveEditor.AutoDriveEditor.editor;
 import static AutoDriveEditor.GUI.MapPanel.mapScale;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.ScanManager.scanNetworkForOverlapNodes;
-import static AutoDriveEditor.Managers.ScanManager.searchDistance;
+import static AutoDriveEditor.XMLConfig.EditorXML.overlapScanDistance;
 
 public class ScanNetworkMenu extends JMenuItemBase {
 
@@ -24,7 +24,7 @@ public class ScanNetworkMenu extends JMenuItemBase {
     @Override
     public void actionPerformed(ActionEvent e) {
         super.actionPerformed(e);
-        JTextField mergeDistance = new JTextField(String.valueOf(searchDistance));
+        JTextField mergeDistance = new JTextField(String.valueOf(overlapScanDistance));
         JLabel labelDistance = new JLabel(" ");
         PlainDocument docX = (PlainDocument) mergeDistance.getDocument();
         docX.setDocumentFilter(new LabelNumberFilter(labelDistance, 0, 2048 * mapScale, true, false));

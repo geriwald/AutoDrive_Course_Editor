@@ -30,4 +30,19 @@ public class OverlapScanDistanceTest {
         assertEquals(0, ScanManager.markOverlappingNodes(nodes, 0.05));
         assertFalse(nodes.get(0).hasWarning());
     }
+
+    @Test
+    public void theDistanceSettingDefaultsToTenCentimetres() {
+        assertEquals(0.1, ScanManager.DEFAULT_OVERLAP_DISTANCE, 0);
+    }
+
+    @Test
+    public void theDistanceSettingIsClamped() {
+        assertEquals(ScanManager.MIN_OVERLAP_DISTANCE, ScanManager.clampOverlapDistance(0), 0);
+        assertEquals(ScanManager.MIN_OVERLAP_DISTANCE, ScanManager.clampOverlapDistance(Double.NaN), 0);
+        assertEquals(ScanManager.MAX_OVERLAP_DISTANCE, ScanManager.clampOverlapDistance(1e6), 0);
+        assertEquals(0.25, ScanManager.clampOverlapDistance(0.25), 0);
+        // read back from a float in EditorConfig.xml
+        assertEquals(0.1, ScanManager.clampOverlapDistance((float) 0.1), 0);
+    }
 }

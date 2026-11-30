@@ -24,6 +24,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 
 import AutoDriveEditor.GUI.View.PanelState;
+import AutoDriveEditor.Managers.ScanManager;
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
@@ -114,6 +115,8 @@ public class EditorXML {
     public static Boolean bCreateLinearLineEndNode = false;
     public static Boolean bFilledArrows = true;
     public static double linearLineNodeDistance = 12;
+    // nodes closer than this (metres, 3D) are overlapping, for the Checks panel and the overlap scan
+    public static double overlapScanDistance = ScanManager.DEFAULT_OVERLAP_DISTANCE;
     public static float hiddenNodesTransparencyLevel = 1f;
 
     //
@@ -282,6 +285,7 @@ public class EditorXML {
             hiddenNodesTransparencyLevel = getFloatValue(rootElement, "HiddenNodeTransparency", hiddenNodesTransparencyLevel);
             bCreateLinearLineEndNode = getBooleanValue(rootElement, "CreateLinearLineEndNode", bCreateLinearLineEndNode);
             linearLineNodeDistance = NodeSpacing.clamp(getFloatValue(rootElement, "LinearLineNodeDistance", (float) linearLineNodeDistance));
+            overlapScanDistance = ScanManager.clampOverlapDistance(getFloatValue(rootElement, "OverlapScanDistance", (float) overlapScanDistance));
             bUseRectangularSelection = getBooleanValue(rootElement, "UseRectangularSelection", bUseRectangularSelection);
             bRotationSnapEnabled = getBooleanValue(rootElement, "RotationSnapEnabled", bRotationSnapEnabled);
             bShowMarkerNames = getBooleanValue(rootElement, "ShowMarkerNames", bShowMarkerNames);
@@ -609,6 +613,7 @@ public class EditorXML {
             setFloatValue(doc, rootElement, "HiddenNodeTransparency", hiddenNodesTransparencyLevel);
             setBooleanValue(doc, rootElement, "CreateLinearLineEndNode", bCreateLinearLineEndNode);
             setFloatValue(doc, rootElement, "LinearLineNodeDistance", (float) linearLineNodeDistance);
+            setFloatValue(doc, rootElement, "OverlapScanDistance", (float) overlapScanDistance);
             setBooleanValue(doc, rootElement, "UseRectangularSelection", bUseRectangularSelection);
             setBooleanValue(doc, rootElement, "ShowMarkerNames", bShowMarkerNames);
             setBooleanValue(doc, rootElement, "ShowSelectedNodeID", bShowSelectedNodeID);
