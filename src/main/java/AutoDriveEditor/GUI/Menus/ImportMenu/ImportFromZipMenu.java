@@ -1,6 +1,7 @@
 package AutoDriveEditor.GUI.Menus.ImportMenu;
 
 import AutoDriveEditor.Classes.Util_Classes.FSUtils;
+import AutoDriveEditor.Classes.Util_Classes.MapImageAliases;
 import AutoDriveEditor.Classes.Util_Classes.XMLUtils;
 import AutoDriveEditor.GUI.Menus.JMenuItemBase;
 import AutoDriveEditor.Import.DDSReader;
@@ -18,7 +19,9 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -50,6 +53,7 @@ public class ImportFromZipMenu extends JMenuItemBase {
     BufferedImage previewHeightmapImage = new BufferedImage(256,256, Transparency.OPAQUE);
 
     Map<String, String> mapLocaleNames = new HashMap<>();
+    String modName;
 
     /**
      * A custom JLabel that supports rounded corners for displaying images.
@@ -115,6 +119,7 @@ public class ImportFromZipMenu extends JMenuItemBase {
             if (zipFile != null) {
                 // Create a new ZipFile instance
                 LOG.info("## ImportFromZipMenu.actionPerformed() ## Zip file opened: {}", zipFile.getName());
+                modName = lfc.getSelectedFile().getName().replaceFirst("(?i)\\.zip$", "");
                 // create a byte array to hold the contents of the modDesc.xml file
                 byte[] modDescFile = getFileFromZip(zipFile, "modDesc.xml");
                 if (modDescFile != null ) {
@@ -443,7 +448,7 @@ public class ImportFromZipMenu extends JMenuItemBase {
     private void exportImages(FSUtils.GameVersion gameVersion, String name) {
         // replace any blank spaces in the folder name with underscores
         LOG.info("Exporting {} map with name: {}", gameVersion, name);
-        String nameAdjust = name.replace(" ", "_").replace(".", "_");
+        String nameAdjust = MapImageAliases.toFolderName(name);
         // Create the export folder (if needed)
         String path = createMapImagesFolder(nameAdjust);
         if (path != null) {
@@ -451,6 +456,17 @@ public class ImportFromZipMenu extends JMenuItemBase {
             String mapImagePath = path + File.separator;
             exportMapImageToDisk(decodedDDSImage, mapImagePath + nameAdjust + ".png", gameVersion);
             exportHeightMapImageToDisk(decodedHeightmapImage, mapImagePath + nameAdjust + "_HeightMap.png");
+            // AutoDrive writes the title in the game language into the config's MapName, so record every
+            // localized title and the mod name to let any config find these images.
+            List<String> aliases = new ArrayList<>();
+            aliases.add(name);
+            aliases.addAll(mapLocaleNames.values());
+            aliases.add(modName);
+            try {
+                MapImageAliases.writeAliases(new File(path), aliases);
+            } catch (IOException e) {
+                LOG.error("Failed to write map name aliases to {}", path, e);
+            }
         }
     }
 }
