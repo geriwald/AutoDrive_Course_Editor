@@ -1,11 +1,13 @@
 package AutoDriveEditor.GUI.Curves;
 
+import AutoDriveEditor.Classes.Curves.ArcSpline;
 import AutoDriveEditor.Classes.Interfaces.CurveInterface;
 import AutoDriveEditor.Classes.UI_Components.PopoutJPanel;
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 import AutoDriveEditor.GUI.Curves.CurvePanelRules.KeyAction;
 import AutoDriveEditor.GUI.Help.GestureRow;
 import AutoDriveEditor.GUI.Help.LegendSymbols;
+import AutoDriveEditor.GUI.View.DockablePanel;
 import AutoDriveEditor.Managers.CurveManager;
 import AutoDriveEditor.Managers.PopupManager;
 import AutoDriveEditor.RoadNetwork.Connection;
@@ -67,6 +69,9 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
     public static JRadioButton curvePathReverse;
     public static JRadioButton curvePathDual;
 
+    private final JLabel moveGrip;
+    private final JLabel panelTitle;
+    private final JButton floatButton;
     private final JLabel controlPointsTitle;
     private final JSeparator controlPointsRule;
     private final JPanel controlPointsRow;
@@ -76,7 +81,7 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
 
     public CurvePanel() {
 
-        curveOptionsPanel = PopupManager.makePopupPanel(null, "panel_curve_title", "insets 0, gap 2, wrap 1, fillx, hidemode 3", PopoutJPanel.Justification.CENTER, true);
+        curveOptionsPanel = PopupManager.makePopupPanel(null, "", "insets 0, gap 2, wrap 1, fillx, hidemode 3", PopoutJPanel.Justification.CENTER, false);
         curveOptionsPanel.setSticky(true);
         curveOptionsPanel.setAnimationSpeed(8);
         curveOptionsPanel.setAnchorComponent(getMapPanel());
@@ -85,13 +90,34 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
         curveOptionsPanel.setAnchorPositionY(-25);
         getMapPanel().add(curveOptionsPanel, POPUP_LAYER);
 
-        JButton flipDirectionButton = new JButton(getLocaleString("panel_curve_swap_label"), getSVGIcon(BUTTON_FLIP_CONNECTION_ICON));
-        flipDirectionButton.putClientProperty("JButton.buttonType", "toolBarButton");
-        flipDirectionButton.setToolTipText(getLocaleString("panel_curve_swap"));
-        flipDirectionButton.setHorizontalAlignment(SwingConstants.LEADING);
-        flipDirectionButton.setFocusable(false);
-        flipDirectionButton.addActionListener(e -> curveManager.swapCurveDirection());
-        curveOptionsPanel.add(flipDirectionButton, "growx");
+        // header: move grip (while floating), the curve kind, and Float / Dock, like the Help panel
+        JPanel header = new JPanel(new MigLayout("insets 0 0 2 0, gap 4, hidemode 3, aligny center"));
+        header.setOpaque(false);
+        moveGrip = new JLabel(new DockablePanel.Grip(false));
+        moveGrip.setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
+        header.add(moveGrip);
+        panelTitle = new JLabel(getLocaleString("panel_curve_title_bezier"));
+        panelTitle.setFont(panelTitle.getFont().deriveFont(Font.BOLD, panelTitle.getFont().getSize2D() + 1f));
+        header.add(panelTitle, "pushx, growx");
+        floatButton = new JButton();
+        floatButton.putClientProperty("JButton.buttonType", "toolBarButton");
+        floatButton.setMargin(new Insets(0, 5, 0, 5));
+        floatButton.setFocusable(false);
+        floatButton.addActionListener(e -> setFloating(!curvePanelState.floating));
+        header.add(floatButton);
+        // the floating state read from the config decides the header before it is first laid out
+        if (!curvePanelState.hasBounds()) curvePanelState.floating = false;
+        updateHeader();
+        PanelMover mover = new PanelMover();
+        for (Component c : new Component[]{header, panelTitle, moveGrip}) {
+            c.addMouseListener(mover);
+            c.addMouseMotionListener(mover);
+        }
+        curveOptionsPanel.add(header, "growx");
+        JSeparator headerRule = new JSeparator();
+        Color accent = UIManager.getColor("Component.accentColor");
+        if (accent != null) headerRule.setForeground(accent);
+        curveOptionsPanel.add(headerRule, "growx");
 
         addSectionTitle(new JLabel(getLocaleString("panel_curve_label_node_priority")), new JSeparator());
         ButtonGroup nodePriorityGroup = new ButtonGroup();
@@ -108,6 +134,15 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
         addRadioRow(curvePathReverse, getSVGIcon(CURVEPANEL_CONNECTION_REVERSE_ICON), "panel_curve_radio_reverse");
         curvePathDual = makeRadioButton(null, RADIOBUTTON_CONNECTION_DUAL, "panel_curve_radio_dual_tooltip", null, false, false, null, connectionTypeGroup, false, this);
         addRadioRow(curvePathDual, getSVGIcon(CURVEPANEL_CONNECTION_DUAL_ICON), "panel_curve_radio_dual");
+
+        addSectionTitle(new JLabel(getLocaleString("panel_curve_title")), new JSeparator());
+        JButton flipDirectionButton = new JButton(getLocaleString("panel_curve_swap_label"), getSVGIcon(BUTTON_FLIP_CONNECTION_ICON));
+        flipDirectionButton.putClientProperty("JButton.buttonType", "toolBarButton");
+        flipDirectionButton.setToolTipText(getLocaleString("panel_curve_swap"));
+        flipDirectionButton.setHorizontalAlignment(SwingConstants.LEADING);
+        flipDirectionButton.setFocusable(false);
+        flipDirectionButton.addActionListener(e -> curveManager.swapCurveDirection());
+        curveOptionsPanel.add(flipDirectionButton, "growx");
 
         // the control point count: one radio per allowed count, hidden when the count is fixed
         controlPointsTitle = new JLabel(getLocaleString("panel_curve_label_control_points"));
@@ -149,6 +184,63 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
         curveOptionsPanel.add(buttonRow, "growx");
 
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(this::curveKey);
+
+        // back where it was left floating, else docked at the bottom of the map
+        if (curvePanelState.floating) curveOptionsPanel.setFloatingLocation(new Point(curvePanelState.x, curvePanelState.y));
+    }
+
+    private void updateHeader() {
+        floatButton.setText(getLocaleString(curvePanelState.floating ? "panel_dock" : "panel_float"));
+        floatButton.setToolTipText(getLocaleString(curvePanelState.floating ? "panel_curve_dock_tooltip" : "panel_float_tooltip"));
+        moveGrip.setVisible(curvePanelState.floating);
+        floatButton.revalidate();
+    }
+
+    /** Floats the panel where it is now, or docks it back at the bottom of the map. */
+    private void setFloating(boolean floating) {
+        curvePanelState.floating = floating;
+        if (floating) {
+            Point at = curveOptionsPanel.getScreenLocation();
+            if (at == null) at = new Point(curvePanelState.x, curvePanelState.y);
+            curveOptionsPanel.setFloatingLocation(at);
+            rememberPlace();
+        } else {
+            curveOptionsPanel.setFloatingLocation(null);
+        }
+        updateHeader();
+        curveOptionsPanel.reposition();
+    }
+
+    private void rememberPlace() {
+        Point at = curveOptionsPanel.getScreenLocation();
+        if (at == null) return;
+        Dimension size = curveOptionsPanel.getSize();
+        curvePanelState.setBounds(at.x, at.y, size.width, size.height);
+    }
+
+    /** Moves the floating panel while its header or grip is dragged, and remembers where it was left. */
+    private class PanelMover extends MouseAdapter {
+        private Point pressScreen;
+        private Point pressPanel;
+
+        @Override
+        public void mousePressed(MouseEvent e) {
+            if (!curvePanelState.floating) return;
+            pressScreen = e.getLocationOnScreen();
+            pressPanel = curveOptionsPanel.getScreenLocation();
+        }
+
+        @Override
+        public void mouseDragged(MouseEvent e) {
+            if (pressScreen == null || pressPanel == null) return;
+            curveOptionsPanel.dragFloatingTo(new Point(pressPanel.x + e.getXOnScreen() - pressScreen.x, pressPanel.y + e.getYOnScreen() - pressScreen.y));
+        }
+
+        @Override
+        public void mouseReleased(MouseEvent e) {
+            if (pressScreen != null) rememberPlace();
+            pressScreen = null;
+        }
     }
 
     /** A bold title on the left with an accent rule under it, like the dropdown headers. */
@@ -306,6 +398,7 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
 
     public void updateCurvePanel(CurveInterface curve) {
         if (bDebugLogGUIInfo) LOG.info("Updating CurvePanel for Curve: {}", curve);
+        panelTitle.setText(getLocaleString(curve instanceof ArcSpline ? "panel_curve_title_arc" : "panel_curve_title_bezier"));
         updateCurvePanel(curve.getNumCurrentControlPoints(), curve.getMinControlPoints(), curve.getMaxControlPoints(), curve.getCurveType(), curve.getCurvePriority());
     }
 

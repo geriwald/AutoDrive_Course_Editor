@@ -211,10 +211,10 @@ public class DockablePanel {
     }
 
     /** Dotted grip: a column of dots to move, a corner of dots to resize. */
-    static class Grip implements Icon {
+    public static class Grip implements Icon {
         private final boolean corner;
 
-        Grip(boolean corner) { this.corner = corner; }
+        public Grip(boolean corner) { this.corner = corner; }
 
         @Override public int getIconWidth() { return corner ? 12 : 8; }
         @Override public int getIconHeight() { return corner ? 12 : 14; }
