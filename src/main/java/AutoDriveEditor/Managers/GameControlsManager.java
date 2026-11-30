@@ -182,6 +182,9 @@ public class GameControlsManager extends RenderManager.Drawable {
 
     public boolean isCapturing() { return capturedPress != null; }
 
+    /** @return true while the mode waits for the next node of a chain: Esc then belongs to it */
+    public boolean hasPendingNode() { return bGameControls && controller.getSelected() != null; }
+
     /** @return true when the event comes from the button that was captured */
     public boolean isCapturedButton(MouseEvent e) { return capturedPress != null && e.getButton() == capturedPress.getButton(); }
 

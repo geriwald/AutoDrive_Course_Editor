@@ -1,24 +1,31 @@
 package AutoDriveEditor.GUI.Curves;
 
-import AutoDriveEditor.Classes.UI_Components.SliderTicks;
 import AutoDriveEditor.Classes.Interfaces.CurveInterface;
 import AutoDriveEditor.Classes.UI_Components.PopoutJPanel;
-import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
+import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
+import AutoDriveEditor.GUI.Curves.CurvePanelRules.KeyAction;
+import AutoDriveEditor.GUI.Help.GestureRow;
+import AutoDriveEditor.GUI.Help.LegendSymbols;
 import AutoDriveEditor.Managers.CurveManager;
 import AutoDriveEditor.Managers.PopupManager;
 import AutoDriveEditor.RoadNetwork.Connection;
-import com.formdev.flatlaf.extras.FlatSVGIcon;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
+import javax.swing.text.JTextComponent;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.ItemEvent;
 import java.awt.event.ItemListener;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.Collections;
+import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.curveManager;
+import static AutoDriveEditor.AutoDriveEditor.gameControlsManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Classes.Util_Classes.GUIUtils.makeRadioButton;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
@@ -32,6 +39,11 @@ import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_SUBPRIO;
 import static AutoDriveEditor.XMLConfig.EditorXML.*;
 import static javax.swing.JLayeredPane.POPUP_LAYER;
 
+/**
+ * The options of the curve being edited, docked at the bottom of the map. One column, in the
+ * style of the Action Bar dropdowns: thin frame, bold titles with an accent rule, flat buttons.
+ * Enter applies the curve and Esc cancels it while the panel is shown (see {@link CurvePanelRules}).
+ */
 public class CurvePanel extends JPanel implements ActionListener, ItemListener {
 
     // CurvePanel ActionCommands
@@ -55,108 +67,148 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
     public static JRadioButton curvePathReverse;
     public static JRadioButton curvePathDual;
 
-    private final JTextField numIterationsTextField;
-
-    private final JSlider numControlPointsSlider;
-    private final JTextField numControlPointsTextField;
+    private final JLabel controlPointsTitle;
+    private final JSeparator controlPointsRule;
+    private final JPanel controlPointsRow;
+    private final ButtonGroup controlPointsGroup = new ButtonGroup();
+    private List<Integer> controlPointChoices = Collections.emptyList();
+    private final JLabel spacingHint;
 
     public CurvePanel() {
 
-        curveOptionsPanel = PopupManager.makePopupPanel(null, "", "insets 20 0 0 0, gap 5", PopoutJPanel.Justification.CENTER, false);
+        curveOptionsPanel = PopupManager.makePopupPanel(null, "panel_curve_title", "insets 0, gap 2, wrap 1, fillx, hidemode 3", PopoutJPanel.Justification.CENTER, true);
         curveOptionsPanel.setSticky(true);
         curveOptionsPanel.setAnimationSpeed(8);
-        curveOptionsPanel.setBorderWidth(2);
-        curveOptionsPanel.setBorderRadius(12);
         curveOptionsPanel.setAnchorComponent(getMapPanel());
         // stay inside the map, at its bottom, above the screen edge and the taskbar
         curveOptionsPanel.setDockedAtAnchorBottom(true);
         curveOptionsPanel.setAnchorPositionY(-25);
         getMapPanel().add(curveOptionsPanel, POPUP_LAYER);
 
-        // create a panel for path radio buttons
-
-        JPanel optionsPanel = new JPanel(new MigLayout("gap 3, inset 0"));
-        optionsPanel.setBorder(new EmptyBorder(0,0,0,0));
-
-        FlatSVGIcon swapIcon = getSVGIcon(CURVEPANEL_SWAP_DIRECTION_ICON);
-        addDarkColourFilter(true, swapIcon, new Color(10,45,140), Color.CYAN);
-
-        ScaleAnimIcon animFlipDirectionIcon = createScaleAnimIcon(swapIcon, false);
-        JButton flipDirectionButton = createAnimButton(animFlipDirectionIcon, optionsPanel, "panel_curve_swap", null, bAutoSaveEnabled, true, this);
+        JButton flipDirectionButton = new JButton(getLocaleString("panel_curve_swap_label"), getSVGIcon(BUTTON_FLIP_CONNECTION_ICON));
+        flipDirectionButton.putClientProperty("JButton.buttonType", "toolBarButton");
+        flipDirectionButton.setToolTipText(getLocaleString("panel_curve_swap"));
+        flipDirectionButton.setHorizontalAlignment(SwingConstants.LEADING);
+        flipDirectionButton.setFocusable(false);
         flipDirectionButton.addActionListener(e -> curveManager.swapCurveDirection());
-        optionsPanel.add(flipDirectionButton, "span 1 4");
+        curveOptionsPanel.add(flipDirectionButton, "growx");
 
-        optionsPanel.add(new JLabel(getLocaleString("panel_curve_label_node_priority")), "center, wrap");
-
-        JPanel curvePriorityPanel = new JPanel(new MigLayout("inset 2"));
-        curvePriorityPanel.putClientProperty("FlatLaf.style", "border: 0,0,0,0,@disabledForeground,1,16; background: darken($Panel.background,5%)");
+        addSectionTitle(new JLabel(getLocaleString("panel_curve_label_node_priority")), new JSeparator());
         ButtonGroup nodePriorityGroup = new ButtonGroup();
-        nodePriorityRegular = makeRadioButton("panel_curve_radio_regular", RADIOBUTTON_PATHTYPE_REGULAR, "panel_curve_radio_regular_tooltip", null,true, false, curvePriorityPanel, nodePriorityGroup, false, this);
-        nodePrioritySubPrio = makeRadioButton("panel_curve_radio_subprio", RADIOBUTTON_PATHTYPE_SUBPRIO, "panel_curve_radio_subprio_tooltip", null,false, false,curvePriorityPanel, nodePriorityGroup, false, this);
-        optionsPanel.add(curvePriorityPanel, "center, gapbottom 0, wrap");
+        nodePriorityRegular = makeRadioButton(null, RADIOBUTTON_PATHTYPE_REGULAR, "panel_curve_radio_regular_tooltip", null, true, false, null, nodePriorityGroup, false, this);
+        addRadioRow(nodePriorityRegular, new DotIcon(colourNodeRegular), "panel_curve_radio_regular");
+        nodePrioritySubPrio = makeRadioButton(null, RADIOBUTTON_PATHTYPE_SUBPRIO, "panel_curve_radio_subprio_tooltip", null, false, false, null, nodePriorityGroup, false, this);
+        addRadioRow(nodePrioritySubPrio, new DotIcon(colourNodeSubprio), "panel_curve_radio_subprio");
 
-
-        optionsPanel.add(new JLabel(getLocaleString("panel_curve_label_connection_type")), "center, span, wrap");
-
-        
-        JPanel curveTypePanel = new JPanel(new MigLayout("inset 2"));
-        curveTypePanel.putClientProperty("FlatLaf.style", "border: 0,0,0,0,@disabledForeground,1,16; background: darken($Panel.background,5%)");
+        addSectionTitle(new JLabel(getLocaleString("panel_curve_label_connection_type")), new JSeparator());
         ButtonGroup connectionTypeGroup = new ButtonGroup();
-        curvePathNormal = makeRadioButton("panel_curve_radio_normal", RADIOBUTTON_CONNECTION_NORMAL, "panel_curve_radio_normal_tooltip", null,false, false,curveTypePanel, connectionTypeGroup, false, this);
-        curvePathReverse = makeRadioButton("panel_curve_radio_reverse", RADIOBUTTON_CONNECTION_REVERSE, "panel_curve_radio_reverse_tooltip", null,false, false,curveTypePanel, connectionTypeGroup, false, this);
-        curvePathDual = makeRadioButton("panel_curve_radio_dual", RADIOBUTTON_CONNECTION_DUAL, "panel_curve_radio_dual_tooltip", null,false, false,curveTypePanel, connectionTypeGroup, false, this);
-        optionsPanel.add(curveTypePanel, "center");
+        curvePathNormal = makeRadioButton(null, RADIOBUTTON_CONNECTION_NORMAL, "panel_curve_radio_normal_tooltip", null, false, false, null, connectionTypeGroup, false, this);
+        addRadioRow(curvePathNormal, getSVGIcon(CURVEPANEL_CONNECTION_REGULAR_ICON), "panel_curve_radio_normal");
+        curvePathReverse = makeRadioButton(null, RADIOBUTTON_CONNECTION_REVERSE, "panel_curve_radio_reverse_tooltip", null, false, false, null, connectionTypeGroup, false, this);
+        addRadioRow(curvePathReverse, getSVGIcon(CURVEPANEL_CONNECTION_REVERSE_ICON), "panel_curve_radio_reverse");
+        curvePathDual = makeRadioButton(null, RADIOBUTTON_CONNECTION_DUAL, "panel_curve_radio_dual_tooltip", null, false, false, null, connectionTypeGroup, false, this);
+        addRadioRow(curvePathDual, getSVGIcon(CURVEPANEL_CONNECTION_DUAL_ICON), "panel_curve_radio_dual");
 
-        curveOptionsPanel.add(optionsPanel);
+        // the control point count: one radio per allowed count, hidden when the count is fixed
+        controlPointsTitle = new JLabel(getLocaleString("panel_curve_label_control_points"));
+        controlPointsRule = new JSeparator();
+        addSectionTitle(controlPointsTitle, controlPointsRule);
+        controlPointsRow = new JPanel(new MigLayout("insets 0 2 0 0, gap 6"));
+        controlPointsRow.setOpaque(false);
+        curveOptionsPanel.add(controlPointsRow);
 
+        // a muted reminder of the spacing gesture, with the live value
+        JPanel hintRow = new JPanel(new MigLayout("insets 6 2 0 0, gap 3, aligny center"));
+        hintRow.setOpaque(false);
+        hintRow.add(new LegendSymbols.KeyCaps(Collections.singletonList("Ctrl")).compact().withoutPlus());
+        hintRow.add(new JLabel(LegendSymbols.mouse(GestureRow.Mouse.WHEEL)));
+        spacingHint = new JLabel();
+        spacingHint.setForeground(UIManager.getColor("Label.disabledForeground"));
+        spacingHint.setFont(spacingHint.getFont().deriveFont(spacingHint.getFont().getSize2D() - 1f));
+        hintRow.add(spacingHint);
+        curveOptionsPanel.add(hintRow);
+        refreshSpacingHint();
 
-
-        // create a panel for slider using vertical layout
-
-        JPanel interpolationSliderPanel = new JPanel(new MigLayout("gap 0"));
-        interpolationSliderPanel.putClientProperty("FlatLaf.style", "border: 0,0,0,0,@disabledForeground,1,16; background: darken($Panel.background,5%)");
-
-        // the node count follows the line node spacing, so it is shown, not set
-        interpolationSliderPanel.add(new JLabel(getLocaleString("panel_curve_label_node_spacing")), "span 2,center, wrap");
-
-        numIterationsTextField = new JTextField();
-        numIterationsTextField.setEditable(false);
-        numIterationsTextField.setFocusable(false);
-        interpolationSliderPanel.add(numIterationsTextField, "span 2, center, wrap");
-
-        interpolationSliderPanel.add(new JLabel(getLocaleString("panel_curve_label_control_points")), "center, span 2, wrap");
-
-        numControlPointsTextField = new JTextField();
-        numControlPointsTextField.setEditable(false);
-        updateNumControlPointsTextField(curveControlPointDefault);
-
-
-        numControlPointsSlider = new JSlider(JSlider.HORIZONTAL,1, 1, curveControlPointDefault);
-        numControlPointsSlider.setBorder(BorderFactory.createEmptyBorder(0,0,0,0));
-        numControlPointsSlider.setSnapToTicks(true);
-        SliderTicks.apply(numControlPointsSlider, 5, 1);
-        numControlPointsSlider.addChangeListener(e -> {
-            JSlider source = (JSlider) e.getSource();
-            if (source.getValueIsAdjusting()) {
-                updateNumControlPointsTextField(numControlPointsSlider.getValue());
-                curveManager.setNumControlPoints(numControlPointsSlider.getValue());
-                getMapPanel().repaint();
-            }
-        });
-        interpolationSliderPanel.add(numControlPointsSlider);
-        interpolationSliderPanel.add(numControlPointsTextField);
-        curveOptionsPanel.add(interpolationSliderPanel, "gap 0 5 0 0");
-
-        JPanel buttonPanel = new JPanel(new MigLayout("wrap 1", "[]", "10[30]"));
-
-        ScaleAnimIcon animAcceptIcon = createScaleAnimIcon(CONFIRM_ICON, false);
-        JButton commitCurve = createAnimButton(animAcceptIcon, buttonPanel, "panel_curve_confirm", null, bAutoSaveEnabled, true, this);
-        commitCurve.setActionCommand(BUTTON_COMMIT_CURVE);
-
-        ScaleAnimIcon animCancelIcon = createScaleAnimIcon(CANCEL_ICON, false);
-        JButton cancelCurve = createAnimButton(animCancelIcon, buttonPanel, "panel_curve_cancel", null, bAutoSaveEnabled, true, this);
+        JPanel buttonRow = new JPanel(new MigLayout("insets 8 0 0 0, gap 6", "push[][]"));
+        buttonRow.setOpaque(false);
+        JButton cancelCurve = new JButton(getLocaleString("panel_curve_cancel_label"));
+        cancelCurve.putClientProperty("JButton.buttonType", "toolBarButton");
+        cancelCurve.setToolTipText(getLocaleString("panel_curve_cancel") + " (Esc)");
+        cancelCurve.setFocusable(false);
         cancelCurve.setActionCommand(BUTTON_CANCEL_CURVE);
-        curveOptionsPanel.add(buttonPanel, "center");
+        cancelCurve.addActionListener(this);
+        buttonRow.add(cancelCurve);
+        JButton commitCurve = new JButton(getLocaleString("panel_curve_apply_label"));
+        // the default action, in the accent colour
+        commitCurve.putClientProperty("FlatLaf.style", "background: $Component.accentColor; foreground: #fff; borderColor: $Component.accentColor; focusedBorderColor: $Component.accentColor; font: bold");
+        commitCurve.setToolTipText(getLocaleString("panel_curve_confirm") + " (Enter)");
+        commitCurve.setFocusable(false);
+        commitCurve.setActionCommand(BUTTON_COMMIT_CURVE);
+        commitCurve.addActionListener(this);
+        buttonRow.add(commitCurve);
+        curveOptionsPanel.add(buttonRow, "growx");
+
+        KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(this::curveKey);
+    }
+
+    /** A bold title on the left with an accent rule under it, like the dropdown headers. */
+    private static void addSectionTitle(JLabel title, JSeparator rule) {
+        title.setFont(title.getFont().deriveFont(Font.BOLD));
+        curveOptionsPanel.add(title, "gaptop 6");
+        Color accent = UIManager.getColor("Component.accentColor");
+        if (accent != null) rule.setForeground(accent);
+        curveOptionsPanel.add(rule, "growx");
+    }
+
+    /** A radio button followed by an icon and its text; a click on the text selects the radio. */
+    private static void addRadioRow(JRadioButton radio, Icon icon, String textKey) {
+        JPanel row = new JPanel(new MigLayout("insets 0, gap 2, aligny center"));
+        row.setOpaque(false);
+        row.add(radio);
+        JLabel label = new JLabel(getLocaleString(textKey), icon, SwingConstants.LEADING);
+        label.setIconTextGap(6);
+        label.setToolTipText(radio.getToolTipText());
+        label.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent e) { if (radio.isEnabled()) radio.doClick(); }
+        });
+        row.add(label);
+        curveOptionsPanel.add(row);
+    }
+
+    /** Enter applies and Esc cancels the curve while the panel is shown. */
+    private boolean curveKey(KeyEvent e) {
+        if (e.getID() != KeyEvent.KEY_PRESSED) return false;
+        if (curveOptionsPanel == null || !curveOptionsPanel.isVisible() || curveManager.getCurrentCurve() == null) return false;
+        if (!inEditorWindow(e.getComponent())) return false;
+        boolean chainPending = gameControlsManager != null && gameControlsManager.hasPendingNode();
+        KeyAction action = CurvePanelRules.keyAction(e.getKeyCode(), true, chainPending, e.getComponent() instanceof JTextComponent);
+        if (action == KeyAction.APPLY) {
+            applyCurve();
+            return true;
+        }
+        if (action == KeyAction.CANCEL) {
+            cancelCurve();
+            return true;
+        }
+        return false;
+    }
+
+    // the editor window, or the curve panel's own popup window above it
+    private static boolean inEditorWindow(Component c) {
+        if (c == null) return false;
+        Window mapWindow = SwingUtilities.getWindowAncestor(getMapPanel());
+        Window window = c instanceof Window ? (Window) c : SwingUtilities.getWindowAncestor(c);
+        return window != null && (window == mapWindow || window.getOwner() == mapWindow);
+    }
+
+    private void applyCurve() {
+        curveManager.commitActiveCurve();
+        showInTextArea(getLocaleString("toolbar_curves_complete"), true, false);
+    }
+
+    private void cancelCurve() {
+        curveManager.cancelActiveCurve();
+        showInTextArea(getLocaleString("toolbar_curves_canceled"), true, false);
     }
 
     @Override
@@ -165,12 +217,10 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
         try {
             switch (e.getActionCommand()) {
                 case BUTTON_COMMIT_CURVE:
-                    curveManager.commitActiveCurve();
-                    showInTextArea(getLocaleString("toolbar_curves_complete"), true, false);
+                    applyCurve();
                     break;
                 case BUTTON_CANCEL_CURVE:
-                    curveManager.cancelActiveCurve();
-                    showInTextArea(getLocaleString("toolbar_curves_canceled"), true, false);
+                    cancelCurve();
                     break;
             }
         } catch (Exception ignored) {}
@@ -201,33 +251,38 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
         getMapPanel().repaint();
     }
 
-    /** Shows how many intermediate nodes the current curve gets at the line node spacing. */
-    public void showNodeCount(int numNodes) {
-        updateNumIterationTextField(numNodes);
+    /** Shows the current line node spacing in the hint line. */
+    public void refreshSpacingHint() {
+        spacingHint.setText(String.format(getLocaleString("panel_curve_spacing_hint"), NodeSpacing.format(linearLineNodeDistance)));
     }
 
-    private void updateNumIterationTextField(int numIterations) {
-        numIterationsTextField.setText(String.format(java.util.Locale.ROOT, getLocaleString("panel_curve_label_node_spacing_value"), numIterations, (double) linearLineNodeDistance));
-    }
-
-    private void updateNumControlPointsTextField(int numIterations) {
-        String labelText = numIterations + " " + getLocaleString("panel_curve_label_text");
-        numControlPointsTextField.setText(labelText);
-        //if (numControlPointsSlider != null) numControlPointsSlider.setValue(numIterations);
-    }
-
-    public void setMinControlNodes(int i) {
-        if (bDebugLogCurveInfo) LOG.info("Setting min control nodes to {}", i);
-        numControlPointsSlider.setMinimum(i);
-//        numControlPointsSlider.setValue(Math.min(numControlPointsSlider.getValue(), i));
-        //updateNumControlPointsTextField(numControlPointsSlider.getValue());
-    }
-
-    public void setMaxControlNodes(int i) {
-        if (bDebugLogCurveInfo) LOG.info("Setting max control nodes to {}", i);
-        numControlPointsSlider.setMaximum(i);
-        //numControlPointsSlider.setValue(Math.min(numControlPointsSlider.getValue(), i));
-        //updateNumControlPointsTextField(numControlPointsSlider.getValue());
+    /** One radio per allowed control point count; the row and its title hide when the count is fixed. */
+    private void showControlPointChoices(int numControlPoints, int min, int max) {
+        List<Integer> choices = CurvePanelRules.controlPointChoices(min, max);
+        if (!choices.equals(controlPointChoices)) {
+            controlPointChoices = choices;
+            controlPointsRow.removeAll();
+            for (AbstractButton b : Collections.list(controlPointsGroup.getElements())) controlPointsGroup.remove(b);
+            for (int n : choices) {
+                JRadioButton radio = new JRadioButton(String.valueOf(n));
+                radio.setOpaque(false);
+                radio.setToolTipText(getLocaleString("panel_curve_label_control_points") + ": " + n);
+                radio.addActionListener(e -> {
+                    curveManager.setNumControlPoints(n);
+                    getMapPanel().repaint();
+                });
+                controlPointsGroup.add(radio);
+                controlPointsRow.add(radio);
+            }
+        }
+        boolean shown = !choices.isEmpty();
+        controlPointsTitle.setVisible(shown);
+        controlPointsRule.setVisible(shown);
+        controlPointsRow.setVisible(shown);
+        if (shown) {
+            int selected = CurvePanelRules.selectedChoice(numControlPoints, min, max);
+            ((AbstractButton) controlPointsRow.getComponent(choices.indexOf(selected))).setSelected(true);
+        }
     }
 
     public void showCurvePanel() {
@@ -245,32 +300,19 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
     }
 
     public void updateCurvePanel(CurveManager.CurveInfo curveInfo) {
-        CurveInterface curve = curveInfo.getCurve();
         if (bDebugLogGUIInfo) LOG.info("Updating CurvePanel with CurveInfo: {}", curveInfo);
-        updateCurvePanel(curve.getNumInterpolations(), curve.getNumCurrentControlPoints(), curve.getMinControlPoints(), curve.getMaxControlPoints(), curve.getCurveType(), curve.getCurvePriority());
-        getMapPanel().repaint();
-
+        updateCurvePanel(curveInfo.getCurve());
     }
 
     public void updateCurvePanel(CurveInterface curve) {
-        if (bDebugLogGUIInfo) {
-            LOG.info("Updating CurvePanel for Curve: {}", curve);
-        }
-        updateCurvePanel(curve.getNumInterpolations(), curve.getNumCurrentControlPoints(), curve.getMinControlPoints(), curve.getMaxControlPoints(), curve.getCurveType(), curve.getCurvePriority());
-        getMapPanel().repaint();
+        if (bDebugLogGUIInfo) LOG.info("Updating CurvePanel for Curve: {}", curve);
+        updateCurvePanel(curve.getNumCurrentControlPoints(), curve.getMinControlPoints(), curve.getMaxControlPoints(), curve.getCurveType(), curve.getCurvePriority());
     }
 
-    public void updateCurvePanel(int numIterations, int numControlPoints, int numMinControlPoints, int numMaxControlPoints, Connection.ConnectionType connectionType, int nodePriority) {
-        if (bDebugLogGUIInfo) LOG.info("Interpolations: {}, ControlPoints: {} ( Min {} , Max {} ), MICurveType: {}, NodePriority: {}", numIterations, numControlPoints, numMinControlPoints, numMaxControlPoints, connectionType, nodePriority);
-        updateNumIterationTextField(numIterations);
-        // Check if min and max control points are the same, if so disable the slider
-        numControlPointsSlider.setEnabled(numMinControlPoints != numMaxControlPoints);
-        // Set the control points slider min and max values
-        setMinControlNodes(numMinControlPoints);
-        setMaxControlNodes(numMaxControlPoints);
-        // Set the control points slider and text field
-        numControlPointsSlider.setValue(numControlPoints);
-        updateNumControlPointsTextField(numControlPoints);
+    public void updateCurvePanel(int numControlPoints, int numMinControlPoints, int numMaxControlPoints, Connection.ConnectionType connectionType, int nodePriority) {
+        if (bDebugLogGUIInfo) LOG.info("ControlPoints: {} ( Min {} , Max {} ), MICurveType: {}, NodePriority: {}", numControlPoints, numMinControlPoints, numMaxControlPoints, connectionType, nodePriority);
+        showControlPointChoices(numControlPoints, numMinControlPoints, numMaxControlPoints);
+        refreshSpacingHint();
 
         switch (connectionType) {
             case REGULAR:
@@ -291,17 +333,30 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
                 nodePrioritySubPrio.setSelected(true);
                 break;
         }
-        getMapPanel().repaint();
-    }
-
-    public void resetCurvePanel() {
-        if (bDebugLogGUIInfo) LOG.info("Resetting CurvePanel");
-        nodePriorityRegular.setSelected(true);
-        curvePathNormal.setSelected(true);
-        numControlPointsSlider.setValue(curveControlPointDefault);
-        updateNumControlPointsTextField(curveControlPointDefault);
+        curveOptionsPanel.revalidate();
         getMapPanel().repaint();
     }
 
     public boolean isCurvePanelVisible() { return curveOptionsPanel.isVisible(); }
+
+    /** The node colour as a small dot, for the priority choices. */
+    private static final class DotIcon implements Icon {
+        private final Color colour;
+
+        DotIcon(Color colour) { this.colour = colour; }
+
+        @Override public int getIconWidth() { return 12; }
+        @Override public int getIconHeight() { return 12; }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(colour);
+            g2.fillOval(x + 1, y + 1, 10, 10);
+            g2.setColor(colour.darker().darker());
+            g2.drawOval(x + 1, y + 1, 10, 10);
+            g2.dispose();
+        }
+    }
 }

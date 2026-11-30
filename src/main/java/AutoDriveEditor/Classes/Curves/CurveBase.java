@@ -341,8 +341,8 @@ abstract class CurveBase implements CurveInterface {
                 }
             });
             g2d.dispose();
-            if (curveManager.getCurrentCurve() == this && AutoDriveEditor.GUI.SpacingOverlay.isFlashing()) {
-                AutoDriveEditor.GUI.SpacingOverlay.draw(g, AutoDriveEditor.Classes.Util_Classes.NodeSpacing.format(getNodeSpacing()), AutoDriveEditor.Listeners.MouseListener.currentMouseX, AutoDriveEditor.Listeners.MouseListener.currentMouseY);
+            if (curveManager.getCurrentCurve() == this) {
+                AutoDriveEditor.GUI.SpacingOverlay.drawIfShown(g, AutoDriveEditor.Classes.Util_Classes.NodeSpacing.format(getNodeSpacing()), AutoDriveEditor.Listeners.MouseListener.currentMouseX, AutoDriveEditor.Listeners.MouseListener.currentMouseY);
             }
         }
     }

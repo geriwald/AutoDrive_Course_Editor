@@ -239,8 +239,9 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
             if (curveManager.getCurrentCurve() == null) return false;
             linearLineNodeDistance = NodeSpacing.adjust(linearLineNodeDistance, rotation);
             curveManager.updateAllCurves();
-            SpacingOverlay.flash();
         }
+        // the spacing label shows for a moment after the change, for lines and curves alike
+        SpacingOverlay.flash();
         getMapPanel().repaint();
         return true;
     }
