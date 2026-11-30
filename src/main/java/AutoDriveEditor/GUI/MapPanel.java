@@ -11,6 +11,7 @@ import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
 import AutoDriveEditor.GUI.RenderThreads.NodeDrawThread;
 import AutoDriveEditor.Listeners.MouseGestures;
 import AutoDriveEditor.GUI.StartPage.StartPage;
+import AutoDriveEditor.GUI.RenderThreads.SelectionHighlight;
 import AutoDriveEditor.Listeners.MouseListener;
 import AutoDriveEditor.Managers.ButtonManager;
 import AutoDriveEditor.Managers.RenderManager;
@@ -922,9 +923,7 @@ public class MapPanel extends JLayeredPane {
                 addColourFilter(nodeJunction, new Color(128, 128, 128), colourNodeJunction);
                 junctionNodeImage = getSVGBufferImage(nodeJunction, (int) nodeSizeScaled, (int) nodeSizeScaled, null);
 
-                FlatSVGIcon nodeSelectRing = getSVGIcon(NODE_SELECTION_ICON);
-                addColourFilter(nodeSelectRing, new Color(175, 175, 175), colourNodeSelected);
-                selectedNodeOverlayImage = getSVGBufferImage(nodeSelectRing, (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                selectedNodeOverlayImage = SelectionHighlight.createRingImage(nodeSizeScaled, colourNodeSelected);
 
                 //
                 // create the control node colour filters
@@ -984,17 +983,7 @@ public class MapPanel extends JLayeredPane {
                 g.fillArc(0, 0, (int) nodeSizeScaled, (int) nodeSizeScaled, 0, 360);
                 g.dispose();
 
-                selectedNodeOverlayImage = getNewBufferImage((int) nodeSizeScaled, (int) nodeSizeScaled, Transparency.TRANSLUCENT);
-                g = (Graphics2D) selectedNodeOverlayImage.getGraphics();
-                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-                float borderThickness = nodeSizeScaled * .1f;
-                g.setStroke(new BasicStroke(borderThickness));
-                g.setColor(colourNodeSelected);
-                g.drawOval((int) (borderThickness / 2), (int) (borderThickness / 2),
-                        (int) (nodeSizeScaled - borderThickness), (int) (nodeSizeScaled - borderThickness));
-                g.dispose();
+                selectedNodeOverlayImage = SelectionHighlight.createRingImage(nodeSizeScaled, colourNodeSelected);
             }
         }
     }

@@ -119,7 +119,9 @@ public class EditorXML {
 
     public static Color colourNodeRegular = Color.RED;
     public static Color colourNodeSubprio = Color.ORANGE;
-    public static Color colourNodeSelected = Color.WHITE;
+    // a yellow that stands out on the map and against every node colour
+    public static final Color DEFAULT_COLOUR_NODE_SELECTED = new Color(255, 214, 10);
+    public static Color colourNodeSelected = DEFAULT_COLOUR_NODE_SELECTED;
     // AutoDrive's ad_color_rightOfWayCenter = {0, 0.65, 0.7}
     public static final Color DEFAULT_COLOUR_NODE_JUNCTION = new Color(0, 166, 179);
     public static Color colourNodeJunction = DEFAULT_COLOUR_NODE_JUNCTION;
@@ -282,7 +284,7 @@ public class EditorXML {
 
             colourNodeRegular = getColorValue(rootElement, "Colour_Node_Regular", Color.RED);
             colourNodeSubprio = getColorValue(rootElement, "Colour_Node_Subprio", Color.ORANGE);
-            colourNodeSelected = getColorValue(rootElement, "Colour_Node_Selected", Color.WHITE);
+            colourNodeSelected = getColorValue(rootElement, "Colour_Node_Selected", DEFAULT_COLOUR_NODE_SELECTED);
             colourNodeJunction = getColorValue(rootElement, "Colour_Node_Junction", DEFAULT_COLOUR_NODE_JUNCTION);
             colourNodeControl = getColorValue(rootElement, "Colour_Node_Control", Color.MAGENTA);
             colourConnectRegular = getColorValue(rootElement, "Colour_Connection_Regular", Color.GREEN);
