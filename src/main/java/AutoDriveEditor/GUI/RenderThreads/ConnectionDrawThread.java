@@ -1,6 +1,7 @@
 package AutoDriveEditor.GUI.RenderThreads;
 
 import AutoDriveEditor.Classes.Util_Classes.ProfileUtil;
+import AutoDriveEditor.GUI.NodeScreenSize;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 
@@ -176,7 +177,7 @@ public class ConnectionDrawThread implements Runnable{
             }
             if (!drawConnection(gTrans, p, (int) mapNode.startPos.getX(), (int) mapNode.startPos.getY(),
                     (int) mapNode.endPos.getX(), (int) mapNode.endPos.getY(), mapNode.isDual,
-                    nodeSizeScaled, nodeSize * zoomLevel, bFilledArrows)) {
+                    nodeSizeScaled, NodeScreenSize.arrowBase(nodeSize, zoomLevel), bFilledArrows)) {
                 skipped++;
             }
         }
@@ -190,7 +191,7 @@ public class ConnectionDrawThread implements Runnable{
      * @param g graphics with the colour and composite already set
      * @param p scratch polygon, reset after use
      * @param scaledNodeSize node diameter on screen, in pixels
-     * @param arrowBase base arrow length before scaling (the map passes nodeSize * zoomLevel)
+     * @param arrowBase base arrow length before scaling (the map passes the capped NodeScreenSize.arrowBase)
      * @return false when the two nodes are too close to draw anything
      */
     public static boolean drawConnection(Graphics2D g, Polygon p, int sx, int sy, int ex, int ey, boolean isDual,
