@@ -19,9 +19,9 @@ public class NodeScreenSizeTest {
 
     @Test
     public void nodeSizeStopsGrowingAtTheCap() {
-        assertEquals(MAX_NODE_SIZE, nodeSize(1.6, 30));
-        assertEquals(MAX_NODE_SIZE, nodeSize(2, 100));
-        assertTrue(nodeSize(1.6, 15) <= MAX_NODE_SIZE);
+        assertEquals(MAX_NODE_SIZE, nodeSize(DEFAULT_NODE_SIZE_SETTING, 100));
+        assertEquals(maxNodeSize(1.6), nodeSize(1.6, 30));
+        assertTrue(nodeSize(1.6, 15) <= maxNodeSize(1.6));
     }
 
     @Test
@@ -44,6 +44,36 @@ public class NodeScreenSizeTest {
     @Test
     public void arrowBaseFollowsTheZoomThenStops() {
         assertEquals(1.6 * 4, arrowBase(1.6, 4), EPS);
-        assertEquals(MAX_ARROW_BASE, arrowBase(1.6, 40), EPS);
+        assertEquals(MAX_ARROW_BASE, arrowBase(DEFAULT_NODE_SIZE_SETTING, 40), EPS);
+        assertEquals(maxArrowBase(1.6), arrowBase(1.6, 40), EPS);
+    }
+
+    @Test
+    public void theDefaultSettingKeepsTodaysCaps() {
+        assertEquals(13, maxNodeSize(DEFAULT_NODE_SIZE_SETTING));
+        assertEquals(17, maxArrowBase(DEFAULT_NODE_SIZE_SETTING), EPS);
+    }
+
+    @Test
+    public void aLargerSettingRaisesTheCaps() {
+        assertEquals(27, maxNodeSize(4));
+        assertEquals(34, maxArrowBase(4), EPS);
+        assertEquals(11, maxNodeSize(1.6));
+        assertEquals(13.6, maxArrowBase(1.6), EPS);
+    }
+
+    @Test
+    public void sizePlusAndMinusStillChangeTheSizeAtStrongZoom() {
+        assertTrue(nodeSize(2.4, 100) > nodeSize(2, 100));
+        assertTrue(nodeSize(1.6, 100) < nodeSize(2, 100));
+        assertTrue(arrowBase(2.4, 100) > arrowBase(2, 100));
+    }
+
+    @Test
+    public void capsAreOddAndAtLeastOnePixel() {
+        for (double s = 0.1; s < 6; s += 0.1) {
+            assertEquals(1, maxNodeSize(s) % 2);
+            assertTrue(maxNodeSize(s) >= 1);
+        }
     }
 }
