@@ -2,6 +2,7 @@ package AutoDriveEditor.GUI.Curves;
 
 import AutoDriveEditor.Classes.Curves.ArcSpline;
 import AutoDriveEditor.Classes.Interfaces.CurveInterface;
+import AutoDriveEditor.GUI.Checks.CurveTurns;
 import AutoDriveEditor.Classes.UI_Components.PopoutJPanel;
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 import AutoDriveEditor.GUI.Curves.CurvePanelRules.KeyAction;
@@ -25,6 +26,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 import static AutoDriveEditor.AutoDriveEditor.curveManager;
 import static AutoDriveEditor.AutoDriveEditor.gameControlsManager;
@@ -78,6 +80,7 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
     private final ButtonGroup controlPointsGroup = new ButtonGroup();
     private List<Integer> controlPointChoices = Collections.emptyList();
     private final JLabel spacingHint;
+    private final JLabel slowestLabel;
 
     public CurvePanel() {
 
@@ -151,6 +154,11 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
         controlPointsRow = new JPanel(new MigLayout("insets 0 2 0 0, gap 6"));
         controlPointsRow.setOpaque(false);
         curveOptionsPanel.add(controlPointsRow);
+
+        // where AutoDrive will slow down most on this curve, updated while it is edited
+        slowestLabel = new JLabel();
+        slowestLabel.setIconTextGap(6);
+        curveOptionsPanel.add(slowestLabel, "gaptop 6");
 
         // a muted reminder of the spacing gesture, with the live value
         JPanel hintRow = new JPanel(new MigLayout("insets 6 2 0 0, gap 3, aligny center"));
@@ -343,6 +351,21 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
         getMapPanel().repaint();
     }
 
+    /** Shows the slowest corner of the curve: AutoDrive's speed there and the turn that causes it. */
+    public void refreshSlowest(CurveInterface curve) {
+        double[] turns = curve.getTurnDegrees();
+        int slowest = CurveTurns.slowestIndex(turns);
+        if (slowest < 0) {
+            slowestLabel.setText(getLocaleString("panel_curve_slowest_none"));
+            slowestLabel.setIcon(null);
+            return;
+        }
+        double speed = CurveTurns.speeds(new double[]{turns[slowest]})[0];
+        slowestLabel.setText(String.format(Locale.ROOT, getLocaleString("panel_curve_slowest"), speed, turns[slowest]));
+        CurveTurns.Band band = CurveTurns.band(speed);
+        slowestLabel.setIcon(new RingIcon(band == CurveTurns.Band.CRAWL ? new Color(230, 30, 30) : band == CurveTurns.Band.SLOW ? new Color(255, 140, 0) : new Color(255, 214, 0)));
+    }
+
     /** Shows the current line node spacing in the hint line. */
     public void refreshSpacingHint() {
         spacingHint.setText(String.format(getLocaleString("panel_curve_spacing_hint"), NodeSpacing.format(linearLineNodeDistance)));
@@ -399,6 +422,7 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
     public void updateCurvePanel(CurveInterface curve) {
         if (bDebugLogGUIInfo) LOG.info("Updating CurvePanel for Curve: {}", curve);
         panelTitle.setText(getLocaleString(curve instanceof ArcSpline ? "panel_curve_title_arc" : "panel_curve_title_bezier"));
+        refreshSlowest(curve);
         updateCurvePanel(curve.getNumCurrentControlPoints(), curve.getMinControlPoints(), curve.getMaxControlPoints(), curve.getCurveType(), curve.getCurvePriority());
     }
 
@@ -431,6 +455,26 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
     }
 
     public boolean isCurvePanelVisible() { return curveOptionsPanel.isVisible(); }
+
+    /** The speed ring drawn on the map, for the slowest line. */
+    private static final class RingIcon implements Icon {
+        private final Color colour;
+
+        RingIcon(Color colour) { this.colour = colour; }
+
+        @Override public int getIconWidth() { return 12; }
+        @Override public int getIconHeight() { return 12; }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setStroke(new BasicStroke(2f));
+            g2.setColor(colour);
+            g2.drawOval(x + 1, y + 1, 10, 10);
+            g2.dispose();
+        }
+    }
 
     /** The node colour as a small dot, for the priority choices. */
     private static final class DotIcon implements Icon {

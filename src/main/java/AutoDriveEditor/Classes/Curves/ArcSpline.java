@@ -585,6 +585,7 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
             for (Connection c : getCurvePreviewConnectionList()) {
                 drawArrowBetween(g2d, c.getStartNode().getScreenPosition2D(), c.getEndNode().getScreenPosition2D(), c.isDual(), c.getColor());
             }
+            drawSpeedRings(g2d);
 
             if (curveManager.getCurrentCurve() == this) g2d.setComposite(AlphaComposite.SrcOver.derive(1f));
             // Iterate over the current in use number of control nodes

@@ -304,6 +304,20 @@ public class BezierCurve extends CurveBase {
      */
     public MapNode getStartNode() { return startNode; }
 
+    @Override
+    protected List<Point2D> drivenPath() {
+        List<Point2D> path = new ArrayList<>(super.drivenPath());
+        path.add(0, startNode.getWorldPosition2D());
+        path.add(endNode.getWorldPosition2D());
+        return path;
+    }
+
+    @Override
+    protected MapNode junctionStart() { return startNode; }
+
+    @Override
+    protected MapNode junctionEnd() { return endNode; }
+
     /**
      * Return the end node of the curve
      * @return Curve end node
