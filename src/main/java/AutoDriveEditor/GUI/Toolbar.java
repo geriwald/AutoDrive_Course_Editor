@@ -13,6 +13,7 @@ import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.AddMarkerButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.DeleteMarkerButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.EditMarkerButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.*;
+import AutoDriveEditor.Managers.GameControlsManager;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
@@ -105,6 +106,8 @@ public class Toolbar extends JPanel {
             //addToolbarButton(new BoundaryButton(experimentalPanel));
         }
 
+        GameControlsManager.updateToolbar();
+
         // Calculate toolbar location
 
         setSize(getPreferredSize());
@@ -121,7 +124,7 @@ public class Toolbar extends JPanel {
         header.putClientProperty("FlatLaf.style", "font: bold");
         add(header, "gaptop 4");
 
-        JPanel subPanel = new JPanel(new MigLayout("wrap " + BUTTON_COLUMNS + ", insets 0 4 0 0, gap 2 2", "[fill, sizegroup toolbar]"));
+        JPanel subPanel = new JPanel(new MigLayout("hidemode 3, wrap " + BUTTON_COLUMNS + ", insets 0 4 0 0, gap 2 2", "[fill, sizegroup toolbar]"));
         subPanel.setOpaque(false);
         add(subPanel);
         return subPanel;

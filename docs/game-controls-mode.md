@@ -6,6 +6,8 @@ The mode is on by default. Turn it off in the settings window (the gear button o
 
 A toolbar tool always wins. While a tool is selected, the map behaves as before. Deselect the tool (click it again) to get the game gestures back.
 
+The **Move nodes** tool and its shortcut are gone from the toolbar while the mode is on, because dragging a node already moves it. Turning the checkbox off brings the tool back at once.
+
 Map panning does not change. It stays on the right button, or on the middle button when **Pan the map with the middle button** is checked, and the game gestures never take a pan drag over.
 
 The gestures come from FS25_AutoDrive 3.0.1.4: `scripts/Hud.lua` (`AutoDriveHud:mouseEvent()` and the `mouseEvent*` steps it calls), `scripts/Manager/GraphManager.lua` (connection and section rules) and `scripts/Hud/HudButton.lua`. The code is in `src/main/java/AutoDriveEditor/GameControls/`.

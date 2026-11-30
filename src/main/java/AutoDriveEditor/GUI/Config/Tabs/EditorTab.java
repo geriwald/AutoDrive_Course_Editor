@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Config.Tabs;
 
+import AutoDriveEditor.Managers.GameControlsManager;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import net.miginfocom.swing.MigLayout;
 
@@ -124,7 +125,7 @@ public class EditorTab extends JPanel {
         gameControlsLabel.setToolTipText(getLocaleString("panel_config_tab_editor_game_controls_tooltip"));
         JCheckBox cbGameControls = makeCheckBox(gameControlsLabel, getLocaleString("panel_config_tab_editor_game_controls"), null, true, bGameControls);
         cbGameControls.setToolTipText(getLocaleString("panel_config_tab_editor_game_controls_tooltip"));
-        cbGameControls.addItemListener(e -> bGameControls = e.getStateChange() == ItemEvent.SELECTED);
+        cbGameControls.addItemListener(e -> GameControlsManager.setGameControls(e.getStateChange() == ItemEvent.SELECTED));
         controlsPanel.add(gameControlsLabel);
         controlsPanel.add(cbGameControls, "wrap");
 
