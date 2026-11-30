@@ -355,7 +355,9 @@ abstract class CurveBase implements CurveInterface {
 
     private static final Color CONTROL_POLYGON_COLOUR = new Color(255, 255, 255, 110);
 
-    /** Draws the control polygon as a thin translucent white line. */
+    private static final BasicStroke CONTROL_POLYGON_STROKE = new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[]{6f, 4f}, 0f);
+
+    /** Draws the control polygon as a thin, dashed, translucent white line. */
     protected void drawControlPolygon(Graphics2D g) {
         List<Point2D> polygon = getControlPolygon();
         if (polygon.size() < 2) return;
@@ -363,7 +365,7 @@ abstract class CurveBase implements CurveInterface {
         g2d.setComposite(AlphaComposite.SrcOver);
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2d.setColor(CONTROL_POLYGON_COLOUR);
-        g2d.setStroke(new BasicStroke(1f));
+        g2d.setStroke(CONTROL_POLYGON_STROKE);
         Path2D path = new Path2D.Double();
         for (int i = 0; i < polygon.size(); i++) {
             Point p = worldPosToScreenPos(polygon.get(i).getX(), polygon.get(i).getY());
