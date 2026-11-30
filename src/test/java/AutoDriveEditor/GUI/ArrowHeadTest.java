@@ -48,4 +48,43 @@ public class ArrowHeadTest {
     }
 
     private static double arrowLength(double[] a) { return dist(a[0], a[1], a[2], a[3]); }
+
+    private static double[] baseCentre(double[] a) { return new double[]{(a[2] + a[4]) / 2, (a[3] + a[5]) / 2}; }
+
+    @Test
+    public void centredArrowSitsOnTheMiddleOfTheLink() {
+        double[] a = centred(0, 0, 200, 0, 5.5, 12, false);
+        double[] base = baseCentre(a);
+        assertEquals(100, (a[0] + base[0]) / 2, EPS);
+        assertEquals(0, (a[1] + base[1]) / 2, EPS);
+        assertTrue("tip points to the end node", a[0] > base[0]);
+    }
+
+    @Test
+    public void pairedArrowsMeetBaseToBaseAtTheMiddle() {
+        double[] there = centred(0, 0, 200, 0, 5.5, 12, true);
+        double[] back = centred(200, 0, 0, 0, 5.5, 12, true);
+        assertArrayEquals(new double[]{100, 0}, baseCentre(there), EPS);
+        assertArrayEquals(new double[]{100, 0}, baseCentre(back), EPS);
+        assertTrue(there[0] > 100);
+        assertTrue(back[0] < 100);
+    }
+
+    @Test
+    public void centredArrowsAreWiderThanClassicOnes() {
+        double[] centred = centred(0, 0, 200, 0, 5.5, 12, false);
+        double[] classic = compute(0, 0, 200, 0, 5.5, 12, false);
+        assertEquals(12, dist(centred[0], centred[1], centred[2], centred[3]), EPS);
+        assertTrue(Math.abs(centred[3] - centred[5]) > Math.abs(classic[3] - classic[5]));
+    }
+
+    @Test
+    public void centredArrowShrinksOnShortLinksAndVanishesWithoutRoom() {
+        double[] a = centred(0, 0, 25, 0, 5.5, 12, false);
+        assertNotNull(a);
+        double depth = Math.abs(a[0] - baseCentre(a)[0]);
+        assertTrue(depth <= 25 - 2 * (5.5 + TIP_GAP) + EPS);
+        assertNull(centred(0, 0, 13, 0, 5.5, 12, false));
+        assertNull(centred(0, 0, 0, 0, 5.5, 12, false));
+    }
 }
