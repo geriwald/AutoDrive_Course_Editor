@@ -45,7 +45,8 @@ the only distance is the field in the scan dialog, and it is ignored.
       already do follows the same value. Buttons "Scan" (mark the overlaps on the map) and
       "Merge" (scan, then the existing merge with its confirm and backup) side by side.
    5. *Out-of-bounds nodes*: count, the two-sentence explanation of the table above,
-      button "Centre" running the existing undoable move.
+      buttons "Centre" (the existing undoable move) and "Delete" (removes the nodes and
+      their connections after a confirmation, one undo step).
 3. **Automatic runs.** A 250 ms Swing timer watches a fingerprint of everything the checks
    read: the road map, the node list and its size, the ChangeManager version, the map image
    and heightmap objects, the heightmap scale, the map scale and the overlap distance. When
@@ -79,7 +80,10 @@ the only distance is the field in the scan dialog, and it is ignored.
 - AC7 Heightmap scale verdicts: 1 ok, 2..64 warning, >64 or non-finite error.
 - AC8 The overlap distance edited in the panel persists as `OverlapScanDistance` and the
   "Scan" button really uses it.
-- AC9 Clicking a non-zero count selects those nodes and centres the view on the first one.
+- AC9 Clicking a non-zero count selects those nodes, centres the view on them and zooms so
+  they all fit; for nodes beyond the map edge the view may leave the map image (neutral
+  ground around it) until the next config load.
+- AC13 The out-of-bounds check also offers Delete (confirmation, one undo step).
 - AC10 The Scan menu is gone; Fix / Centre / Merge still ask the same confirmations and
   Fix / Centre stay undoable.
 - AC12 Merge never throws on connected overlapping nodes (it used to stop half-way with a
