@@ -53,14 +53,14 @@ The game tells left and right keys apart and uses only four of them: **left Shif
 | Left Ctrl + left click on a node, nothing pending | Mark the node as the start of a chain | Same: the node becomes pending |
 | Left Ctrl + left Alt + left click on a second node | Toggle a two-way connection | Same, from the pending node |
 | Right Shift + left click on a second node | Toggle a reverse connection | Same, from the pending node |
-| Left Shift + left click on a node | Toggle the node between normal and secondary | **Replaced:** a selection click of the Select tool. With a chain under way, its pending node joins the selection and the chain ends. Use the **Toggle priority** tool for secondary |
+| Left Shift + left click on a node | Toggle the node between normal and secondary | **Replaced:** a selection click of the Select tool, like a plain click: it ends a chain under way. Use the **Swap priority** tool for secondary |
 | Left Alt + left click on a node, nothing pending (Hud.lua 772) | Delete the node | Same: the node goes, with its destination (map marker) if it has one |
 | Left Ctrl + left click | Create a node there and select it, so the next one chains from it | Same; the new node takes its height from the heightmap |
 | (not in game) Left Ctrl + left click on a connection, within 6 pixels and not on a node | (editor addition) | Insert the node on the connection, at the click projected onto it. The connection is cut in two of the same type (one-way keeps its direction, two-way stays two-way, reverse stays reverse). The height is interpolated between the two end nodes. When chaining, the new node is also connected from the previous one, unless that one is an end of the cut connection. One undo step restores the original connection |
 | Left Ctrl + left click, while chaining | Create a node connected from the previous one (one-way) | Same (node and connection are one undo step) |
 | ... with left Shift added | ... the new node is secondary | Same |
 | ... with left Alt added | ... the connection is two-way | Same |
-| ... with right Shift added | ... the connection is reverse; secondary and two-way are ignored | Same |
+| ... with right Shift added | ... the connection is reverse; secondary and two-way are ignored | **Dropped:** left Ctrl + right Shift cannot be pressed with one hand. Make a reverse link with right Shift + click on a node from the pending node, or the **Reverse** / **Cycle** tools |
 | Left click with no modifier, after creating nodes | End the chain | Same |
 | (not in game) Right click with no modifier and no movement, or **Esc** | (no editor action in the game) | End the chain |
 | Selected junction node, then left Ctrl + left click on the next node of a section (Hud.lua 852-868) | Cycle the direction of the whole section, up to the next junction: one-way, backward, two-way | **Dropped:** use the **Flip** or **Cycle** tool |
@@ -78,7 +78,7 @@ The Select tool leaves left Ctrl, left Alt and right Shift clicks to these gestu
 
 There is no one-way connection between two existing nodes from the Select tool any more (it was the plain click). Use the **Connection** tool, or left Ctrl + left Alt (two-way) / right Shift (reverse) from a pending node.
 
-While a chain is under way, the info panel shows a hint and the Help panel switches to the **Chain** guide (adding nodes, the Secondary / two-way / reverse modifiers, connecting to a node, ending the chain). The Select tool's own help covers selecting, moving and how to start a chain; the destination gestures are in the marker tools' help. Esc, a right click and a plain click end it without changing the network. Esc is ignored while a text field or another window has the focus. While a Bézier or arc curve is being edited, Esc ends a pending chain first; the next Esc cancels the curve (Enter applies it). A right click only ends it when the pointer did not move: a right drag moves a node or pans, and never ends it.
+While a chain is under way, the info panel shows a hint and the Help panel switches to the **Chain** guide (adding nodes, the Secondary / two-way modifiers, connecting to a node, ending the chain with a click, a right click or Esc). The Select tool's own help covers selecting, moving and how to start a chain; the destination gestures are in the marker tools' help. Esc, a right click and a plain click end it without changing the network. Esc is ignored while a text field or another window has the focus. While a Bézier or arc curve is being edited, Esc ends a pending chain first; the next Esc cancels the curve (Enter applies it). A right click only ends it when the pointer did not move: a right drag moves a node or pans, and never ends it.
 
 Every change is one step in the editor's undo history.
 

@@ -100,29 +100,22 @@ public class GameControlsControllerTest {
     }
 
     @Test
-    public void leftShiftClickWithAPendingNodeAddsItToTheSelection() {
+    public void leftShiftClickDuringAChainIsASelectionClickThatEndsIt() {
+        // the Select tool toggles the clicked node itself; the chain's node is not added any more
         leftClick(a, LEFT_CTRL);
         leftClick(b, LEFT_SHIFT);
-        assertEquals("the Select tool adds B itself", List.of("select [A]"), graph.log);
+        assertTrue(graph.log.isEmpty());
         assertTrue("no connection", a.out.isEmpty());
         assertNull(controller.getSelected());
         assertFalse(controller.isChaining());
     }
 
     @Test
-    public void leftShiftClickOnThePendingNodeEndsItOnly() {
-        leftClick(a, LEFT_CTRL);
-        leftClick(a, LEFT_SHIFT);
-        assertTrue(graph.log.isEmpty());
-        assertNull(controller.getSelected());
-    }
-
-    @Test
-    public void leftShiftClickOnEmptyGroundDoesNothing() {
+    public void leftShiftClickOffTheNodesAlsoEndsTheChain() {
         leftClick(a, LEFT_CTRL);
         leftClick(null, LEFT_SHIFT);
         assertTrue(graph.log.isEmpty());
-        assertSame(a, controller.getSelected());
+        assertNull(controller.getSelected());
     }
 
     @Test
@@ -156,22 +149,23 @@ public class GameControlsControllerTest {
     }
 
     @Test
-    public void createModifiersGiveSubprioDualAndReverse() {
+    public void createModifiersGiveSubprioAndDual() {
         leftClick(a, LEFT_CTRL);
         leftClick(null, LEFT_CTRL, LEFT_SHIFT);
         leftClick(null, LEFT_CTRL, LEFT_ALT);
-        leftClick(null, LEFT_CTRL, RIGHT_SHIFT);
         assertEquals(List.of(
                 "create new1 subprio from A",
-                "create new2 from new1 dual",
-                "create new3 from new2 reverse"), graph.log);
+                "create new2 from new1 dual"), graph.log);
     }
 
     @Test
-    public void rightShiftCancelsSubprioAndDualOnCreation() {
+    public void ctrlRightShiftCreatesNothing() {
+        // left Ctrl + right Shift cannot be pressed with one hand: the reverse chained node is dropped
         leftClick(a, LEFT_CTRL);
+        leftClick(null, LEFT_CTRL, RIGHT_SHIFT);
         leftClick(null, LEFT_CTRL, LEFT_SHIFT, LEFT_ALT, RIGHT_SHIFT);
-        assertEquals(List.of("create new1 from A reverse"), graph.log);
+        assertTrue(graph.log.isEmpty());
+        assertSame("the chain stays", a, controller.getSelected());
     }
 
     @Test
@@ -400,7 +394,7 @@ public class GameControlsControllerTest {
     public void leftCtrlOffNodesWouldCreateANode() {
         assertTrue(controller.wouldCreateNode(mods(LEFT_CTRL), null));
         assertTrue(controller.wouldCreateNode(mods(LEFT_CTRL, LEFT_SHIFT), null));
-        assertTrue(controller.wouldCreateNode(mods(LEFT_CTRL, RIGHT_SHIFT), null));
+        assertFalse(controller.wouldCreateNode(mods(LEFT_CTRL, RIGHT_SHIFT), null));
     }
 
     @Test

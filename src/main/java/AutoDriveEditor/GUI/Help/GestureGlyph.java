@@ -26,8 +26,9 @@ public class GestureGlyph extends JPanel {
         for (String k : row.keys) {
             keys.add(new LegendSymbols.KeyCaps(java.util.Collections.singletonList(k)).compact().withoutPlus());
         }
-        mouse = new JLabel(LegendSymbols.mouse(row.mouse));
-        mouse.setToolTipText(row.mouse.name().toLowerCase().replace('_', ' '));
+        mouse = new JLabel(row.alsoMouse == null ? LegendSymbols.mouse(row.mouse) : new PairIcon(LegendSymbols.mouse(row.mouse), LegendSymbols.mouse(row.alsoMouse)));
+        mouse.setToolTipText(row.mouse.name().toLowerCase().replace('_', ' ')
+                + (row.alsoMouse != null ? " or " + row.alsoMouse.name().toLowerCase().replace('_', ' ') : ""));
         setColumns(keys.getPreferredSize().width, mouse.getPreferredSize().width);
     }
 
@@ -68,4 +69,25 @@ public class GestureGlyph extends JPanel {
 
     /** The layout constraint for the glyph in a glyph column: aligned glyphs all have the same width. */
     public String columnAlignment() { return "alignx left"; }
+
+    /** Two mouse icons side by side, for a row whose two gestures mean the same. */
+    private static final class PairIcon implements Icon {
+        private static final int GAP = 2;
+        private final Icon first, second;
+
+        PairIcon(Icon first, Icon second) { this.first = first; this.second = second; }
+
+        @Override
+        public void paintIcon(java.awt.Component c, java.awt.Graphics g, int x, int y) {
+            int h = getIconHeight();
+            first.paintIcon(c, g, x, y + (h - first.getIconHeight()) / 2);
+            second.paintIcon(c, g, x + first.getIconWidth() + GAP, y + (h - second.getIconHeight()) / 2);
+        }
+
+        @Override
+        public int getIconWidth() { return first.getIconWidth() + GAP + second.getIconWidth(); }
+
+        @Override
+        public int getIconHeight() { return Math.max(first.getIconHeight(), second.getIconHeight()); }
+    }
 }
