@@ -115,6 +115,9 @@ public class EditorXML {
     public static Color colourNodeRegular = Color.RED;
     public static Color colourNodeSubprio = Color.ORANGE;
     public static Color colourNodeSelected = Color.WHITE;
+    // AutoDrive's ad_color_rightOfWayCenter = {0, 0.65, 0.7}
+    public static final Color DEFAULT_COLOUR_NODE_JUNCTION = new Color(0, 166, 179);
+    public static Color colourNodeJunction = DEFAULT_COLOUR_NODE_JUNCTION;
     public static Color colourNodeControl = new Color(216,0,255);
     public static Color colourConnectRegular = Color.GREEN;
     public static Color colourConnectSubprio = Color.ORANGE;
@@ -189,6 +192,7 @@ public class EditorXML {
     public static boolean bShowMarkerNames = true;
     public static boolean bShowMarkerIcons = true;
     public static boolean bShowParkingIcons = true;
+    public static boolean bShowJunctionNodes = true;
     public static boolean bShowSelectedNodeID = false;
 
     //
@@ -261,11 +265,13 @@ public class EditorXML {
             bSelectHidden = getBooleanValue(rootElement, "SelectHidden", bSelectHidden);
             bShowMarkerIcons = getBooleanValue(rootElement, "ShowMarkerIcons", bShowMarkerIcons);
             bShowParkingIcons = getBooleanValue(rootElement, "ShowParkingIcons", bShowParkingIcons);
+            bShowJunctionNodes = getBooleanValue(rootElement, "ShowJunctionNodes", bShowJunctionNodes);
             bInterpolateZoom = getBooleanValue(rootElement, "InterpolateZoom", bInterpolateZoom);
 
             colourNodeRegular = getColorValue(rootElement, "Colour_Node_Regular", Color.RED);
             colourNodeSubprio = getColorValue(rootElement, "Colour_Node_Subprio", Color.ORANGE);
             colourNodeSelected = getColorValue(rootElement, "Colour_Node_Selected", Color.WHITE);
+            colourNodeJunction = getColorValue(rootElement, "Colour_Node_Junction", DEFAULT_COLOUR_NODE_JUNCTION);
             colourNodeControl = getColorValue(rootElement, "Colour_Node_Control", Color.MAGENTA);
             colourConnectRegular = getColorValue(rootElement, "Colour_Connection_Regular", Color.GREEN);
             colourConnectSubprio = getColorValue(rootElement, "Colour_Connection_Subprio", Color.ORANGE);
@@ -576,6 +582,7 @@ public class EditorXML {
             setBooleanValue(doc, rootElement, "SelectHidden", bSelectHidden);
             setBooleanValue(doc, rootElement, "ShowMarkerIcons", bShowMarkerIcons);
             setBooleanValue(doc, rootElement, "ShowParkingIcons", bShowParkingIcons);
+            setBooleanValue(doc, rootElement, "ShowJunctionNodes", bShowJunctionNodes);
             setBooleanValue(doc, rootElement, "InterpolateZoom", bInterpolateZoom);
             setBooleanValue(doc, rootElement, "ToolbarLabels", bToolbarLabels);
             setBooleanValue(doc, rootElement, "SimplifiedAlignment", bSimplifiedAlignment);
@@ -587,6 +594,7 @@ public class EditorXML {
             setColorValue(doc, colorElement, "Colour_Node_Regular", colourNodeRegular);
             setColorValue(doc, colorElement, "Colour_Node_Subprio", colourNodeSubprio);
             setColorValue(doc, colorElement, "Colour_Node_Selected", colourNodeSelected);
+            setColorValue(doc, colorElement, "Colour_Node_Junction", colourNodeJunction);
             setColorValue(doc, colorElement, "Colour_Node_Control", colourNodeControl);
             setColorValue(doc, colorElement, "Colour_Connection_Regular", colourConnectRegular);
             setColorValue(doc, colorElement, "Colour_Connection_Subprio", colourConnectSubprio);

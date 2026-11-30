@@ -94,7 +94,7 @@ public class NodeDrawThread implements Runnable {
                                 vis = mapNode.isNodeHidden() == mapNode.getPreviewNodeHiddenChange();
                                 select = mapNode.isSelected() != mapNode.getPreviewNodeSelectionChange();
                                 flag = (mapNode.getPreviewNodeFlagChange())? 1 - mapNode.flag : mapNode.flag;
-                                nodeDrawArray.add(new NodeDisplayList((int) nodePos.getX(), (int) nodePos.getY(), flag, select, vis));
+                                nodeDrawArray.add(new NodeDisplayList((int) nodePos.getX(), (int) nodePos.getY(), flag, select, vis, bShowJunctionNodes && mapNode.isJunction()));
                             }
                         }
 
@@ -146,7 +146,7 @@ public class NodeDrawThread implements Runnable {
                         if (hoverNode.isMapNode()) {
                             boolean selected = buttonManager.getCurrentButton() == null || buttonManager.getCurrentButton().showHoverNodeSelect() || hoverNode.isSelected();
                             Point2D hoverNodePos = worldPosToScreenPos(hoverNode.x, hoverNode.z);
-                            nodeDrawArray.add(new NodeDisplayList((int) hoverNodePos.getX(), (int) hoverNodePos.getY(), hoverNode.flag, selected, !hoverNode.isNodeHidden()));
+                            nodeDrawArray.add(new NodeDisplayList((int) hoverNodePos.getX(), (int) hoverNodePos.getY(), hoverNode.flag, selected, !hoverNode.isNodeHidden(), bShowJunctionNodes && hoverNode.isJunction()));
                         }
                     }
                 }
@@ -187,7 +187,7 @@ public class NodeDrawThread implements Runnable {
 
             for (NodeDisplayList node : nodeList) {
                 gTrans.setComposite((node.isVisible) ? visible : hidden);
-                gTrans.drawImage((node.flag == NODE_FLAG_REGULAR) ? regularNodeImage : subprioNodeImage, (int) (node.x - (double) (regularNodeImage.getWidth()-1) / 2), (int) (node.y - (double) (regularNodeImage.getHeight()-1) / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+                gTrans.drawImage(node.isJunction ? junctionNodeImage : (node.flag == NODE_FLAG_REGULAR) ? regularNodeImage : subprioNodeImage, (int) (node.x - (double) (regularNodeImage.getWidth()-1) / 2), (int) (node.y - (double) (regularNodeImage.getHeight()-1) / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
 
                 if (node.isSelected) {
                     gTrans.drawImage(selectedNodeOverlayImage, (int) (node.x - (double) (selectedNodeOverlayImage.getWidth()-1) /2), (int) (node.y - (double) (selectedNodeOverlayImage.getHeight()-1) / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
@@ -233,8 +233,10 @@ public class NodeDrawThread implements Runnable {
         final int flag;
         final boolean isSelected;
         final boolean isVisible;
+        final boolean isJunction;
 
-        public NodeDisplayList(int x, int y, int flag, boolean isSelected, boolean isVisible) {
+        public NodeDisplayList(int x, int y, int flag, boolean isSelected, boolean isVisible, boolean isJunction) {
+            this.isJunction = isJunction;
             this.x = x;
             this.y = y;
             this.flag = flag;

@@ -111,6 +111,72 @@ public class MapNode implements Comparable<MapNode> {
 //    public static final int NODE_WARNING_NEGATIVE_Y = 2;
 //    public static final int NODE_WARNING_OVERLAP_Y = 3;
 
+    // Bumped whenever any node's incoming/outgoing list changes, so cached junction flags know when to recompute.
+    private static volatile long topologyRevision = 0;
+    private boolean junctionCache;
+    private long junctionCacheRevision = -1;
+
+    public static long getTopologyRevision() { return topologyRevision; }
+
+    /** An ArrayList that bumps the global topology revision on every structural change. */
+    private static class TrackedList extends ArrayList<MapNode> {
+        private static void touch() { topologyRevision++; }
+
+        @Override public boolean add(MapNode n) { touch(); return super.add(n); }
+        @Override public void add(int i, MapNode n) { touch(); super.add(i, n); }
+        @Override public boolean addAll(java.util.Collection<? extends MapNode> c) { touch(); return super.addAll(c); }
+        @Override public boolean addAll(int i, java.util.Collection<? extends MapNode> c) { touch(); return super.addAll(i, c); }
+        @Override public MapNode set(int i, MapNode n) { touch(); return super.set(i, n); }
+        @Override public MapNode remove(int i) { touch(); return super.remove(i); }
+        @Override public boolean remove(Object o) { touch(); return super.remove(o); }
+        @Override public boolean removeAll(java.util.Collection<?> c) { touch(); return super.removeAll(c); }
+        @Override public boolean retainAll(java.util.Collection<?> c) { touch(); return super.retainAll(c); }
+        @Override public boolean removeIf(java.util.function.Predicate<? super MapNode> f) { touch(); return super.removeIf(f); }
+        @Override public void replaceAll(java.util.function.UnaryOperator<MapNode> op) { touch(); super.replaceAll(op); }
+        @Override public void clear() { touch(); super.clear(); }
+        @Override protected void removeRange(int from, int to) { touch(); super.removeRange(from, to); }
+
+        @Override
+        public java.util.Iterator<MapNode> iterator() {
+            final java.util.Iterator<MapNode> it = super.iterator();
+            return new java.util.Iterator<MapNode>() {
+                @Override public boolean hasNext() { return it.hasNext(); }
+                @Override public MapNode next() { return it.next(); }
+                @Override public void remove() { touch(); it.remove(); }
+            };
+        }
+    }
+
+    /**
+     * True when this node is a right-of-way centre, using the same rule as the AutoDrive mod
+     * (Specialization.lua, getWayPointsInRange). The result is cached until any connection changes.
+     */
+    public boolean isJunction() {
+        long rev = topologyRevision;
+        if (junctionCacheRevision != rev) {
+            junctionCache = computeIsJunction();
+            junctionCacheRevision = rev;
+        }
+        return junctionCache;
+    }
+
+    private boolean computeIsJunction() {
+        if (outgoing.isEmpty() || incoming.size() < 2) return false;
+        int singleIncoming = 0;
+        int singleOut = 0;
+        int dual = 0;
+        for (MapNode in : incoming) {
+            if (outgoing.contains(in)) dual++; else singleIncoming++;
+        }
+        for (MapNode out : outgoing) {
+            if (!incoming.contains(out)) singleOut++;
+        }
+        if (dual == 1 && singleIncoming == 1 && singleOut == 0) return false; // single to dual
+        if (dual == 1 && singleIncoming == 0 && singleOut == 1) return false; // dual to single
+        if (dual == 2 && singleIncoming == 0 && singleOut == 0) return false; // straight dual
+        return true;
+    }
+
     // All the nodes pointers, these match the ones created by AutoDrive Mod
     public double x;
     public double y;
@@ -144,8 +210,8 @@ public class MapNode implements Comparable<MapNode> {
         this.x = roundUpDoubleToDecimalPlaces(x, 3);
         this.y = roundUpDoubleToDecimalPlaces(y, 3);
         this.z = roundUpDoubleToDecimalPlaces(z, 3);
-        this.incoming = new ArrayList<>();
-        this.outgoing = new ArrayList<>();
+        this.incoming = new TrackedList();
+        this.outgoing = new TrackedList();
         this.connections = new ArrayList<>();
         this.flag = flag;
 

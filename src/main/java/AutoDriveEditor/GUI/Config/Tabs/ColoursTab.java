@@ -56,6 +56,7 @@ public class ColoursTab extends JPanel {
                 colourNodeRegular = Color.RED;
                 colourNodeSubprio = Color.ORANGE;
                 colourNodeSelected = Color.WHITE;
+                colourNodeJunction = DEFAULT_COLOUR_NODE_JUNCTION;
                 colourNodeControl = Color.MAGENTA;
                 colourConnectRegular = Color.GREEN;
                 colourConnectSubprio =  Color.ORANGE;
@@ -130,6 +131,10 @@ public class ColoursTab extends JPanel {
                 colourNodeSubprio = newColor;
                 setPreviewNodeColour(newColor);
                 break;
+            case "NODE_JUNCTION":
+                colourNodeJunction = newColor;
+                setPreviewNodeColour(newColor);
+                break;
             case "NODE_SELECTED":
                 setNodeSelected(true);
                 colourNodeSelected = newColor;
@@ -177,6 +182,7 @@ public class ColoursTab extends JPanel {
         list.addSeparator(getLocaleString("panel_config_tab_colours_header_node"), null, true, true, Color.LIGHT_GRAY);
         list.addColorEntry(colourNodeRegular, getLocaleString("panel_config_tab_colours_node_regular"), "NODE_REGULAR");
         list.addColorEntry(colourNodeSubprio, getLocaleString("panel_config_tab_colours_node_subprio"), "NODE_SUBPRIO");
+        list.addColorEntry(colourNodeJunction, getLocaleString("panel_config_tab_colours_node_junction"), "NODE_JUNCTION");
         list.addColorEntry(colourNodeSelected, getLocaleString("panel_config_tab_colours_node_selected"), "NODE_SELECTED");
         list.addColorEntry(colourNodeControl, getLocaleString("panel_config_tab_colours_node_control"), "NODE_CONTROL");
         list.addSeparator(getLocaleString("panel_config_tab_colours_header_connections"), null, true, true, Color.LIGHT_GRAY);
