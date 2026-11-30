@@ -220,7 +220,7 @@ public class GuidePanel extends JPanel implements Scrollable {
     }
 
     // a gesture wider than this goes on its own line, above its text
-    static final int GLYPH_COLUMN_MAX = 84;
+    static final int GLYPH_COLUMN_MAX = 90;
 
     /** Gestures as compact rows: the glyphs in one column as wide as they need, what they do beside them. */
     static JComponent gestureRows(java.util.List<GestureRow> rows) {

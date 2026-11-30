@@ -10,10 +10,10 @@ import java.awt.*;
 public class GestureGlyph extends JPanel {
 
     public GestureGlyph(GestureRow row) {
-        super(new FlowLayout(FlowLayout.LEFT, 3, 0));
+        super(new FlowLayout(FlowLayout.LEFT, 1, 0));
         setOpaque(false);
         if (!row.keys.isEmpty()) {
-            add(new LegendSymbols.KeyCaps(row.keys));
+            add(new LegendSymbols.KeyCaps(row.keys).compact());
             JLabel plus = new JLabel("+");
             plus.setForeground(UIManager.getColor("Label.disabledForeground"));
             add(plus);

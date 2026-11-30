@@ -262,13 +262,21 @@ public final class LegendSymbols {
     /** Key caps for a key combination, e.g. [Ctrl] + [X]. */
     public static final class KeyCaps extends JComponent {
         private final java.util.List<String> keys;
+        private int pad = 10;
 
         public KeyCaps(java.util.List<String> keys) {
             this.keys = keys;
             setFont(UIManager.getFont("Label.font").deriveFont(11f));
         }
 
-        private int capWidth(FontMetrics fm, String k) { return Math.max(fm.stringWidth(k) + 10, 18); }
+        /** Smaller caps, for gesture glyphs that share a narrow column with their text. */
+        public KeyCaps compact() {
+            pad = 6;
+            setFont(UIManager.getFont("Label.font").deriveFont(10f));
+            return this;
+        }
+
+        private int capWidth(FontMetrics fm, String k) { return Math.max(fm.stringWidth(k) + pad, 16); }
 
         @Override
         public Dimension getPreferredSize() {
