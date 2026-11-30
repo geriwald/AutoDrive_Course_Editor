@@ -1,5 +1,7 @@
 package AutoDriveEditor.GUI;
 
+import AutoDriveEditor.GUI.Help.ControlText;
+
 import javax.swing.*;
 import java.awt.*;
 
@@ -10,7 +12,9 @@ public class TextPanel extends JPanel {
     // Text Area
     public static JPanel textPanel;
 
-    public static JTextArea textArea;
+    // the message lines; shown as HTML so the key names and mouse words get their style
+    public static JEditorPane textArea;
+    private static final StringBuilder message = new StringBuilder();
 
     public TextPanel() {
         textPanel = this;
@@ -20,25 +24,28 @@ public class TextPanel extends JPanel {
         // Set up the text area
         //
 
-        textArea = new JTextArea("Welcome to the AutoDrive Editor... Load a config to start editing..\n", 3, 20);
+        textArea = new JEditorPane("text/html", "");
+        textArea.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, true);
         JScrollPane scrollPane = new JScrollPane(textArea);
         scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_NEVER);
         textArea.setEditable(false);
         textArea.setFont(new Font("Monospaced", Font.PLAIN, 11));
         scrollPane.setPreferredSize(new Dimension((int) getPreferredSize().getWidth(), 60));
         add(scrollPane);
+        message.setLength(0);
+        showInTextArea("Welcome to the AutoDrive Editor... Load a config to start editing..", true, false);
     }
 
+    /** @return the plain text of the message lines */
+    public static String getMessage() { return message.toString(); }
+
     public static void showInTextArea(String text, boolean clearAll, boolean outputToLogFile) {
-        if (clearAll) {
-            textArea.selectAll();
-            textArea.replaceSelection(null);
-        }
+        if (clearAll) message.setLength(0);
         if (outputToLogFile) LOG.info(text);
-        if (!textArea.getText().isEmpty()) {
-            textArea.append("\n" + text);
-        } else {
-            textArea.append(text);
-        }
+        if (message.length() > 0) message.append("\n");
+        message.append(text);
+        String html = "<html>" + message.toString().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>") + "</html>";
+        textArea.setText(ControlText.toHtml(html));
+        textArea.setCaretPosition(0);
     }
 }

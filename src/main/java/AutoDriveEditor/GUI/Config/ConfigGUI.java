@@ -127,6 +127,8 @@ public class ConfigGUI extends JFrame {
 
         }
         guiPanel.add(scrollPane, "dock west, gap 10 0 10 10, w 125!");
+        // key names and mouse words in the settings' tooltips get the same style as everywhere
+        AutoDriveEditor.GUI.Help.ControlText.styleTooltips(contentPanel);
 
         // Add a listener to the JList to swap the content panel to the selected item
         // and update the content tab label
