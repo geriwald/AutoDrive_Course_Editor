@@ -3,6 +3,7 @@ package AutoDriveEditor.GUI;
 import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.Classes.SimpleImageInfo;
 import AutoDriveEditor.Classes.Util_Classes.FSUtils;
+import AutoDriveEditor.Classes.Util_Classes.MapImageAliases;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 
@@ -17,7 +18,9 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Objects;
 
 import static AutoDriveEditor.AutoDriveEditor.editor;
@@ -235,6 +238,23 @@ public class MapImage {
 
         String currentLocation = getCurrentLocation();
         String name = removePathFromString(file);
+
+        // The config's MapName is the map title in the game language, which can differ from the
+        // folder name chosen at zip import, so fall back to the aliases recorded at import.
+        if (currentLocation != null
+                && !new File(currentLocation + "mapImages/" + name + "/" + name + nameExtension + ".png").exists()
+                && !new File(currentLocation + "mapImages/" + name + nameExtension + ".png").exists()) {
+            List<String> candidates = new ArrayList<>();
+            candidates.add(name);
+            if (configType == CONFIG_SAVEGAME && xmlConfigFile != null) {
+                candidates.add(MapImageAliases.readModNameFromSavegame(xmlConfigFile.getAbsoluteFile().getParentFile()));
+            }
+            String aliasFolder = MapImageAliases.findFolder(new File(currentLocation + "mapImages"), candidates, nameExtension);
+            if (aliasFolder != null) {
+                LOG.info("Map name '{}' matches the imported images in folder '{}'", name, aliasFolder);
+                name = aliasFolder;
+            }
+        }
 
         try {
             //try default location
