@@ -4,6 +4,8 @@ import AutoDriveEditor.Locale.LocaleManager;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
+import java.awt.Dimension;
+
 import static org.junit.Assert.*;
 
 /** Every Mouse row keeps its glyph and its text on one line. */
@@ -32,6 +34,25 @@ public class GestureRowsTest {
                 assertTrue(r + " is " + width + " px", width <= GuidePanel.GLYPH_COLUMN_MAX);
             }
         }
+    }
+
+    @Test
+    public void everyGameRowFitsWithItsKeysUnderTheMouse() {
+        for (GestureRow r : GameControlRows.rows(true)) {
+            GestureGlyph glyph = new GestureGlyph(r);
+            int width = glyph.getPreferredSize().width;
+            assertTrue(r + " is " + width + " px", width <= GuidePanel.GLYPH_COLUMN_MAX);
+        }
+    }
+
+    @Test
+    public void theKeysSitOnOneLineUnderTheMouse() {
+        GestureGlyph three = new GestureGlyph(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_mouse_pan", "L-Shift", "L-Ctrl", "L-Alt"));
+        Dimension d = three.getPreferredSize();
+        GestureGlyph one = new GestureGlyph(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_mouse_pan", "L-Ctrl"));
+        // three keys take no more height than one: they are side by side
+        assertEquals(one.getPreferredSize().height, d.height);
+        assertTrue(d.height > new GestureGlyph(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_mouse_pan")).getPreferredSize().height);
     }
 
     @Test
