@@ -130,7 +130,9 @@ public class ActionBar extends JPanel {
     public static void setLabelsShown(boolean shown) {
         if (instance == null) return;
         for (BaseButton button : instance.barButtons) button.showBarLabel(shown);
-        BaseButton.showBarLabel(instance.helpToggle, shown ? getLocaleString("actionbar_label_HelpToggle") : null);
+        // the help toggle has a "?" instead of an icon: keep it above its label
+        instance.helpToggle.setText(shown ? "<html><center><b>?</b><br>" + getLocaleString("actionbar_label_HelpToggle") + "</center></html>" : "?");
+        instance.helpToggle.putClientProperty("FlatLaf.style", shown ? "font: -3" : "font: bold");
         instance.revalidate();
         instance.repaint();
     }

@@ -16,8 +16,8 @@ public final class HelpPanels {
     /** Call once the editor window is showing. */
     public static void install() {
         GuidePanel guide = new GuidePanel();
-        help = new DockablePanel(ViewItem.HELP_PANEL, "panel_help_title", helpPanelState, guide, guide.createShortcutsToggle());
-        legend = new DockablePanel(ViewItem.LEGEND_PANEL, "panel_legend_title", legendPanelState, new LegendPanel());
+        help = new DockablePanel(ViewItem.HELP_PANEL, "panel_help_title", helpPanelState, true, guide, guide.createShortcutsToggle());
+        legend = new DockablePanel(ViewItem.LEGEND_PANEL, "panel_legend_title", legendPanelState, false, new LegendPanel());
         DockablePanel.restoreAll();
     }
 }

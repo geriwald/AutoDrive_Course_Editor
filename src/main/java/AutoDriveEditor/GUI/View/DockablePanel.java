@@ -23,15 +23,20 @@ public class DockablePanel {
     private static JPanel sideDock;
 
     private final ViewItem item;
+    private final boolean fillsDock;
     private final PanelState state;
     private final JPanel frame;
     private final JLabel moveGrip;
     private final JButton floatButton;
     private JDialog window;
 
-    public DockablePanel(ViewItem item, String titleKey, PanelState state, JComponent content, JComponent... headerExtras) {
+    /**
+     * @param fillsDock when docked, take the height left by the other panels (else keep its natural height)
+     */
+    public DockablePanel(ViewItem item, String titleKey, PanelState state, boolean fillsDock, JComponent content, JComponent... headerExtras) {
         this.item = item;
         this.state = state;
+        this.fillsDock = fillsDock;
 
         moveGrip = new JLabel(new Grip(false));
         moveGrip.setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
@@ -42,9 +47,9 @@ public class DockablePanel {
         JButton close = headerButton("×", getLocaleString("panel_close_tooltip"));
         close.addActionListener(e -> ViewState.setShown(item, false));
 
-        JPanel header = new JPanel(new MigLayout("insets 2 6 2 2, gap 4, hidemode 3", "[][]push[]"));
+        JPanel header = new JPanel(new MigLayout("insets 2 6 2 2, gap 4, hidemode 3"));
         header.add(moveGrip);
-        header.add(title);
+        header.add(title, "pushx");
         for (JComponent extra : headerExtras) header.add(extra);
         header.add(floatButton);
         header.add(close);
@@ -114,7 +119,7 @@ public class DockablePanel {
                 window.validate();
                 window.setVisible(true);
             } else {
-                dock().add(frame, "grow");
+                dock().add(frame, fillsDock ? "grow, pushy" : "growx");
             }
         }
         updateDock();
@@ -128,7 +133,7 @@ public class DockablePanel {
 
     private static JPanel dock() {
         if (sideDock == null) {
-            sideDock = new JPanel(new MigLayout("wrap 1, insets 0 0 0 0, gap 0 4", "[" + DOCK_WIDTH + "!]", "[grow, fill]"));
+            sideDock = new JPanel(new MigLayout("wrap 1, insets 0 0 0 0, gap 0 4", "[" + DOCK_WIDTH + "!]"));
             editor.getContentPane().add(sideDock, "east");
         }
         return sideDock;
