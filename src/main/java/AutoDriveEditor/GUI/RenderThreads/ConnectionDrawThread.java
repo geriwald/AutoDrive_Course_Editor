@@ -1,6 +1,7 @@
 package AutoDriveEditor.GUI.RenderThreads;
 
 import AutoDriveEditor.Classes.Util_Classes.ProfileUtil;
+import AutoDriveEditor.GUI.ArrowHead;
 import AutoDriveEditor.GUI.NodeScreenSize;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
@@ -11,7 +12,6 @@ import java.awt.geom.Point2D;
 import java.util.ArrayList;
 
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
-import static AutoDriveEditor.Classes.Util_Classes.MathUtils.normalizeAngle;
 import static AutoDriveEditor.GUI.MapImage.pdaImage;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.ShowRenderProfileInfo.bDebugShowRenderProfileInfo;
@@ -199,49 +199,24 @@ public class ConnectionDrawThread implements Runnable{
         double maxDistance = Math.hypot(ex - sx, ey - sy);
         if (maxDistance < 1) return false;
 
-        double arrowLeftAngle = Math.toRadians(-20);
-        double arrowRightAngle = Math.toRadians(20);
-
         double angleRad = Math.atan2(sy - ey, sx - ex);
 
         double offsetX = scaledNodeSize * 0.5 * Math.cos(angleRad);
         double offsetY = scaledNodeSize * 0.5 * Math.sin(angleRad);
 
         if (scaledNodeSize >= 2.0) {
-            double lineLength = maxDistance - scaledNodeSize;
-            int diff = 0;
-
-            if (isDual) {
-                if (lineLength <= scaledNodeSize * 2) {
-                    diff = (int) ((scaledNodeSize * 2) - lineLength) / 2;
-                }
-            } else {
-                if (lineLength <= scaledNodeSize) {
-                    diff = (int) (scaledNodeSize - lineLength);
-                }
-            }
-
-            if (maxDistance >= scaledNodeSize) {
-
-                double adjustedArrowLength = (arrowBase * 0.7) - (diff / 1.15);
-
-                double normalizedAngleRad = normalizeAngle(angleRad + arrowLeftAngle);
-                int arrowLeftX = (int) (ex + Math.cos(normalizedAngleRad) * adjustedArrowLength);
-                int arrowLeftY = (int) (ey + Math.sin(normalizedAngleRad) * adjustedArrowLength);
-
-                double normalizedAngleRad2 = normalizeAngle(angleRad + arrowRightAngle);
-                int arrowRightX = (int) (ex + Math.cos(normalizedAngleRad2) * adjustedArrowLength);
-                int arrowRightY = (int) (ey + Math.sin(normalizedAngleRad2) * adjustedArrowLength);
-
+            // tip just outside the drawn node edge, wings measured from the tip
+            double[] arrow = ArrowHead.compute(sx, sy, ex, ey, scaledNodeSize * 0.5, arrowBase * 0.7, isDual);
+            if (arrow != null) {
                 if (filledArrows) {
-                    p.addPoint((int) (ex + offsetX), (int) (ey + offsetY));
-                    p.addPoint(arrowLeftX, arrowLeftY);
-                    p.addPoint(arrowRightX, arrowRightY);
+                    p.addPoint((int) arrow[0], (int) arrow[1]);
+                    p.addPoint((int) arrow[2], (int) arrow[3]);
+                    p.addPoint((int) arrow[4], (int) arrow[5]);
                     g.fillPolygon(p);
                     p.reset();
                 } else {
-                    g.drawLine((int) (ex + offsetX), (int) (ey + offsetY), arrowLeftX, arrowLeftY);
-                    g.drawLine((int) (ex + offsetX), (int) (ey + offsetY), arrowRightX, arrowRightY);
+                    g.drawLine((int) arrow[0], (int) arrow[1], (int) arrow[2], (int) arrow[3]);
+                    g.drawLine((int) arrow[0], (int) arrow[1], (int) arrow[4], (int) arrow[5]);
                 }
             }
         }
