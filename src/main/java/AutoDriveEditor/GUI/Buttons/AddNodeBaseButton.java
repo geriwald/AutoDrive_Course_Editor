@@ -18,6 +18,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
 import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Util_Classes.MathUtils.limitDoubleToDecimalPlaces;
@@ -151,11 +153,52 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
             Point2D raw = screenPosToWorldPos(screenPosX, screenPosY);
             previewHit = connectionHitAt(raw.getX(), raw.getY());
             if (previewHit != null) {
+                ConnectionSplitter.Hit snapped = snapAlongConnection(previewHit, previewSnap, raw);
                 previewSnap = null;
+                if (snapped != null) {
+                    previewHit = snapped;
+                    // guides for the point actually used, when the snapper finds it again there
+                    NodeSnapper.SnapResult<MapNode> guide = MapNodeSnapping.creationSnapper().snap(snapped.x, snapped.z, MapNodeSnapping.toleranceWorld(), false);
+                    if (MapNodeSnapping.isActive(guide) && Math.abs(guide.x - snapped.x) < 1e-6 && Math.abs(guide.z - snapped.z) < 1e-6) previewSnap = guide;
+                }
                 previewWorldPos = new Point2D.Double(previewHit.x, previewHit.z);
             }
         }
         getMapPanel().repaint();
+    }
+
+    /**
+     * With node snapping, the point of the connection where an alignment or extension
+     * line of the snap crosses it, if that point is within the snap radius of the mouse;
+     * null otherwise, and the node goes to the plain projection. A snap onto a node is
+     * ignored: the node would land on top of it, off the connection's interior.
+     */
+    private static ConnectionSplitter.Hit snapAlongConnection(ConnectionSplitter.Hit hit, NodeSnapper.SnapResult<MapNode> snap, Point2D raw) {
+        if (!MapNodeSnapping.isActive(snap)) return null;
+        List<ConnectionSplitter.Hit> candidates = new ArrayList<>();
+        switch (snap.kind) {
+            case AXIS:
+                if (snap.snappedX) candidates.add(ConnectionSplitter.intersect(hit, snap.x, 0, 0, 1));
+                if (snap.snappedZ) candidates.add(ConnectionSplitter.intersect(hit, 0, snap.z, 1, 0));
+                break;
+            case EXTENSION:
+                candidates.add(ConnectionSplitter.intersect(hit, snap.lineFrom.x, snap.lineFrom.z,
+                        snap.lineTo.x - snap.lineFrom.x, snap.lineTo.z - snap.lineFrom.z));
+                break;
+            default:
+                break;
+        }
+        ConnectionSplitter.Hit best = null;
+        double bestDistance = MapNodeSnapping.toleranceWorld();
+        for (ConnectionSplitter.Hit candidate : candidates) {
+            if (candidate == null) continue;
+            double distance = raw.distance(candidate.x, candidate.z);
+            if (distance <= bestDistance) {
+                best = candidate;
+                bestDistance = distance;
+            }
+        }
+        return best;
     }
 
     /**

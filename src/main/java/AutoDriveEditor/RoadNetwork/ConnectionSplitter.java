@@ -72,6 +72,22 @@ public final class ConnectionSplitter {
     }
 
     /**
+     * The point where the line through (px, pz) with direction (dx, dz) crosses the
+     * segment of the hit, as a hit on the same connection; null when the line is
+     * parallel or crosses outside the segment or on one of its nodes. Used to keep
+     * a snapped node on the connection.
+     */
+    public static Hit intersect(Hit hit, double px, double pz, double dx, double dz) {
+        double sx = hit.end.x - hit.start.x;
+        double sz = hit.end.z - hit.start.z;
+        double denominator = sx * dz - sz * dx;
+        if (Math.abs(denominator) < 1e-12) return null;
+        double t = ((px - hit.start.x) * dz - (pz - hit.start.z) * dx) / denominator;
+        if (t <= 0 || t >= 1) return null;
+        return new Hit(hit.start, hit.end, t, hit.distance);
+    }
+
+    /**
      * Replaces every link between a and b with the same link through n.
      * n is expected to have no connections yet.
      *

@@ -229,4 +229,43 @@ public class ConnectionSplitterTest {
         assertNotNull(hit);
         assertEquals(12.5, hit.y(), 1e-9);
     }
+
+    //
+    // snapping: the node stays on the connection where a snap line crosses it
+    //
+
+    @Test
+    public void intersectWithAVerticalSnapLine() {
+        MapNode a = node(0, 0, 0, NODE_FLAG_REGULAR), b = node(10, 10, 10, NODE_FLAG_REGULAR);
+        oneWay(a, b);
+        ConnectionSplitter.Hit hit = ConnectionSplitter.findClosest(List.of(a, b), 5, 5.2, 1.0);
+        ConnectionSplitter.Hit snapped = ConnectionSplitter.intersect(hit, 3, 100, 0, 1);
+        assertNotNull(snapped);
+        assertEquals(3, snapped.x, 1e-9);
+        assertEquals(3, snapped.z, 1e-9);
+        assertEquals(3, snapped.y(), 1e-9);
+        assertSame(a, snapped.start);
+        assertSame(b, snapped.end);
+    }
+
+    @Test
+    public void intersectWithAnObliqueLine() {
+        MapNode a = node(0, 0), b = node(10, 0);
+        oneWay(a, b);
+        ConnectionSplitter.Hit hit = ConnectionSplitter.findClosest(List.of(a, b), 5, 0.5, 1.0);
+        ConnectionSplitter.Hit snapped = ConnectionSplitter.intersect(hit, 2, -2, 1, 1);
+        assertNotNull(snapped);
+        assertEquals(4, snapped.x, 1e-9);
+        assertEquals(0, snapped.z, 1e-9);
+    }
+
+    @Test
+    public void noIntersectionWithAParallelLineOrOutsideTheSegment() {
+        MapNode a = node(0, 0), b = node(10, 0);
+        oneWay(a, b);
+        ConnectionSplitter.Hit hit = ConnectionSplitter.findClosest(List.of(a, b), 5, 0.5, 1.0);
+        assertNull(ConnectionSplitter.intersect(hit, 0, 1, 1, 0));
+        assertNull(ConnectionSplitter.intersect(hit, 12, 0, 0, 1));
+        assertNull(ConnectionSplitter.intersect(hit, 0, 0, 0, 1));
+    }
 }
