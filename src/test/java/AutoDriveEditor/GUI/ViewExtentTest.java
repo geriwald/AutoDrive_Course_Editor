@@ -61,4 +61,27 @@ public class ViewExtentTest {
         ViewExtent.reset();
         assertFalse(ViewExtent.isExtended());
     }
+
+    @Test
+    public void worldPositionsMapToTheImageLikeTheNodesAreDrawn() {
+        int scale = MapPanel.mapScale;
+        try {
+            MapPanel.mapScale = 1;
+            assertEquals(0, MapPanel.worldToRelative(-1024, MAP), 1e-12);
+            assertEquals(1, MapPanel.worldToRelative(1024, MAP), 1e-12);
+            assertTrue(MapPanel.worldToRelative(-1669, MAP) < 0);
+            MapPanel.mapScale = 2;
+            assertEquals(0, MapPanel.worldToRelative(-2048, MAP), 1e-12);
+        } finally {
+            MapPanel.mapScale = scale;
+        }
+    }
+
+    @Test
+    public void zoomingKeepsTheExtendedCentreReachable() {
+        double rx = (-1669 + 1024) / 2048.0;
+        ViewExtent.include(rx, 0.5);
+        double[] c = ZoomAnchor.centreAfterZoom(rx, 0.5, 4, 6.4, W / 2.0, H / 2.0, W, H, MAP, MAP);
+        assertEquals(rx, c[0], 1e-9);
+    }
 }

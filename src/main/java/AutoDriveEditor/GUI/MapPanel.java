@@ -541,13 +541,14 @@ public class MapPanel extends JLayeredPane {
     private void getResizedMap(Graphics2D g2) throws RasterFormatException {
         if (pdaImage != null) {
 
-            // Clamp the relativeCentre values to stay within the map bounds
-
-            float halfWidthRatio = (float) ((getMapPanel().getWidth() * 0.5) / (zoomLevel * pdaImage.getWidth()));
-            float halfHeightRatio = (float) ((getMapPanel().getHeight() * 0.5) / (zoomLevel * pdaImage.getHeight()));
-
-            relativeCentreX = Math.max(halfWidthRatio, Math.min(relativeCentreX, 1 - halfWidthRatio));
-            relativeCentreY = Math.max(halfHeightRatio, Math.min(relativeCentreY, 1 - halfHeightRatio));
+            // Clamp the relativeCentre values to stay within the map bounds, or the extended view
+            relativeCentreX = ViewExtent.clampCentreX(relativeCentreX, getMapPanel().getWidth(), zoomLevel, pdaImage.getWidth());
+            relativeCentreY = ViewExtent.clampCentreY(relativeCentreY, getMapPanel().getHeight(), zoomLevel, pdaImage.getHeight());
+            if (ViewExtent.isExtended()) {
+                // beyond the map edge: a neutral ground around the image
+                g2.setColor(OUTSIDE_MAP);
+                g2.fillRect(0, 0, getWidth(), getHeight());
+            }
 
             // Calculate the new draw offset
             double offsetX = relativeCentreX * pdaImage.getWidth() - (this.getWidth() / zoomLevel) / 2;
@@ -622,9 +623,7 @@ public class MapPanel extends JLayeredPane {
 
         // Calculate the minimum zoom level required to fit the entire image
         // within the mapPanel and make sure we always pick the highest
-        float minZoomToFitWidth = (float)this.getWidth() / pdaImage.getWidth();
-        float minZoomToFitHeight = (float) this.getHeight() / pdaImage.getHeight();
-        float minZoomToFit = Math.max(minZoomToFitWidth, minZoomToFitHeight);
+        double minZoomToFit = ViewExtent.minZoom(getWidth(), getHeight(), pdaImage.getWidth(), pdaImage.getHeight());
 
         // Enforce minimum and maximum zoom levels
         newZoomLevel = Math.min(Math.max(newZoomLevel, minZoomToFit), maxZoomLevel);
@@ -1018,6 +1017,36 @@ public class MapPanel extends JLayeredPane {
         }
     }
 
+    private static final Color OUTSIDE_MAP = new Color(0x5a5e63);
+
+    /**
+     * Brings the nodes on screen, even beyond the map edge: centres the view on them and zooms
+     * so that they all fit (a group smaller than about 40 m keeps the zoom).
+     */
+    public void showNodes(java.util.List<MapNode> nodes) {
+        if (nodes.isEmpty() || pdaImage == null) return;
+        double x1 = Double.MAX_VALUE, y1 = Double.MAX_VALUE, x2 = -Double.MAX_VALUE, y2 = -Double.MAX_VALUE;
+        for (MapNode n : nodes) {
+            double rx = worldToRelative(n.x, pdaImage.getWidth()), ry = worldToRelative(n.z, pdaImage.getHeight());
+            if (!Double.isFinite(rx) || !Double.isFinite(ry)) continue;
+            ViewExtent.include(rx, ry);
+            x1 = Math.min(x1, rx); y1 = Math.min(y1, ry); x2 = Math.max(x2, rx); y2 = Math.max(y2, ry);
+        }
+        if (x1 > x2) return;
+        if (zoomTimer != null) { zoomTimer.stop(); zoomTimer = null; }
+        zoomLevel = ViewExtent.fitZoomOrKeep(x1, y1, x2, y2, zoomLevel, getWidth(), getHeight(), pdaImage.getWidth(), pdaImage.getHeight(), maxZoomLevel);
+        relativeCentreX = ViewExtent.clampCentreX((x1 + x2) / 2, getWidth(), zoomLevel, pdaImage.getWidth());
+        relativeCentreY = ViewExtent.clampCentreY((y1 + y2) / 2, getHeight(), zoomLevel, pdaImage.getHeight());
+        updateNodeScaling();
+        widgetManager.updateAllWidgets();
+        repaint();
+    }
+
+    /** World X or Z (metres) to map-image relative units, as worldPosToScreenPos() places it. */
+    static double worldToRelative(double world, int imageSize) {
+        return (world / mapScale + imageSize / 2.0) / imageSize;
+    }
+
     public void centreNodeInMapPanel(MapNode node) {
         Point2D target = worldPosToScreenPos(node.x, node.z);
         double x = (this.getWidth() >> 1) - target.getX();
@@ -1072,6 +1101,7 @@ public class MapPanel extends JLayeredPane {
 
    public void setRoadMap(RoadMap roadMap) {
        MapPanel.roadMap = roadMap;
+       ViewExtent.reset();
        StartPage.setConfigLoaded(roadMap != null);
        ViewState.setConfigLoaded(roadMap != null);
    }
