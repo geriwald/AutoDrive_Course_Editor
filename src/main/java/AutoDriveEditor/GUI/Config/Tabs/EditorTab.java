@@ -1,6 +1,7 @@
 package AutoDriveEditor.GUI.Config.Tabs;
 
 import AutoDriveEditor.Managers.GameControlsManager;
+import AutoDriveEditor.Managers.SessionManager;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import net.miginfocom.swing.MigLayout;
 
@@ -45,6 +46,25 @@ public class EditorTab extends JPanel {
         onlinePanel.add(cbEnableOnlineImages);
 
         add(onlinePanel, "center, grow, wrap");
+
+        // Startup panel
+
+        JLabel startupLabel = new JLabel(getLocaleString("panel_config_tab_editor_startup"));
+        add(startupLabel, "center, wrap");
+
+        JPanel startupPanel = new JPanel(new MigLayout("center"));
+        startupPanel.putClientProperty("FlatLaf.style", "border: 10,10,10,10,@disabledForeground,1,16; background: darken($Panel.background,5%)");
+
+        // Reopen last file checkbox
+
+        JLabel reopenLastFileLabel = new JLabel(getLocaleString("panel_config_tab_editor_reopen_last_file"), JLabel.TRAILING);
+        JCheckBox cbReopenLastFile = makeCheckBox(reopenLastFileLabel, getLocaleString("panel_config_tab_editor_reopen_last_file"), null, true, SessionManager.session.isReopenLastFile());
+        cbReopenLastFile.addItemListener(e -> SessionManager.session.setReopenLastFile(e.getStateChange() == ItemEvent.SELECTED));
+        reopenLastFileLabel.setLabelFor(cbReopenLastFile);
+        startupPanel.add(reopenLastFileLabel);
+        startupPanel.add(cbReopenLastFile);
+
+        add(startupPanel, "center, grow, wrap");
 
         // Map Movement Panel
 

@@ -41,6 +41,8 @@ import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogXMLConfigMenu.bDebugLogXMLInfo;
 import static AutoDriveEditor.GUI.Menus.EditorMenu.*;
 import static AutoDriveEditor.GUI.Menus.FileMenu.RecentFilesMenu.addToRecentFiles;
+import static AutoDriveEditor.Managers.SessionManager.captureCurrentView;
+import static AutoDriveEditor.Managers.SessionManager.restoreViewFor;
 import static AutoDriveEditor.GUI.Menus.RoutesMenu.OpenRoutesConfig.menu_OpenRoutesConfig;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.ImportManager.setIsEditorUsingImportedImage;
@@ -67,6 +69,7 @@ public class GameXML {
 
     public static void loadGameConfig(File fXmlFile) {
         LOG.info("config loadFile: {}", fXmlFile.getAbsolutePath());
+        captureCurrentView();
 
         try {
             RoadMap roadMap = loadGameXMLFile(fXmlFile);
@@ -84,6 +87,7 @@ public class GameXML {
                 changeManager.clear();
                 //changeManager = new ChangeManager();
                 forceMapImageRedraw();
+                restoreViewFor(xmlConfigFile);
                 setIsEditorUsingImportedImage(false);
                 saveImageEnabled(false);
                 setStale(false);

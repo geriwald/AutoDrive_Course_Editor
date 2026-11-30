@@ -36,6 +36,8 @@ import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogRouteManagerMenu.bDebugLogRouteManagerInfo;
 import static AutoDriveEditor.GUI.Menus.EditorMenu.*;
 import static AutoDriveEditor.GUI.Menus.FileMenu.RecentFilesMenu.addToRecentFiles;
+import static AutoDriveEditor.Managers.SessionManager.captureCurrentView;
+import static AutoDriveEditor.Managers.SessionManager.restoreViewFor;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.ImportManager.setIsEditorUsingImportedImage;
 import static AutoDriveEditor.Managers.MultiSelectManager.clearMultiSelection;
@@ -55,6 +57,7 @@ public class RoutesXML {
 
     public static boolean loadRouteManagerXML(File fXmlFile, boolean skipRoutesCheck, String mapName) {
         LOG.info("RouteManager loadFile: {}", fXmlFile.getAbsolutePath());
+        captureCurrentView();
 
         //suspendAutoSaving();
 
@@ -106,6 +109,7 @@ public class RoutesXML {
                 changeManager.clear();
                 //changeManager = new ChangeManager();
                 forceMapImageRedraw();
+                restoreViewFor(xmlConfigFile);
                 setIsEditorUsingImportedImage(false);
                 saveImageEnabled(false);
                 setStale(false);
