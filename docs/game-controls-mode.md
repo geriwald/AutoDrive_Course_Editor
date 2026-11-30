@@ -21,16 +21,16 @@ The **Move nodes** tool and its shortcut are gone from the toolbar while the mod
 | Button | Starts on | Select tool | Other tools |
 |---|---|---|---|
 | Left click | a node | Add it to or remove it from the selection (left Shift too) | The tool's click |
-| Left drag | empty space | Rectangle (or freeform) selection | As without game controls: area selection for the tools that select |
+| Left drag | anywhere | Rectangle (or freeform) selection | As without game controls: area selection for the tools that select |
 | Right drag | a node | Move the node, or the whole selection when the node is selected | Pan the map |
 | Right drag | a Bézier or arc control point | Move the control point | Same |
-| Right drag | empty space | Pan the map | Pan the map |
+| Right drag | elsewhere | Pan the map | Pan the map |
 | Middle drag | a node | Move the node, like in the game | As without game controls |
 | Right click (no movement) | anywhere | End a chain, clear the selection; left Ctrl / left Alt on a node: edit / delete its destination | Cancel what the tool has under way; with nothing to cancel, back to the Select tool |
 
 A press counts as a click when the mouse moves less than 3 pixels before the release, so a right click keeps its meaning.
 
-With **Pan the map with the middle button** checked (Settings, **Editor** tab), the middle button pans, a right drag from empty space draws the area selection of the tools that select (Select included), and a right drag on a node or a control point still moves it.
+With **Pan the map with the middle button** checked (Settings, **Editor** tab), the middle button pans, a right drag off the nodes draws the area selection of the tools that select (Select included), and a right drag on a node or a control point still moves it.
 
 Bézier and arc control points move with the right button only in this mode (the left button no longer grabs them). The move widget (arrows, rotation and radius handles) is not shown on control points, because the right drag replaces it.
 
@@ -55,9 +55,9 @@ The game tells left and right keys apart and uses only four of them: **left Shif
 | Right Shift + left click on a second node | Toggle a reverse connection | Same, from the pending node |
 | Left Shift + left click on a node | Toggle the node between normal and secondary | **Replaced:** a selection click of the Select tool. With a chain under way, its pending node joins the selection and the chain ends. Use the **Toggle priority** tool for secondary |
 | Left Alt + left click on a node, nothing pending | Delete the node | Same |
-| Left Ctrl + left click on empty space | Create a node there and select it, so the next one chains from it | Same; the new node takes its height from the heightmap |
+| Left Ctrl + left click | Create a node there and select it, so the next one chains from it | Same; the new node takes its height from the heightmap |
 | (not in game) Left Ctrl + left click on a connection, within 6 pixels and not on a node | (editor addition) | Insert the node on the connection, at the click projected onto it. The connection is cut in two of the same type (one-way keeps its direction, two-way stays two-way, reverse stays reverse). The height is interpolated between the two end nodes. When chaining, the new node is also connected from the previous one, unless that one is an end of the cut connection. One undo step restores the original connection |
-| Left Ctrl + left click on empty space, while chaining | Create a node connected from the previous one (one-way) | Same (node and connection are one undo step) |
+| Left Ctrl + left click, while chaining | Create a node connected from the previous one (one-way) | Same (node and connection are one undo step) |
 | ... with left Shift added | ... the new node is secondary | Same |
 | ... with left Alt added | ... the connection is two-way | Same |
 | ... with right Shift added | ... the connection is reverse; secondary and two-way are ignored | Same |
