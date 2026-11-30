@@ -26,12 +26,12 @@ public class NodeSnapperAcquisitionTest {
 
     @Test
     public void alignmentPrefersTheNearestNodeOverTheExactestAxis() {
-        N near = new N("near", 103, 20);
-        N far = new N("far", 100.5, 90);
+        N near = new N("near", 102, 10);
+        N far = new N("far", 100.5, 28);
         SnapResult<N> r = snapper(List.of(near, far)).snap(100, 0, TOL, false);
         assertEquals(Kind.AXIS, r.kind);
         assertSame(near, r.alignX);
-        assertEquals(103, r.x, 1e-9);
+        assertEquals(102, r.x, 1e-9);
     }
 
     // --- line through two acquired nodes ---

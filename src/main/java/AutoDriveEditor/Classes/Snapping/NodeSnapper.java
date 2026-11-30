@@ -24,12 +24,15 @@ import java.util.Set;
  *     through another acquired node;</li>
  *     <li><b>acquired axis</b>: X (and independently Z) within {@code tolerance} of the X (Z) of an
  *     acquired node, however far;</li>
- *     <li><b>extension</b>: within {@code tolerance} of the straight extension of a connection,
- *     past its endpoint, when that endpoint is within {@link #EXTENSION_ENDPOINT_RANGE} of the
- *     position. The closest line wins;</li>
- *     <li><b>axis</b>: X (and independently Z) within {@code tolerance} of the X (Z) of a node
- *     within {@link #ALIGN_SEARCH_RADIUS} of the position. Among the matching nodes the one
- *     nearest to the position wins, so the references next to the cursor are preferred.</li>
+ *     <li><b>nearby geometry</b>: within {@code tolerance} of the straight extension of a
+ *     connection, past its endpoint, when that endpoint is within {@link #EXTENSION_ENDPOINT_RANGE}
+ *     of the position; or of the line through the two neighbours of the moving node (see
+ *     {@link #setMovingNode}), which keeps it in line with them. The line whose nodes are
+ *     nearest to the position wins;</li>
+ *     <li><b>axis</b>: X (and independently Z) within half the {@code tolerance} of the X (Z) of a
+ *     node within {@link #ALIGN_SEARCH_RADIUS} of the position, the nearest node first. Roads are
+ *     rarely square to the map, so this rule is short range, tight, and can be turned off
+ *     ({@link #setNearbyAxisAlignment}).</li>
  * </ol>
  * Acquired nodes are the references the user picked by hovering (see {@link HoverAcquirer}).
  * Excluded nodes (the moving selection) are never targets nor references, and connections that
@@ -46,13 +49,15 @@ public final class NodeSnapper<N> {
     /** Snap radius, in screen pixels. Callers turn it into world units with the current zoom. */
     public static final double SNAP_RADIUS_PX = 8.0;
     /** A connection is only extended when its endpoint is this close to the position, in metres. */
-    public static final double EXTENSION_ENDPOINT_RANGE = 60.0;
-    /** Only nodes this close to the position are considered for alignment, in metres. */
-    public static final double ALIGN_SEARCH_RADIUS = 100.0;
+    public static final double EXTENSION_ENDPOINT_RANGE = 30.0;
+    /** Only nodes this close to the position are considered for plain X/Z alignment, in metres. */
+    public static final double ALIGN_SEARCH_RADIUS = 30.0;
+    /** Plain X/Z alignment uses this fraction of the snap tolerance. */
+    public static final double ALIGN_TOLERANCE_FACTOR = 0.5;
 
     static final double CELL_SIZE = 50.0;
 
-    public enum Kind { NONE, NODE, INTERSECTION, LINE, PERPENDICULAR, EXTENSION, AXIS }
+    public enum Kind { NONE, NODE, INTERSECTION, LINE, PERPENDICULAR, EXTENSION, NEIGHBOURS, AXIS }
 
     /**
      * A guide line to draw: through {@code from} and {@code to} when {@code to} is set (a
@@ -142,6 +147,9 @@ public final class NodeSnapper<N> {
     private final double[] xs;
     private final double[] zs;
     private final Map<Long, int[]> cells = new HashMap<>();
+    private boolean nearbyAxisAlignment = true;
+    // pairs of neighbours of the moving node: the node can stay in line with them
+    private final List<N[]> neighbourPairs = new ArrayList<>();
 
     public NodeSnapper(Collection<N> network, Geometry<N> geometry, Set<N> excluded) {
         this.geometry = geometry;
@@ -165,6 +173,29 @@ public final class NodeSnapper<N> {
     }
 
     public int size() { return nodes.size(); }
+
+    /** Turns plain X/Z alignment with nearby nodes on or off. Acquired alignment is not affected. */
+    public NodeSnapper<N> setNearbyAxisAlignment(boolean enabled) {
+        nearbyAxisAlignment = enabled;
+        return this;
+    }
+
+    /** The node being moved, whose neighbours give the line it can stay in line with. */
+    @SuppressWarnings("unchecked")
+    public NodeSnapper<N> setMovingNode(N node) {
+        neighbourPairs.clear();
+        if (node == null) return this;
+        List<N> neighbours = new ArrayList<>();
+        for (N n : geometry.neighbours(node)) {
+            if (n != null && n != node && !excluded.contains(n) && !neighbours.contains(n)) neighbours.add(n);
+        }
+        for (int i = 0; i < neighbours.size(); i++) {
+            for (int j = i + 1; j < neighbours.size(); j++) {
+                neighbourPairs.add((N[]) new Object[]{neighbours.get(i), neighbours.get(j)});
+            }
+        }
+        return this;
+    }
 
     /** Full snap without acquired references: node, then extension, then axis. */
     public SnapResult<N> snap(double x, double z, double tolerance, boolean bypass) {
@@ -193,7 +224,7 @@ public final class NodeSnapper<N> {
             r = snapAcquiredAxis(x, z, tolerance, refs);
             if (r != null) return r;
         }
-        r = snapExtension(x, z, tolerance);
+        r = snapNearbyGeometry(x, z, tolerance);
         if (r != null) return r;
         return snapAxis(x, z, tolerance, true, true);
     }
@@ -348,10 +379,33 @@ public final class NodeSnapper<N> {
         return new SnapResult<>(Kind.NODE, xs[best], zs[best], nodes.get(best), null, null, null, null, true, true);
     }
 
-    private SnapResult<N> snapExtension(double x, double z, double tolerance) {
-        double bestPerp = tolerance;
+    // extensions and the neighbour line, ranked by how near their nodes are to the position
+    private SnapResult<N> snapNearbyGeometry(double x, double z, double tolerance) {
+        double bestRank = Double.MAX_VALUE;
         double bestX = 0, bestZ = 0;
         N bestFrom = null, bestTo = null;
+        Kind bestKind = null;
+        for (N[] pair : neighbourPairs) {
+            double ax = geometry.x(pair[0]), az = geometry.z(pair[0]);
+            double bx = geometry.x(pair[1]), bz = geometry.z(pair[1]);
+            double dx = bx - ax, dz = bz - az;
+            double len = Math.sqrt(dx * dx + dz * dz);
+            if (len < 1e-6) continue;
+            dx /= len;
+            dz /= len;
+            double perp = Math.abs((x - ax) * dz - (z - az) * dx);
+            if (perp > tolerance) continue;
+            double rank = Math.min((ax - x) * (ax - x) + (az - z) * (az - z), (bx - x) * (bx - x) + (bz - z) * (bz - z));
+            if (rank < bestRank) {
+                double t = (x - ax) * dx + (z - az) * dz;
+                bestRank = rank;
+                bestX = ax + t * dx;
+                bestZ = az + t * dz;
+                bestFrom = pair[0];
+                bestTo = pair[1];
+                bestKind = Kind.NEIGHBOURS;
+            }
+        }
         double range2 = EXTENSION_ENDPOINT_RANGE * EXTENSION_ENDPOINT_RANGE;
         for (int i : near(x, z, EXTENSION_ENDPOINT_RANGE)) {
             double ex = xs[i], ez = zs[i];
@@ -368,20 +422,25 @@ public final class NodeSnapper<N> {
                 double t = vx * dx + vz * dz;
                 if (t <= 0) continue;
                 double perp = Math.abs(vx * dz - vz * dx);
-                if (perp <= bestPerp) {
-                    bestPerp = perp;
+                if (perp > tolerance) continue;
+                double rank = vx * vx + vz * vz;
+                if (rank < bestRank) {
+                    bestRank = rank;
                     bestX = ex + t * dx;
                     bestZ = ez + t * dz;
                     bestFrom = from;
                     bestTo = end;
+                    bestKind = Kind.EXTENSION;
                 }
             }
         }
-        if (bestTo == null) return null;
-        return new SnapResult<>(Kind.EXTENSION, bestX, bestZ, null, bestFrom, bestTo, null, null, true, true);
+        if (bestKind == null) return null;
+        return new SnapResult<>(bestKind, bestX, bestZ, null, bestFrom, bestTo, null, null, true, true);
     }
 
     private SnapResult<N> snapAxis(double x, double z, double tolerance, boolean allowX, boolean allowZ) {
+        if (!nearbyAxisAlignment) return SnapResult.none(x, z);
+        tolerance *= ALIGN_TOLERANCE_FACTOR;
         // among the nodes aligned within tolerance, the one nearest to the position wins
         int bestX = -1, bestZ = -1;
         double bestXd2 = Double.MAX_VALUE, bestZd2 = Double.MAX_VALUE;
