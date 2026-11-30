@@ -48,4 +48,20 @@ public class ArrowHeadTest {
     }
 
     private static double arrowLength(double[] a) { return dist(a[0], a[1], a[2], a[3]); }
+
+    private static double halfWidth(double[] a) { return dist(a[2], a[3], a[4], a[5]) / 2; }
+
+    @Test
+    public void aWideArrowReachesTheRequestedHalfWidthWithTheSameTip() {
+        double[] normal = compute(0, 0, 200, 0, 5.5, 9.5, false);
+        double[] wide = compute(0, 0, 200, 0, 5.5, 9.5, false, 6.4);
+        assertEquals(normal[0], wide[0], EPS);
+        assertEquals(normal[1], wide[1], EPS);
+        assertEquals(6.4, halfWidth(wide), 1e-3);
+    }
+
+    @Test
+    public void aWideArrowIsUnchangedWhenAlreadyWideEnough() {
+        assertArrayEquals(compute(0, 0, 200, 0, 5.5, 9.5, false), compute(0, 0, 200, 0, 5.5, 9.5, false, 1), EPS);
+    }
 }

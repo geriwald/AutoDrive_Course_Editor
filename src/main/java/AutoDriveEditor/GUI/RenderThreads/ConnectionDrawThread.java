@@ -8,6 +8,7 @@ import AutoDriveEditor.RoadNetwork.RoadMap;
 
 import java.awt.*;
 import java.awt.geom.Line2D;
+import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
 
@@ -36,15 +37,17 @@ public class ConnectionDrawThread implements Runnable{
     public static int connectionDrawTotal;
     public static int skippedConnections;
 
-    private static class ConnectionDrawList {
+    public static class ConnectionDrawList {
         final Point2D startPos;
         final Point2D endPos;
         final Color colour;
         final boolean isDual;
         final boolean isHidden;
         final boolean isHighlighted;
+        final boolean endSelected;
 
-        public ConnectionDrawList(Point2D start, Point2D end, Color colour, boolean dual, boolean hidden, boolean highlighted) {
+        public ConnectionDrawList(Point2D start, Point2D end, Color colour, boolean dual, boolean hidden, boolean highlighted, boolean endSelected) {
+            this.endSelected = endSelected;
             this.startPos = start;
             this.endPos = end;
             this.colour = colour;
@@ -96,15 +99,15 @@ public class ConnectionDrawThread implements Runnable{
                                 int mapNodeFlag = (mapNode.getPreviewNodeFlagChange())? 1 - mapNode.flag : mapNode.flag;
                                 int outFlag = (outgoing.getPreviewNodeFlagChange())? 1 - outgoing.flag : outgoing.flag;
                                 boolean hidden = mapNode.getPreviewConnectionHiddenList().contains(outgoing) != mapNode.isConnectionHidden(outgoing);
+                                boolean endSelected = SelectionHighlight.isShownSelected(outgoing.isSelected(), outgoing.getPreviewNodeSelectionChange());
                                 boolean highlighted = SelectionHighlight.isHighlightedLink(
-                                        SelectionHighlight.isShownSelected(mapNode.isSelected(), mapNode.getPreviewNodeSelectionChange()),
-                                        SelectionHighlight.isShownSelected(outgoing.isSelected(), outgoing.getPreviewNodeSelectionChange()));
+                                        SelectionHighlight.isShownSelected(mapNode.isSelected(), mapNode.getPreviewNodeSelectionChange()), endSelected);
                                 if (RoadMap.isRegular(mapNode, outgoing)) {
                                     if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
                                         if (mapNodeFlag == NODE_FLAG_SUBPRIO) {
-                                            drawList.add(new ConnectionDrawList(nodePos, outPos, colourConnectSubprio, false, hidden, highlighted));
+                                            drawList.add(new ConnectionDrawList(nodePos, outPos, colourConnectSubprio, false, hidden, highlighted, endSelected));
                                         } else {
-                                            drawList.add(new ConnectionDrawList(nodePos, outPos, colourConnectRegular, false, hidden, highlighted));
+                                            drawList.add(new ConnectionDrawList(nodePos, outPos, colourConnectRegular, false, hidden, highlighted, endSelected));
                                         }
                                     }
                                 } else if (RoadMap.isDual(mapNode, outgoing)) {
@@ -115,7 +118,7 @@ public class ConnectionDrawThread implements Runnable{
                                         } else {
                                             colour = colourConnectDualSubprio;
                                         }
-                                        drawList.add(new ConnectionDrawList(nodePos, outPos, colour, true, hidden, highlighted));
+                                        drawList.add(new ConnectionDrawList(nodePos, outPos, colour, true, hidden, highlighted, endSelected));
                                     }
                                 } else if (RoadMap.isReverse(mapNode, outgoing) || RoadMap.isCrossedReverse(mapNode, outgoing)) {
                                     if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
@@ -124,7 +127,7 @@ public class ConnectionDrawThread implements Runnable{
                                         } else {
                                             colour = colourConnectReverseSubprio;
                                         }
-                                        drawList.add(new ConnectionDrawList(nodePos, outPos, colour, false, hidden, highlighted));
+                                        drawList.add(new ConnectionDrawList(nodePos, outPos, colour, false, hidden, highlighted, endSelected));
                                     }
                                 }
                             }
@@ -158,30 +161,80 @@ public class ConnectionDrawThread implements Runnable{
         }
     }
 
-    private int drawArrowList(Graphics g, ArrayList<ConnectionDrawThread.ConnectionDrawList> nodeList) {
-        if (nodeList.isEmpty()) return 0;
-
+    /**
+     * Draws the links in two passes: the casings of the selected links first, then every
+     * line and arrowhead, so a casing never covers an arrow, even the one of the other
+     * direction of a dual link.
+     *
+     * @return the number of links too short to draw
+     */
+    public static int drawLinks(Graphics2D g, java.util.List<ConnectionDrawList> links, double nodeSize, double arrowLength, Color selection, boolean filled, float hiddenAlpha) {
         Graphics2D gTrans = (Graphics2D) g.create();
+        double half = nodeSize / 2;
+        for (ConnectionDrawList link : links) {
+            if (!link.isHighlighted) continue;
+            double sx = link.startPos.getX(), sy = link.startPos.getY(), ex = link.endPos.getX(), ey = link.endPos.getY();
+            double distance = Math.hypot(ex - sx, ey - sy);
+            if (distance < 1) continue;
+            double ox = half * (sx - ex) / distance, oy = half * (sy - ey) / distance;
+            gTrans.setComposite(AlphaComposite.SrcOver.derive(link.isHidden ? hiddenAlpha : 1f));
+            SelectionHighlight.drawLinkCasing(gTrans, new Line2D.Double(sx - ox, sy - oy, ex + ox, ey + oy), nodeSize, selection, link.colour);
+        }
+
         Polygon p = new Polygon();
         int skipped = 0;
-
-        for (ConnectionDrawThread.ConnectionDrawList mapNode : nodeList) {
-            gTrans.setComposite(AlphaComposite.SrcOver.derive(mapNode.isHidden ? hiddenNodesTransparencyLevel : 1f));
-            gTrans.setColor(mapNode.colour);
-            // drawn first so the arrows and the line stay on top of it
-            if (mapNode.isHighlighted) {
-                double angle = Math.atan2(mapNode.startPos.getY() - mapNode.endPos.getY(), mapNode.startPos.getX() - mapNode.endPos.getX());
-                double ox = nodeSizeScaledHalf * Math.cos(angle), oy = nodeSizeScaledHalf * Math.sin(angle);
-                SelectionHighlight.drawLinkCasing(gTrans, new Line2D.Double(mapNode.startPos.getX() - ox, mapNode.startPos.getY() - oy,
-                        mapNode.endPos.getX() + ox, mapNode.endPos.getY() + oy), nodeSizeScaled, colourNodeSelected, mapNode.colour);
-            }
-            if (!drawConnection(gTrans, p, (int) mapNode.startPos.getX(), (int) mapNode.startPos.getY(),
-                    (int) mapNode.endPos.getX(), (int) mapNode.endPos.getY(), mapNode.isDual,
-                    nodeSizeScaled, NodeScreenSize.arrowBase(nodeSize, zoomLevel), bFilledArrows)) {
+        for (ConnectionDrawList link : links) {
+            int sx = (int) link.startPos.getX(), sy = (int) link.startPos.getY(), ex = (int) link.endPos.getX(), ey = (int) link.endPos.getY();
+            double distance = Math.hypot(ex - sx, ey - sy);
+            if (distance < 1) {
                 skipped++;
+                continue;
+            }
+            double ox = half * (sx - ex) / distance, oy = half * (sy - ey) / distance;
+            gTrans.setComposite(AlphaComposite.SrcOver.derive(link.isHidden ? hiddenAlpha : 1f));
+            gTrans.setColor(link.colour);
+            gTrans.drawLine((int) (sx - ox), (int) (sy - oy), (int) (ex + ox), (int) (ey + oy));
+            if (nodeSize < 2.0) continue;
+            double tipRadius = SelectionHighlight.arrowTipRadius(nodeSize, link.endSelected);
+            if (link.isHighlighted) {
+                // filled and wider than the casing, with a dark edge, so it reads on top of it
+                double[] arrow = ArrowHead.compute(sx, sy, ex, ey, tipRadius, arrowLength, link.isDual,
+                        SelectionHighlight.highlightedArrowHalfWidth(nodeSize));
+                if (arrow == null) continue;
+                Path2D head = new Path2D.Double();
+                head.moveTo(arrow[0], arrow[1]);
+                head.lineTo(arrow[2], arrow[3]);
+                head.lineTo(arrow[4], arrow[5]);
+                head.closePath();
+                gTrans.fill(head);
+                Stroke previous = gTrans.getStroke();
+                gTrans.setStroke(new BasicStroke(1f));
+                gTrans.setColor(new Color(0, 0, 0, 170));
+                gTrans.draw(head);
+                gTrans.setStroke(previous);
+            } else {
+                double[] arrow = ArrowHead.compute(sx, sy, ex, ey, tipRadius, arrowLength, link.isDual);
+                if (arrow == null) continue;
+                if (filled) {
+                    p.addPoint((int) arrow[0], (int) arrow[1]);
+                    p.addPoint((int) arrow[2], (int) arrow[3]);
+                    p.addPoint((int) arrow[4], (int) arrow[5]);
+                    gTrans.fillPolygon(p);
+                    p.reset();
+                } else {
+                    gTrans.drawLine((int) arrow[0], (int) arrow[1], (int) arrow[2], (int) arrow[3]);
+                    gTrans.drawLine((int) arrow[0], (int) arrow[1], (int) arrow[4], (int) arrow[5]);
+                }
             }
         }
+        gTrans.dispose();
         return skipped;
+    }
+
+    private int drawArrowList(Graphics g, ArrayList<ConnectionDrawThread.ConnectionDrawList> nodeList) {
+        if (nodeList.isEmpty()) return 0;
+        return drawLinks((Graphics2D) g, nodeList, nodeSizeScaled, NodeScreenSize.arrowBase(nodeSize, zoomLevel) * 0.7,
+                colourNodeSelected, bFilledArrows, hiddenNodesTransparencyLevel);
     }
 
     /**
