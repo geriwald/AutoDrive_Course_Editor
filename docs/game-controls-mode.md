@@ -8,7 +8,7 @@ A toolbar tool always wins. While a tool is selected, the map behaves as before.
 
 The **Move nodes** tool and its shortcut are gone from the toolbar while the mode is on, because dragging a node already moves it. Turning the checkbox off brings the tool back at once.
 
-Map panning does not change. It stays on the right button, or on the middle button when **Pan the map with the middle button** is checked, and the game gestures never take a pan drag over.
+Map panning does not change. It stays on the right button, or on the middle button when **Pan the map with the middle button** is checked, and the game gestures never take a pan drag over. The one exception is a curve control point: a right drag that starts on a control point moves the point instead of panning (see the table below).
 
 The gestures come from FS25_AutoDrive 3.0.1.4: `scripts/Hud.lua` (`AutoDriveHud:mouseEvent()` and the `mouseEvent*` steps it calls), `scripts/Manager/GraphManager.lua` (connection and section rules) and `scripts/Hud/HudButton.lua`. The code is in `src/main/java/AutoDriveEditor/GameControls/`.
 
@@ -45,6 +45,8 @@ The game tells left and right keys apart and uses only four of them: **left Shif
 | Right or middle button drag on a node | Move the node; the height follows the terrain | Same, except that the pan button (right by default, or middle) pans instead |
 | ... with left Shift held while dragging | Move the node and keep its height | Same |
 | (not in game) Left button drag on a node | (no editor action in the game) | Move the node, like a right drag. No Move tool and no move widget are needed |
+| (not in game) Right button drag on a Bézier or arc control point | (the game has no curve tool) | Move the control point instead of panning the map, even while a curve tool is selected. A right drag anywhere else still pans, and a right click on the point keeps its usual meaning |
+| (not in game) Left button drag on a Bézier or arc control point | (the game has no curve tool) | Move the control point. This works in every mode, with game controls on or off, and needs no prior selection. The mouse pointer turns into a move cursor over a control point |
 | (not in game) Left button drag on empty ground | (no editor action in the game) | Nothing (a selected tool draws its area selection there) |
 | (not in game) Left Ctrl + right click on a node | (destinations are made with the HUD **Create Target** button, on the waypoint closest to the vehicle) | Create a destination on the node, or edit it if it has one. Opens the editor's destination dialog |
 | (not in game) Left Alt + right click on a node | (HUD **Remove Waypoint** button, right click: remove the destination of the closest waypoint) | Delete the destination of the node |
