@@ -1,5 +1,6 @@
 package AutoDriveEditor.RoadNetwork;
 
+import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
 import java.awt.*;
 import java.awt.geom.Point2D;
 import java.util.Objects;
@@ -32,38 +33,26 @@ public class Connection {
 
         public String getDescription() { return description; }
 
-        public Color getColor(MapNode startNode) {
-            Color colour;
+        /** Colour of this type of link leading into the given node. */
+        public Color getColor(MapNode targetNode) {
+            return getColor(targetNode.getFlag());
+        }
+
+        /** Colour of this type of link leading into a node with the given flag. */
+        public Color getColor(int targetFlag) {
             switch (this) {
                 case DUAL:
-                    if (MapNode.isSubprio(startNode.getFlag())) {
-                        colour = colourConnectDualSubprio;
-                    } else {
-                        colour = colourConnectDual;
-                    }
-                    break;
+                    return ConnectionDrawThread.dualColour(targetFlag);
                 case REVERSE:
                 case CROSSED_REVERSE:
-                    if (!MapNode.isSubprio(startNode.getFlag())) {
-                        colour = colourConnectReverse;
-                    } else {
-                        colour = colourConnectReverseSubprio;
-                    }
-                    break;
+                    return ConnectionDrawThread.reverseColour(targetFlag);
                 case REGULAR:
                 case CROSSED_REGULAR:
                 case SUBPRIO:
-                    if (!MapNode.isSubprio(startNode.getFlag())) {
-                        colour = colourConnectRegular;
-                    } else {
-                        colour = colourConnectSubprio;
-                    }
-                    break;
+                    return ConnectionDrawThread.regularColour(targetFlag);
                 default:
-                    colour = Color.WHITE;
-                    break;
+                    return Color.WHITE;
             }
-            return colour;
         }
     }
 
@@ -92,38 +81,15 @@ public class Connection {
         this.isHighlighted = false;
     }
 
+    /** Colour of the link, by the node it leads into; for a two-way link, the half next to the end node. */
     public Color getColor() {
-        Color c;
-        switch (connectionType) {
-            case MULTIPLE:
-                c = Color.RED;
-                break;
-            case CROSSED_REGULAR:
-            case REGULAR:
-                c = colourConnectRegular;
-                break;
-            case SUBPRIO:
-                c = colourConnectSubprio;
-                break;
-            case DUAL:
-                if (MapNode.isSubprio(startNode.getFlag()) || MapNode.isSubprio(endNode.getFlag())) {
-                    c = colourConnectDualSubprio;
-                } else {
-                    c = colourConnectDual;
-                }
-                break;
-            case CROSSED_REVERSE:
-            case REVERSE:
-                if (!MapNode.isSubprio(startNode.getFlag())) {
-                    c = colourConnectReverse;
-                } else {
-                    c = colourConnectReverseSubprio;
-                }
-                break;
-            default:
-                c = Color.WHITE;
-        }
-        return c;
+        if (connectionType == ConnectionType.MULTIPLE) return Color.RED;
+        return connectionType.getColor(endNode);
+    }
+
+    /** For a two-way link, the colour of the half next to the start node; otherwise the link colour. */
+    public Color getStartColor() {
+        return connectionType == ConnectionType.DUAL ? connectionType.getColor(startNode) : getColor();
     }
 
 
@@ -145,7 +111,7 @@ public class Connection {
     public String getConnectionTypeString() { return connectionType.getDescription(); }
 
     public boolean isRegular() { return connectionType == ConnectionType.REGULAR || connectionType == ConnectionType.CROSSED_REGULAR || connectionType == ConnectionType.SUBPRIO; }
-    public boolean isSubprio() { return connectionType == ConnectionType.REGULAR && MapNode.isSubprio(startNode.getFlag()); }
+    public boolean isSubprio() { return connectionType == ConnectionType.REGULAR && MapNode.isSubprio(endNode.getFlag()); }
     public boolean isReverse() { return connectionType == ConnectionType.REVERSE || connectionType == ConnectionType.CROSSED_REVERSE; }
     public boolean isCrossed() { return connectionType == ConnectionType.CROSSED || connectionType == ConnectionType.CROSSED_REGULAR || connectionType == ConnectionType.CROSSED_REVERSE; }
     public boolean isCrossedRegular() { return connectionType == ConnectionType.CROSSED_REGULAR; }
