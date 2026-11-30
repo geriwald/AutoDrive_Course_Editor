@@ -27,6 +27,11 @@ public class BezierCurve extends CurveBase {
     private MapNode startNode;
     private MapNode endNode;
 
+    // side of the chord the default handles bow towards, see CurveHandleLayout
+    private int handleSide;
+    // once the user moved a handle, changing the number of control points keeps the handles where they are
+    private boolean handlesMovedByUser;
+
     /**
      * Constructor for the BezierCurve class, initializes the
      * curve and generates the initial interpolation points.
@@ -35,12 +40,21 @@ public class BezierCurve extends CurveBase {
      * @param endNode   Node to end the curve at
      */
     public BezierCurve(MapNode startNode, MapNode endNode) {
+        this(startNode, endNode, null);
+    }
+
+    /**
+     * @param sideHint world position (the mouse at creation time) on the side the curve
+     *                 should bow towards, or null for the default side
+     */
+    public BezierCurve(MapNode startNode, MapNode endNode, Point2D sideHint) {
         // We have to call super here to let the BaseCurve class constructor initialize
         // the base code and all the common data structures needed for the curve.
         super();
         // initialize the curve start and end points
         this.startNode = startNode;
         this.endNode = endNode;
+        this.handleSide = CurveHandleLayout.sideOf(startNode.x, startNode.z, endNode.x, endNode.z, sideHint);
         // initialize the control points
         initControlPoints();
         // set the initial number of control points ( will also trigger initial curve generation )
@@ -72,6 +86,7 @@ public class BezierCurve extends CurveBase {
     public void moveControlNodeBy(MapNode controlNode, double diffX, double diffY, boolean applyScaling) {
         for (Map.Entry<Integer, MapNode> entry : controlPointsMap.entrySet()) {
             if (entry.getValue().equals(controlNode)) {
+                if (diffX != 0 || diffY != 0) handlesMovedByUser = true;
                 controlNode.x = roundUpDoubleToDecimalPlaces(controlNode.x + diffX, 3);
                 controlNode.z = roundUpDoubleToDecimalPlaces(controlNode.z + diffY, 3);
 
@@ -93,13 +108,40 @@ public class BezierCurve extends CurveBase {
      */
     @Override
     protected void initControlPoints() {
-        double controlX = this.startNode.x * .5 + this.endNode.x * .5;
-        double controlZ = this.startNode.z * .5 + this.endNode.z * .5;
         for (int i=0; i < getMaxControlPoints(); i++) {
-            MapNode controlPoint = createControlNode(controlX, controlZ);
+            MapNode controlPoint = createControlNode(this.startNode.x, this.startNode.z);
             controlPointsMap.put(i, controlPoint);
             virtualControlPointMap.put(controlPoint, new Point2D.Double(controlPoint.x, controlPoint.z));
         }
+        layoutDefaultHandles(curveControlPointDefault);
+    }
+
+    /**
+     * Places the handles at their default positions, spread along the chord and
+     * offset to one side (see {@link CurveHandleLayout}). The first {@code numActive}
+     * handles get the layout for that curve order; hidden handles get the layout
+     * for the maximum order, so they appear at a sensible spot when shown.
+     */
+    private void layoutDefaultHandles(int numActive) {
+        Point2D[] active = CurveHandleLayout.defaultHandles(startNode.x, startNode.z, endNode.x, endNode.z, numActive, handleSide);
+        Point2D[] all = CurveHandleLayout.defaultHandles(startNode.x, startNode.z, endNode.x, endNode.z, getMaxControlPoints(), handleSide);
+        for (int i = 0; i < getMaxControlPoints(); i++) {
+            Point2D pos = (i < numActive) ? active[i] : all[i];
+            MapNode controlPoint = controlPointsMap.get(i);
+            controlPoint.x = roundUpDoubleToDecimalPlaces(pos.getX(), 3);
+            controlPoint.z = roundUpDoubleToDecimalPlaces(pos.getY(), 3);
+            virtualControlPointMap.get(controlPoint).setLocation(controlPoint.x, controlPoint.z);
+        }
+    }
+
+    /**
+     * Until the user moves a handle, a new number of control points re-spreads the
+     * handles for the new curve order.
+     */
+    @Override
+    public void setNumCurrentControlPoints(int numControlPoints) {
+        if (!handlesMovedByUser && !controlPointsMap.isEmpty()) layoutDefaultHandles(numControlPoints);
+        super.setNumCurrentControlPoints(numControlPoints);
     }
 
     /**
@@ -354,6 +396,8 @@ public class BezierCurve extends CurveBase {
         MapNode tempNode = startNode;
         startNode = endNode;
         endNode = tempNode;
+        // the reversed chord has the opposite normal; keep the bow on the same side
+        handleSide = -handleSide;
         // swap the control points
         for (int i = 0; i < getNumCurrentControlPoints() / 2; i++) {
             // Get the control nodes to swap
