@@ -1,0 +1,192 @@
+package AutoDriveEditor.GUI.Checks;
+
+import AutoDriveEditor.RoadNetwork.MapNode;
+import org.junit.Test;
+
+import java.util.*;
+
+import static org.junit.Assert.*;
+
+public class ConnectivityChecksTest {
+
+    private final List<MapNode> nodes = new ArrayList<>();
+
+    private MapNode node(double x, double z) {
+        MapNode n = new MapNode(nodes.size() + 1, x, 50, z, 0, false);
+        nodes.add(n);
+        return n;
+    }
+
+    private MapNode marker(double x, double z) {
+        MapNode n = node(x, z);
+        n.createMapMarker("M" + n.id, "All");
+        return n;
+    }
+
+    /** One-way link, as the editor stores it: in outgoing of the start, incoming of the end. */
+    private static void oneWay(MapNode a, MapNode b) {
+        a.outgoing.add(b);
+        b.incoming.add(a);
+    }
+
+    private static void dual(MapNode a, MapNode b) {
+        oneWay(a, b);
+        oneWay(b, a);
+    }
+
+    /** Reverse link: the vehicle reverses from a to b; b does not list a as incoming. */
+    private static void reverse(MapNode a, MapNode b) {
+        a.outgoing.add(b);
+    }
+
+    private NetworkSnapshot snap() { return NetworkSnapshot.of(nodes); }
+
+    @Test
+    public void theSnapshotCopiesTheLinksAsIndices() {
+        MapNode a = node(0, 0), b = node(10, 0);
+        oneWay(a, b);
+        NetworkSnapshot s = snap();
+        a.outgoing.clear();
+        assertArrayEquals(new int[]{1}, s.out[0]);
+        assertArrayEquals(new int[]{0}, s.in[1]);
+        assertFalse(s.marker[0]);
+    }
+
+    @Test
+    public void isolatedNodesHaveNoLinkAtAll() {
+        MapNode a = node(0, 0), b = node(10, 0), lonely = node(50, 50);
+        dual(a, b);
+        CheckResult r = NetworkChecks.isolated(snap());
+        assertEquals(Collections.singletonList(lonely), r.nodes);
+        assertEquals(CheckStatus.WARNING, r.status);
+    }
+
+    @Test
+    public void deadEndsAndNoWayInExcludeDestinations() {
+        MapNode a = node(0, 0), b = node(10, 0), end = node(20, 0), dest = marker(30, 0), start = node(-10, 0);
+        dual(a, b);
+        oneWay(b, end);      // dead end: nowhere to go from "end"
+        oneWay(b, dest);     // a destination may be a dead end
+        oneWay(start, a);    // no way into "start"
+        CheckResult r = NetworkChecks.deadEnds(snap());
+        assertEquals(Arrays.asList(end, start), r.nodes);
+        // dead ends, no way in
+        assertArrayEquals(new Object[]{2, 1, 1}, r.args);
+    }
+
+    @Test
+    public void reverseLinksCountAsAWayOnwards() {
+        MapNode a = node(0, 0), b = node(10, 0), c = node(20, 0);
+        dual(a, b);
+        reverse(b, c);
+        reverse(c, b);
+        assertEquals(CheckStatus.OK, NetworkChecks.deadEnds(snap()).status);
+    }
+
+    @Test
+    public void islandsAreTheConnectedPartsBesidesTheLargest() {
+        MapNode a = node(0, 0), b = node(10, 0), c = node(20, 0), d = node(500, 0), e = node(510, 0), lonely = node(900, 0);
+        dual(a, b);
+        dual(b, c);
+        oneWay(d, e);
+        CheckResult r = NetworkChecks.islands(snap());
+        assertEquals(Arrays.asList(d, e), r.nodes);
+        // islands, nodes in them, size of the largest island
+        assertArrayEquals(new Object[]{1, 2, 2}, r.args);
+    }
+
+    @Test
+    public void unreachableDestinationsCannotBeReachedOrLeft() {
+        MapNode a = node(0, 0), b = node(10, 0), c = node(20, 0);
+        dual(a, b);
+        dual(b, c);
+        dual(c, a);
+        MapNode fine = marker(0, 10), trap = marker(10, 10), noEntry = marker(20, 10), island = marker(500, 500);
+        dual(a, fine);
+        oneWay(b, trap);      // can drive there, never leave
+        oneWay(noEntry, c);   // can leave, never get there
+        CheckResult r = NetworkChecks.unreachableDestinations(snap());
+        assertEquals(Arrays.asList(trap, noEntry, island), r.nodes);
+        assertEquals(CheckStatus.ERROR, r.status);
+    }
+
+    @Test
+    public void brokenLinksAreSelfLinksDuplicatesAndOrphanIncomingEntries() {
+        MapNode a = node(0, 0), b = node(10, 0), c = node(20, 0), d = node(30, 0);
+        dual(a, b);
+        a.outgoing.add(a);             // self link
+        b.outgoing.add(c);
+        b.outgoing.add(c);             // duplicate
+        c.incoming.add(b);
+        d.incoming.add(c);             // c does not drive to d: orphan incoming entry
+        reverse(c, a);                 // a legitimate reverse link, not broken
+        CheckResult r = NetworkChecks.brokenLinks(snap());
+        assertEquals(Arrays.asList(a, b, d), r.nodes);
+        // self links, duplicates, orphan incoming entries
+        assertArrayEquals(new Object[]{3, 1, 1, 1}, r.args);
+    }
+
+    @Test
+    public void longSegmentsAreLinksLongerThanTheLimit() {
+        MapNode a = node(0, 0), b = node(10, 0), c = node(60, 0);
+        dual(a, b);
+        oneWay(b, c);
+        CheckResult r = NetworkChecks.longSegments(snap(), 30);
+        assertEquals(Collections.singletonList(b), r.nodes);
+        assertEquals(CheckStatus.INFO, r.status);
+        // links, longest in metres
+        assertEquals(1, r.args[0]);
+        assertEquals("50", r.args[1]);
+    }
+
+    @Test
+    public void sharpTurnsAreAnglesAboveTheLimitOnAPath() {
+        MapNode a = node(0, 0), b = node(10, 0), c = node(20, 0), d = node(15, 2), e = node(10, 10);
+        oneWay(a, b);
+        oneWay(b, c);        // straight on
+        oneWay(c, d);        // back sharply: about 158 degrees at c
+        dual(b, e);          // a two-way side road at 90 degrees; going b -> e -> b is not a turn
+        CheckResult r = NetworkChecks.sharpTurns(snap(), 100);
+        assertEquals(Collections.singletonList(c), r.nodes);
+        assertEquals(CheckStatus.INFO, r.status);
+    }
+
+    @Test
+    public void reverseLinksAreNotTurns() {
+        MapNode a = node(0, 0), b = node(10, 0), c = node(2, 1);
+        oneWay(a, b);
+        reverse(b, c);       // reversing back is a manoeuvre, not a sharp turn
+        assertEquals(CheckStatus.OK, NetworkChecks.sharpTurns(snap(), 100).status);
+    }
+
+    @Test
+    public void infoSitsBetweenWarningAndOk() {
+        assertEquals(CheckStatus.WARNING, CheckStatus.worst(CheckStatus.INFO, CheckStatus.WARNING));
+        assertEquals(CheckStatus.INFO, CheckStatus.worst(CheckStatus.INFO, CheckStatus.OK));
+    }
+
+    @Test
+    public void theNewChecksAreFastOnFifteenThousandNodes() {
+        Random rnd = new Random(3);
+        MapNode prev = null;
+        for (int i = 0; i < 15000; i++) {
+            MapNode n = node(rnd.nextDouble() * 2000 - 1000, rnd.nextDouble() * 2000 - 1000);
+            if (prev != null && i % 50 != 0) dual(prev, n);
+            prev = n;
+        }
+        NetworkSnapshot s = snap();
+        long start = System.nanoTime();
+        for (int k = 0; k < 2; k++) {
+            NetworkChecks.isolated(s);
+            NetworkChecks.deadEnds(s);
+            NetworkChecks.islands(s);
+            NetworkChecks.unreachableDestinations(s);
+            NetworkChecks.brokenLinks(s);
+            NetworkChecks.longSegments(s, 30);
+            NetworkChecks.sharpTurns(s, 100);
+        }
+        long ms = (System.nanoTime() - start) / 2_000_000;
+        System.out.println("Connectivity and geometry checks of 15000 nodes: " + ms + " ms");
+        assertTrue("took " + ms + " ms", ms < 500);
+    }
+}
