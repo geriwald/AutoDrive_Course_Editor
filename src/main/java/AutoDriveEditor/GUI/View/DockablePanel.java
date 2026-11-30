@@ -1,0 +1,227 @@
+package AutoDriveEditor.GUI.View;
+
+import net.miginfocom.swing.MigLayout;
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.ArrayList;
+import java.util.List;
+
+import static AutoDriveEditor.AutoDriveEditor.editor;
+import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
+
+/**
+ * Hosts a panel (Help, Legend) that is either docked in a column on the right of the map or
+ * floating in a small undecorated window above it. Its {@link PanelState} keeps the choice and
+ * the window bounds; the View menu shows and hides it through {@link ViewState}.
+ */
+public class DockablePanel {
+
+    public static final int DOCK_WIDTH = 360;
+    private static final List<DockablePanel> panels = new ArrayList<>();
+    private static JPanel sideDock;
+
+    private final ViewItem item;
+    private final PanelState state;
+    private final JPanel frame;
+    private final JLabel moveGrip;
+    private final JButton floatButton;
+    private JDialog window;
+
+    public DockablePanel(ViewItem item, String titleKey, PanelState state, JComponent content, JComponent... headerExtras) {
+        this.item = item;
+        this.state = state;
+
+        moveGrip = new JLabel(new Grip(false));
+        moveGrip.setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
+        JLabel title = new JLabel(getLocaleString(titleKey));
+        title.setFont(title.getFont().deriveFont(Font.BOLD));
+        floatButton = headerButton("", null);
+        floatButton.addActionListener(e -> setFloating(!state.floating));
+        JButton close = headerButton("×", getLocaleString("panel_close_tooltip"));
+        close.addActionListener(e -> ViewState.setShown(item, false));
+
+        JPanel header = new JPanel(new MigLayout("insets 2 6 2 2, gap 4, hidemode 3", "[][]push[]"));
+        header.add(moveGrip);
+        header.add(title);
+        for (JComponent extra : headerExtras) header.add(extra);
+        header.add(floatButton);
+        header.add(close);
+        WindowDragger mover = new WindowDragger(false);
+        for (Component c : new Component[]{header, title, moveGrip}) {
+            c.addMouseListener(mover);
+            c.addMouseMotionListener(mover);
+        }
+
+        JScrollPane scroll = new JScrollPane(content, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+
+        frame = new JPanel(new BorderLayout());
+        frame.add(header, BorderLayout.NORTH);
+        frame.add(scroll, BorderLayout.CENTER);
+        Color border = UIManager.getColor("Component.borderColor");
+        frame.setBorder(BorderFactory.createMatteBorder(1, 1, 1, 1, border != null ? border : Color.GRAY));
+
+        panels.add(this);
+        ViewState.setApplier(item, shown -> place());
+        updateHeader();
+    }
+
+    /** The panel with its header, as it is docked; used by previews. */
+    public JPanel getFrame() { return frame; }
+
+    public boolean isFloating() { return state.floating; }
+
+    public void setFloating(boolean floating) {
+        state.floating = floating;
+        updateHeader();
+        place();
+    }
+
+    /** Shows the panels that were open when the editor closed, once the editor window is up. */
+    public static void restoreAll() {
+        for (DockablePanel p : panels) p.place();
+    }
+
+    private static JButton headerButton(String text, String tooltip) {
+        JButton b = new JButton(text);
+        b.setToolTipText(tooltip);
+        b.putClientProperty("JButton.buttonType", "toolBarButton");
+        // FlatLaf ignores a margin set in the style property
+        b.setMargin(new Insets(0, 5, 0, 5));
+        b.setFocusable(false);
+        return b;
+    }
+
+    private void updateHeader() {
+        floatButton.setText(getLocaleString(state.floating ? "panel_dock" : "panel_float"));
+        floatButton.setToolTipText(getLocaleString(state.floating ? "panel_dock_tooltip" : "panel_float_tooltip"));
+        moveGrip.setVisible(state.floating);
+    }
+
+    private void place() {
+        if (editor == null) return;
+        Container parent = frame.getParent();
+        if (parent != null) parent.remove(frame);
+        if (window != null && (!state.visible || !state.floating)) window.setVisible(false);
+        if (state.visible) {
+            if (state.floating) {
+                if (window == null) createWindow();
+                ((JPanel) window.getContentPane()).add(frame, BorderLayout.CENTER);
+                window.setBounds(state.hasBounds() ? new Rectangle(state.x, state.y, state.width, state.height) : defaultBounds());
+                window.validate();
+                window.setVisible(true);
+            } else {
+                dock().add(frame, "grow");
+            }
+        }
+        updateDock();
+    }
+
+    private Rectangle defaultBounds() {
+        Rectangle f = editor.getBounds();
+        int offset = 40 * panels.indexOf(this);
+        return new Rectangle(f.x + f.width - DOCK_WIDTH - 40 - offset, f.y + 110 + offset, DOCK_WIDTH, Math.min(520, f.height - 160));
+    }
+
+    private static JPanel dock() {
+        if (sideDock == null) {
+            sideDock = new JPanel(new MigLayout("wrap 1, insets 0 0 0 0, gap 0 4", "[" + DOCK_WIDTH + "!]", "[grow, fill]"));
+            editor.getContentPane().add(sideDock, "east");
+        }
+        return sideDock;
+    }
+
+    private static void updateDock() {
+        if (sideDock != null) {
+            sideDock.setVisible(sideDock.getComponentCount() > 0);
+            sideDock.revalidate();
+        }
+        if (editor != null) {
+            editor.getContentPane().revalidate();
+            editor.repaint();
+        }
+    }
+
+    private void createWindow() {
+        window = new JDialog(editor, false);
+        window.setUndecorated(true);
+        window.setType(Window.Type.UTILITY);
+        // keyboard shortcuts keep going to the editor window
+        window.setFocusableWindowState(false);
+        JPanel content = new JPanel(new BorderLayout());
+        JLabel resizeGrip = new JLabel(new Grip(true));
+        resizeGrip.setCursor(Cursor.getPredefinedCursor(Cursor.SE_RESIZE_CURSOR));
+        WindowDragger resizer = new WindowDragger(true);
+        resizeGrip.addMouseListener(resizer);
+        resizeGrip.addMouseMotionListener(resizer);
+        JPanel south = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        south.add(resizeGrip);
+        content.add(south, BorderLayout.SOUTH);
+        window.setContentPane(content);
+        window.addComponentListener(new ComponentAdapter() {
+            @Override public void componentMoved(ComponentEvent e) { storeBounds(); }
+            @Override public void componentResized(ComponentEvent e) { storeBounds(); }
+        });
+    }
+
+    private void storeBounds() {
+        if (!window.isVisible()) return;
+        Rectangle r = window.getBounds();
+        state.setBounds(r.x, r.y, r.width, r.height);
+    }
+
+    /** Moves (or resizes) the floating window while its header or grip is dragged. */
+    private class WindowDragger extends MouseAdapter {
+        private final boolean resize;
+        private Point pressScreen;
+        private Rectangle pressBounds;
+
+        WindowDragger(boolean resize) { this.resize = resize; }
+
+        @Override
+        public void mousePressed(MouseEvent e) {
+            if (!state.floating || window == null || !window.isVisible()) return;
+            pressScreen = e.getLocationOnScreen();
+            pressBounds = window.getBounds();
+        }
+
+        @Override
+        public void mouseDragged(MouseEvent e) {
+            if (pressScreen == null) return;
+            int dx = e.getXOnScreen() - pressScreen.x, dy = e.getYOnScreen() - pressScreen.y;
+            if (resize) {
+                window.setSize(Math.max(260, pressBounds.width + dx), Math.max(140, pressBounds.height + dy));
+                window.validate();
+            } else {
+                window.setLocation(pressBounds.x + dx, pressBounds.y + dy);
+            }
+        }
+
+        @Override
+        public void mouseReleased(MouseEvent e) { pressScreen = null; }
+    }
+
+    /** Dotted grip: a column of dots to move, a corner of dots to resize. */
+    static class Grip implements Icon {
+        private final boolean corner;
+
+        Grip(boolean corner) { this.corner = corner; }
+
+        @Override public int getIconWidth() { return corner ? 12 : 8; }
+        @Override public int getIconHeight() { return corner ? 12 : 14; }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            Color dot = UIManager.getColor("Label.disabledForeground");
+            g.setColor(dot != null ? dot : Color.GRAY);
+            if (corner) {
+                for (int i = 0; i < 3; i++) for (int j = 0; j <= i; j++) g.fillRect(x + 9 - j * 4, y + 1 + i * 4, 2, 2);
+            } else {
+                for (int i = 0; i < 3; i++) { g.fillRect(x + 1, y + 2 + i * 4, 2, 2); g.fillRect(x + 5, y + 2 + i * 4, 2, 2); }
+            }
+        }
+    }
+}

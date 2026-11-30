@@ -1,0 +1,54 @@
+package AutoDriveEditor.GUI.Help;
+
+import net.miginfocom.swing.MigLayout;
+
+import javax.swing.*;
+import java.awt.*;
+
+import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
+import static AutoDriveEditor.XMLConfig.EditorXML.bFilledArrows;
+
+/** The map symbols: nodes and connections, drawn with the map's own icons, arrows and current colours. */
+public class LegendPanel extends JPanel implements Scrollable {
+
+    private String shownSignature = "";
+
+    public LegendPanel() {
+        super(new MigLayout("wrap 1, insets 6 8 8 8, gap 0 4"));
+        refresh();
+        // follows the Colours settings
+        new Timer(500, e -> { if (isShowing()) refresh(); }).start();
+    }
+
+    public void refresh() {
+        LegendColours colours = LegendColours.fromEditorSettings();
+        String now = colours.hashCode() + ":" + bFilledArrows;
+        if (now.equals(shownSignature)) return;
+        shownSignature = now;
+        removeAll();
+        add(GuidePanel.title(getLocaleString("help_section_nodes")));
+        JPanel nodes = new JPanel(new MigLayout("wrap 4, insets 0, gap 6 3", "[][]12[][]"));
+        nodes.setOpaque(false);
+        for (LegendModel.NodeEntry e : LegendModel.nodeEntries(colours)) {
+            nodes.add(new JLabel(LegendSymbols.node(e)));
+            nodes.add(new JLabel(getLocaleString(e.labelKey)));
+        }
+        add(nodes);
+        add(GuidePanel.title(getLocaleString("help_section_connections")), "gaptop 8");
+        JPanel connections = new JPanel(new MigLayout("wrap 2, insets 0, gap 6 3"));
+        connections.setOpaque(false);
+        for (LegendModel.ConnectionEntry e : LegendModel.connectionEntries(colours)) {
+            connections.add(new JLabel(LegendSymbols.connection(e)));
+            connections.add(new JLabel(getLocaleString(e.labelKey)));
+        }
+        add(connections);
+        revalidate();
+        repaint();
+    }
+
+    @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+    @Override public int getScrollableUnitIncrement(Rectangle r, int o, int d) { return 16; }
+    @Override public int getScrollableBlockIncrement(Rectangle r, int o, int d) { return Math.max(16, r.height - 32); }
+    @Override public boolean getScrollableTracksViewportWidth() { return true; }
+    @Override public boolean getScrollableTracksViewportHeight() { return false; }
+}

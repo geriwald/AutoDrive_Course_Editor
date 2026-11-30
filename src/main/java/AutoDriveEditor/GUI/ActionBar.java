@@ -2,27 +2,35 @@ package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.GUI.Buttons.ActionBar.ChangePanel.*;
 import AutoDriveEditor.GUI.Buttons.ActionBar.ConfigPanel.*;
+import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.GUI.Help.ControlsToggle;
+import AutoDriveEditor.GUI.View.ViewItem;
+import AutoDriveEditor.GUI.View.ViewState;
 import AutoDriveEditor.Managers.IconManager;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.ArrayList;
+import java.util.List;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
+import static AutoDriveEditor.GUI.TextPanel.textPanel;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
-import static AutoDriveEditor.Managers.IconManager.MENU_ICON;
 import static AutoDriveEditor.XMLConfig.EditorXML.*;
 
 public class ActionBar extends JPanel {
 
     private final JPanel historyPanel;
     private final JPanel clipPanel;
+    private final List<BaseButton> barButtons = new ArrayList<>();
+    private JToggleButton helpToggle;
+    private static ActionBar instance;
 
     public ActionBar() {
         setLayout(new BorderLayout());
@@ -34,63 +42,6 @@ public class ActionBar extends JPanel {
         add(actionPanel, BorderLayout.WEST);
 
         //
-        // Popup menu/button
-        //
-
-        // create the popup menu
-        JPopupMenu popupMenu = new JPopupMenu();
-
-        // add the toggleable text JPanel menu item
-        JCheckBoxMenuItem showTextPanel = new JCheckBoxMenuItem(getLocaleString("actionbar_popup_infopanel"));
-        showTextPanel.addActionListener(e -> TextPanel.setPanelVisible(showTextPanel.isSelected()));
-        showTextPanel.setSelected(bTextPanelVisible);
-
-        // docked under the map, or floating in a small window above it
-        JCheckBoxMenuItem floatTextPanel = new JCheckBoxMenuItem(getLocaleString("actionbar_popup_infopanel_floating"), bTextPanelFloating);
-        floatTextPanel.addActionListener(e -> TextPanel.setFloating(floatTextPanel.isSelected()));
-        TextPanel.addStateListener(() -> {
-            showTextPanel.setSelected(TextPanel.isPanelVisible());
-            floatTextPanel.setSelected(TextPanel.isFloating());
-        });
-
-        // add the toggleable undo/redo JPanel menu item
-        JCheckBoxMenuItem showUndoRedoMenu = new JCheckBoxMenuItem(getLocaleString("actionbar_popup_history"), bUndoRedoVisible);
-        showUndoRedoMenu.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                boolean isVisible = showUndoRedoMenu.isSelected();
-                historyPanel.setVisible(showUndoRedoMenu.isSelected());
-                bUndoRedoVisible = isVisible;
-                revalidate();
-                repaint();
-            }});
-
-        // add the toggleable copy/paste JPanel menu item
-        JCheckBoxMenuItem showCopyPasteMenu = new JCheckBoxMenuItem(getLocaleString("actionbar_popup_copypaste"), bCopyPasteVisible);
-        showCopyPasteMenu.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                boolean isVisible = showCopyPasteMenu.isSelected();
-                clipPanel.setVisible(showCopyPasteMenu.isSelected());
-                bCopyPasteVisible = isVisible;
-                revalidate();
-                repaint();
-            }});
-
-        // add the menu items to the popup menu
-        popupMenu.add(showUndoRedoMenu);
-        popupMenu.add(showCopyPasteMenu);
-        popupMenu.add(showTextPanel);
-        popupMenu.add(floatTextPanel);
-
-        // create the popup menu button
-        JButton popupMenuButton = getPopupMenuButton(popupMenu);
-        actionPanel.add(popupMenuButton);
-
-        // add a vertical separator
-        actionPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)), "gapleft 5");
-
-        //
         // Undo/Redo Panel
         //
 
@@ -98,8 +49,8 @@ public class ActionBar extends JPanel {
         historyPanel = new JPanel(new MigLayout("insets 0 10 0 0"));
         historyPanel.setBorder(BorderFactory.createEmptyBorder());
         // add the undo/redo buttons
-        buttonManager.addButton(new UndoButton(historyPanel));
-        buttonManager.addButton(new RedoButton(historyPanel));
+        addBarButton(new UndoButton(historyPanel));
+        addBarButton(new RedoButton(historyPanel));
         historyPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)), "gap 5");
 
         actionPanel.add(historyPanel);
@@ -113,9 +64,9 @@ public class ActionBar extends JPanel {
         clipPanel = new JPanel(new MigLayout("insets 0 10 0 "));
         clipPanel.setBorder(BorderFactory.createEmptyBorder());
         // add the cut/copy/paste buttons
-        buttonManager.addButton(new CutButton(clipPanel));
-        buttonManager.addButton(new CopyButton(clipPanel));
-        buttonManager.addButton(new PasteButton(clipPanel));
+        addBarButton(new CutButton(clipPanel));
+        addBarButton(new CopyButton(clipPanel));
+        addBarButton(new PasteButton(clipPanel));
         clipPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)), "gap 5");
 
         actionPanel.add(clipPanel);
@@ -130,45 +81,57 @@ public class ActionBar extends JPanel {
         configPanel.setBorder(BorderFactory.createEmptyBorder());
 
         // add buttons to the config panel
-        buttonManager.addButton(new MapInfoButton(configPanel));
+        addBarButton(new MapInfoButton(configPanel));
         configPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)));
-        buttonManager.addButton(new AutosaveButton(configPanel));
+        addBarButton(new AutosaveButton(configPanel));
         configPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)));
-        buttonManager.addButton(new SelectHiddenButton(configPanel));
-        buttonManager.addButton(new GridDisplayButton(configPanel));
-        buttonManager.addButton(new GridSnapButton(configPanel));
-        buttonManager.addButton(new NodeSnapButton(configPanel));
-        buttonManager.addButton(new NodeSizeUpButton(configPanel));
-        buttonManager.addButton(new NodeSizeDownButton(configPanel));
-        buttonManager.addButton(new RotationSnapButton(configPanel));
-        buttonManager.addButton(new ContinuousConnectButton(configPanel));
+        addBarButton(new SelectHiddenButton(configPanel));
+        addBarButton(new GridDisplayButton(configPanel));
+        addBarButton(new GridSnapButton(configPanel));
+        addBarButton(new NodeSnapButton(configPanel));
+        addBarButton(new NodeSizeUpButton(configPanel));
+        addBarButton(new NodeSizeDownButton(configPanel));
+        addBarButton(new RotationSnapButton(configPanel));
+        addBarButton(new ContinuousConnectButton(configPanel));
         configPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)));
-        buttonManager.addButton(new ConfigButton(configPanel));
-        configPanel.add(ControlsToggle.create());
+        addBarButton(new ConfigButton(configPanel));
+        helpToggle = ControlsToggle.create();
+        configPanel.add(helpToggle);
+
+        // the View menu shows and hides the bars and the text panel
+        ViewState.setApplier(ViewItem.TEXT_PANEL, shown -> {
+            textPanel.setVisible(shown);
+            editorSplitPane.resetToPreferredSizes();
+            getMapPanel().repaint();
+        });
+        ViewState.setApplier(ViewItem.UNDO_REDO, shown -> {
+            historyPanel.setVisible(shown);
+            revalidate();
+            repaint();
+        });
+        ViewState.setApplier(ViewItem.COPY_PASTE, shown -> {
+            clipPanel.setVisible(shown);
+            revalidate();
+            repaint();
+        });
+
+        instance = this;
+        setLabelsShown(bToolbarLabels);
 
         add(configPanel, BorderLayout.EAST);
     }
 
-    private static JButton getPopupMenuButton(JPopupMenu popupMenu) {
-        FlatSVGIcon menuIcon = IconManager.getSVGIcon(MENU_ICON);
-        JButton menuButton = new JButton(menuIcon);
-        menuButton.setPreferredSize(new Dimension(20, 20));
-        menuButton.setToolTipText(getLocaleString("actionbar_popup_tooltip"));
-        menuButton.setSelected(false);
-        menuButton.setBorderPainted(false);
-        menuButton.setContentAreaFilled(false);
-        menuButton.setFocusable(false);
+    private void addBarButton(BaseButton button) {
+        buttonManager.addButton(button);
+        barButtons.add(button);
+    }
 
-        // Add a listener to the button for any left click action
-        menuButton.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (e.getButton() == MouseEvent.BUTTON1) {
-                    popupMenu.show(menuButton, e.getX(), e.getY());
-                }
-            }
-        });
-
-        return menuButton;
+    /** Shows or hides the short labels under the action bar icons; the toolbar's "Aa" toggle drives it. */
+    public static void setLabelsShown(boolean shown) {
+        if (instance == null) return;
+        for (BaseButton button : instance.barButtons) button.showBarLabel(shown);
+        BaseButton.showBarLabel(instance.helpToggle, shown ? getLocaleString("actionbar_label_HelpToggle") : null);
+        instance.revalidate();
+        instance.repaint();
     }
 }
