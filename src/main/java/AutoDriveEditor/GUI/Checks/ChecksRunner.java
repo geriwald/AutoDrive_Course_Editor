@@ -26,12 +26,10 @@ import static AutoDriveEditor.XMLConfig.EditorXML.overlapScanDistance;
  */
 public final class ChecksRunner {
 
-    public enum Check { HEIGHTMAP, SCALE, HEIGHTS, ISOLATED, DEAD_ENDS, ISLANDS, UNREACHABLE, LINKS, OVERLAPS, LONG_SEGMENTS, SHARP_TURNS, BOUNDS }
+    public enum Check { HEIGHTMAP, SCALE, HEIGHTS, ISOLATED, DEAD_ENDS, ISLANDS, UNREACHABLE, LINKS, OVERLAPS, LONG_SEGMENTS, SLOW_TURNS, MEDIUM_TURNS, REVERSE_LINKS, BOUNDS }
 
     /** AutoDrive drives straight from node to node: longer links cut corners. */
     public static final double LONG_SEGMENT_METRES = 30;
-    /** A forward path turning more than this is hard to drive. */
-    public static final double SHARP_TURN_DEGREES = 100;
 
     static final int POLL_MS = 250;
     static final int DEBOUNCE_MS = 500;
@@ -114,7 +112,9 @@ public final class ChecksRunner {
         results.add(timed(() -> NetworkChecks.brokenLinks(in.snapshot)));
         results.add(timed(() -> NetworkChecks.overlaps(in.snapshot, in.overlapDistance)));
         results.add(timed(() -> NetworkChecks.longSegments(in.snapshot, LONG_SEGMENT_METRES)));
-        results.add(timed(() -> NetworkChecks.sharpTurns(in.snapshot, SHARP_TURN_DEGREES)));
+        results.add(timed(() -> NetworkChecks.slowTurns(in.snapshot)));
+        results.add(timed(() -> NetworkChecks.mediumTurns(in.snapshot)));
+        results.add(timed(() -> NetworkChecks.reverseLinks(in.snapshot)));
         results.add(timed(() -> NetworkChecks.outOfBounds(in.snapshot, in.halfX, in.halfZ)));
         Report report = new Report(results, in.snapshot.size());
         report.totalMillis = (System.nanoTime() - all) / 1e6;

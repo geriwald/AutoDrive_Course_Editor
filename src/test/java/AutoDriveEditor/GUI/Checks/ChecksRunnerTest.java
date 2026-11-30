@@ -18,7 +18,7 @@ public class ChecksRunnerTest {
     public void theReportHasOneResultPerCheckInPanelOrder() {
         ChecksRunner.Report report = ChecksRunner.compute(inputs(true, new MapNode(1, 0, 50, 0, 0, false), new MapNode(2, 3000, -1, 0, 0, false)));
         assertEquals(ChecksRunner.Check.values().length, report.results.size());
-        assertEquals(12, report.results.size());
+        assertEquals(14, report.results.size());
         // the second node is isolated, beyond the map and under the ground
         assertEquals(2, report.get(ChecksRunner.Check.ISOLATED).nodes.size());
         assertEquals("checks_heightmap_ok", report.get(ChecksRunner.Check.HEIGHTMAP).verdictKey);

@@ -19,8 +19,9 @@ public class CheckGroupTest {
         assertEquals(Arrays.asList(ChecksRunner.Check.HEIGHTMAP, ChecksRunner.Check.SCALE, ChecksRunner.Check.HEIGHTS), CheckGroup.NODE_HEIGHTS.checks);
         assertEquals(Arrays.asList(ChecksRunner.Check.ISOLATED, ChecksRunner.Check.DEAD_ENDS, ChecksRunner.Check.ISLANDS,
                 ChecksRunner.Check.UNREACHABLE, ChecksRunner.Check.LINKS), CheckGroup.CONNECTIVITY.checks);
-        assertEquals(Arrays.asList(ChecksRunner.Check.OVERLAPS, ChecksRunner.Check.LONG_SEGMENTS, ChecksRunner.Check.SHARP_TURNS), CheckGroup.GEOMETRY.checks);
-        assertEquals(Arrays.asList(CheckGroup.NODE_HEIGHTS, CheckGroup.CONNECTIVITY, CheckGroup.GEOMETRY, CheckGroup.OUTSIDE_MAP), Arrays.asList(CheckGroup.values()));
+        assertEquals(Arrays.asList(ChecksRunner.Check.OVERLAPS, ChecksRunner.Check.LONG_SEGMENTS), CheckGroup.GEOMETRY.checks);
+        assertEquals(Arrays.asList(ChecksRunner.Check.SLOW_TURNS, ChecksRunner.Check.MEDIUM_TURNS, ChecksRunner.Check.REVERSE_LINKS), CheckGroup.SPEED.checks);
+        assertEquals(Arrays.asList(CheckGroup.NODE_HEIGHTS, CheckGroup.CONNECTIVITY, CheckGroup.GEOMETRY, CheckGroup.SPEED, CheckGroup.OUTSIDE_MAP), Arrays.asList(CheckGroup.values()));
         assertEquals(Arrays.asList(ChecksRunner.Check.BOUNDS), CheckGroup.OUTSIDE_MAP.checks);
     }
 

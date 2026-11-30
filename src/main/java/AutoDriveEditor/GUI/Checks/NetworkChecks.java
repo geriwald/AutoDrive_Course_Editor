@@ -360,17 +360,28 @@ public final class NetworkChecks {
                 String.format(Locale.ROOT, "%.0f", longest), String.format(Locale.ROOT, "%.0f", limit));
     }
 
+    // --- speed ---------------------------------------------------------------------------
+
     /**
-     * Nodes where a forward path turns by more than {@code limitDegrees}: from a link arriving at the
-     * node to a link leaving it towards another node. Reverse links are manoeuvres, not turns, and
-     * are left out. Arguments: nodes, limit in degrees (text).
+     * AutoDrive's corner speed limit in km/h for a turn of {@code angle} degrees, at the default
+     * « corner speed » setting of 100% (DrivePathModule.lua, getMaxSpeedForAngle): none under 5
+     * degrees, from 60 down to 12 km/h between 5 and 30 degrees, 12 km/h up to 50, then 3 km/h.
      */
-    public static CheckResult sharpTurns(NetworkSnapshot s, double limitDegrees) {
+    public static double cornerSpeedKmh(double angle) {
+        if (angle < 5) return Double.POSITIVE_INFINITY;
+        if (angle < 50) return 12 + 48 * (1 - Math.max(0, Math.min(angle - 5, 25)) / (30 - 5));
+        return 3;
+    }
+
+    /**
+     * The sharpest turn through each node, in degrees: from a link arriving at the node to a link
+     * leaving it towards another node, measured like AutoDrive's angleBetween() on X and Z.
+     * Reverse links are manoeuvres, not turns, and are left out.
+     */
+    static double[] turnAngles(NetworkSnapshot s) {
         Set<Long> links = edges(s);
-        boolean[] chosen = new boolean[s.size()];
-        double limit = Math.toRadians(limitDegrees);
+        double[] max = new double[s.size()];
         for (int b = 0; b < s.size(); b++) {
-            outer:
             for (int a : s.in[b]) {
                 if (a == b || !links.contains(edge(a, b))) continue;
                 double ax = s.x[b] - s.x[a], az = s.z[b] - s.z[a];
@@ -379,18 +390,54 @@ public final class NetworkChecks {
                     if (c == a || c == b || !contains(s.in[c], b)) continue;
                     double cx = s.x[c] - s.x[b], cz = s.z[c] - s.z[b];
                     if (cx == 0 && cz == 0) continue;
-                    double angle = Math.abs(Math.atan2(ax * cz - az * cx, ax * cx + az * cz));
-                    if (angle > limit) {
-                        chosen[b] = true;
-                        break outer;
-                    }
+                    max[b] = Math.max(max[b], Math.toDegrees(Math.abs(Math.atan2(ax * cz - az * cx, ax * cx + az * cz))));
                 }
             }
         }
+        return max;
+    }
+
+    /** Nodes with a turn of 50 degrees or more, where AutoDrive slows to 3 km/h. Arguments: nodes, of which over 100 degrees. */
+    public static CheckResult slowTurns(NetworkSnapshot s) {
+        double[] angle = turnAngles(s);
+        boolean[] chosen = new boolean[s.size()];
+        int steep = 0;
+        for (int i = 0; i < angle.length; i++) {
+            chosen[i] = angle[i] >= 50;
+            if (angle[i] > 100) steep++;
+        }
         List<MapNode> found = pick(s, chosen);
-        String deg = String.format(Locale.ROOT, "%.0f", limitDegrees);
-        if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_turns_ok", null, deg);
-        return new CheckResult(CheckStatus.INFO, found.size() == 1 ? "checks_turns_found_one" : "checks_turns_found", found, found.size(), deg);
+        if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_slowturns_ok", null);
+        return new CheckResult(CheckStatus.INFO, found.size() == 1 ? "checks_slowturns_found_one" : "checks_slowturns_found", found, found.size(), steep);
+    }
+
+    /** Nodes whose sharpest turn is 30 to 50 degrees, where AutoDrive slows to 12 km/h. Argument: nodes. */
+    public static CheckResult mediumTurns(NetworkSnapshot s) {
+        double[] angle = turnAngles(s);
+        boolean[] chosen = new boolean[s.size()];
+        for (int i = 0; i < angle.length; i++) chosen[i] = angle[i] >= 30 && angle[i] < 50;
+        List<MapNode> found = pick(s, chosen);
+        if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_mediumturns_ok", null);
+        return new CheckResult(CheckStatus.INFO, found.size() == 1 ? "checks_mediumturns_found_one" : "checks_mediumturns_found", found, found.size());
+    }
+
+    /**
+     * Reverse links, driven backwards at 5 to 11 km/h, 3 km/h for trucks (SpecialDrivingModule.lua,
+     * reverseToPoint). The nodes are the starts of those links. Argument: links.
+     */
+    public static CheckResult reverseLinks(NetworkSnapshot s) {
+        boolean[] chosen = new boolean[s.size()];
+        int links = 0;
+        for (int a = 0; a < s.size(); a++) {
+            for (int b : s.out[a]) {
+                if (b == a || contains(s.in[b], a)) continue;
+                chosen[a] = true;
+                links++;
+            }
+        }
+        List<MapNode> found = pick(s, chosen);
+        if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_reverse_ok", null);
+        return new CheckResult(CheckStatus.INFO, links == 1 ? "checks_reverse_found_one" : "checks_reverse_found", found, links);
     }
 
     private static boolean contains(int[] list, int v) {
