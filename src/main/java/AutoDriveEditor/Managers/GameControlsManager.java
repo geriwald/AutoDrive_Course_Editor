@@ -5,6 +5,7 @@ import AutoDriveEditor.GUI.StartPage.StartPage;
 import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
 import AutoDriveEditor.Classes.Snapping.NodeSnapper;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton;
+import AutoDriveEditor.GUI.Buttons.LinerLineBaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MoveNodeButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 import AutoDriveEditor.GameControls.AdeGameGraph;
@@ -24,6 +25,8 @@ import java.awt.geom.Point2D;
 import java.util.Set;
 
 import static AutoDriveEditor.AutoDriveEditor.buttonManager;
+import static AutoDriveEditor.AutoDriveEditor.curveManager;
+import static AutoDriveEditor.Managers.MultiSelectManager.multiSelectList;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.MapPanel.*;
@@ -122,6 +125,22 @@ public class GameControlsManager extends RenderManager.Drawable {
 
     private Set<GameModifier> modifiers(MouseEvent e) {
         return keyTracker.modifiersFor(e.getModifiersEx());
+    }
+
+    /**
+     * Call before a right click reaches the tools: they may cancel something with it.
+     *
+     * @return true when the click finds nothing to cancel, so the Select tool must take over after it
+     */
+    public boolean rightClickReturnsToSelect(MouseEvent e) {
+        if (e.getButton() != MouseEvent.BUTTON3 || buttonManager == null) return false;
+        ButtonManager.ButtonInterface tool = buttonManager.getCurrentButton();
+        boolean somethingToCancel = LinerLineBaseButton.isLineInProgress()
+                || (curveManager != null && curveManager.isCurvePreviewCreated())
+                || controller.getSelected() != null
+                || (tool != null && tool.useMultiSelection() && !multiSelectList.isEmpty());
+        boolean modifierHeld = e.isControlDown() || e.isAltDown() || e.isShiftDown();
+        return DefaultToolRules.rightClickReturnsToSelect(bGameControls, tool instanceof MultiSelectButton, somethingToCancel, modifierHeld);
     }
 
     /** Nodes move with a right drag when no tool is selected, and with the Select tool too. */

@@ -61,11 +61,14 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
             return;
         }
         storeCurrentMousePos(e.getX(), e.getY());
+        // game-controls mode: a right click that has nothing to cancel returns to the Select tool
+        boolean backToSelect = gameControlsManager.rightClickReturnsToSelect(e);
         multiSelectManager.mouseClicked(e);
         widgetManager.mouseClicked(e);
         buttonManager.mouseClicked(e);
         curveManager.mouseClicked(e);
         getMapPanel().mouseButtonClicked(e);
+        if (backToSelect) buttonManager.selectDefaultTool();
         storePreviousMousePos(e.getX(), e.getY());
 
     }
