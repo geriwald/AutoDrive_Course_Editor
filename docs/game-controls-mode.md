@@ -54,7 +54,7 @@ The game tells left and right keys apart and uses only four of them: **left Shif
 | Left Ctrl + left Alt + left click on a second node | Toggle a two-way connection | Same, from the pending node |
 | Right Shift + left click on a second node | Toggle a reverse connection | Same, from the pending node |
 | Left Shift + left click on a node | Toggle the node between normal and secondary | **Replaced:** a selection click of the Select tool. With a chain under way, its pending node joins the selection and the chain ends. Use the **Toggle priority** tool for secondary |
-| Left Alt + left click on a node, nothing pending | Delete the node | Same |
+| Left Alt + left click on a node, nothing pending (Hud.lua 772) | Delete the node | Same: the node goes, with its destination (map marker) if it has one |
 | Left Ctrl + left click | Create a node there and select it, so the next one chains from it | Same; the new node takes its height from the heightmap |
 | (not in game) Left Ctrl + left click on a connection, within 6 pixels and not on a node | (editor addition) | Insert the node on the connection, at the click projected onto it. The connection is cut in two of the same type (one-way keeps its direction, two-way stays two-way, reverse stays reverse). The height is interpolated between the two end nodes. When chaining, the new node is also connected from the previous one, unless that one is an end of the cut connection. One undo step restores the original connection |
 | Left Ctrl + left click, while chaining | Create a node connected from the previous one (one-way) | Same (node and connection are one undo step) |
@@ -63,22 +63,22 @@ The game tells left and right keys apart and uses only four of them: **left Shif
 | ... with right Shift added | ... the connection is reverse; secondary and two-way are ignored | Same |
 | Left click with no modifier, after creating nodes | End the chain | Same |
 | (not in game) Right click with no modifier and no movement, or **Esc** | (no editor action in the game) | End the chain |
-| Pending junction node, then left Ctrl + left click on the next node of a section | Cycle the direction of the whole section, up to the next junction: one-way, backward, two-way | Same |
-| Pending junction node, then left Shift + left Ctrl + left Alt + left click on the next node | Delete the inner nodes of the section, and its last node if it is a dead end | Same |
+| Selected junction node, then left Ctrl + left click on the next node of a section (Hud.lua 852-868) | Cycle the direction of the whole section, up to the next junction: one-way, backward, two-way | **Dropped:** use the **Flip** or **Cycle** tool |
+| Selected junction node, then left Shift + left Ctrl + left Alt + left click on the next node (Hud.lua 885-893) | Delete the inner nodes of the section, and its last node if it is a dead end | **Dropped** |
 | Right or middle button drag on a node | Move the node; the height follows the terrain | Same with the right button (the middle button pans when it is the pan button). Node snapping applies; left Alt places the node freely |
 | ... with left Shift held while dragging | Move the node and keep its height | Same. Left Shift and left Alt may already be held when the button goes down |
 | (not in game) Right button drag on a node of the editor selection | (the game has no multiple selection) | Move the whole selection with it, as one undo step |
 | (not in game) Left or right button drag on a Bézier or arc control point | (the game has no curve tool) | Move the control point, with every tool. A click on the point without moving keeps its usual meaning. The mouse pointer turns into a move cursor over a control point |
 | (not in game) Left button drag | (no editor action in the game) | Area selection (the Select tool) |
 | (not in game) Left click on a destination pin or its name | (no editor action in the game) | Edit the destination |
-| (not in game) Left Ctrl + right click on a node | (destinations are made with the HUD **Create Target** button, on the waypoint closest to the vehicle) | Create a destination on the node, or edit it if it has one. The selection stays |
-| (not in game) Left Alt + right click on a node | (HUD **Remove Waypoint** button, right click: remove the destination of the closest waypoint) | Delete the destination of the node. The selection stays |
+| (not in game) Left Ctrl + right click on a node | (destinations are made with the HUD **Create Target** button, on the waypoint closest to the vehicle) | Create the node's destination (map marker), or edit it. The selection stays |
+| (not in game) Left Alt + right click on a node | (HUD **Remove Waypoint** button, right click: remove the destination of the closest waypoint) | Delete the node's destination (map marker); the node stays. The selection stays |
 
 The Select tool leaves left Ctrl, left Alt and right Shift clicks to these gestures: they do not toggle the node in the selection.
 
 There is no one-way connection between two existing nodes from the Select tool any more (it was the plain click). Use the **Connection** tool, or left Ctrl + left Alt (two-way) / right Shift (reverse) from a pending node.
 
-While a chain is under way, the info panel shows a hint. Esc, a right click and a plain click end it without changing the network. Esc is ignored while a text field or another window has the focus. While a Bézier or arc curve is being edited, Esc ends a pending chain first; the next Esc cancels the curve (Enter applies it). A right click only ends it when the pointer did not move: a right drag moves a node or pans, and never ends it.
+While a chain is under way, the info panel shows a hint and the Help panel switches to the **Chain** guide (adding nodes, the Secondary / two-way / reverse modifiers, connecting to a node, ending the chain). The Select tool's own help covers selecting, moving and how to start a chain; the destination gestures are in the marker tools' help. Esc, a right click and a plain click end it without changing the network. Esc is ignored while a text field or another window has the focus. While a Bézier or arc curve is being edited, Esc ends a pending chain first; the next Esc cancels the curve (Enter applies it). A right click only ends it when the pointer did not move: a right drag moves a node or pans, and never ends it.
 
 Every change is one step in the editor's undo history.
 
