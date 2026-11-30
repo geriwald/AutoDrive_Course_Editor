@@ -75,4 +75,49 @@ public class WrappedTextTest {
         t.setText(null);
         assertEquals("", t.getText());
     }
+
+    /** Records the relayouts it asks for instead of posting them to the EDT. */
+    private static final class Probe extends WrappedText {
+        int relayouts;
+        Probe(String text) {
+            super(text);
+            setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        }
+        @Override void requestRelayout() { relayouts++; }
+    }
+
+    @Test
+    public void aWidthThatChangesTheLineCountAsksForARelayoutOnce() {
+        Probe t = new Probe(TEXT + " " + TEXT);
+        // measured before the first layout, at the fallback width
+        int early = t.getPreferredSize().height;
+        t.setBounds(0, 0, 1200, early);
+        assertEquals(1, t.relayouts);
+        // the relayout measures at the real width; the same bounds then ask for nothing more
+        int real = t.getPreferredSize().height;
+        assertTrue(real < early);
+        t.setBounds(0, 0, 1200, real);
+        assertEquals(1, t.relayouts);
+    }
+
+    @Test
+    public void newTextMeasuredAtTheOldWidthIsRelaidWhenItsWidthArrives() {
+        Probe t = new Probe("short");
+        t.setBounds(0, 0, 1200, t.getPreferredSize().height);
+        t.setText(TEXT + " " + TEXT + " " + TEXT);
+        t.setSize(0, 0);
+        int early = t.getPreferredSize().height;
+        t.setBounds(0, 0, 1200, early);
+        assertTrue(t.relayouts >= 1);
+    }
+
+    @Test
+    public void thePreferredHeightMatchesTheWrappedLinesAtTheGivenWidth() {
+        // plain words only: key and mouse words are drawn wider than wrapLines() measures them
+        Probe t = new Probe("The editor reads the ground height from the heightmap, divided by its scale, for every new node it adds.");
+        t.setBounds(0, 0, 160, 10);
+        int lines = WrappedText.wrapLines(t.getText(), t.getFontMetrics(t.getFont()), 160).size();
+        int lineHeight = t.getFontMetrics(t.getFont()).getHeight() + 3;
+        assertEquals(lines * lineHeight, t.getPreferredSize().height);
+    }
 }

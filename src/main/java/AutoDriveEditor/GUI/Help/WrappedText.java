@@ -15,7 +15,8 @@ public class WrappedText extends JComponent {
     private static final int FALLBACK_WIDTH = 300;
 
     private String text;
-    private int laidOutLines = -1;
+    // the line count the last preferred size was measured with, -1 before the first measure
+    private int measuredLines = -1;
 
     public WrappedText(String text) {
         this.text = text == null ? "" : text;
@@ -30,7 +31,6 @@ public class WrappedText extends JComponent {
         String newText = text == null ? "" : text;
         if (newText.equals(this.text)) return;
         this.text = newText;
-        laidOutLines = -1;
         revalidate();
         repaint();
     }
@@ -165,7 +165,8 @@ public class WrappedText extends JComponent {
         Insets in = getInsets();
         // narrow on purpose: the layout stretches the text to the column, then the height follows
         int width = Math.min(fm.stringWidth(text), 120) + in.left + in.right;
-        return new Dimension(width, lineCount() * lineHeight() + in.top + in.bottom);
+        measuredLines = lineCount();
+        return new Dimension(width, measuredLines * lineHeight() + in.top + in.bottom);
     }
 
     @Override
@@ -173,12 +174,21 @@ public class WrappedText extends JComponent {
         return new Dimension(20, getPreferredSize().height);
     }
 
+    /** Asks the layout to measure this text again, at its new width. */
+    void requestRelayout() {
+        SwingUtilities.invokeLater(this::revalidate);
+    }
+
     @Override
     public void setBounds(int x, int y, int width, int height) {
         super.setBounds(x, y, width, height);
-        int count = lineCount();
-        if (laidOutLines >= 0 && count != laidOutLines) SwingUtilities.invokeLater(this::revalidate);
-        laidOutLines = count;
+        // the preferred height was measured at another width (the fallback before the first
+        // layout, or the old width after setText): measure again at this one. Once measured at
+        // this width the counts agree, so it does not loop.
+        if (measuredLines >= 0 && width > 0 && lineCount() != measuredLines) {
+            measuredLines = -1;
+            requestRelayout();
+        }
     }
 
     @Override
