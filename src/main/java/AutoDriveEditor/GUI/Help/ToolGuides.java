@@ -52,7 +52,6 @@ public final class ToolGuides {
     static {
         String ctrl = GameControlRows.L_CTRL, alt = GameControlRows.L_ALT, shift = GameControlRows.L_SHIFT, rShift = GameControlRows.R_SHIFT;
         GAME_ROWS.put("MoveNodeButton", Arrays.asList(
-                new GestureRow(GestureRow.Mouse.LEFT_DRAG, "help_game_drag_node"),
                 new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_game_right_drag_node"),
                 new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_game_shift_drag_node", shift)));
         GAME_ROWS.put("NormalConnectionButton", Collections.singletonList(
@@ -65,8 +64,8 @@ public final class ToolGuides {
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_node", ctrl)));
         GAME_ROWS.put("AddSecondaryNodeButton", Collections.singletonList(
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_subprio", ctrl, shift)));
-        GAME_ROWS.put("SwapNodePriorityButton", Collections.singletonList(
-                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_swap", shift)));
+        GAME_ROWS.put("MultiSelectButton", Collections.singletonList(
+                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_select", shift)));
         GAME_ROWS.put("FlipDirectionButton", Collections.singletonList(
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_flip", ctrl)));
         GAME_ROWS.put("DeleteNodeButton", Arrays.asList(

@@ -82,6 +82,8 @@ public class EditorTab extends JPanel {
         JCheckBox cbMiddleMouseMove = makeCheckBox(middleMouseMoveLabel, getLocaleString("panel_config_tab_editor_middle_mouse_move"), null, true, bMiddleMouseMove);
         cbMiddleMouseMove.addItemListener(e -> bMiddleMouseMove = e.getStateChange() == ItemEvent.SELECTED);
         middleMouseMoveLabel.setLabelFor(cbMiddleMouseMove);
+        middleMouseMoveLabel.setToolTipText(getLocaleString("panel_config_tab_editor_middle_mouse_move_tooltip"));
+        cbMiddleMouseMove.setToolTipText(getLocaleString("panel_config_tab_editor_middle_mouse_move_tooltip"));
         mapPanel.add(monitorIconLabel, "span 1 3, gap 0 20 0 0");
         mapPanel.add(middleMouseMoveLabel);
         mapPanel.add(cbMiddleMouseMove, "wrap");
