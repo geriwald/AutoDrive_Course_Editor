@@ -97,6 +97,7 @@ public class MoveWidget extends WidgetBase {
                 isDraggingWidget = false;
                 nodeSnapper = null;
                 nodeSnap = null;
+                MapNodeSnapping.endGesture();
             } else {
                 // get the MapNode at the button press position ( if any )
                 if (currentSelector.checkSelectedAxis(e.getPoint()) == MoveSelector.SELECTED_AXIS.NONE && releaseNode != null) {
@@ -219,7 +220,9 @@ public class MoveWidget extends WidgetBase {
         double targetZ = anchorZ + stepDiffY;
         double tolerance = MapNodeSnapping.toleranceWorld();
         if (directionAxis == MoveSelector.SELECTED_AXIS.BOTH) {
-            nodeSnap = nodeSnapper.snap(targetX, targetZ, tolerance, nodeSnapBypass);
+            // the dragged node, not the widget handle, is what hovers the references
+            MapNodeSnapping.track(nodeSnapper, targetX, targetZ, nodeSnapBypass);
+            nodeSnap = nodeSnapper.snap(targetX, targetZ, tolerance, nodeSnapBypass, MapNodeSnapping.acquired());
         } else {
             // a move locked to one axis can only align on that axis
             nodeSnap = nodeSnapper.snapAxisOnly(targetX, targetZ, tolerance, nodeSnapBypass,

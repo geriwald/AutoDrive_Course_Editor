@@ -80,6 +80,7 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
     public void onButtonDeselect() {
         isActive = false;
         previewSnap = null;
+        MapNodeSnapping.endGesture();
     }
 
     @Override
@@ -125,7 +126,9 @@ public abstract class AddNodeBaseButton extends BaseButton  implements ShortcutG
         if (bNodeSnapEnabled) {
             // node snapping wins over the grid on every axis it snaps; the grid keeps the other axis
             Point2D raw = screenPosToWorldPos(screenPosX, screenPosY);
-            NodeSnapper.SnapResult<MapNode> snap = MapNodeSnapping.creationSnapper().snap(raw.getX(), raw.getY(), MapNodeSnapping.toleranceWorld(), bypassNodeSnap);
+            NodeSnapper<MapNode> snapper = MapNodeSnapping.creationSnapper();
+            MapNodeSnapping.track(snapper, raw.getX(), raw.getY(), bypassNodeSnap);
+            NodeSnapper.SnapResult<MapNode> snap = snapper.snap(raw.getX(), raw.getY(), MapNodeSnapping.toleranceWorld(), bypassNodeSnap, MapNodeSnapping.acquired());
             if (MapNodeSnapping.isActive(snap)) {
                 previewSnap = snap;
                 previewWorldPos = new Point2D.Double(
