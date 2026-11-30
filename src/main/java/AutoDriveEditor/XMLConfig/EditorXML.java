@@ -82,6 +82,8 @@ public class EditorXML {
     public static boolean bAutoSaveEnabled = true;
     public static int autoSaveInterval = 10;
     public static int maxAutoSaveSlots = 10;
+    // Config window bounds, -1 = not saved yet
+    public static int configWinX = -1, configWinY = -1, configWinW = -1, configWinH = -1;
 
     //
     // Curves tab default values
@@ -206,6 +208,10 @@ public class EditorXML {
             bAutoSaveEnabled = getBooleanValue(rootElement, "AutoSave_Enabled", true);
             autoSaveInterval = getIntegerValue(rootElement, "AutoSave_Interval", 10);
             maxAutoSaveSlots = getIntegerValue(rootElement, "AutoSave_Slots", 10);
+            configWinX = getIntegerValue(rootElement, "ConfigWindow_X", -1);
+            configWinY = getIntegerValue(rootElement, "ConfigWindow_Y", -1);
+            configWinW = getIntegerValue(rootElement, "ConfigWindow_Width", -1);
+            configWinH = getIntegerValue(rootElement, "ConfigWindow_Height", -1);
             autoSaveLastUsedSlot = getIntegerValue(rootElement, "AutoSave_Last_Used_Slot", 1);
             if (autoSaveLastUsedSlot > maxAutoSaveSlots)  autoSaveLastUsedSlot = maxAutoSaveSlots;
 
@@ -525,6 +531,10 @@ public class EditorXML {
             setBooleanValue(doc, rootElement, "AutoSave_Enabled", bAutoSaveEnabled);
             setIntegerValue(doc, rootElement, "AutoSave_Interval", autoSaveInterval);
             setIntegerValue(doc, rootElement, "AutoSave_Slots", maxAutoSaveSlots);
+            setIntegerValue(doc, rootElement, "ConfigWindow_X", configWinX);
+            setIntegerValue(doc, rootElement, "ConfigWindow_Y", configWinY);
+            setIntegerValue(doc, rootElement, "ConfigWindow_Width", configWinW);
+            setIntegerValue(doc, rootElement, "ConfigWindow_Height", configWinH);
             setIntegerValue(doc, rootElement, "AutoSave_Last_Used_Slot", autoSaveLastUsedSlot);
             setTextValue(doc, rootElement, "LastUsedLocation", lastUsedLocation);
             setIntegerValue(doc, rootElement, "WindowX", editor.getBounds().x);

@@ -16,12 +16,31 @@ import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogGUIInfoMenu.bDebugLogGUIInfo;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
+import static AutoDriveEditor.XMLConfig.EditorXML.*;
 import static AutoDriveEditor.Managers.IconManager.getTractorImage;
 
 public class ConfigGUI extends JFrame {
 
-    private static final int WIN_WIDTH = 620;
-    private static final int WIN_HEIGHT = 460;
+    static final int MIN_WIDTH = 900;
+    static final int MIN_HEIGHT = 650;
+    private static final double SCREEN_FRACTION = 0.95;
+
+    /**
+     * Default window size: the content's preferred size, at least MIN_WIDTH x MIN_HEIGHT,
+     * and never larger than 95% of the screen.
+     */
+    static Dimension computeSize(Dimension content, Dimension screen) {
+        int w = Math.min(Math.max(content.width, MIN_WIDTH), (int) (screen.width * SCREEN_FRACTION));
+        int h = Math.min(Math.max(content.height, MIN_HEIGHT), (int) (screen.height * SCREEN_FRACTION));
+        return new Dimension(w, h);
+    }
+
+    /** Saved bounds if they are valid and still on screen, otherwise null. */
+    static Rectangle restoreBounds(int x, int y, int w, int h, Dimension screen) {
+        if (w < MIN_WIDTH || h < MIN_HEIGHT || w > screen.width || h > screen.height) return null;
+        if (x < 0 || y < 0 || x + 100 > screen.width || y + 50 > screen.height) return null;
+        return new Rectangle(x, y, w, h);
+    }
 
     public static ConfigGUI configGUI;
     private DefaultListModel<String> listModel;
@@ -39,16 +58,27 @@ public class ConfigGUI extends JFrame {
                 @Override
                 public void windowClosed(WindowEvent e) {
                     isConfigWindowOpen = false;
+                    configWinX = configGUI.getX();
+                    configWinY = configGUI.getY();
+                    configWinW = configGUI.getWidth();
+                    configWinH = configGUI.getHeight();
                     super.windowClosed(e);
                 }
             });
             configGUI.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
             configGUI.setTitle(getLocaleString("panel_config_window_title"));
             configGUI.setIconImage(getTractorImage());
-            configGUI.setPreferredSize(new Dimension(WIN_WIDTH, WIN_HEIGHT));
             configGUI.setResizable(true);
             configGUI.pack();
-            configGUI.setLocationRelativeTo(getMapPanel());
+            Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
+            Rectangle saved = restoreBounds(configWinX, configWinY, configWinW, configWinH, screen);
+            if (saved != null) {
+                configGUI.setBounds(saved);
+            } else {
+                configGUI.setSize(computeSize(configGUI.getSize(), screen));
+                configGUI.setLocationRelativeTo(getMapPanel());
+            }
+            configGUI.setMinimumSize(new Dimension(Math.min(MIN_WIDTH, configGUI.getWidth()), Math.min(MIN_HEIGHT, configGUI.getHeight())));
             configGUI.setVisible(true);
             configGUI.setAlwaysOnTop(false);
         });
