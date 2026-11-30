@@ -125,6 +125,7 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         widgetManager.mouseMoved(e);
         buttonManager.mouseMoved(e);
         curveManager.mouseMoved(e);
+        controlPointDragger.mouseMoved(e);
         getMapPanel().mouseMoved(e.getX(), e.getY());
         storePreviousMousePos(e.getX(), e.getY());
     }

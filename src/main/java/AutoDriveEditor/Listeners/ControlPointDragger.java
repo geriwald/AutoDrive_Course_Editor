@@ -7,6 +7,7 @@ import AutoDriveEditor.Listeners.ControlPointGestures.PressTarget;
 import AutoDriveEditor.Managers.CurveManager;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
+import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
 
@@ -17,7 +18,8 @@ import static AutoDriveEditor.GUI.MapPanel.screenPosToWorldPos;
 
 /**
  * Drags a curve control point directly: press on it and move, no prior
- * selection and no move widget needed.
+ * selection and no move widget needed. Also shows a move cursor while the
+ * mouse is over a control point.
  * <p>
  * The press is captured: tools, widgets and the map do not see it. When the
  * mouse is released without moving past {@link ControlPointGestures#DRAG_THRESHOLD},
@@ -32,6 +34,7 @@ public class ControlPointDragger {
     private double grabOffsetX;
     private double grabOffsetZ;
     private boolean dragging;
+    private boolean moveCursorShown;
 
     /** @return what lies under the mouse, control points first */
     public static PressTarget targetAt(int x, int y) {
@@ -64,6 +67,7 @@ public class ControlPointDragger {
         grabOffsetX = node.getX() - mouseWorld.getX();
         grabOffsetZ = node.getZ() - mouseWorld.getY();
         dragging = false;
+        showMoveCursor(true);
         return true;
     }
 
@@ -99,6 +103,19 @@ public class ControlPointDragger {
         point = null;
         curve = null;
         dragging = false;
+        mouseMoved(e);
         return click;
+    }
+
+    /** Hover feedback: a move cursor over a control point. */
+    public void mouseMoved(MouseEvent e) {
+        if (press != null) return;
+        showMoveCursor(curveManager.isCurvePreviewCreated() && curveManager.getControlNodeAt(e.getX(), e.getY()) != null);
+    }
+
+    private void showMoveCursor(boolean show) {
+        if (show == moveCursorShown) return;
+        moveCursorShown = show;
+        getMapPanel().setCursor(show ? Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR) : Cursor.getDefaultCursor());
     }
 }
