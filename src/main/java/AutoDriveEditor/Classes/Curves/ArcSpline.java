@@ -11,6 +11,7 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Map;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
@@ -182,6 +183,14 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
             clampNodeToLine(controlPoint, centreNode, startAngleNode, intendedX, intendedZ);
             updateArcRadiusFromAdjustNode();
         }
+    }
+
+    /**
+     * The arc's radii, start handle to centre to end handle.
+     */
+    @Override
+    protected List<Point2D> getControlPolygon() {
+        return CurveHandleDisplay.arcPolygon(centreNode.getWorldPosition2D(), startAngleNode.getWorldPosition2D(), endAngleNode.getWorldPosition2D());
     }
 
     /**
@@ -544,6 +553,7 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
             Color colour;
             Graphics2D g2d = (Graphics2D) g.create();
             g2d.setComposite(AlphaComposite.SrcOver.derive(0.55f));
+            drawControlPolygon(g2d);
             // draw the preview nodes
             for (int i = 1; i < getCurvePreviewNodesList().size() - 1; i++) {
                 MapNode node = getCurvePreviewNodesList().get(i);

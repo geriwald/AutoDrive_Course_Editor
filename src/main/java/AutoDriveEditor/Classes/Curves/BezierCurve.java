@@ -7,6 +7,7 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Map;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
@@ -375,6 +376,16 @@ public class BezierCurve extends CurveBase {
         }
         updateCurve();
         widgetManager.updateAllWidgets();
+    }
+
+    /**
+     * The classic control polygon: start node, each visible control point in order, end node.
+     */
+    @Override
+    protected List<Point2D> getControlPolygon() {
+        List<Point2D> handles = new ArrayList<>();
+        for (int i = 0; i < getNumCurrentControlPoints(); i++) handles.add(controlPointsMap.get(i).getWorldPosition2D());
+        return CurveHandleDisplay.bezierPolygon(startNode.getWorldPosition2D(), handles, endNode.getWorldPosition2D());
     }
 
     /**

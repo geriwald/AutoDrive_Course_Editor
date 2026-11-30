@@ -12,10 +12,13 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
+import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Map;
 
 import static AutoDriveEditor.AutoDriveEditor.curveManager;
@@ -323,6 +326,7 @@ abstract class CurveBase implements CurveInterface {
             Color colour;
             Graphics2D g2d = (Graphics2D) g.create();
             g2d.setComposite(AlphaComposite.SrcOver.derive(0.55f));
+            drawControlPolygon(g2d);
             // draw the preview nodes
             for (MapNode node : curvePreviewNodesList) {
                 Point2D nodeScreenPos = worldPosToScreenPos(node.getX(), node.getZ());
@@ -359,6 +363,32 @@ abstract class CurveBase implements CurveInterface {
             });
             g2d.dispose();
         }
+    }
+
+    /**
+     * World points of the control polygon, drawn as one thin line under the handles.
+     * Empty when the curve has none.
+     */
+    protected List<Point2D> getControlPolygon() { return Collections.emptyList(); }
+
+    private static final Color CONTROL_POLYGON_COLOUR = new Color(255, 255, 255, 110);
+
+    /** Draws the control polygon as a thin translucent white line. */
+    protected void drawControlPolygon(Graphics2D g) {
+        List<Point2D> polygon = getControlPolygon();
+        if (polygon.size() < 2) return;
+        Graphics2D g2d = (Graphics2D) g.create();
+        g2d.setComposite(AlphaComposite.SrcOver);
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2d.setColor(CONTROL_POLYGON_COLOUR);
+        g2d.setStroke(new BasicStroke(1f));
+        Path2D path = new Path2D.Double();
+        for (int i = 0; i < polygon.size(); i++) {
+            Point p = worldPosToScreenPos(polygon.get(i).getX(), polygon.get(i).getY());
+            if (i == 0) path.moveTo(p.x, p.y); else path.lineTo(p.x, p.y);
+        }
+        g2d.draw(path);
+        g2d.dispose();
     }
 
     /** Draws a handle icon centred on its point, at the fixed handle size. */

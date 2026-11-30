@@ -1,8 +1,13 @@
 package AutoDriveEditor.Classes.Curves;
 
+import java.awt.geom.Point2D;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 /**
- * Display rules for curve control points (handles): their on-screen size.
- * Pure, so it can be unit tested.
+ * Display rules for curve control points (handles): their on-screen size and
+ * the control polygon drawn between them. Pure, so it can be unit tested.
  */
 public final class CurveHandleDisplay {
 
@@ -25,5 +30,19 @@ public final class CurveHandleDisplay {
         // both limits are odd, so an even size lies strictly between them
         if (size % 2 == 0) size++;
         return size;
+    }
+
+    /** @return the classic Bézier control polygon: start, each handle in order, end */
+    public static List<Point2D> bezierPolygon(Point2D start, List<? extends Point2D> handles, Point2D end) {
+        List<Point2D> polygon = new ArrayList<>(handles.size() + 2);
+        polygon.add(start);
+        polygon.addAll(handles);
+        polygon.add(end);
+        return polygon;
+    }
+
+    /** @return the arc's radii as one line: start handle, centre, end handle */
+    public static List<Point2D> arcPolygon(Point2D centre, Point2D start, Point2D end) {
+        return Arrays.asList(start, centre, end);
     }
 }
