@@ -10,6 +10,7 @@ import AutoDriveEditor.Classes.UI_Components.ScaledIcon;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Help.ControlText;
 import AutoDriveEditor.Classes.UI_Components.SelectionBarBorder;
+import AutoDriveEditor.GUI.ToolCursor;
 import AutoDriveEditor.GUI.ToolbarLabel;
 import AutoDriveEditor.Managers.RenderManager.Drawable;
 import AutoDriveEditor.Managers.ShortcutManager;
@@ -264,6 +265,8 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
     **/
     public void updateTooltip() {
         setTooltip(buildToolTip());
+        // a mode switch changes the icon: the pointer follows
+        if (buttonNode != null && buttonManager != null && buttonManager.getCurrentButton() == this) ToolCursor.showTool(this);
     }
 
     /** setToolTip() - Manually set the tooltip, can be called anytime

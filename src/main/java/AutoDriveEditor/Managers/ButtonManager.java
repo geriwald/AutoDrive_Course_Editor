@@ -2,6 +2,7 @@ package AutoDriveEditor.Managers;
 
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
+import AutoDriveEditor.GUI.ToolCursor;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
 import javax.swing.*;
@@ -372,6 +373,7 @@ public class ButtonManager implements MultiSelectManager.MultiSelectEventListene
                     buttonNode.buttonInterface.setSelected(true);
                     buttonNode.buttonInterface.onButtonSelect();
                     curveManager.onButtonSelected(buttonNode.buttonInterface);
+                    ToolCursor.showTool(buttonNode.buttonInterface);
 
                 } else {
                     buttonNode.buttonInterface.setSelected(false);
@@ -403,6 +405,7 @@ public class ButtonManager implements MultiSelectManager.MultiSelectEventListene
             curveManager.onButtonDeselected(buttonNode.buttonInterface);
         }
         currentButton = null;
+        ToolCursor.showTool(null);
         if (bDebugLogButtonManagerInfo) LOG.info("## ButtonManager.deSelectAll() ##  Deselecting all");
         // game-controls mode has no "no tool" state: turning a tool off returns to the Select tool
         if (DefaultToolRules.selectWhenNoTool(bGameControls, true)) selectDefaultTool();
