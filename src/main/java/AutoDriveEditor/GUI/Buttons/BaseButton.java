@@ -6,6 +6,7 @@ import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.KeyBinds.ShortcutGroup;
 import AutoDriveEditor.Classes.UI_Components.ScaledIcon;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
+import AutoDriveEditor.GUI.Help.ControlText;
 import AutoDriveEditor.Classes.UI_Components.SelectionBarBorder;
 import AutoDriveEditor.GUI.ToolbarLabel;
 import AutoDriveEditor.Managers.RenderManager.Drawable;
@@ -244,7 +245,8 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
      **/
     public void setTooltip(String tooltip) {
         rawTooltip = tooltip;
-        String shown = withShortcutCycle(tooltip);
+        // key names and mouse words get the same distinct style everywhere
+        String shown = ControlText.toHtml(withShortcutCycle(tooltip));
         button.setToolTipText(shown);
         button.getAccessibleContext().setAccessibleDescription(shown);
         updateLabel();

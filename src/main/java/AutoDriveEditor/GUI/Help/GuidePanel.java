@@ -110,10 +110,7 @@ public class GuidePanel extends JPanel implements Scrollable {
             } else {
                 List<GestureRow> rows = ToolGuides.gameRows(tool.getButtonID());
                 if (rows.isEmpty()) add(dim(wrapped(getLocaleString("help_textpanel_game_none"))));
-                for (GestureRow r : rows) {
-                    add(gesture(r), "gaptop 2");
-                    add(wrapped(getLocaleString(r.meaningKey)), "gapleft 16");
-                }
+                add(gestureRows(rows));
             }
         }
     }
@@ -121,11 +118,7 @@ public class GuidePanel extends JPanel implements Scrollable {
     private void buildNoTool() {
         add(dim(wrapped(getLocaleString("help_textpanel_no_tool_hint"))));
         add(title(getLocaleString("help_section_mouse")), "gaptop 6");
-        // gesture on its own line, meaning under it: reads the same at any panel width
-        for (GestureRow r : MouseControls.currentRows()) {
-            add(gesture(r), "gaptop 2");
-            add(wrapped(getLocaleString(r.meaningKey)), "gapleft 16");
-        }
+        add(gestureRows(MouseControls.currentRows()));
         if (GameControlRows.isSupported()) {
             add(GameControlRows.isOn() ? wrapped(getLocaleString("help_textpanel_game_active")) : nudge(), "gaptop 8");
         }
@@ -150,10 +143,7 @@ public class GuidePanel extends JPanel implements Scrollable {
         List<GestureRow> game = GameControlRows.rows(GameControlRows.isOn());
         if (!game.isEmpty()) {
             add(title(getLocaleString("help_textpanel_game_list")), "gaptop 8");
-            for (GestureRow r : game) {
-                add(gesture(r), "gaptop 2");
-                add(wrapped(getLocaleString(r.meaningKey)), "gapleft 16");
-            }
+            add(gestureRows(game));
         }
     }
 
@@ -204,17 +194,33 @@ public class GuidePanel extends JPanel implements Scrollable {
         return title;
     }
 
-    static JComponent gesture(GestureRow r) {
-        JPanel gesture = new JPanel(new MigLayout("insets 0, gap 4"));
-        gesture.setOpaque(false);
-        if (!r.keys.isEmpty()) {
-            gesture.add(new LegendSymbols.KeyCaps(r.keys));
-            gesture.add(new JLabel("+"));
+    // a gesture wider than this goes on its own line, above its text
+    static final int GLYPH_COLUMN_MAX = 84;
+
+    /** Gestures as compact rows: the glyphs in one column as wide as they need, what they do beside them. */
+    static JComponent gestureRows(java.util.List<GestureRow> rows) {
+        java.util.List<GestureGlyph> glyphs = new java.util.ArrayList<>();
+        int column = 22;
+        for (GestureRow r : rows) {
+            GestureGlyph glyph = new GestureGlyph(r);
+            glyphs.add(glyph);
+            int w = glyph.getPreferredSize().width;
+            if (w <= GLYPH_COLUMN_MAX) column = Math.max(column, w);
         }
-        JLabel mouse = new JLabel(getLocaleString("help_gesture_" + r.mouse.name().toLowerCase()), LegendSymbols.mouse(r.mouse), SwingConstants.LEFT);
-        mouse.setIconTextGap(4);
-        gesture.add(mouse);
-        return gesture;
+        JPanel grid = new JPanel(new MigLayout("wrap 2, insets 0, gap 6 3", "[" + column + "!][grow, fill]"));
+        grid.setOpaque(false);
+        for (int i = 0; i < rows.size(); i++) {
+            GestureRow r = rows.get(i);
+            GestureGlyph glyph = glyphs.get(i);
+            if (glyph.getPreferredSize().width > column) {
+                grid.add(glyph, "span 2, gaptop 2");
+                grid.add(wrapped(getLocaleString(r.meaningKey)), "skip 1");
+            } else {
+                grid.add(glyph, "aligny top");
+                grid.add(wrapped(getLocaleString(r.meaningKey)));
+            }
+        }
+        return grid;
     }
 
     private static JComponent nudge() {

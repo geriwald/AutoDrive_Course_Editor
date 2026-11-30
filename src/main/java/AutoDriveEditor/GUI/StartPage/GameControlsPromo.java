@@ -1,7 +1,7 @@
 package AutoDriveEditor.GUI.StartPage;
 
 import AutoDriveEditor.GUI.Help.GestureRow;
-import AutoDriveEditor.GUI.Help.LegendSymbols;
+import AutoDriveEditor.GUI.Help.GestureGlyph;
 import AutoDriveEditor.Managers.GameControlsManager;
 import net.miginfocom.swing.MigLayout;
 
@@ -85,16 +85,7 @@ public final class GameControlsPromo {
             JPanel gestures = new JPanel(new MigLayout("insets 0, gap 10 3", "[right][left]"));
             gestures.setOpaque(false);
             for (GestureRow r : c.gestures) {
-                JPanel glyphs = new JPanel(new MigLayout("insets 0, gap 3, aligny center"));
-                glyphs.setOpaque(false);
-                if (!r.keys.isEmpty()) {
-                    glyphs.add(new LegendSymbols.KeyCaps(r.keys));
-                    JLabel plus = new JLabel("+");
-                    plus.setForeground(secondary);
-                    glyphs.add(plus);
-                }
-                glyphs.add(new JLabel(LegendSymbols.mouse(r.mouse)));
-                gestures.add(glyphs);
+                gestures.add(new GestureGlyph(r));
                 JLabel meaning = new JLabel(getLocaleString(r.meaningKey));
                 meaning.setForeground(secondary);
                 gestures.add(meaning, "wrap");

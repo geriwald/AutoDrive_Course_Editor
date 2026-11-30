@@ -164,9 +164,18 @@ public final class LegendSymbols {
     }
 
     /** A mouse with the used button highlighted; drags get a four-way arrow. */
+    /**
+     * The mouse with the used button coloured, and nothing else to read: a click is the mouse
+     * alone, a drag has motion lines trailing it, the wheel has small up and down chevrons.
+     */
     public static Icon mouse(GestureRow.Mouse mouse) {
+        boolean drag = mouse.name().endsWith("DRAG");
+        boolean wheelGesture = mouse == GestureRow.Mouse.WHEEL;
+        // room on the left for the motion lines, on the right for the chevrons
+        int lead = drag ? 11 : 0;
+        int width = lead + 18 + (wheelGesture ? 9 : 0);
         return new Icon() {
-            @Override public int getIconWidth() { return 34; }
+            @Override public int getIconWidth() { return width; }
             @Override public int getIconHeight() { return 24; }
 
             @Override
@@ -176,7 +185,7 @@ public final class LegendSymbols {
                 if (line == null) line = Color.DARK_GRAY;
                 Color accent = UIManager.getColor("Component.accentColor");
                 if (accent == null) accent = new Color(38, 117, 191);
-                float mx = x + 1.5f, my = y + 1.5f, w = 15, h = 21;
+                float mx = x + lead + 1.5f, my = y + 1.5f, w = 15, h = 21;
                 RoundRectangle2D body = new RoundRectangle2D.Float(mx, my, w, h, 12, 12);
                 Shape oldClip = g2.getClip();
                 g2.clip(body);
@@ -201,11 +210,20 @@ public final class LegendSymbols {
                 g2.fill(wheel);
                 g2.setColor(line);
                 g2.draw(wheel);
-                if (name.endsWith("DRAG")) moveArrows(g2, line, x + 26, y + 12);
-                if (mouse == GestureRow.Mouse.WHEEL) wheelArrows(g2, line, x + 26, y + 12);
+                if (drag) motionLines(g2, line, x, y);
+                if (wheelGesture) wheelArrows(g2, line, x + lead + 22, y + 12);
                 g2.dispose();
             }
         };
+    }
+
+    // short speed strokes trailing the mouse: it is moving while the button is held
+    private static void motionLines(Graphics2D g, Color c, int x, int y) {
+        g.setColor(c);
+        g.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.draw(new java.awt.geom.Line2D.Float(x + 2, y + 8, x + 9, y + 8));
+        g.draw(new java.awt.geom.Line2D.Float(x + 0.5f, y + 12.5f, x + 9, y + 12.5f));
+        g.draw(new java.awt.geom.Line2D.Float(x + 3, y + 17, x + 9, y + 17));
     }
 
     private static void moveArrows(Graphics2D g, Color c, float cx, float cy) {
