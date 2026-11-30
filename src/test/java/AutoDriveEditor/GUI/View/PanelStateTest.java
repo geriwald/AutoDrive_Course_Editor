@@ -15,6 +15,14 @@ public class PanelStateTest {
     }
 
     @Test
+    public void theHelpAndLegendPanelsAreShownDockedByDefault() {
+        assertTrue(new PanelState("HelpPanel", true).visible);
+        assertTrue(AutoDriveEditor.XMLConfig.EditorXML.DEFAULT_HELP_PANEL_VISIBLE);
+        assertTrue(AutoDriveEditor.XMLConfig.EditorXML.DEFAULT_LEGEND_PANEL_VISIBLE);
+        assertFalse(new PanelState("HelpPanel", true).floating);
+    }
+
+    @Test
     public void defaultsAreHiddenAndDocked() {
         PanelState s = new PanelState("HelpPanel");
         assertFalse(s.visible);

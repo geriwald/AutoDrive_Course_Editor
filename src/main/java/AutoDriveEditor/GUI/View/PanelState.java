@@ -20,7 +20,13 @@ public class PanelState {
     public int x, y, width = -1, height = -1;
 
     public PanelState(String prefix) {
+        this(prefix, false);
+    }
+
+    /** @param visibleByDefault shown when the config file does not say otherwise */
+    public PanelState(String prefix, boolean visibleByDefault) {
         this.prefix = prefix;
+        this.visible = visibleByDefault;
     }
 
     public boolean hasBounds() {

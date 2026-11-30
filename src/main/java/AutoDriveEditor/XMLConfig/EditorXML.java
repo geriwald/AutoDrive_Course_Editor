@@ -61,8 +61,10 @@ public class EditorXML {
     public static boolean bActionBarVisible = DEFAULT_ACTION_BAR_VISIBLE;
     public static boolean bToolBarVisible = DEFAULT_TOOL_BAR_VISIBLE;
     public static boolean bSimplifiedAlignment = true;
-    public static final PanelState helpPanelState = new PanelState("HelpPanel");
-    public static final PanelState legendPanelState = new PanelState("LegendPanel");
+    public static final boolean DEFAULT_HELP_PANEL_VISIBLE = true;
+    public static final boolean DEFAULT_LEGEND_PANEL_VISIBLE = true;
+    public static final PanelState helpPanelState = new PanelState("HelpPanel", DEFAULT_HELP_PANEL_VISIBLE);
+    public static final PanelState legendPanelState = new PanelState("LegendPanel", DEFAULT_LEGEND_PANEL_VISIBLE);
 
 
     //public static boolean bNoSavedWindowPosition;
