@@ -17,6 +17,8 @@ import AutoDriveEditor.Managers.ChangeManager;
 import AutoDriveEditor.Managers.EditorKeyActions;
 import AutoDriveEditor.Managers.MultiSelectManager;
 import AutoDriveEditor.Managers.NodeDragMover;
+import AutoDriveEditor.GUI.Help.KeyIcon;
+import AutoDriveEditor.GUI.ToolPanel.ToolPanel;
 import AutoDriveEditor.RoadNetwork.LinkKinds;
 import AutoDriveEditor.RoadNetwork.LinkType;
 import AutoDriveEditor.RoadNetwork.MapNode;
@@ -238,6 +240,32 @@ public class MergeLanesPreviewTest {
         assertTrue(summary.getText(), summary.getText().startsWith("2 lanes: 22 → "));
         ((JButton) page.getClientProperty("cancelButton")).doClick();
         assertFalse(ResamplePreview.isActive());
+    }
+
+    @Test
+    public void neitherPreviewAddsAHintLineNorKeyCapsUnderApplyAndCancel() {
+        ToolPanel panel = new ToolPanel();
+        panel.refresh(true);
+        selectLanes();
+        for (Runnable start : new Runnable[]{ResamplePreview::startMerge, ResamplePreview::start}) {
+            start.run();
+            assertTrue(ResamplePreview.isActive());
+            assertFalse("no hint line: " + panel.getStateText(), panel.getStateLine().isVisible());
+            assertEquals("", panel.getStateText());
+            JButton apply = (JButton) panel.getOptionsPage().getClientProperty("applyButton");
+            for (JLabel l : labels(apply.getParent()))
+                assertFalse("no key cap under the buttons", l.getIcon() instanceof KeyIcon);
+            ResamplePreview.cancel();
+        }
+    }
+
+    private static List<JLabel> labels(Container c) {
+        List<JLabel> into = new ArrayList<>();
+        for (Component ch : c.getComponents()) {
+            if (ch instanceof JLabel) into.add((JLabel) ch);
+            if (ch instanceof Container) into.addAll(labels((Container) ch));
+        }
+        return into;
     }
 
     @Test
