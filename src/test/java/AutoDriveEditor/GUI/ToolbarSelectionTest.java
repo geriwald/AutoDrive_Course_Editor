@@ -52,6 +52,7 @@ public class ToolbarSelectionTest {
     public void infoTextExplainsSelectionMode() {
         String info = selectButton.getInfoText();
         assertTrue(info, info.startsWith("Selection mode"));
-        assertTrue(info, info.contains("Right click this button"));
+        assertTrue(info, info.contains("Tool panel"));
+        assertFalse(info, info.contains("Right click this button"));
     }
 }
