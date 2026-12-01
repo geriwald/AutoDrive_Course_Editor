@@ -202,10 +202,11 @@ public class BezierCurve extends CurveBase {
     }
 
     /**
-     * Places the intermediate nodes at the line node spacing, at equal distances
-     * along the curve. The end nodes stay exactly where they are.
+     * Places the intermediate nodes no further apart than the node spacing, closer where the
+     * curve bends, so that no turn between two links reaches AutoDrive's slowdown angle.
+     * The end nodes stay exactly where they are.
      *
-     * @see CurveSpacing
+     * @see AdaptiveSpacing
      */
     @Override
     protected void generateInterpolationPoints() {
@@ -215,9 +216,7 @@ public class BezierCurve extends CurveBase {
         for (int i = 0; i < getNumCurrentControlPoints(); i++) controls.add(virtualControlPointMap.get(controlPointsMap.get(i)));
         controls.add(endNode.getWorldPosition2D());
 
-        List<Point2D> fine = CurveSpacing.sampleBezier(controls);
-        int segments = CurveSpacing.segmentCount(CurveSpacing.length(fine), getNodeSpacing());
-        List<Point2D> points = CurveSpacing.resample(fine, segments);
+        List<Point2D> points = AdaptiveSpacing.intermediates(t -> CurveSpacing.bezierPoint(controls, t), getNodeSpacing(), CurveSpacing.MIN_SEGMENTS);
         setNumInterpolations(points.size());
         int id = 0;
         for (Point2D point : points) {

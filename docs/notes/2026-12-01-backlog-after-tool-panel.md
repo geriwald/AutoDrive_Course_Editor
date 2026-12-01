@@ -40,7 +40,7 @@ garage axis to the road on both sides of the crossing.
   - Road: only designates the exit road; it cannot be dragged; picking another node changes the
     road; the selected road is highlighted.
 
-## Automatic node spacing (Géraud, 2026-12-01)
+## Automatic node spacing (Géraud, 2026-12-01) — done (branch `feat/adaptive-spacing`)
 
 The Link tool places the intermediate nodes of a path with a variable spacing, chosen so that no
 turn angle between two consecutive links exceeds AutoDrive's no-slowdown limit (under 5°). It
@@ -50,3 +50,6 @@ tightens the spacing only where the curvature requires it and keeps it long on s
   panel): 5° to 30° → 60 km/h down to 12 km/h, 30° to 50° → 12 km/h, 50° and more → 3 km/h.
 - The user no longer sets the spacing by hand; or the slider becomes a maximum spacing that the
   automatic placement never exceeds.
+- Done: the slider became "Max node spacing" (1 to 12 m); `AdaptiveSpacing` refines the nodes of
+  every pending path until each turn is under 5 degrees, down to 0.25 m links. See the spacing line
+  of the tool panel spec (Link, Straight).

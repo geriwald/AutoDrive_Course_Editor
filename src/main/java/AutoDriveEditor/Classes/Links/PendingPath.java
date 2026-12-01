@@ -1,5 +1,6 @@
 package AutoDriveEditor.Classes.Links;
 
+import AutoDriveEditor.Classes.Curves.AdaptiveSpacing;
 import AutoDriveEditor.Classes.Curves.BezierCurve;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
@@ -71,9 +72,9 @@ public final class PendingPath {
     }
 
     /**
-     * The intermediate node positions, evenly spread along the chord or the curve: as many
-     * segments as the length divided by the spacing, rounded, and no intermediate node below
-     * two segments.
+     * The intermediate node positions: along the chord at equal distances no longer than the
+     * spacing; along the curve no further apart than the spacing and closer where it bends
+     * ({@link AdaptiveSpacing}).
      */
     public List<Point2D> intermediates(double spacing) {
         if (curve == null) return chord(start.getX(), start.getZ(), end.getX(), end.getZ(), spacing);
@@ -85,12 +86,6 @@ public final class PendingPath {
 
     /** The intermediate positions of a straight chord, see {@link #intermediates(double)}. */
     public static List<Point2D> chord(double sx, double sz, double ex, double ez, double spacing) {
-        List<Point2D> points = new ArrayList<>();
-        int segments = (int) Math.round(Math.hypot(ex - sx, ez - sz) / spacing);
-        for (int i = 1; i < segments; i++) {
-            double t = (double) i / segments;
-            points.add(new Point2D.Double(sx + t * (ex - sx), sz + t * (ez - sz)));
-        }
-        return points;
+        return AdaptiveSpacing.intermediates(t -> new Point2D.Double(sx + t * (ex - sx), sz + t * (ez - sz)), spacing, 1);
     }
 }

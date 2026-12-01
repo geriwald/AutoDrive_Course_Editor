@@ -59,7 +59,7 @@ public class PendingPathsTest {
         ToolSettings.setSpacing(NodeSpacing.MAX);
         MapImage.pdaImage = new BufferedImage(2048, 2048, BufferedImage.TYPE_INT_RGB);
         MapPanel.roadMap = new RoadMap();
-        // node spacing is at most 10 m: the scene is drawn small (world = test units x SCALE) and seen
+        // node spacing is at most 12 m: the scene is drawn small (world = test units x SCALE) and seen
         // closer, so a link between two test nodes stays shorter than the spacing and the screen is as before
         MapPanel.zoomLevel = 4 / SCALE;
         MapPanel.nodeSizeScaledHalf = 4;
@@ -175,6 +175,22 @@ public class PendingPathsTest {
         mouse.mouseDragged(new MouseEvent(comp, MouseEvent.MOUSE_DRAGGED, 0, InputEvent.BUTTON1_DOWN_MASK, (from.x + to.x) / 2, (from.y + to.y) / 2, 0, false, MouseEvent.NOBUTTON));
         mouse.mouseDragged(new MouseEvent(comp, MouseEvent.MOUSE_DRAGGED, 0, InputEvent.BUTTON1_DOWN_MASK, to.x, to.y, 0, false, MouseEvent.NOBUTTON));
         mouse.mouseReleased(new MouseEvent(comp, MouseEvent.MOUSE_RELEASED, 0, 0, to.x, to.y, 1, false, MouseEvent.BUTTON1));
+    }
+
+    @Test
+    public void aPendingCurveIsSpacedSoThatAutoDriveDoesNotSlowDownOnIt() {
+        ToolSettings.setSpacing(NodeSpacing.MAX);
+        ToolSettings.setShape(ToolSettings.Shape.CURVE);
+        leftClick(a);
+        leftClick(b);
+        assertTrue(LinkButton.escape());
+        PendingPath link = LinkButton.pendingPaths().get(0);
+        link.getCurve().refreshPreview();
+        double[] turns = link.getCurve().getTurnDegrees();
+        assertEquals("start, intermediates, end", link.intermediates(NodeSpacing.MAX).size() + 2, turns.length);
+        assertTrue(turns.length > 4);
+        // the speed feedback measures the refined nodes: none of them slows AutoDrive down
+        for (int i = 1; i + 1 < turns.length; i++) assertTrue("node " + i + ": " + turns[i], turns[i] < 5);
     }
 
     @Test
