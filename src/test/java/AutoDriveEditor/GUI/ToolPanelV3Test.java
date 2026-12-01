@@ -7,6 +7,7 @@ import AutoDriveEditor.GUI.Checks.ChecksPanel;
 import AutoDriveEditor.GUI.Checks.NodeSpeed;
 import AutoDriveEditor.GUI.Help.GuidePanel;
 import AutoDriveEditor.GUI.Help.KeyIcon;
+import AutoDriveEditor.GUI.Help.LegendSymbols;
 import AutoDriveEditor.GUI.Help.LegendPanel;
 import AutoDriveEditor.GUI.ToolPanel.OptionCard;
 import AutoDriveEditor.GUI.ToolPanel.OptionRow;
@@ -270,30 +271,26 @@ public class ToolPanelV3Test {
         assertTrue(shown(path, p));
     }
 
-    // --- 5. Cancel and Apply with their key caps ---
+    // --- 5. Cancel and Apply, without key caps ---
 
     @Test
-    public void cancelAndApplyAreBiggerWithTheirKeyCapUnderneath() {
+    public void cancelAndApplyAreBiggerAndShowNoKeyCaps() {
         ToolPanel p = linkPanelWithTwoPendingPaths();
         JComponent page = p.getOptionsPage();
         JButton cancel = (JButton) page.getClientProperty("cancelButton"), apply = (JButton) page.getClientProperty("applyButton");
         JButton plain = new JButton("Cancel");
         plain.setFont(ToolPanel.textFont());
-        p.setSize(DockablePanel.DOCK_WIDTH, 2000);
-        layoutAll(p);
         for (JButton b : new JButton[]{cancel, apply}) {
-            assertNull("the key cap is outside the button", b.getIcon());
+            assertNull("no icon on the button", b.getIcon());
             assertTrue("bigger than a plain button", b.getPreferredSize().height > plain.getPreferredSize().height + 4);
-            JLabel cap = (JLabel) b.getClientProperty("keyCap");
-            assertTrue(cap.getIcon() instanceof KeyIcon);
-            Rectangle br = SwingUtilities.convertRectangle(b.getParent(), b.getBounds(), p);
-            Rectangle cr = SwingUtilities.convertRectangle(cap.getParent(), cap.getBounds(), p);
-            assertTrue("below the button", cr.y >= br.y + br.height);
-            assertEquals("centred under it", br.getCenterX(), cr.getCenterX(), 1.5);
         }
-        assertEquals("Esc", ((KeyIcon) ((JLabel) cancel.getClientProperty("keyCap")).getIcon()).label());
+        assertSame(cancel.getParent(), apply.getParent());
+        for (JLabel l : all(apply.getParent(), JLabel.class))
+            assertFalse("no key cap in the row", l.getIcon() instanceof KeyIcon);
+        assertTrue(all(apply.getParent(), LegendSymbols.KeyCaps.class).isEmpty());
         assertEquals("Cancel", cancel.getText());
         assertEquals("Apply", apply.getText());
+        assertFalse("no hint line under the row: " + p.getStateText(), p.getStateLine().isVisible());
     }
 
     private static void layoutAll(Container c) {
