@@ -53,4 +53,10 @@ public class HoverBoxIconTest {
         for (int y = minY; y <= maxY; y++)
             for (int x = minX - 3; x < minX; x++) assertEquals(0xff, (canvas.getRGB(x, y) >> 16) & 0xff, 30);
     }
+
+    @Test
+    public void aParkDestinationHeaderRowStartsWithTheParkingBadge() {
+        assertNotNull(new HoverRow(true, null, true, Segment.strong("Garage 1")).icon);
+        assertNull(new HoverRow(true, null, false, Segment.strong("Garage 1")).icon);
+    }
 }

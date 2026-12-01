@@ -151,8 +151,8 @@ public class NodeDrawThread implements Runnable {
                         boolean showLabel = hasName && bShowMarkerNames && !inHoverBox && !NodeDragLabelHider.hidesLabelOf(mapNode);
                         boolean showParking = mapNode.isParkDestination() && bShowParkingIcons;
 
-                        // the parking badge moves into the name label when there is one
-                        if (showParking && !showLabel) {
+                        // the parking badge moves into the name label, or the hover box, when there is one
+                        if (ParkingBadge.onNode(showParking, showLabel, inHoverBox)) {
                             imageDrawArray.add(new ImageDisplayList(getParkingImage(), (int) nodePos.getX(), (int) nodePos.getY()));
                         }
 
