@@ -190,6 +190,19 @@ public class ConnectivityChecksTest {
     }
 
     @Test
+    public void aTwoWayRoadEndingWhereAGentleOneWayBendArrivesIsNotATurn() {
+        // the road Q <-> E ends at E; a gentle one-way bend from S arrives at E and goes on to Q.
+        // Arriving from Q, the only way on is straight back to Q, which is not a turn.
+        MapNode s = node(0, 0), b1 = node(10, 3), b2 = node(20, 4), b3 = node(30, 3), e = node(40, 0), q = node(50, 0);
+        oneWay(s, b1);
+        oneWay(b1, b2);
+        oneWay(b2, b3);
+        oneWay(b3, e);
+        dual(e, q);
+        assertEquals(CheckStatus.OK, NetworkChecks.slowTurns(snap()).status);
+    }
+
+    @Test
     public void turnsFromThirtyToFiftyDegreesSlowToTwelveKmh() {
         MapNode a = node(0, 0), b = node(10, 0), c = node(20, 7.3), d = node(30, 7.3);
         oneWay(a, b);
