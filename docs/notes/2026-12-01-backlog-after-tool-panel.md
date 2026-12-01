@@ -53,3 +53,11 @@ tightens the spacing only where the curvature requires it and keeps it long on s
 - Done: the slider became "Max node spacing" (1 to 12 m); `AdaptiveSpacing` refines the nodes of
   every pending path until each turn is under 5 degrees, down to 0.25 m links. See the spacing line
   of the tool panel spec (Link, Straight).
+
+## Speed view (Lead, 2026-12-01)
+
+A display mode that colours each node by the maximum speed AutoDrive allows there
+(`getMaxSpeedForAngle` on the node's turn angle within the lookahead: none under 5 degrees,
+60 down to 12 km/h for 5 to 30 degrees, 12 km/h for 30 to 50 degrees, 3 km/h at 50 degrees and
+more, scaled by the cornerSpeed setting), with a legend; toggled from the View menu / Display
+group.
