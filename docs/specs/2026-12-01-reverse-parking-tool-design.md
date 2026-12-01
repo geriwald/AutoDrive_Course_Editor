@@ -573,3 +573,27 @@ The page follows the Tool panel conventions (labels on the left, cards on the ri
   colour follows the 100 % / 75 % thresholds.
 - AC21 The Vehicle cards set the radius and the rig length; the dim line shows both.
 
+
+### 16.7 Four road joints (Géraud, decided 2026-12-01, after trying it live)
+
+This supersedes the two shared joints of 4.4 (L and Rt).
+
+- **One joint per curve.** On a two-way road, each side of the crossing has an entry joint (In,
+  where an entry curve leaves the road) and an exit joint (Out, where an exit curve joins it). On a
+  one-way road there is one entry joint upstream and one exit joint downstream. An exit curve never
+  ends on the node an entry curve starts from.
+- **Placement.** The planner places each joint at its own smallest distance from the crossing
+  (0.25 m grid) that keeps its curve's radius at least the vehicle's. On one side the entry and the
+  exit joint stay `JOINT_GAP` = 2 m apart along the road, so they never merge: the joint the user
+  did not place moves (the exit first, further from the crossing when there is road for it).
+- **Drag.** A joint slides along the road polyline, between 1 m from the crossing and 1 m before
+  the junction or road end of its side; its range is drawn bold while it is dragged (P3b). Over a
+  road node of its side it takes that node (merge ring and "Merge", P4a). Alt keeps it free. Picking
+  another road forgets the slid joints.
+- **Map.** Each joint has a small ring and an "In" or "Out" tag across the road from its curve.
+- **Writing.** Several joints on one road link are all inserted, in their order along it
+  (`PendingPathSet` now splits what is left of a link between the nodes inserted before).
+- **Acceptance.** AC22: four distinct joint nodes on a two-way road, each with exactly one link
+  to the manoeuvre (entry joints start a curve, exit joints end one). AC23: a slid joint stays
+  where it was put; the other joint of its side keeps the gap. AC24: the route emulation still
+  enters by T, leaves by an exit curve, and through traffic stays on the road.

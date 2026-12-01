@@ -360,4 +360,34 @@ public class ManoeuvreToolTest {
         road.get(5).x = 31;
         assertNotSame(moved, ManoeuvreButton.plan());
     }
+
+    @Test
+    public void aRoadJointSlidesAlongTheRoadAndTakesARoadNodeItIsDroppedOn() {
+        pickDefault();
+        ReverseParkingPlan plan = ManoeuvreButton.plan();
+        Point2D out = plan.joint(ReverseParkingPlan.Role.EXIT_AFTER).position;
+        press(at(out), 0);
+        dragTo(at(33, 22), 0);
+        paint(); // the range is drawn while dragging
+        release(at(33, 22), 0);
+        ReverseParkingPlan.Joint j = ManoeuvreButton.plan().joint(ReverseParkingPlan.Role.EXIT_AFTER);
+        assertEquals(30, j.position.getX(), 1e-6);
+        assertEquals(22, j.position.getY(), 0.3);
+        // dropped on the road node at z = 35: the joint is that node
+        drag(at(j.position), at(road.get(9)), 0);
+        j = ManoeuvreButton.plan().joint(ReverseParkingPlan.Role.EXIT_AFTER);
+        assertTrue(j.end.is(road.get(9)));
+        // the entry joint of that side was not moved
+        assertEquals(plan.distances.get(ReverseParkingPlan.Role.ENTRY_AFTER), ManoeuvreButton.plan().distances.get(ReverseParkingPlan.Role.ENTRY_AFTER), 1e-9);
+    }
+
+    @Test
+    public void entryAndExitJointsAreWrittenAsFourNodes() {
+        pickDefault();
+        int before = RoadMap.networkNodesList.size();
+        assertTrue(ManoeuvreButton.applyPending());
+        int joints = 0;
+        for (MapNode n : RoadMap.networkNodesList.subList(before, RoadMap.networkNodesList.size())) if (Math.abs(n.x - 30) < 1e-6) joints++;
+        assertEquals(4, joints);
+    }
 }

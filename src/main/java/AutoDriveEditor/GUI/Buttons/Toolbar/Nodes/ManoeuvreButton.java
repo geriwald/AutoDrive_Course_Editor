@@ -52,7 +52,24 @@ import static AutoDriveEditor.Managers.ShortcutManager.registerShortcut;
 public class ManoeuvreButton extends BaseButton {
 
     /** The points of a pending manoeuvre a drag can move. */
-    public enum Handle { GARAGE, DOOR, ALIGN, TURNAROUND }
+    public enum Handle {
+        GARAGE, DOOR, ALIGN, TURNAROUND,
+        // the road joints, one per curve (spec 16.7): they slide along the road
+        IN_BEFORE(ReverseParkingPlan.Role.ENTRY_BEFORE), OUT_BEFORE(ReverseParkingPlan.Role.EXIT_BEFORE),
+        IN_AFTER(ReverseParkingPlan.Role.ENTRY_AFTER), OUT_AFTER(ReverseParkingPlan.Role.EXIT_AFTER);
+
+        /** The curve of a road joint, null for the other points. */
+        public final ReverseParkingPlan.Role role;
+
+        Handle() { this(null); }
+
+        Handle(ReverseParkingPlan.Role role) { this.role = role; }
+
+        public static Handle of(ReverseParkingPlan.Role role) {
+            for (Handle h : values()) if (h.role == role) return h;
+            return null;
+        }
+    }
 
     public static final String STATE_IDLE = "idle", STATE_GARAGE = "garage", STATE_PENDING = "pending";
 
@@ -64,6 +81,8 @@ public class ManoeuvreButton extends BaseButton {
     // the road the user picked (null: the road nearest the garage)
     private static LinkEnd garage, turnaround;
     private static Point2D door, align;
+    // the road joints the user slid, as distances from the crossing along the road
+    private static final java.util.EnumMap<ReverseParkingPlan.Role, Double> joints = new java.util.EnumMap<>(ReverseParkingPlan.Role.class);
     private static MapNode roadNode;
     private static String destinationName;
 
@@ -120,6 +139,7 @@ public class ManoeuvreButton extends BaseButton {
                 .row(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "controls_manoeuvre_pick_turnaround"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_manoeuvre_drag_point"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_manoeuvre_drag_slide"))
+                .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_manoeuvre_drag_joint"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "controls_manoeuvre_pick_road"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_manoeuvre_merge"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_manoeuvre_no_merge", "Alt"))
@@ -129,7 +149,7 @@ public class ManoeuvreButton extends BaseButton {
                 .row(GestureRow.keys("controls_manoeuvre_esc", "Esc"))
                 .state(STATE_IDLE, "controls_manoeuvre_pick_garage", move, "controls_manoeuvre_right_click")
                 .state(STATE_GARAGE, "controls_manoeuvre_pick_turnaround", "controls_manoeuvre_right_click", "controls_manoeuvre_esc")
-                .state(STATE_PENDING, "controls_manoeuvre_drag_point", "controls_manoeuvre_drag_slide", "controls_manoeuvre_pick_road",
+                .state(STATE_PENDING, "controls_manoeuvre_drag_point", "controls_manoeuvre_drag_slide", "controls_manoeuvre_drag_joint", "controls_manoeuvre_pick_road",
                         "controls_manoeuvre_merge", "controls_manoeuvre_no_merge", "controls_manoeuvre_enter", "controls_manoeuvre_esc", move)
                 .stateFrom(ManoeuvreButton::controlState)
                 .build();
@@ -234,7 +254,7 @@ public class ManoeuvreButton extends BaseButton {
     private static Cached cached(Point2D t, MapNode tNode) {
         ManoeuvreVehicle vehicle = ToolSettings.getManoeuvreVehicle();
         List<Object> key = java.util.Arrays.asList(garage.getX(), garage.getZ(), garage.getNode(), t.getX(), t.getY(), tNode,
-                door, align, roadNode, vehicle, ToolSettings.getManoeuvreNodeType(), ToolSettings.getSpacing(),
+                door, align, new java.util.EnumMap<>(joints), roadNode, vehicle, ToolSettings.getManoeuvreNodeType(), ToolSettings.getSpacing(),
                 ToolSettings.getTargetSpeed(), EditorXML.overlapScanDistance, MapNode.getTopologyRevision(),
                 RoadMap.networkNodesList == null ? 0 : RoadMap.networkNodesList.size(), markerName());
         if (cache != null && cache.stillValid(key)) return cache;
@@ -254,6 +274,7 @@ public class ManoeuvreButton extends BaseButton {
         in.turnaroundNode = tNode;
         in.door = door;
         in.align = align;
+        in.joints = joints.isEmpty() ? null : new java.util.EnumMap<>(joints);
         in.roadNode = roadNode;
         in.radius = vehicle.radius;
         in.rigLength = vehicle.length;
@@ -316,6 +337,7 @@ public class ManoeuvreButton extends BaseButton {
     }
 
     private static void reset() {
+        joints.clear();
         garage = null;
         turnaround = null;
         door = null;
@@ -382,16 +404,29 @@ public class ManoeuvreButton extends BaseButton {
     public static Handle handleAt(int x, int y) {
         ReverseParkingPlan plan = plan();
         if (plan == null) return null;
-        Handle[] order = {Handle.DOOR, Handle.ALIGN, Handle.GARAGE, Handle.TURNAROUND};
+        Handle[] order = {Handle.DOOR, Handle.ALIGN, Handle.GARAGE, Handle.TURNAROUND,
+                Handle.IN_BEFORE, Handle.OUT_BEFORE, Handle.IN_AFTER, Handle.OUT_AFTER};
+        // the nearest within reach: two joints of one side can sit a few pixels apart
+        Handle best = null;
+        double bestDistance = reach();
         for (Handle h : order) {
             Point2D w = position(plan, h);
+            if (w == null) continue;
             Point p = worldPosToScreenPos(w.getX(), w.getY());
-            if (Math.hypot(p.x - x, p.y - y) <= reach()) return h;
+            double d = Math.hypot(p.x - x, p.y - y);
+            if (d <= bestDistance) {
+                best = h;
+                bestDistance = d;
+            }
         }
-        return null;
+        return best;
     }
 
     private static Point2D position(ReverseParkingPlan plan, Handle h) {
+        if (h.role != null) {
+            ReverseParkingPlan.Joint j = plan.joint(h.role);
+            return j == null ? null : j.position;
+        }
         switch (h) {
             case GARAGE: return plan.garage;
             case DOOR: return plan.door;
@@ -446,6 +481,10 @@ public class ManoeuvreButton extends BaseButton {
         }
         mergeCandidate = null;
         mergeRefused = false;
+        if (dragging.role != null) {
+            slideJoint(dragging.role, world, e.isAltDown() ? null : AddNodeBaseButton.nodeNear(e.getX(), e.getY()));
+            return;
+        }
         LinkEnd other = dragging == Handle.GARAGE ? turnaround : garage;
         LinkEnd end;
         MapNode node = e.isAltDown() ? null : AddNodeBaseButton.nodeNear(e.getX(), e.getY());
@@ -458,6 +497,28 @@ public class ManoeuvreButton extends BaseButton {
             end = LinkEnd.newAt(p.world.getX(), p.world.getY());
         }
         if (dragging == Handle.GARAGE) garage = end; else turnaround = end;
+    }
+
+    // a road joint follows the pointer along the road; over a road node of its side it takes that node
+    private static void slideJoint(ReverseParkingPlan.Role role, Point2D world, MapNode under) {
+        ReverseParkingPlan plan = plan();
+        if (plan == null || plan.roadLine == null) return;
+        boolean before = role.isBefore();
+        double d = plan.roadLine.distanceOf(world, before);
+        if (under != null) {
+            double nd = plan.roadLine.distanceOfNode(under, before);
+            if (!Double.isNaN(nd) && nd >= ReverseParkingPlanner.MIN_ROAD && nd <= plan.roadLine.limit(before)) {
+                d = nd;
+                mergeCandidate = under;
+            }
+        }
+        joints.put(role, d);
+    }
+
+    /** For the tests: slides a road joint to a distance from the crossing, as a drag along the road would. */
+    public static void slideJoint(ReverseParkingPlan.Role role, double distance) {
+        joints.put(role, distance);
+        changed();
     }
 
     @Override
@@ -524,9 +585,12 @@ public class ManoeuvreButton extends BaseButton {
     public static boolean pickRoad(MapNode node) {
         MapNode before = roadNode;
         roadNode = node;
+        java.util.Map<ReverseParkingPlan.Role, Double> slid = new java.util.EnumMap<>(joints);
+        joints.clear();
         ReverseParkingPlan plan = plan();
         if (plan == null || plan.problems.contains(ReverseParkingPlan.Problem.NO_ROAD)) {
             roadNode = before;
+            joints.putAll(slid);
             showToolState(getLocaleString("toolbar_manoeuvre_road_not_crossing"));
             changed();
             return false;
@@ -594,6 +658,8 @@ public class ManoeuvreButton extends BaseButton {
         if (plan.problems.contains(ReverseParkingPlan.Problem.NO_ROAD)) dashed(g2, plan.garage, plan.turnaround, MEASURE_BAD);
         if (!plan.curves.isEmpty()) drawPaths(g2, c);
         if (dragging == Handle.DOOR || dragging == Handle.ALIGN) drawSlideRange(g2, plan, dragging);
+        if (dragging != null && dragging.role != null && plan.roadLine != null) drawRoadRange(g2, plan.roadLine, dragging.role.isBefore());
+        for (ReverseParkingPlan.Curve curve : plan.curves) drawJoint(g2, curve, Handle.of(curve.role));
         if (plan.crossing != null && !plan.curves.isEmpty()) drawMeasure(g2, plan);
         drawPoint(g2, plan.garage, "toolbar_manoeuvre_point_garage", hovered == Handle.GARAGE || dragging == Handle.GARAGE, false);
         if (plan.crossing != null) {
@@ -651,15 +717,54 @@ public class ManoeuvreButton extends BaseButton {
             for (Point2D w : (List<Point2D>) chain[1]) screen.add(worldPosToScreenPos(w.getX(), w.getY()));
             LinkButton.drawPreviewChain(g, screen, (LinkType) chain[0], flag);
         }
-        // the joints that will be inserted on the road
-        for (ReverseParkingPlan.Joint j : plan.joints) {
-            if (!j.end.isNew()) continue;
-            Point p = worldPosToScreenPos(j.position.getX(), j.position.getY());
-            int d = (int) Math.max(4, nodeSizeScaled);
-            g.setColor(MapNode.isSubprio(j.flag) ? EditorXML.colourNodeSubprio : EditorXML.colourNodeRegular);
-            g.fillOval(p.x - d / 2, p.y - d / 2, d, d);
-        }
         g.dispose();
+    }
+
+    // a road joint: a small ring, and "In" or "Out" on the side of the road away from its curve
+    private static void drawJoint(Graphics2D g2, ReverseParkingPlan.Curve curve, Handle h) {
+        ReverseParkingPlan.Joint j = curve.joint;
+        Point p = worldPosToScreenPos(j.position.getX(), j.position.getY());
+        if (j.end.isNew()) {
+            int d = (int) Math.max(4, nodeSizeScaled);
+            g2.setColor(MapNode.isSubprio(j.flag) ? EditorXML.colourNodeSubprio : EditorXML.colourNodeRegular);
+            g2.fillOval(p.x - d / 2, p.y - d / 2, d, d);
+        }
+        boolean active = hovered == h || dragging == h;
+        double r = Math.max(5, nodeSizeScaledHalf + 2);
+        g2.setColor(active ? AutoDriveEditor.Classes.Curves.CurveHandleDisplay.pointFill(true, EditorXML.colourNodeControl, UIManager.getColor("Component.accentColor"))
+                : new Color(255, 255, 255, 200));
+        g2.setStroke(new BasicStroke(active ? 2.2f : 1.6f));
+        g2.draw(new Ellipse2D.Double(p.x - r, p.y - r, 2 * r, 2 * r));
+        // the label sits across the road from the curve: along the road's normal, away from the curve
+        double off = r + 14, lx = p.x + off, ly = p.y;
+        Point2D along = j.towardsCrossing;
+        double nx = -along.getY(), nz = along.getX();
+        // the curve's far end tells its side (its control point can lie on the road itself)
+        Point2D far = curve.role.isEntry() ? curve.to : curve.from;
+        double side = Math.signum((far.getX() - j.position.getX()) * nx + (far.getY() - j.position.getY()) * nz);
+        Point q = worldPosToScreenPos(j.position.getX() - side * nx, j.position.getY() - side * nz);
+        double qx = q.x - p.x, qy = q.y - p.y, ql = Math.hypot(qx, qy);
+        if (ql > 1e-6) {
+            lx = p.x + qx / ql * off;
+            ly = p.y + qy / ql * off;
+        }
+        tag(g2, lx, ly, getLocaleString(curve.role.isEntry() ? "toolbar_manoeuvre_joint_in" : "toolbar_manoeuvre_joint_out"), Color.WHITE, true);
+    }
+
+    // P3b for a road joint: the stretch of road it slides on, in bold
+    private static void drawRoadRange(Graphics2D g2, ReverseParkingPlan.RoadLine line, boolean before) {
+        double lo = ReverseParkingPlanner.MIN_ROAD, hi = line.limit(before);
+        if (hi <= lo) return;
+        Path2D range = new Path2D.Double();
+        int steps = 48;
+        for (int i = 0; i <= steps; i++) {
+            Point2D w = line.pointAt(lo + (hi - lo) * i / steps, before);
+            Point p = worldPosToScreenPos(w.getX(), w.getY());
+            if (i == 0) range.moveTo(p.x, p.y); else range.lineTo(p.x, p.y);
+        }
+        g2.setColor(new Color(255, 255, 255, 230));
+        g2.setStroke(new BasicStroke(4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.draw(range);
     }
 
     // P3b: the axis, and the range the dragged point slides on, in bold
