@@ -32,6 +32,7 @@ The four points of Géraud's example keep his names, in English in the editor.
 | **G**, Garage | "Garage Maison" | Picked by the user | Where the vehicle stops, inside the garage. It carries the destination. |
 | **M**, Door | "Manoeuvre" | Placed by the tool | The manoeuvre start and end point in front of the door, on the axis. The vehicle is aligned on the axis before it when it backs in. |
 | **R**, Road | "Route" | Placed by the tool | Where the axis crosses the chosen road. It is a marker on the preview, not a node: it only designates the road. |
+| **A**, Align | — | Placed by the tool (added 2026-12-01, section 16) | On the axis between the crossing and T. The entry curves end there; the vehicle drives straight from A to T, so it is aligned when it starts reversing. |
 | **T**, Turnaround | "Rebroussement" | Picked by the user | The cusp across the road, on the axis, where the vehicle stops and starts reversing. |
 
 The **axis** is the line from G to T. The **crossing X** is where the axis crosses the road (R is
@@ -93,6 +94,9 @@ was not observed.
 ## 4. Decisions
 
 ### 4.1 Links of the manoeuvre (Q3, Q4)
+
+Amended 2026-12-01 by section 16: the entry curves end at Align, and a one-way straight runs from
+Align to T. The table and routes below otherwise stand.
 
 | Part | From → to | Link type (`LinkType`) | Driven |
 |---|---|---|---|
@@ -165,7 +169,7 @@ reverse is not a road for this tool (validation).
   road out of the garage). X is that crossing, on the road's polyline.
 - **Door M.** Default `G + 10 m · u`, clamped to stay at least 3 m from G and 3 m from X on the
   garage side (Q12).
-- **Turning radius r.** A Tool panel setting, 6 / 8 / 10 / 12 m, default 8 m (key
+- **Turning radius r.** Superseded by the Vehicle setting of section 16. Was: a Tool panel setting, 6 / 8 / 10 / 12 m, default 8 m (key
   `ManoeuvreTurnRadius`) (Q8). The editor knows no vehicle, so the user chooses it.
 - **Road joints L and Rt.** At the same arc length `a` along the road on each side of X. `a` is
   the smallest value from `0.5 r` to `4 r` (0.25 m steps) for which every curve of the manoeuvre
@@ -267,6 +271,8 @@ Apply builds the paths of the plan into a `PendingPathSet` of its own and calls 
 once) and the one-step undo come for free.
 
 ### 4.10 Tool panel page
+
+Superseded by section 16.3.
 
 In the page order of the tool panel spec (5.2): 1) **Node type** (Main / Secondary, default
 Secondary), no Link type row (the types are fixed), 2) **Manoeuvre** (one card, "Reverse
@@ -412,6 +418,8 @@ Steps 1 and 3 can run in parallel worktrees; 2 needs 1; 4 needs 2 and Géraud's 
 
 ## 12. Render plan for the visual options (TDC06)
 
+Decided 2026-12-01 (Géraud): P1a, P2a, P3b, P4a, and P5a modified (section 16.3).
+
 The renders are made before step 4, from a synthetic network (no map image), by a Java2D harness
 in `spikes/ui-1201/parking/harness/` (git-excluded, like `ToolPanelWireframe`). Each image
 carries, inside the image, a cartouche with the option name and a few words. Géraud answers by
@@ -486,3 +494,82 @@ option names.
 12. **Default door distance?** Recommendation: 10 m from G, clamped to 3 m from G and from the
     crossing. M is draggable anyway.
    **Decided:** the recommendation. (Géraud, 2026-12-01)
+
+## 16. Decisions after the renders (Géraud, decided 2026-12-01)
+
+### 16.1 Visual choices
+
+- **P1a**: the points are rings with text labels (Garage, Door, Road, Align, Turnaround).
+- **P2a**: the chosen road has a translucent accent underlay along its whole path.
+- **P3b**: the axis is not drawn at rest. While a slidable point (Door or Align) is dragged, the
+  axis shows as a thin dashed line and the point's sliding range is drawn bold on it.
+- **P4a**: while G or T is dragged over a node, that node shows the merge ring and a "Merge"
+  label.
+
+### 16.2 Vehicle presets replace the Turning radius cards
+
+The page offers **Vehicle** cards. Each preset is a turning radius and a rig length; the values
+are estimates, to tune in game.
+
+| Card | Turning radius | Rig length |
+|---|---|---|
+| Car | 6 m | 5 m |
+| Tractor (default) | 8 m | 8 m |
+| Tractor + trailer | 10 m | 18 m |
+| Truck + trailer | 12 m | 20 m |
+
+A small dim line under the cards says what the selected card assumes, for example "radius 8 m,
+length 8 m". The setting key is `ManoeuvreVehicle` (`CAR`, `TRACTOR`, `TRACTOR_TRAILER`,
+`TRUCK_TRAILER`; default `TRACTOR`). It replaces `ManoeuvreTurnRadius`. The radius drives the
+joint search of 4.4 exactly as before.
+
+### 16.3 Tool panel page (P5a modified)
+
+The page follows the Tool panel conventions (labels on the left, cards on the right):
+
+1. **Manoeuvre**: the single "Reverse parking" card, first on the page, with the dim text "More
+   manoeuvres coming soon" beside it.
+2. **Node type**: Main / Secondary (default Secondary).
+3. **Vehicle**: the four cards of 16.2 and the dim line under them.
+4. When a manoeuvre is pending: the destination line or the Destination name field, "Garage: node
+   1234 · Detach" when merged, the tightest-turn line, the validation lines, then the row with
+   Cancel and Apply with their key caps (Esc, Enter) and the pending count on that row.
+
+### 16.4 Align point
+
+- **Place.** Align (A) lies on the axis between the crossing and T. The tool places it at the
+  rig length from T towards the road: `A = T − length · u`. It is clamped to stay at least
+  `ALIGN_CLEARANCE` = 3 m past the crossing and at least 1 m before T.
+- **Links.** The entry curves end at A, tangent to the axis (control point from
+  `TangentJunction.controlPoint(joint, road direction, A, −u)`). A one-way straight runs from A to
+  T. The reverse line from T to the door does **not** go through A: it has a node 1.5 m on each
+  side of A, and one link spans A. If the reverse line went through A, A would have a reverse
+  outgoing link, and AutoDrive's pathfinder would allow a cusp at A ("reverse start") and reverse
+  from there without driving to T.
+- **Drag.** A slides along the axis, like the Door, within its clamp. The planner keeps a
+  user-placed A where it was dropped (clamped) when other points move.
+- **Measure.** A distance line runs parallel to the axis between A and T, offset to one side,
+  with end ticks and its length in metres. It is green when the length is at least the vehicle's
+  rig length, amber when it is at least 75 % of it, red below. A red measure is a warning, not a
+  blocker. There is no measure on the garage side.
+- **Door.** The Door keeps its default of 10 m from G and stays slidable: one may park a trailer
+  and leave with the tractor alone.
+
+### 16.5 Validation
+
+- New blocking rule: Align lies between the crossing plus 3 m and T minus 1 m. Because of the
+  clamp, it fails only when T is less than 4 m past the crossing ("The turnaround is too close to
+  the road").
+- The red measure (A–T shorter than 75 % of the rig length) is a warning line in the Pending
+  section, like the tightest turn.
+
+### 16.6 Acceptance criteria added
+
+- AC17 The entry curves end at A, tangent to the axis within 1°, and the link A → T is one-way.
+- AC18 No link of the reverse line touches A, and no reverse-line node lies within 1.4 m of A.
+- AC19 Route emulation: from the road, the route to G passes A, then T, then reverses; it never
+  reverses from A.
+- AC20 A defaults to the rig length from T, slides on the axis within its clamp, and the measure
+  colour follows the 100 % / 75 % thresholds.
+- AC21 The Vehicle cards set the radius and the rig length; the dim line shows both.
+
