@@ -133,4 +133,82 @@ public class CheckFindingsTest {
         // two errors: the first in check order wins
         assertEquals(ChecksRunner.Check.UNREACHABLE, f.worst);
     }
+    private static void dual(MapNode a, MapNode b) {
+        oneWay(a, b);
+        oneWay(b, a);
+    }
+
+    /** A straight two-way road of nodes 10 m apart along X, from x0 at z, first id given. */
+    private static List<MapNode> road(int firstId, double x0, double z, int count) {
+        List<MapNode> road = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            road.add(new MapNode(firstId + i, x0 + 10 * i, GROUND, z, 0, false));
+            if (i > 0) dual(road.get(i - 1), road.get(i));
+        }
+        return road;
+    }
+
+    private static List<MapNode> islandBadged(Map<MapNode, NodeFindings> map, List<MapNode> among) {
+        List<MapNode> badged = new ArrayList<>();
+        for (MapNode n : among) if (map.containsKey(n) && map.get(n).checks.contains(ChecksRunner.Check.ISLANDS)) badged.add(n);
+        return badged;
+    }
+
+    @Test
+    public void anIslandIsBadgedOnceOnTheNodeNearestItsCentroid() {
+        List<MapNode> main = road(1, 0, 0, 8);
+        // the island's centroid is at x = 520: its fourth node (id 104)
+        List<MapNode> island = road(101, 490, 300, 7);
+        List<MapNode> all = new ArrayList<>(main);
+        all.addAll(island);
+        ChecksRunner.Report r = report(all.toArray(new MapNode[0]));
+        assertEquals(Collections.singletonList(island.get(3)), islandBadged(r.findings, island));
+        assertEquals(Collections.singletonList("finding_island"), keys(r.findings.get(island.get(3))));
+        // the panel still counts and selects every node of the island
+        assertEquals(island, r.get(ChecksRunner.Check.ISLANDS).nodes);
+        assertArrayEquals(new Object[]{1, 7, 7}, r.get(ChecksRunner.Check.ISLANDS).args);
+    }
+
+    @Test
+    public void eachIslandHasItsOwnBadge() {
+        List<MapNode> main = road(1, 0, 0, 10);
+        List<MapNode> west = road(101, -500, 300, 3), east = road(201, 500, 300, 5);
+        List<MapNode> all = new ArrayList<>(main);
+        all.addAll(west);
+        all.addAll(east);
+        Map<MapNode, NodeFindings> map = report(all.toArray(new MapNode[0])).findings;
+        assertEquals(Collections.singletonList(west.get(1)), islandBadged(map, west));
+        assertEquals(Collections.singletonList(east.get(2)), islandBadged(map, east));
+        assertTrue(islandBadged(map, main).isEmpty());
+    }
+
+    @Test
+    public void aTieGoesToTheLowestIdWhateverTheOrder() {
+        List<MapNode> main = road(1, 0, 0, 5);
+        // two nodes equally far from their centroid; the higher id comes first in the list
+        MapNode high = new MapNode(209, 500, GROUND, 300, 0, false), low = new MapNode(207, 510, GROUND, 300, 0, false);
+        dual(high, low);
+        List<MapNode> all = new ArrayList<>(main);
+        all.add(high);
+        all.add(low);
+        Map<MapNode, NodeFindings> map = report(all.toArray(new MapNode[0])).findings;
+        assertEquals(Collections.singletonList(low), islandBadged(map, Arrays.asList(high, low)));
+        Collections.reverse(all);
+        map = report(all.toArray(new MapNode[0])).findings;
+        assertEquals(Collections.singletonList(low), islandBadged(map, Arrays.asList(high, low)));
+    }
+
+    @Test
+    public void otherFindingsOfIslandNodesKeepTheirBadge() {
+        List<MapNode> main = road(1, 0, 0, 8);
+        List<MapNode> island = road(101, 490, 300, 7);
+        // the island's first node is buried: not its representative, so that finding alone remains
+        island.get(0).y = GROUND - 3;
+        List<MapNode> all = new ArrayList<>(main);
+        all.addAll(island);
+        Map<MapNode, NodeFindings> map = report(all.toArray(new MapNode[0])).findings;
+        assertEquals(Collections.singletonList("finding_buried"), keys(map.get(island.get(0))));
+        assertEquals(ChecksRunner.Check.HEIGHTS, map.get(island.get(0)).worst);
+        assertNull(map.get(island.get(1)));
+    }
 }

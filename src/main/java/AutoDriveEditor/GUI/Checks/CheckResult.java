@@ -4,6 +4,7 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Result of one check: its status, the locale key of its one-line verdict with the format
@@ -17,6 +18,12 @@ public final class CheckResult {
     public final List<MapNode> nodes;
     /** what the check says about each node, in the order of {@link #nodes} */
     public final List<NodeNote> notes;
+    /**
+     * the nodes whose finding shows on the map and in the hover box, when the check is about
+     * groups of nodes: one per group, so a group is not badged on each of its nodes; null when
+     * every node of {@link #nodes} is badged
+     */
+    public final Set<MapNode> badged;
     /** time the check took, set by the runner */
     public double millis;
 
@@ -26,6 +33,12 @@ public final class CheckResult {
 
     /** @param notes one per node; null gives every node the note {@code "finding_" + verdictKey's check} without arguments */
     public CheckResult(CheckStatus status, String verdictKey, List<MapNode> nodes, List<NodeNote> notes, Object... args) {
+        this(status, verdictKey, nodes, notes, null, args);
+    }
+
+    /** @param badged the nodes standing for their group on the map, see {@link #badged}; null badges every node */
+    public CheckResult(CheckStatus status, String verdictKey, List<MapNode> nodes, List<NodeNote> notes, Set<MapNode> badged, Object... args) {
+        this.badged = badged == null ? null : Collections.unmodifiableSet(badged);
         this.status = status;
         this.verdictKey = verdictKey;
         this.nodes = nodes == null ? Collections.emptyList() : Collections.unmodifiableList(nodes);

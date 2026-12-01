@@ -225,7 +225,47 @@ public final class NetworkChecks {
         }
         List<MapNode> found = pick(s, chosen);
         if (found.isEmpty()) return new CheckResult(CheckStatus.OK, "checks_islands_ok", null);
-        return new CheckResult(CheckStatus.WARNING, islands == 1 ? "checks_islands_found_one" : "checks_islands_found", found, notes, islands, found.size(), largest);
+        return new CheckResult(CheckStatus.WARNING, islands == 1 ? "checks_islands_found_one" : "checks_islands_found", found, notes,
+                representatives(s, parent, chosen), islands, found.size(), largest);
+    }
+
+    /**
+     * One node per island, so an island is badged once rather than on each of its nodes: the node
+     * nearest the island's centroid (mean X and Z), the lowest id on a tie so it stays put.
+     */
+    private static Set<MapNode> representatives(NetworkSnapshot s, int[] parent, boolean[] chosen) {
+        int n = s.size();
+        double[] sumX = new double[n], sumZ = new double[n];
+        int[] count = new int[n];
+        for (int i = 0; i < n; i++) {
+            if (!chosen[i]) continue;
+            int root = find(parent, i);
+            sumX[root] += s.x[i];
+            sumZ[root] += s.z[i];
+            count[root]++;
+        }
+        int[] best = new int[n];
+        double[] bestD2 = new double[n];
+        Arrays.fill(best, -1);
+        for (int i = 0; i < n; i++) {
+            if (!chosen[i]) continue;
+            int root = find(parent, i);
+            double dx = s.x[i] - sumX[root] / count[root], dz = s.z[i] - sumZ[root] / count[root];
+            double d2 = dx * dx + dz * dz;
+            int b = best[root];
+            if (b < 0 || d2 < bestD2[root] || (d2 == bestD2[root] && idOf(s, i) < idOf(s, b))) {
+                best[root] = i;
+                bestD2[root] = d2;
+            }
+        }
+        Set<MapNode> picked = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (int b : best) if (b >= 0) picked.add(s.nodes[b]);
+        return picked;
+    }
+
+    // a snapshot made from plain coordinates has no editor node: its order stands for the id
+    private static int idOf(NetworkSnapshot s, int i) {
+        return s.nodes[i] == null ? i : s.nodes[i].id;
     }
 
     /**

@@ -29,6 +29,7 @@ public final class CheckFindings {
             if (r.status == CheckStatus.OK || r.status == CheckStatus.NOT_APPLICABLE || !badged(check)) continue;
             for (int i = 0; i < r.nodes.size(); i++) {
                 MapNode n = r.nodes.get(i);
+                if (r.badged != null && !r.badged.contains(n)) continue;
                 notes.computeIfAbsent(n, k -> new ArrayList<>()).add(r.notes.get(i));
                 checks.computeIfAbsent(n, k -> new ArrayList<>()).add(check);
                 // checks run in order, so a later check replaces the worst only when strictly more serious
