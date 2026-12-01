@@ -39,6 +39,7 @@ public class ControlsTable extends JPanel {
             glyphCell.add(glyphs.get(i), glyphs.get(i).columnAlignment());
             glyphCell.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, grid));
             WrappedText text = new WrappedText(getLocaleString(rows.get(i).meaningKey));
+            text.setFont(GuidePanel.bodyFont());
             text.setBorder(BorderFactory.createEmptyBorder(4, 6, 4, 6));
             row.add(glyphCell, "grow");
             row.add(text, "wmin 0, aligny center");
