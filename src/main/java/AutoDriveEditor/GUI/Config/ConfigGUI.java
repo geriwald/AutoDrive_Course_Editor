@@ -109,14 +109,9 @@ public class ConfigGUI extends JFrame {
         contentPanel.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
         guiPanel.add(contentPanel, "push, grow");
 
-        addTab(contentPanel, new EditorTab(), "panel_config_list_editor", "panel_config_list_editor_tooltip");
-        addTab(contentPanel, new AutoSaveTab(), "panel_config_list_autosave", "panel_config_list_autosave_tooltip");
-        addTab(contentPanel, new CurvesTab(), "panel_config_list_curves", "panel_config_list_curves_tooltip");
-        addTab(contentPanel, new ConnectionsTab(), "panel_config_list_connections", "panel_config_list_connections_tooltip");
-        addTab(contentPanel, new ColoursTab(), "panel_config_list_node_colour", "panel_config_list_node_colour_tooltip");
-        addTab(contentPanel, new MoveWidgetTab(), "panel_config_list_widget_move", "panel_config_list_widget_move_tooltip");
-        addTab(contentPanel, new ThemeTab(), "panel_config_list_theme", "panel_config_list_theme_tooltip");
-        addTab(contentPanel, new KeyBindsTab(), "panel_config_list_keybinds", "panel_config_list_keybinds_tooltip");
+        for (java.util.Map.Entry<String, java.util.function.Supplier<JPanel>> tab : TABS.entrySet()) {
+            addTab(contentPanel, tab.getValue().get(), tab.getKey(), tab.getKey() + "_tooltip");
+        }
 
         // Add experimental tab if enabled
         if (EXPERIMENTAL) {
@@ -158,6 +153,18 @@ public class ConfigGUI extends JFrame {
     }
 
     // Add a tab to the content panel and JList
+    /** The settings pages in order: the locale key of each name (its tooltip adds _tooltip) and how to build it. */
+    public static final java.util.Map<String, java.util.function.Supplier<JPanel>> TABS = new java.util.LinkedHashMap<>();
+    static {
+        TABS.put("panel_config_list_editor", EditorTab::new);
+        TABS.put("panel_config_list_autosave", AutoSaveTab::new);
+        TABS.put("panel_config_list_connections", ConnectionsTab::new);
+        TABS.put("panel_config_list_node_colour", ColoursTab::new);
+        TABS.put("panel_config_list_widget_move", MoveWidgetTab::new);
+        TABS.put("panel_config_list_theme", ThemeTab::new);
+        TABS.put("panel_config_list_keybinds", KeyBindsTab::new);
+    }
+
     private void addTab(JPanel mainPanel, JPanel optionsPanel, String panelName, String toolTipText) {
         String localizedPanelName = getLocaleString(panelName);
         mainPanel.add(optionsPanel, localizedPanelName);

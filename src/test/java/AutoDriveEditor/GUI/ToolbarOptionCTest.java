@@ -123,7 +123,7 @@ public class ToolbarOptionCTest {
 
     @Test
     public void bothLabelStatesWorkWithSimplifiedAlignment() {
-        Toolbar.setSimplifiedAlignment(true);
+        Toolbar.setLegacyAlignmentTools(false);
         toolbar.getLabelToggle().doClick();
         for (BaseButton b : toolbar.getToolbarButtons()) assertTrue(b.getButtonID(), b.getButton().getText().startsWith("<html>"));
         assertEquals(toolbar.getPreferredSize(), toolbar.getSize());

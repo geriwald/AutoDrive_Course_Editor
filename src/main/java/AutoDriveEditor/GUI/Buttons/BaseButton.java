@@ -330,9 +330,9 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
     }
 
     /** The short label of the button, from the locale key toolbar_label_[buttonID],
-     * or toolbar_label_simplified_[buttonID] when the simplified alignment tools are on. */
+     * or toolbar_label_simplified_[buttonID] while the legacy alignment tools are hidden. */
     public String getToolbarLabel() {
-        if (bSimplifiedAlignment) {
+        if (!bLegacyAlignmentTools) {
             String simplified = getLocaleStringOrEnglish("toolbar_label_simplified_" + getButtonID());
             if (simplified != null) return simplified;
         }

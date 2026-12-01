@@ -42,8 +42,8 @@ public class ToolbarSimplifiedAlignmentTest {
 
     @Test
     public void simplifiedHidesTheAxisToolsAndRenamesTheOthers() {
-        Toolbar.setSimplifiedAlignment(true);
-        assertTrue(EditorXML.bSimplifiedAlignment);
+        Toolbar.setLegacyAlignmentTools(false);
+        assertFalse(EditorXML.bLegacyAlignmentTools);
         assertFalse(byId("HorizontalAlignButton").getButton().isVisible());
         assertFalse(byId("VerticalAlignButton").getButton().isVisible());
         assertEquals("Align", byId("LineAlignButton").getToolbarLabel());
@@ -55,8 +55,8 @@ public class ToolbarSimplifiedAlignmentTest {
 
     @Test
     public void turningItOffBringsEverythingBack() {
-        Toolbar.setSimplifiedAlignment(true);
-        Toolbar.setSimplifiedAlignment(false);
+        Toolbar.setLegacyAlignmentTools(false);
+        Toolbar.setLegacyAlignmentTools(true);
         assertTrue(byId("HorizontalAlignButton").getButton().isVisible());
         assertTrue(byId("DepthAlignButton").getButton().isVisible());
         assertEquals("Align Z", byId("DepthAlignButton").getToolbarLabel());
@@ -66,13 +66,13 @@ public class ToolbarSimplifiedAlignmentTest {
     @Test
     public void hidingTheActiveAxisToolReturnsToSelect() {
         ButtonManager.currentButton = byId("VerticalAlignButton").buttonNode;
-        Toolbar.setSimplifiedAlignment(true);
+        Toolbar.setLegacyAlignmentTools(false);
         assertSame(byId("MultiSelectButton"), AutoDriveEditor.buttonManager.getCurrentButton());
     }
 
     @Test
     public void simplifiedLabelsFitTheirColumn() {
-        Toolbar.setSimplifiedAlignment(true);
+        Toolbar.setLegacyAlignmentTools(false);
         for (String id : new String[]{"LineAlignButton", "FixHeightButton"}) {
             BaseButton b = byId(id);
             FontMetrics fm = b.getButton().getFontMetrics(b.getButton().getFont());

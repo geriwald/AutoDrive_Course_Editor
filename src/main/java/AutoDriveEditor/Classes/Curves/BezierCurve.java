@@ -19,10 +19,12 @@ import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogCurveInfoMenu.bDebu
 import static AutoDriveEditor.RoadNetwork.MapNode.*;
 import static AutoDriveEditor.XMLConfig.AutoSave.resumeAutoSaving;
 import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
-import static AutoDriveEditor.XMLConfig.EditorXML.controlPointMoveScaler;
 import static AutoDriveEditor.XMLConfig.EditorXML.curveControlPointDefault;
 
 public class BezierCurve extends CurveBase {
+
+    // a dragged handle moves its virtual point this many times as far (the former Curves tab setting, Q13)
+    static final int CONTROL_POINT_MOVE_SCALER = 3;
 
     public static final String CURVE_TYPE_BEZIER = "Bezier";
 
@@ -112,7 +114,7 @@ public class BezierCurve extends CurveBase {
      * @param controlNode The MapNode to move
      * @param diffX The distance to move in the X direction
      * @param diffY The distance to move in the Z direction
-     * @param applyScaling If true, apply the controlPointMoveScaler to the movement
+     * @param applyScaling If true, apply the CONTROL_POINT_MOVE_SCALER to the movement
      */
     @Override
     public void moveControlNodeBy(MapNode controlNode, double diffX, double diffY, boolean applyScaling) {
@@ -123,8 +125,8 @@ public class BezierCurve extends CurveBase {
                 controlNode.z = roundUpDoubleToDecimalPlaces(controlNode.z + diffY, 3);
 
                 Point2D oldLocation = virtualControlPointMap.get(controlNode);
-                double adjustX = (applyScaling) ? (diffX * controlPointMoveScaler) : diffX;
-                double adjustY = (applyScaling) ? (diffY * controlPointMoveScaler) : diffY;
+                double adjustX = (applyScaling) ? (diffX * CONTROL_POINT_MOVE_SCALER) : diffX;
+                double adjustY = (applyScaling) ? (diffY * CONTROL_POINT_MOVE_SCALER) : diffY;
                 double newX = oldLocation.getX() + adjustX;
                 double newY = oldLocation.getY() + adjustY;
                 virtualControlPointMap.get(controlNode).setLocation(newX, newY);

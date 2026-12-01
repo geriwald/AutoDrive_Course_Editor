@@ -52,22 +52,6 @@ public class EditorTab extends JPanel {
 
         // Startup panel
 
-        JLabel startupLabel = new JLabel(getLocaleString("panel_config_tab_editor_startup"));
-        add(startupLabel, "center, wrap");
-
-        JPanel startupPanel = new JPanel(new MigLayout("center"));
-        startupPanel.putClientProperty("FlatLaf.style", "border: 10,10,10,10,@disabledForeground,1,16; background: darken($Panel.background,5%)");
-
-        // Reopen last file checkbox
-
-        JLabel reopenLastFileLabel = new JLabel(getLocaleString("panel_config_tab_editor_reopen_last_file"), JLabel.TRAILING);
-        JCheckBox cbReopenLastFile = makeCheckBox(reopenLastFileLabel, getLocaleString("panel_config_tab_editor_reopen_last_file"), null, true, SessionManager.session.isReopenLastFile());
-        cbReopenLastFile.addItemListener(e -> SessionManager.session.setReopenLastFile(e.getStateChange() == ItemEvent.SELECTED));
-        reopenLastFileLabel.setLabelFor(cbReopenLastFile);
-        startupPanel.add(reopenLastFileLabel);
-        startupPanel.add(cbReopenLastFile);
-
-        add(startupPanel, "center, grow, wrap");
 
         // Map Movement Panel
 
@@ -144,14 +128,14 @@ public class EditorTab extends JPanel {
         JPanel toolbarPanel = new JPanel(new MigLayout("center"));
         toolbarPanel.putClientProperty("FlatLaf.style", "border: 10,10,10,10,@disabledForeground,1,16; background: darken($Panel.background,5%)");
 
-        JLabel simplifiedAlignmentLabel = new JLabel(getLocaleString("panel_config_tab_editor_simplified_alignment"), JLabel.TRAILING);
-        simplifiedAlignmentLabel.setToolTipText(getLocaleString("panel_config_tab_editor_simplified_alignment_tooltip"));
-        JCheckBox cbSimplifiedAlignment = makeCheckBox(simplifiedAlignmentLabel, getLocaleString("panel_config_tab_editor_simplified_alignment"), null, true, bSimplifiedAlignment);
-        cbSimplifiedAlignment.setToolTipText(getLocaleString("panel_config_tab_editor_simplified_alignment_tooltip"));
-        cbSimplifiedAlignment.addItemListener(e -> Toolbar.setSimplifiedAlignment(e.getStateChange() == ItemEvent.SELECTED));
-        simplifiedAlignmentLabel.setLabelFor(cbSimplifiedAlignment);
-        toolbarPanel.add(simplifiedAlignmentLabel);
-        toolbarPanel.add(cbSimplifiedAlignment, "wrap");
+        JLabel legacyAlignmentLabel = new JLabel(getLocaleString("panel_config_tab_editor_legacy_alignment"), JLabel.TRAILING);
+        legacyAlignmentLabel.setToolTipText(getLocaleString("panel_config_tab_editor_legacy_alignment_tooltip"));
+        JCheckBox cbLegacyAlignment = makeCheckBox(legacyAlignmentLabel, getLocaleString("panel_config_tab_editor_legacy_alignment"), null, true, bLegacyAlignmentTools);
+        cbLegacyAlignment.setToolTipText(getLocaleString("panel_config_tab_editor_legacy_alignment_tooltip"));
+        cbLegacyAlignment.addItemListener(e -> Toolbar.setLegacyAlignmentTools(e.getStateChange() == ItemEvent.SELECTED));
+        legacyAlignmentLabel.setLabelFor(cbLegacyAlignment);
+        toolbarPanel.add(legacyAlignmentLabel);
+        toolbarPanel.add(cbLegacyAlignment, "wrap");
 
         add(toolbarLabel, "center, wrap");
         add(toolbarPanel, "center, grow, wrap");

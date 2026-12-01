@@ -60,7 +60,8 @@ public class EditorXML {
     public static final boolean DEFAULT_TOOL_BAR_VISIBLE = true;
     public static boolean bActionBarVisible = DEFAULT_ACTION_BAR_VISIBLE;
     public static boolean bToolBarVisible = DEFAULT_TOOL_BAR_VISIBLE;
-    public static boolean bSimplifiedAlignment = true;
+    // the alignment tools H, V and Z, hidden by default (Align on line and Spread replace them)
+    public static boolean bLegacyAlignmentTools = false;
     public static final boolean DEFAULT_TOOL_PANEL_VISIBLE = true;
     public static final boolean DEFAULT_HELP_PANEL_VISIBLE = true;
     public static final boolean DEFAULT_LEGEND_PANEL_VISIBLE = true;
@@ -107,7 +108,6 @@ public class EditorXML {
     // Curves tab default values
     //
     
-    public static int controlPointMoveScaler = 3;
     public static int curveControlPointDefault = 1;
     public static int maxControlPoints = 3;
 
@@ -221,6 +221,15 @@ public class EditorXML {
     // Default keybinds
     //
 
+    /**
+     * LegacyAlignmentTools, or for a profile saved before it the inverse of SimplifiedAlignment;
+     * hidden by default.
+     */
+    static boolean readLegacyAlignmentTools(Element root) {
+        boolean simplified = getBooleanValue(root, "SimplifiedAlignment", true);
+        return getBooleanValue(root, "LegacyAlignmentTools", !simplified);
+    }
+
     public static void loadEditorXMLConfig() {
 
         DocumentBuilderFactory docFactory = DocumentBuilderFactory.newInstance();
@@ -254,7 +263,7 @@ public class EditorXML {
 
             bTextPanelVisible = getBooleanValue(rootElement, "TextPanelVisible", false);
             bToolbarLabels = getBooleanValue(rootElement, "ToolbarLabels", bToolbarLabels);
-            bSimplifiedAlignment = getBooleanValue(rootElement, "SimplifiedAlignment", bSimplifiedAlignment);
+            bLegacyAlignmentTools = readLegacyAlignmentTools(rootElement);
             bUndoRedoVisible = getBooleanValue(rootElement, "UndoRedoVisible", true);
 //            public static boolean bUndoRedoVisible = true;
 
@@ -271,7 +280,6 @@ public class EditorXML {
             bUseOnlineMapImages = getBooleanValue(rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
             bContinuousConnections = getBooleanValue(rootElement, "Continuous_Connection", bContinuousConnections);
             bMiddleMouseMove = getBooleanValue(rootElement, "MiddleMouseMove", bMiddleMouseMove);
-            controlPointMoveScaler = getIntegerValue(rootElement, "ControlPointMoveScaler", controlPointMoveScaler);
             curveControlPointDefault = getIntegerValue(rootElement, "NumControlPoints", curveControlPointDefault);
             maxControlPoints = getIntegerValue(rootElement, "MaxControlPoints", maxControlPoints);
             // ToolNodeType and ToolLinkType, seeded from the old curve defaults of an older profile
@@ -597,7 +605,6 @@ public class EditorXML {
         setBooleanValue(doc, rootElement, "Continuous_Connection", bContinuousConnections);
         setBooleanValue(doc, rootElement, "MiddleMouseMove", bMiddleMouseMove);
         ToolSettings.write(doc, rootElement);
-        setIntegerValue(doc, rootElement, "ControlPointMoveScaler", controlPointMoveScaler);
         setIntegerValue(doc, rootElement, "NumControlPoints", curveControlPointDefault);
         setIntegerValue(doc, rootElement, "MaxControlPoints", maxControlPoints);
         setBooleanValue(doc, rootElement, "ShowGrid", bShowGrid);
@@ -622,7 +629,7 @@ public class EditorXML {
         setBooleanValue(doc, rootElement, "CentredArrows", bCentredArrows);
         setBooleanValue(doc, rootElement, "InterpolateZoom", bInterpolateZoom);
         setBooleanValue(doc, rootElement, "ToolbarLabels", bToolbarLabels);
-        setBooleanValue(doc, rootElement, "SimplifiedAlignment", bSimplifiedAlignment);
+        setBooleanValue(doc, rootElement, "LegacyAlignmentTools", bLegacyAlignmentTools);
         doc.appendChild(rootElement);
 
         // Save all the colours

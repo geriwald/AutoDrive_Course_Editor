@@ -27,7 +27,7 @@ import java.util.Set;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
-import static AutoDriveEditor.XMLConfig.EditorXML.bSimplifiedAlignment;
+import static AutoDriveEditor.XMLConfig.EditorXML.bLegacyAlignmentTools;
 import static AutoDriveEditor.XMLConfig.EditorXML.bToolbarLabels;
 import static AutoDriveEditor.XMLConfig.EditorXML.bToolBarVisible;
 
@@ -141,7 +141,7 @@ public class Toolbar extends JPanel {
         // hiding the Tool Bar keeps its shortcuts: they are registered on the map panel
         ViewState.setApplier(ViewItem.TOOL_BAR, this::setVisible);
         setVisible(bToolBarVisible);
-        applySimplifiedAlignment();
+        applyLegacyAlignmentTools();
 
         // Calculate toolbar location
 
@@ -180,17 +180,17 @@ public class Toolbar extends JPanel {
         resizeToContent();
     }
 
-    /** Turns the simplified alignment tools on or off and updates the toolbar at once. */
-    public static void setSimplifiedAlignment(boolean on) {
-        bSimplifiedAlignment = on;
-        instance.applySimplifiedAlignment();
+    /** Shows or hides the legacy alignment tools (H, V, Z) and updates the toolbar at once. */
+    public static void setLegacyAlignmentTools(boolean shown) {
+        bLegacyAlignmentTools = shown;
+        instance.applyLegacyAlignmentTools();
     }
 
-    private void applySimplifiedAlignment() {
+    private void applyLegacyAlignmentTools() {
         for (BaseButton toolbarButton : toolbarButtons) {
             if (AXIS_ALIGN_TOOLS.contains(toolbarButton.getButtonID())) {
-                if (bSimplifiedAlignment && buttonManager.getCurrentButton() == toolbarButton) buttonManager.deSelectAll();
-                toolbarButton.getButton().setVisible(!bSimplifiedAlignment);
+                if (!bLegacyAlignmentTools && buttonManager.getCurrentButton() == toolbarButton) buttonManager.deSelectAll();
+                toolbarButton.getButton().setVisible(bLegacyAlignmentTools);
             }
             // the short labels depend on the setting
             toolbarButton.showLabel(bToolbarLabels);

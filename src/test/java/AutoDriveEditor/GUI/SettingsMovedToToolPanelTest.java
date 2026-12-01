@@ -1,7 +1,6 @@
 package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.GUI.Config.Tabs.ConnectionsTab;
-import AutoDriveEditor.GUI.Config.Tabs.CurvesTab;
 import org.junit.Test;
 
 import javax.swing.*;
@@ -40,13 +39,11 @@ public class SettingsMovedToToolPanelTest {
     }
 
     @Test
-    public void curvesLosesTheDefaultsAndTheDeadNodeSliders() {
+    public void theCurvesTabIsGoneAndTheEditorTabHasTheLegacyAlignmentSetting() {
         SharedToolbar.get();
-        CurvesTab tab = new CurvesTab();
-        List<String> labels = texts(tab);
-        for (String gone : new String[]{"Maximum Nodes", "Default Nodes", "Default Priority", "Default Type"}) {
-            assertFalse(gone, labels.contains(gone));
-        }
-        assertTrue(all(tab, JRadioButton.class, new ArrayList<>()).isEmpty());
+        assertFalse(AutoDriveEditor.GUI.Config.ConfigGUI.TABS.containsKey("panel_config_list_curves"));
+        List<String> labels = texts(new AutoDriveEditor.GUI.Config.Tabs.EditorTab());
+        assertTrue(labels.toString(), labels.contains("Display legacy alignment tools (H, V, Z)"));
+        assertFalse(labels.toString(), labels.toString().contains("Reopen"));
     }
 }

@@ -33,7 +33,7 @@ final class SharedToolbar {
             AutoDriveEditor.curveManager = new CurveManager();
             EditorXML.loadEditorXMLConfig();
             EditorXML.bToolbarLabels = false;
-            EditorXML.bSimplifiedAlignment = false;
+            EditorXML.bLegacyAlignmentTools = true;
 
             JRootPane root = new JRootPane();
             AutoDriveEditor.editorSplitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
@@ -52,7 +52,7 @@ final class SharedToolbar {
     static void reset() {
         Toolbar t = get();
         if (t.getLabelToggle().isSelected()) t.getLabelToggle().doClick();
-        Toolbar.setSimplifiedAlignment(false);
+        Toolbar.setLegacyAlignmentTools(true);
     }
 
     static BaseButton byId(String id) {
