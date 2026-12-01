@@ -29,11 +29,20 @@ public final class SelectionHighlight {
 
     /** Radius of the ring centre line, so the ring and its edge sit just outside the node. */
     public static double ringRadius(double nodeSize) {
-        return nodeSize / 2 + RING_GAP + ringStroke(nodeSize) / 2;
+        return ringRadius(nodeSize, ringStroke(nodeSize));
+    }
+
+    /** Radius of the centre line of a ring of the given stroke, at the same gap from the node. */
+    public static double ringRadius(double nodeSize, double stroke) {
+        return nodeSize / 2 + RING_GAP + stroke / 2;
     }
 
     public static int ringImageSize(double nodeSize) {
-        double outer = ringRadius(nodeSize) + ringStroke(nodeSize) / 2 + EDGE_WIDTH;
+        return ringImageSize(nodeSize, ringStroke(nodeSize));
+    }
+
+    private static int ringImageSize(double nodeSize, double stroke) {
+        double outer = ringRadius(nodeSize, stroke) + stroke / 2 + EDGE_WIDTH;
         return (int) Math.ceil(2 * outer) + 2;
     }
 
@@ -44,14 +53,19 @@ public final class SelectionHighlight {
 
     /** The ring drawn over a selected node, centred in its image. */
     public static BufferedImage createRingImage(double nodeSize, Color colour) {
-        int size = ringImageSize(nodeSize);
+        return createRingImage(nodeSize, colour, ringStroke(nodeSize));
+    }
+
+    /** A ring of the given stroke, such as the thinner one of the hovered node's neighbours. */
+    public static BufferedImage createRingImage(double nodeSize, Color colour, double ringStroke) {
+        int size = ringImageSize(nodeSize, ringStroke);
         BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-        double c = size / 2.0, r = ringRadius(nodeSize);
+        double c = size / 2.0, r = ringRadius(nodeSize, ringStroke);
         Ellipse2D ring = new Ellipse2D.Double(c - r, c - r, 2 * r, 2 * r);
-        float stroke = (float) ringStroke(nodeSize);
+        float stroke = (float) ringStroke;
         g.setStroke(new BasicStroke((float) (stroke + 2 * EDGE_WIDTH)));
         g.setColor(EDGE);
         g.draw(ring);
