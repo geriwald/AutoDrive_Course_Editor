@@ -583,6 +583,29 @@ being edited) and W2 (Node tool), each above the Help panel.
 Destinations are edited only with the marker tools, and nodes are deleted only with the Delete
 tool or the Delete key (Q4).
 
+### 6.3 Selection rules (Géraud, 2026-12-01)
+
+1. **Area preview.** While an area is dragged in a tool that acts on an area (Select, Node retype,
+   Delete, Link retype, Flip, Cut, Rotate and the alignment tools), the nodes it covers are shown
+   as selected, with the selection ring, before the release. Link tools show the end nodes of the
+   links the area crosses, besides their own link preview. An area that only picks an action's
+   targets shows an already selected node as selected instead of flipping it
+   (`MultiSelectManager.previewToggles`, `ConnectionSelectBaseButton.previewEnds`).
+2. **No selection after an action.** An action that changes nodes or links (Node retype by click
+   or area, Link retype, Flip, Cut, Apply, Ctrl + click remove from path, Merge, Fix height,
+   Checks fixes, Align, Spread, Delete) never selects what it changed. The selection made with
+   Select before a selection-based tool is left as it was, and an area used only to pick targets
+   leaves no selection behind. Only the selection gestures (Select, the Move widget's anchor
+   click), the Checks panel's Show button and undo select nodes (`NoSelectionSideEffectsTest`).
+   Merge keeps its earlier behaviour of clearing the selection, because the merged nodes are gone.
+3. **Undo selects, redo does not.** After any undo, the nodes of the undone step that are in the
+   network become the selection: the restored nodes of an undone deletion, both end nodes of
+   each link of an undone link change, or the nodes an undone add was connected to. Redo leaves
+   the selection as it was, less the nodes it removes. `ChangeManager` does this for every step
+   from `Changeable.getChangedNodes()` and `getNeighbourNodes()`; `ChangeablesReportNodesTest`
+   fails when an undo step does not report its nodes. This replaces, for undo, the earlier rule
+   that Flip, Cycle type and Cut leave the selection unchanged on undo or redo (commit 0d089a7).
+
 ## 7. Checks panel: fix actions
 
 Inventory from `GUI/Checks/ChecksPanel.java` and `NetworkChecks.java`:
