@@ -130,6 +130,57 @@ public class AdaptiveSpacingTest {
         assertTrue("the bend is tight", minGap(nodes) < 2);
     }
 
+    // Geraud's hairpin: 40 m straight, a half turn of radius 8 m, 40 m straight back, by arc length
+    private static AdaptiveSpacing.Path hairpin() {
+        double tail = 40, r = 8, bend = Math.PI * r, total = 2 * tail + bend;
+        return t -> {
+            double s = t * total;
+            if (s <= tail) return p(s, 0);
+            if (s <= tail + bend) {
+                double a = (s - tail) / r;
+                return p(tail + r * Math.sin(a), r - r * Math.cos(a));
+            }
+            return p(tail - (s - tail - bend), 2 * r);
+        };
+    }
+
+    private static void assertSmoothGrading(String what, List<Point2D> nodes) {
+        for (int i = 2; i < nodes.size(); i++) {
+            double a = nodes.get(i - 1).distance(nodes.get(i - 2)), b = nodes.get(i).distance(nodes.get(i - 1));
+            assertTrue(what + ": links " + a + " then " + b, Math.max(a, b) / Math.min(a, b) <= 2.0 + 1e-9);
+        }
+    }
+
+    @Test
+    public void aHairpinIsDenseOnlyInItsBend() {
+        AdaptiveSpacing.Path path = hairpin();
+        List<Point2D> nodes = chain(path, AdaptiveSpacing.intermediates(path, 12, 2));
+        assertTrue("every turn under 5 degrees: " + maxInnerTurn(nodes), maxInnerTurn(nodes) < LIMIT);
+        assertTrue(minGap(nodes) >= MIN * 0.99);
+        // far from the bend (x < 15 m) the straight tails get long links
+        for (int i = 1; i < nodes.size(); i++) {
+            if (nodes.get(i).getX() < 15 && nodes.get(i - 1).getX() < 15) {
+                assertTrue("tail link " + nodes.get(i - 1) + " " + nodes.get(i), nodes.get(i).distance(nodes.get(i - 1)) >= 6);
+            }
+        }
+        assertSmoothGrading("hairpin", nodes);
+        assertTrue("node count " + nodes.size(), nodes.size() < 70);
+    }
+
+    @Test
+    public void aBezierHairpinKeepsLongLinksOnItsGentleTails() {
+        // a 4 m radius at the tip (still above 0.25 m / 5 degrees), tails of radius over 140 m
+        AdaptiveSpacing.Path path = bezier(p(0, 0), p(55, 0), p(55, 24), p(0, 24));
+        List<Point2D> nodes = chain(path, AdaptiveSpacing.intermediates(path, 12, 2));
+        assertTrue("every turn under 5 degrees: " + maxInnerTurn(nodes), maxInnerTurn(nodes) < LIMIT);
+        for (int i = 1; i < nodes.size(); i++) {
+            if (nodes.get(i).getX() < 10 && nodes.get(i - 1).getX() < 10) {
+                assertTrue("tail link " + nodes.get(i - 1) + " " + nodes.get(i), nodes.get(i).distance(nodes.get(i - 1)) >= 6);
+            }
+        }
+        assertSmoothGrading("bezier hairpin", nodes);
+    }
+
     @Test
     public void theResultIsDeterministic() {
         AdaptiveSpacing.Path path = bezier(p(0, 0), p(60, 80), p(-20, 40), p(50, 10));
