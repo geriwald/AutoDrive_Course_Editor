@@ -642,6 +642,25 @@ public class LinkButton extends ConnectionSelectBaseButton {
         chain.add(worldPosToScreenPos(link.getStart().getX(), link.getStart().getZ()));
         for (Point2D p : link.intermediates(spacing)) chain.add(worldPosToScreenPos(p.getX(), p.getY()));
         chain.add(worldPosToScreenPos(link.getEnd().getX(), link.getEnd().getZ()));
+        drawPreviewChain(g2, chain, type, flag);
+        if (link.getStart().isNew()) drawNewNode(g2, link.getStart());
+        if (link.getEnd().isNew()) drawNewNode(g2, link.getEnd());
+        if (isActiveEnd(link.getStart())) drawEndRing(g2, link.getStart());
+        else if (isActiveEnd(link.getEnd())) drawEndRing(g2, link.getEnd());
+        if (link.isCurve()) {
+            Graphics2D aids = (Graphics2D) g2.create();
+            aids.setComposite(AlphaComposite.SrcOver);
+            link.getCurve().drawEditAids(aids);
+            aids.dispose();
+        }
+    }
+
+    /**
+     * Draws a preview chain of links, given in screen positions from the forward end on, in the
+     * colours the map gives the link type, with its inner nodes as dots of the flag's colour.
+     * The Link tool's pending paths and the Select tool's resample preview look the same.
+     */
+    public static void drawPreviewChain(Graphics2D g2, List<Point2D> chain, LinkType type, int flag) {
         Color forward = forwardColour(type, flag);
         for (int i = 0; i + 1 < chain.size(); i++) {
             if (type == LinkType.REVERSE_PLUS_ONE_WAY) {
@@ -655,16 +674,6 @@ public class LinkButton extends ConnectionSelectBaseButton {
             }
         }
         for (int i = 1; i + 1 < chain.size(); i++) drawDot(g2, chain.get(i), flag);
-        if (link.getStart().isNew()) drawNewNode(g2, link.getStart());
-        if (link.getEnd().isNew()) drawNewNode(g2, link.getEnd());
-        if (isActiveEnd(link.getStart())) drawEndRing(g2, link.getStart());
-        else if (isActiveEnd(link.getEnd())) drawEndRing(g2, link.getEnd());
-        if (link.isCurve()) {
-            Graphics2D aids = (Graphics2D) g2.create();
-            aids.setComposite(AlphaComposite.SrcOver);
-            link.getCurve().drawEditAids(aids);
-            aids.dispose();
-        }
     }
 
     // the hover of a draggable end: a ring in the colour of a hovered curve handle, on a dark edge
