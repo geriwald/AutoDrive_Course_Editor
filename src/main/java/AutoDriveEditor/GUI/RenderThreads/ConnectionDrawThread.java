@@ -38,7 +38,10 @@ public class ConnectionDrawThread implements Runnable{
     public static class ConnectionDrawList {
         final Point2D startPos;
         final Point2D endPos;
+        // the arrow colour; the line too, unless lineColour says otherwise
         final Color colour;
+        // a Reverse + one-way pair draws one line in its own colour under its two arrows
+        final Color lineColour;
         final boolean isDual;
         final boolean isHidden;
         final boolean endSelected;
@@ -50,11 +53,16 @@ public class ConnectionDrawThread implements Runnable{
         }
 
         public ConnectionDrawList(Point2D start, Point2D end, Color colour, boolean dual, boolean hidden, boolean endSelected, boolean marked) {
+            this(start, end, colour, colour, dual, hidden, endSelected, marked);
+        }
+
+        public ConnectionDrawList(Point2D start, Point2D end, Color colour, Color lineColour, boolean dual, boolean hidden, boolean endSelected, boolean marked) {
             this.marked = marked;
             this.endSelected = endSelected;
             this.startPos = start;
             this.endPos = end;
             this.colour = colour;
+            this.lineColour = lineColour;
             this.isDual = dual;
             this.isHidden = hidden;
         }
@@ -86,21 +94,27 @@ public class ConnectionDrawThread implements Runnable{
     /** The marked version of an entry, or the entry itself when it is not marked. */
     static ConnectionDrawList marked(ConnectionDrawList entry, boolean marked) {
         if (entry == null || !marked) return entry;
-        return new ConnectionDrawList(entry.startPos, entry.endPos, entry.colour, entry.isDual, entry.isHidden, entry.endSelected, true);
+        return new ConnectionDrawList(entry.startPos, entry.endPos, entry.colour, entry.lineColour, entry.isDual, entry.isHidden, entry.endSelected, true);
     }
 
     /**
      * What the map draws for the link start -> target, or null when it draws nothing for it.
-     * A one-way that has a reverse link coming back (crossed) and two reverse links in
-     * opposite directions are drawn as two one-way links, so their centred arrows pair up.
+     * A one-way that has a reverse link coming back (a Reverse + one-way pair) and two reverse
+     * links in opposite directions are drawn as two one-way links, so their centred arrows
+     * pair up. The Reverse + one-way pair shares one line in its own colour; each arrow keeps
+     * the colour of its direction, judged by the node it leads into.
      */
     static ConnectionDrawList linkEntry(MapNode start, MapNode target, Point2D startPos, Point2D targetPos, int startFlag, int targetFlag, boolean hidden, boolean endSelected) {
-        if (RoadMap.isRegular(start, target) || RoadMap.isCrossedRegular(start, target)) {
+        if (RoadMap.isCrossedRegular(start, target)) {
+            return new ConnectionDrawList(startPos, targetPos, regularColour(targetFlag), colourConnectReverseOneWay, false, hidden, endSelected, false);
+        } else if (RoadMap.isCrossedReverse(start, target)) {
+            return new ConnectionDrawList(startPos, targetPos, reverseColour(targetFlag), colourConnectReverseOneWay, false, hidden, endSelected, false);
+        } else if (RoadMap.isRegular(start, target)) {
             return new ConnectionDrawList(startPos, targetPos, regularColour(targetFlag), false, hidden, endSelected);
         } else if (RoadMap.isDual(start, target)) {
             // a two-way link leads into both nodes: secondary when either is
             return new ConnectionDrawList(startPos, targetPos, dualColour(startFlag, targetFlag), true, hidden, endSelected);
-        } else if (RoadMap.isReverse(start, target) || RoadMap.isCrossedReverse(start, target) || isReverseBothWays(start, target)) {
+        } else if (RoadMap.isReverse(start, target) || isReverseBothWays(start, target)) {
             return new ConnectionDrawList(startPos, targetPos, reverseColour(targetFlag), false, hidden, endSelected);
         }
         return null;
@@ -214,7 +228,8 @@ public class ConnectionDrawThread implements Runnable{
     }
 
     /**
-     * Draws the links and their arrowheads; an arrow ending at a selected node stops
+     * Draws the links, then their arrowheads on top, so no line crosses an arrow (the two
+     * arrows of a Reverse + one-way pair stay whole). An arrow ending at a selected node stops
      * outside its selection ring. In the centred style, dual links have no arrowhead and
      * one-way links have one in their middle.
      *
@@ -223,11 +238,8 @@ public class ConnectionDrawThread implements Runnable{
     public static int drawLinks(Graphics2D g, java.util.List<ConnectionDrawList> links, double nodeSize, double arrowLength, boolean filled, float hiddenAlpha, boolean centred) {
         Graphics2D gTrans = (Graphics2D) g.create();
         double half = nodeSize / 2;
-        Polygon p = new Polygon();
         int skipped = 0;
-        boolean[] paired = centred ? pairedLinks(links) : null;
-        for (int i = 0; i < links.size(); i++) {
-            ConnectionDrawList link = links.get(i);
+        for (ConnectionDrawList link : links) {
             int sx = (int) link.startPos.getX(), sy = (int) link.startPos.getY(), ex = (int) link.endPos.getX(), ey = (int) link.endPos.getY();
             double distance = Math.hypot(ex - sx, ey - sy);
             if (distance < 1) {
@@ -244,14 +256,26 @@ public class ConnectionDrawThread implements Runnable{
                 gTrans.setColor(MARK_EDGE);
                 gTrans.drawLine((int) (sx - ox), (int) (sy - oy), (int) (ex + ox), (int) (ey + oy));
                 gTrans.setStroke(new BasicStroke(width, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
-                gTrans.setColor(link.colour);
+                gTrans.setColor(link.lineColour);
                 gTrans.drawLine((int) (sx - ox), (int) (sy - oy), (int) (ex + ox), (int) (ey + oy));
                 gTrans.setStroke(plain);
             } else {
-                gTrans.setColor(link.colour);
+                gTrans.setColor(link.lineColour);
                 gTrans.drawLine((int) (sx - ox), (int) (sy - oy), (int) (ex + ox), (int) (ey + oy));
             }
-            if (!ArrowHead.arrowVisible(nodeSize)) continue;
+        }
+        if (ArrowHead.arrowVisible(nodeSize)) drawArrows(gTrans, links, nodeSize, arrowLength, filled, hiddenAlpha, centred);
+        gTrans.dispose();
+        return skipped;
+    }
+
+    private static void drawArrows(Graphics2D gTrans, java.util.List<ConnectionDrawList> links, double nodeSize, double arrowLength, boolean filled, float hiddenAlpha, boolean centred) {
+        Polygon p = new Polygon();
+        boolean[] paired = centred ? pairedLinks(links) : null;
+        for (int i = 0; i < links.size(); i++) {
+            ConnectionDrawList link = links.get(i);
+            int sx = (int) link.startPos.getX(), sy = (int) link.startPos.getY(), ex = (int) link.endPos.getX(), ey = (int) link.endPos.getY();
+            if (Math.hypot(ex - sx, ey - sy) < 1) continue;
             double[] arrow;
             if (centred) {
                 if (link.isDual) continue;
@@ -259,20 +283,10 @@ public class ConnectionDrawThread implements Runnable{
             } else {
                 arrow = ArrowHead.compute(sx, sy, ex, ey, SelectionHighlight.arrowTipRadius(nodeSize, link.endSelected), arrowLength, link.isDual);
             }
-            if (arrow == null) continue;
-            if (filled) {
-                p.addPoint((int) arrow[0], (int) arrow[1]);
-                p.addPoint((int) arrow[2], (int) arrow[3]);
-                p.addPoint((int) arrow[4], (int) arrow[5]);
-                gTrans.fillPolygon(p);
-                p.reset();
-            } else {
-                gTrans.drawLine((int) arrow[0], (int) arrow[1], (int) arrow[2], (int) arrow[3]);
-                gTrans.drawLine((int) arrow[0], (int) arrow[1], (int) arrow[4], (int) arrow[5]);
-            }
+            gTrans.setComposite(AlphaComposite.SrcOver.derive(link.isHidden ? hiddenAlpha : 1f));
+            gTrans.setColor(link.colour);
+            drawArrow(gTrans, p, arrow, filled);
         }
-        gTrans.dispose();
-        return skipped;
     }
 
     private static final Color MARK_EDGE = new Color(255, 255, 255, 235);
@@ -320,20 +334,50 @@ public class ConnectionDrawThread implements Runnable{
             double[] arrow = bCentredArrows
                     ? (isDual ? null : ArrowHead.centred(sx, sy, ex, ey, scaledNodeSize * 0.5, arrowBase * 0.7, paired))
                     : ArrowHead.compute(sx, sy, ex, ey, scaledNodeSize * 0.5, arrowBase * 0.7, isDual);
-            if (arrow != null) {
-                if (filledArrows) {
-                    p.addPoint((int) arrow[0], (int) arrow[1]);
-                    p.addPoint((int) arrow[2], (int) arrow[3]);
-                    p.addPoint((int) arrow[4], (int) arrow[5]);
-                    g.fillPolygon(p);
-                    p.reset();
-                } else {
-                    g.drawLine((int) arrow[0], (int) arrow[1], (int) arrow[2], (int) arrow[3]);
-                    g.drawLine((int) arrow[0], (int) arrow[1], (int) arrow[4], (int) arrow[5]);
-                }
-            }
+            drawArrow(g, p, arrow, filledArrows);
         }
         g.drawLine((int) (sx - offsetX), (int) (sy - offsetY), (int) (ex + offsetX), (int) (ey + offsetY));
         return true;
+    }
+
+    /**
+     * Draws a Reverse + one-way pair as the map does: one line in its own colour, then the
+     * one-way arrow towards the end node and the reverse arrow back towards the start node,
+     * base to base in the centred style. The Controls &amp; Legend panel and the link preview use it.
+     *
+     * @param arrows false to draw the line alone, as the map does when nodes are too small for arrows
+     * @return false when the two nodes are too close to draw anything
+     */
+    public static boolean drawReverseOneWayPair(Graphics2D g, Polygon p, int sx, int sy, int ex, int ey, double scaledNodeSize,
+                                               double arrowBase, boolean filledArrows, boolean arrows,
+                                               Color line, Color forward, Color back) {
+        double distance = Math.hypot(ex - sx, ey - sy);
+        if (distance < 1) return false;
+        double ox = scaledNodeSize * 0.5 * (sx - ex) / distance, oy = scaledNodeSize * 0.5 * (sy - ey) / distance;
+        g.setColor(line);
+        g.drawLine((int) (sx - ox), (int) (sy - oy), (int) (ex + ox), (int) (ey + oy));
+        if (!arrows) return true;
+        double radius = scaledNodeSize * 0.5, length = arrowBase * 0.7;
+        g.setColor(forward);
+        drawArrow(g, p, bCentredArrows ? ArrowHead.centred(sx, sy, ex, ey, radius, length, true)
+                : ArrowHead.compute(sx, sy, ex, ey, radius, length, false), filledArrows);
+        g.setColor(back);
+        drawArrow(g, p, bCentredArrows ? ArrowHead.centred(ex, ey, sx, sy, radius, length, true)
+                : ArrowHead.compute(ex, ey, sx, sy, radius, length, false), filledArrows);
+        return true;
+    }
+
+    private static void drawArrow(Graphics2D g, Polygon p, double[] arrow, boolean filled) {
+        if (arrow == null) return;
+        if (filled) {
+            p.addPoint((int) arrow[0], (int) arrow[1]);
+            p.addPoint((int) arrow[2], (int) arrow[3]);
+            p.addPoint((int) arrow[4], (int) arrow[5]);
+            g.fillPolygon(p);
+            p.reset();
+        } else {
+            g.drawLine((int) arrow[0], (int) arrow[1], (int) arrow[2], (int) arrow[3]);
+            g.drawLine((int) arrow[0], (int) arrow[1], (int) arrow[4], (int) arrow[5]);
+        }
     }
 }
