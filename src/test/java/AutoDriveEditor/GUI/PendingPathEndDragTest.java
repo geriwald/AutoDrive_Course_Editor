@@ -377,6 +377,23 @@ public class PendingPathEndDragTest {
     }
 
     @Test
+    public void aCurveDraggedOntoARoadGetsTheTangentControlPointLive() {
+        // a on a road going east, c on a road going north: the roads cross at (20, 0)
+        MapNode west = node(10, -40, 0), south = node(11, 20, 80), cc = node(12, 20, 40);
+        LinkKinds.set(west, a, LinkType.ONE_WAY);
+        LinkKinds.set(south, cc, LinkType.ONE_WAY);
+        ToolSettings.setShape(ToolSettings.Shape.CURVE);
+        pendingToNewNode();
+        press(at(-20, 30));
+        dragTo(at(0, 35));
+        dragTo(at(cc));
+        assertTrue(path(0).getEnd().is(cc));
+        assertNotNull("the tangent rule while dragging", path(0).getCurve().getTangentControlPoint());
+        release(at(cc));
+        assertNotNull(path(0).getCurve().getTangentControlPoint());
+    }
+
+    @Test
     public void aCurveKeepsTheHandlesTheUserMoved() {
         ToolSettings.setShape(ToolSettings.Shape.CURVE);
         pendingToNewNode();
