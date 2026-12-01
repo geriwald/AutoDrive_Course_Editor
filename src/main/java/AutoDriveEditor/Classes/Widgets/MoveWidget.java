@@ -311,7 +311,7 @@ public class MoveWidget extends WidgetBase {
                 if (curveManager.isControlNode(node)) {
                     // let the curve code move the control node
                     CurveManager.CurveInfo curve = curveManager.getCurveNode(node);
-                    if (curve != null) curve.getCurve().moveControlNodeBy(node, diffX, diffY, false);
+                    if (curve != null) curve.getCurve().moveControlNodeBy(node, diffX, diffY);
                 }
                 // updateWidget all curves, just in case multiple curves are using the same node
                 curveManager.updateAllCurves();

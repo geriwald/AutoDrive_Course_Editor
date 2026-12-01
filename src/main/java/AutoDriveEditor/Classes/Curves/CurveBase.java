@@ -45,7 +45,6 @@ import static AutoDriveEditor.XMLConfig.EditorXML.*;
 abstract class CurveBase implements CurveInterface {
 
     protected Map<Integer, MapNode> controlPointsMap;
-    protected Map<MapNode, Point2D.Double> virtualControlPointMap;
 
     private final LinkedList<MapNode> curvePreviewNodesList;
     private final ArrayList<Connection> curvePreviewConnectionList;
@@ -74,7 +73,6 @@ abstract class CurveBase implements CurveInterface {
         this.curvePreviewConnectionList = new ArrayList<>();
         this.curveType = Connection.ConnectionType.REGULAR;
         controlPointsMap = new HashMap<>();
-        virtualControlPointMap = new HashMap<>(getMaxControlPoints());
         initCurve();
     }
 
@@ -113,14 +111,15 @@ abstract class CurveBase implements CurveInterface {
     }
 
     @Override
-    public void moveControlNodeBy(MapNode node, double diffX, double diffY, boolean applyScaling) {}
+    public void moveControlNodeBy(MapNode node, double diffX, double diffY) {}
 
     /**
-     * Default direct drag: move the point like the move widget does, then refresh the preview.
+     * Default direct drag: the point goes where the mouse takes it, like with the move widget,
+     * then the preview follows.
      */
     @Override
     public void dragControlPoint(MapNode node, double diffX, double diffZ, int mouseX, int mouseY) {
-        moveControlNodeBy(node, diffX, diffZ, true);
+        moveControlNodeBy(node, diffX, diffZ);
         updateCurve();
     }
 
@@ -146,7 +145,6 @@ abstract class CurveBase implements CurveInterface {
     @Override
     public void cancelCurve() {
         controlPointsMap.clear();
-        virtualControlPointMap.clear();
         curvePreviewNodesList.clear();
         //startNode = null;
     }

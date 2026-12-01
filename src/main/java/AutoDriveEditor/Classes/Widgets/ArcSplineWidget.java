@@ -87,7 +87,7 @@ public class ArcSplineWidget extends MoveWidget {
                 }
                 if (rotationDiff != null) moveWidgetWorldPosBy(rotationDiff.getX(), rotationDiff.getY());
             } else if (currentAnchor.isSpecialNode()) {
-                curve.moveControlNodeBy(currentAnchor, diff.getX(), diff.getY(), false);
+                curve.moveControlNodeBy(currentAnchor, diff.getX(), diff.getY());
                 moveWidgetWorldPosBy(diff.getX(), diff.getY());
                 curve.updateCurve();
             }

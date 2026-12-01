@@ -99,7 +99,7 @@ public class PendingCurveControlPointsTest {
         PendingPathSet set = curves(1, 2);
         BezierCurve curve = set.getLinks().get(0).getCurve();
         MapNode first = curve.getActiveControlPoints().get(0);
-        curve.moveControlNodeBy(first, 3, 4, false);
+        curve.moveControlNodeBy(first, 3, 4);
         double x = first.x, z = first.z;
         set.setControlPoints(1);
         assertEquals(1, curve.getActiveControlPoints().size());

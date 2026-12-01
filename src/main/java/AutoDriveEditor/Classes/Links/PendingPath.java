@@ -20,7 +20,7 @@ public final class PendingPath {
     private LinkEnd start;
     private LinkEnd end;
     private BezierCurve curve;
-    private List<Point2D[]> savedHandles;
+    private List<Point2D> savedHandles;
 
     public PendingPath(LinkEnd start, LinkEnd end) {
         this.start = start;
@@ -83,7 +83,7 @@ public final class PendingPath {
         if (atStart) start = e; else end = e;
         if (curve == null) return;
         int count = curve.getNumCurrentControlPoints();
-        List<Point2D[]> kept = curve.isHandlesMovedByUser() ? curve.getHandlePositions() : null;
+        List<Point2D> kept = curve.isHandlesMovedByUser() ? curve.getHandlePositions() : null;
         curve = null;
         savedHandles = kept;
         makeCurve(count);

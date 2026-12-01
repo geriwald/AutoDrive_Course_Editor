@@ -2,6 +2,7 @@ package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 import AutoDriveEditor.AutoDriveEditor;
+import AutoDriveEditor.Classes.Curves.CurveSpacing;
 import AutoDriveEditor.Classes.Links.PendingPath;
 import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
@@ -24,6 +25,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.InputEvent;
 import java.awt.event.MouseEvent;
+import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -166,6 +168,34 @@ public class PendingPathsTest {
         MapNode back = link.getCurve().getActiveControlPoints().get(0);
         assertEquals(movedX, back.x, 1e-6);
         assertEquals(movedZ, back.z, 1e-6);
+    }
+
+    @Test
+    public void aDraggedHandleStaysUnderTheMouseAndIsTheBezierControlPoint() {
+        ToolSettings.setShape(ToolSettings.Shape.CURVE);
+        leftClick(a);
+        leftClick(b);
+        assertTrue(LinkButton.escape());
+        PendingPath link = LinkButton.pendingPaths().get(0);
+        MapNode handle = link.getCurve().getActiveControlPoints().get(0);
+        Point centre = MapPanel.worldPosToScreenPos(handle.x, handle.z);
+        // grabbed off its centre: the offset is kept all along the drag
+        Point grab = new Point(centre.x + 2, centre.y - 1);
+        Point drop = new Point(grab.x + 200, grab.y + 120);
+        drag(grab, drop);
+        Point after = MapPanel.worldPosToScreenPos(handle.x, handle.z);
+        assertEquals(centre.x + 200, after.x, 1);
+        assertEquals(centre.y + 120, after.y, 1);
+        // the curve is the Bézier of start, the handle shown and end
+        java.util.List<Point2D> controls = Arrays.asList(link.getCurve().getStartNode().getWorldPosition2D(),
+                handle.getWorldPosition2D(), link.getCurve().getEndNode().getWorldPosition2D());
+        for (Point2D p : link.intermediates(0.5)) {
+            double best = Double.MAX_VALUE;
+            for (int i = 0; i <= 20000; i++) {
+                best = Math.min(best, p.distance(CurveSpacing.bezierPoint(controls, i / 20000.0)));
+            }
+            assertEquals("node " + p + " is off the Bézier of the handle", 0, best, 0.002);
+        }
     }
 
     private void drag(Point from, Point to) {

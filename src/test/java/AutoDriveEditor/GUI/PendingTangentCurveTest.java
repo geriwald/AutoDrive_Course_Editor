@@ -131,7 +131,7 @@ public class PendingTangentCurveTest {
         set.add(new PendingPath(LinkEnd.at(a), LinkEnd.at(b)));
         BezierCurve curve = set.getLinks().get(0).getCurve();
         MapNode handle = curve.getActiveControlPoints().get(0);
-        curve.moveControlNodeBy(handle, -5, 7, false);
+        curve.moveControlNodeBy(handle, -5, 7);
         set.setCurves(false, 1);
         set.setCurves(true, 1);
         assertHandle(35, 7, set.getLinks().get(0).getCurve().getActiveControlPoints().get(0));

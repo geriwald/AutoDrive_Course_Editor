@@ -9,7 +9,6 @@ import java.awt.geom.Point2D;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Map;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
@@ -22,9 +21,6 @@ import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
 import static AutoDriveEditor.XMLConfig.EditorXML.curveControlPointDefault;
 
 public class BezierCurve extends CurveBase {
-
-    // a dragged handle moves its virtual point this many times as far (the former Curves tab setting, Q13)
-    static final int CONTROL_POINT_MOVE_SCALER = 3;
 
     public static final String CURVE_TYPE_BEZIER = "Bezier";
 
@@ -112,52 +108,37 @@ public class BezierCurve extends CurveBase {
     public int getMaxControlPoints() { return 4;}
 
     /**
-     * Move the specified MapNode by the specified distance.
-     * @param controlNode The MapNode to move
-     * @param diffX The distance to move in the X direction
-     * @param diffY The distance to move in the Z direction
-     * @param applyScaling If true, apply the CONTROL_POINT_MOVE_SCALER to the movement
+     * Moves a handle by the given distance. The handle is the Bézier control point itself:
+     * the curve always runs through the handles as they are shown.
+     *
+     * @param controlNode the handle to move
+     * @param diffX       the distance to move in the X direction
+     * @param diffY       the distance to move in the Z direction
      */
     @Override
-    public void moveControlNodeBy(MapNode controlNode, double diffX, double diffY, boolean applyScaling) {
-        for (Map.Entry<Integer, MapNode> entry : controlPointsMap.entrySet()) {
-            if (entry.getValue().equals(controlNode)) {
-                if (diffX != 0 || diffY != 0) handlesMovedByUser = true;
-                controlNode.x = roundUpDoubleToDecimalPlaces(controlNode.x + diffX, 3);
-                controlNode.z = roundUpDoubleToDecimalPlaces(controlNode.z + diffY, 3);
-
-                Point2D oldLocation = virtualControlPointMap.get(controlNode);
-                double adjustX = (applyScaling) ? (diffX * CONTROL_POINT_MOVE_SCALER) : diffX;
-                double adjustY = (applyScaling) ? (diffY * CONTROL_POINT_MOVE_SCALER) : diffY;
-                double newX = oldLocation.getX() + adjustX;
-                double newY = oldLocation.getY() + adjustY;
-                virtualControlPointMap.get(controlNode).setLocation(newX, newY);
-                return;
-            }
-        }
+    public void moveControlNodeBy(MapNode controlNode, double diffX, double diffY) {
+        if (!controlPointsMap.containsValue(controlNode)) return;
+        if (diffX != 0 || diffY != 0) handlesMovedByUser = true;
+        controlNode.x = roundUpDoubleToDecimalPlaces(controlNode.x + diffX, 3);
+        controlNode.z = roundUpDoubleToDecimalPlaces(controlNode.z + diffY, 3);
     }
 
     /** True once the user moved a handle: the handles then stay where they are. */
     public boolean isHandlesMovedByUser() { return handlesMovedByUser; }
 
-    /** The positions of every handle, the hidden ones too: each is {shown point, virtual point}. */
-    public java.util.List<Point2D[]> getHandlePositions() {
-        java.util.List<Point2D[]> list = new ArrayList<>();
-        for (int i = 0; i < getMaxControlPoints(); i++) {
-            MapNode node = controlPointsMap.get(i);
-            Point2D virtual = virtualControlPointMap.get(node);
-            list.add(new Point2D[]{new Point2D.Double(node.x, node.z), new Point2D.Double(virtual.getX(), virtual.getY())});
-        }
+    /** The positions of every handle, the hidden ones too. */
+    public List<Point2D> getHandlePositions() {
+        List<Point2D> list = new ArrayList<>();
+        for (int i = 0; i < getMaxControlPoints(); i++) list.add(controlPointsMap.get(i).getWorldPosition2D());
         return list;
     }
 
     /** Puts the handles back where {@link #getHandlePositions()} found them, as moved by the user. */
-    public void setHandlePositions(java.util.List<Point2D[]> positions) {
+    public void setHandlePositions(List<Point2D> positions) {
         for (int i = 0; i < getMaxControlPoints() && i < positions.size(); i++) {
             MapNode node = controlPointsMap.get(i);
-            node.x = positions.get(i)[0].getX();
-            node.z = positions.get(i)[0].getY();
-            virtualControlPointMap.get(node).setLocation(positions.get(i)[1]);
+            node.x = positions.get(i).getX();
+            node.z = positions.get(i).getY();
         }
         handlesMovedByUser = true;
         refreshPreview();
@@ -171,9 +152,7 @@ public class BezierCurve extends CurveBase {
     @Override
     protected void initControlPoints() {
         for (int i=0; i < getMaxControlPoints(); i++) {
-            MapNode controlPoint = createControlNode(this.startNode.x, this.startNode.z);
-            controlPointsMap.put(i, controlPoint);
-            virtualControlPointMap.put(controlPoint, new Point2D.Double(controlPoint.x, controlPoint.z));
+            controlPointsMap.put(i, createControlNode(this.startNode.x, this.startNode.z));
         }
         layoutDefaultHandles(curveControlPointDefault);
     }
@@ -192,7 +171,6 @@ public class BezierCurve extends CurveBase {
             MapNode controlPoint = controlPointsMap.get(i);
             controlPoint.x = roundUpDoubleToDecimalPlaces(pos.getX(), 3);
             controlPoint.z = roundUpDoubleToDecimalPlaces(pos.getY(), 3);
-            virtualControlPointMap.get(controlPoint).setLocation(controlPoint.x, controlPoint.z);
         }
     }
 
@@ -242,7 +220,7 @@ public class BezierCurve extends CurveBase {
         getCurvePreviewNodesList().clear();
         List<Point2D> controls = new ArrayList<>();
         controls.add(startNode.getWorldPosition2D());
-        for (int i = 0; i < getNumCurrentControlPoints(); i++) controls.add(virtualControlPointMap.get(controlPointsMap.get(i)));
+        for (int i = 0; i < getNumCurrentControlPoints(); i++) controls.add(controlPointsMap.get(i).getWorldPosition2D());
         controls.add(endNode.getWorldPosition2D());
 
         List<Point2D> points = AdaptiveSpacing.intermediates(t -> CurveSpacing.bezierPoint(controls, t), getNodeSpacing(), CurveSpacing.MIN_SEGMENTS);
@@ -341,22 +319,14 @@ public class BezierCurve extends CurveBase {
         handleSide = -handleSide;
         // swap the control points
         for (int i = 0; i < getNumCurrentControlPoints() / 2; i++) {
-            // Get the control nodes to swap
             MapNode nodeA = controlPointsMap.get(i);
-            Point2D nodeAVirtual = virtualControlPointMap.get(nodeA);
             MapNode nodeB = controlPointsMap.get(getNumCurrentControlPoints() - i - 1);
-            Point2D nodeBVirtual = virtualControlPointMap.get(nodeB);
-
-            // Swap their positions
             double tempX = nodeA.x;
             double tempZ = nodeA.z;
-            Point2D.Double tempPoint = new Point2D.Double(nodeAVirtual.getX(), nodeAVirtual.getY());
             nodeA.x = nodeB.x;
             nodeA.z = nodeB.z;
-            nodeAVirtual.setLocation(nodeBVirtual.getX(), nodeBVirtual.getY());
             nodeB.x = tempX;
             nodeB.z = tempZ;
-            nodeBVirtual.setLocation(tempPoint.getX(), tempPoint.getY());
         }
         updateCurve();
     }

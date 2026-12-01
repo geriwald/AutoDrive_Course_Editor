@@ -170,10 +170,9 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
      * @param controlPoint The control point to move.
      * @param diffX        The difference in x coordinate.
      * @param diffY        The difference in y coordinate.
-     * @param applyScaling Whether to apply scaling to the movement.
      */
     @Override
-    public void moveControlNodeBy(MapNode controlPoint, double diffX, double diffY, boolean applyScaling) {
+    public void moveControlNodeBy(MapNode controlPoint, double diffX, double diffY) {
         if (controlPoint == centreNode) {
             for (Map.Entry<Integer, MapNode> entry : controlPointsMap.entrySet()) {
                 MapNode entryNode = entry.getValue();
@@ -199,7 +198,7 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
         } else if (node == endAngleNode) {
             rotateEndNode(node, mouseX, mouseY);
         } else {
-            moveControlNodeBy(node, diffX, diffZ, false);
+            moveControlNodeBy(node, diffX, diffZ);
         }
         updateCurve();
     }

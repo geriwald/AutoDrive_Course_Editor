@@ -419,7 +419,7 @@ public class PendingPathEndDragTest {
         click(at(b));
         assertTrue(LinkButton.escape());
         MapNode handle = path(0).getCurve().getActiveControlPoints().get(0);
-        path(0).getCurve().moveControlNodeBy(handle, b.x - handle.x, b.z - handle.z, false);
+        path(0).getCurve().moveControlNodeBy(handle, b.x - handle.x, b.z - handle.z);
         assertEquals(PressTarget.CONTROL_POINT, ControlPointDragger.targetAt(at(b).x, at(b).y));
         drag(at(b), at(20, 40));
         assertTrue("the end stays on b", path(0).getEnd().is(b));

@@ -150,7 +150,7 @@ After this cleanup `GameControlsController` keeps only the node move, and
 | Curves (whole tab, `GUI/Config/Tabs/CurvesTab.java`) | — | **Remove the tab** (Géraud's decision). Rows below. | — |
 | Curves › Default Priority, Default Type | `CurveNodeDefaultPriority`, `CurveDefaultConnection` | **Remove.** The Tool panel's node type and link type are shared by straight and curved links and remember the last choice. The old keys seed the new keys once (section 9). Today nothing outside `CurvesTab` and `EditorXML` reads them. | Last choice in the Tool panel. |
 | Curves › Maximum Nodes, Default Nodes | `CurveSliderMaximum`, `CurveSliderDefault` | **Remove.** They are already dead: only `CurvesTab` and `EditorXML` read them. "Maximum Nodes" caps nothing today. A curve's node count is `CurveSpacing.segmentCount(length, spacing) = max(MIN_SEGMENTS, round(length / spacing))`, and the spacing is clamped to 1–50 m by `NodeSpacing.clamp`, so the only bound is one node per metre of curve. No new cap is added (Q13). | — |
-| Curves › Control Point Movement Scaler | `ControlPointMoveScaler` | **Remove the field**, keep the behaviour: the direct drag still uses it (`CurveBase.dragControlPoint` → `BezierCurve.moveControlNodeBy(…, true)`), so the value becomes the constant 3, today's default. The key is ignored (Q13). | Constant 3. |
+| Curves › Control Point Movement Scaler | `ControlPointMoveScaler` | **Remove the field.** The key is ignored (Q13). Amended 2026-12-01 (Géraud): the scaler is gone too. It moved a hidden "virtual" control point 3 times as far as the handle drawn on the map, so the curve depended on how far the handle had moved from its first position. The handle is now the Bézier control point itself (section 3.5). | — |
 | (no UI) | `NumControlPoints`, `MaxControlPoints` | **Keep.** The Tool panel shows the choice and remembers the last one in `NumControlPoints`. | Unchanged. |
 | Move Widget tab ("Move Widget Options": axis, arrows, free move, colour; `MoveWidgetTab`, `MoveWidgetPreviewPanel`) | `AxisLength`, `AxisWidth`, `X_AxisColor`, `Y_AxisColor`, `ArrowLength`, `ArrowWidth`, `X_Direction`, `Y_Direction`, `FreeMoveLocation`, `FreeMoveOffsetX`, `FreeMoveOffsetY`, `FreeMoveType`, `FreeMoveStyle`, `FreeMoveSize`, `FreeMoveDefaultSmall`, `FreeMoveDefaultMedium`, `FreeMoveDefaultLarge`, `FreeMoveColor` | **Remove** with the widget (section 2.8). Keys ignored, not written. | — |
 | Editor › Interpolate Zoom In/Out | `InterpolateZoom` | **Remove the checkbox** and fix the animation (section 2.7, Q14). | Smooth zoom always on. |
@@ -448,6 +448,7 @@ Cancel (Q17).
 | A pending path ends on another pending path's line (Q2) | The insertion is done on Apply, after that link is written, so the T junction lands on its final nodes. |
 | The settings change while a link is being drawn (start picked, no end yet) | They apply to it too; its preview updates. |
 | Flip direction button (amended 2026-12-01: was "Reverse direction"; same word and icon as the Flip tool) | Acts on every pending path, like every other panel setting (Q18). |
+| Dragging a curve handle (amended 2026-12-01, Q13) | The handle is the Bézier control point the curve uses; nothing hidden is kept. It moves exactly with the pointer and keeps the offset at which it was grabbed. The curve is always the Bézier of start, the handles as shown and end, whatever path the drag took. The move widget and the experimental Arc tool move their points by the same absolute distance. |
 | Right click / Esc with paths pending | The ladder of section 6.1: the path being drawn is dropped; the pending paths stay pending on a right click and are cancelled by Esc. |
 | The user picks another tool while links are pending | The pending paths are applied first, as one undo step (Q19). |
 | Save while links are pending | They are applied first, then the file is saved. |
@@ -739,7 +740,7 @@ All in `XMLConfig/EditorXML.java`, read once at start-up; nothing else changes i
 | `<Shortcut … Key Modifier>` | adds `AltKey`, `AltModifier` | Absent: the action's default alternate (Backspace for Delete, none elsewhere). Written for every action. |
 | Move widget keys (section 2.5) | — | Ignored, not written. |
 | `InterpolateZoom` | — | Ignored, not written (Q14). |
-| `ControlPointMoveScaler` | — | Ignored, not written; the constant 3 applies (Q13). |
+| `ControlPointMoveScaler` | — | Ignored, not written; no scaler remains (Q13, amended). |
 | Saved current tool | — | None is saved today; the editor starts in Select. |
 
 The Node tool's type and the Link tool's node type are one shared value (`ToolNodeType`), so a
@@ -925,6 +926,10 @@ the Tool panel and can start at once; 12 must follow 7 (the right drag is the on
     point movement scaler fixed at 3?** Recommendation: yes to both. "Maximum Nodes" caps nothing
     today, and nobody is known to change the scaler.
     **Decided:** the recommendation. (Géraud, 2026-12-01)
+    **Amended 2026-12-01 (Géraud):** dragging a handle felt wrong, because the curve followed a
+    hidden point moved 3 times as far as the handle. The scaler is removed: a dragged handle stays
+    under the pointer (with the offset at which it was grabbed), and the curve is always the
+    Bézier of the handles shown, whatever the drag history (section 3.5).
 14. **Interpolate zoom: remove the checkbox and keep a fixed smooth zoom, or rename it "Smooth
     zoom"?** Recommendation: remove the checkbox and fix the animation (section 2.7 describes two
     suspected bugs: the zoom jumps without animating, and fast wheel steps can be lost).

@@ -32,7 +32,7 @@ public interface CurveInterface {
 
     void initCurve();
 
-    void moveControlNodeBy(MapNode node, double diffX, double diffY, boolean applyScaling);
+    void moveControlNodeBy(MapNode node, double diffX, double diffY);
 
     /**
      * Moves a control point that the user drags directly with the mouse.
