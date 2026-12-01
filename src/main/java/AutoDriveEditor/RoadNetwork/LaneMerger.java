@@ -27,8 +27,8 @@ public final class LaneMerger {
     public static final double ANCHOR_MERGE = 1.0;
     /** The midline is kept as one midpoint every this many metres. */
     public static final double MID_STEP = 2.0;
-    /** Near an end, midpoints within twice the lanes' distance of the end node are dropped, at least this. */
-    public static final double MIN_BLEND = 4.0;
+    /** Near an end, midpoints within this distance of the end node are dropped, so the curve eases into it (2 x the gap). */
+    public static final double BLEND = 2 * LaneMatcher.MAX_GAP;
     /** A route between the two end nodes of one end, outside the lanes: at most this many links. */
     public static final int ROUTE_LINKS = 3;
 
@@ -193,17 +193,17 @@ public final class LaneMerger {
             knots.addAll(corners);
 
             // the midline, one point every MID_STEP, none near the end nodes, anchors or corners
-            double blendStart = blend(match.width(0)), blendEnd = blend(match.width(match.size() - 1));
             double next = 0;
             for (int i = 0; i < mids.size(); i++) {
                 if (cum[i] < next) continue;
                 next = cum[i] + MID_STEP;
                 double[] m = mids.get(i);
-                if (Math.hypot(m[0] - startKeeper.x, m[2] - startKeeper.z) < blendStart) continue;
-                if (Math.hypot(m[0] - endKeeper.x, m[2] - endKeeper.z) < blendEnd) continue;
+                if (Math.hypot(m[0] - startKeeper.x, m[2] - startKeeper.z) < BLEND) continue;
+                if (Math.hypot(m[0] - endKeeper.x, m[2] - endKeeper.z) < BLEND) continue;
                 boolean near = false;
                 for (Knot k : knots) {
-                    double clear = k.corner ? Math.max(MID_STEP, match.width(i)) : MID_STEP / 2;
+                    // a midpoint close to a knot would bend the curve there: a full step away from anchors
+                    double clear = k.corner ? Math.max(MID_STEP, match.width(i)) : MID_STEP;
                     if (Math.abs(k.s - cum[i]) < clear) near = true;
                 }
                 if (near) continue;
@@ -322,10 +322,6 @@ public final class LaneMerger {
                 at = new double[]{p[0], p[1], p[2], 0, match.onGround(0) ? 1 : 0};
             }
             return at;
-        }
-
-        private double blend(double width) {
-            return Math.max(MIN_BLEND, Math.min(LaneMatcher.MAX_TAIL, 2 * width));
         }
 
         // the terrain where both lanes lay on it, else the lanes' mean height
