@@ -226,6 +226,20 @@ public class ToolPanelV3Test {
         assertTrue(shown(speed, p));
     }
 
+    @Test
+    public void theSelectPagePathIsARowWithResampleInTheCardsColumn() {
+        ToolPanel p = panelFor("MultiSelectButton");
+        Runnable refresh = (Runnable) p.getOptionsPage().getClientProperty("refresh");
+        MultiSelectManager.addToMultiSelectList(node(31, 0, 0));
+        refresh.run();
+        OptionRow path = row(p, "toolpanel_path_label");
+        assertNotNull(path);
+        assertEquals("Path", path.getLabel().getText());
+        assertTrue(all(path, JButton.class).contains((JButton) p.getOptionsPage().getClientProperty("resampleButton")));
+        assertTrue("no heading rule", all(p.getOptionsPage(), JSeparator.class).isEmpty());
+        assertTrue(shown(path, p));
+    }
+
     // --- 5. Cancel and Apply with their key caps ---
 
     @Test

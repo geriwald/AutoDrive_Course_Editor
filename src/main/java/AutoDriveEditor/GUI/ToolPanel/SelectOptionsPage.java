@@ -24,8 +24,9 @@ public class SelectOptionsPage extends JPanel {
 
     private final JLabel count = new JLabel();
     private final SpeedRow speedRow = new SpeedRow();
-    private final JPanel pathSection = new JPanel(new MigLayout("wrap 1, insets 4 0 0 0, gap 0 4, hidemode 3", "[grow, fill]"));
+    private final JPanel pathSection = new JPanel(new MigLayout("wrap 1, insets 0, gap 0 6, hidemode 3", "[grow, fill]"));
     private final JButton resample;
+    private final OptionRow pathRow;
     private final JPanel pendingSection = new JPanel(new MigLayout("wrap 1, insets 0, gap 0 4, hidemode 3", "[grow, fill]"));
     private final JLabel summary = new JLabel(), slowest = new JLabel();
     // the selection changes once per node during an area drag: the Resample button waits for the end
@@ -48,19 +49,16 @@ public class SelectOptionsPage extends JPanel {
 
         refresh.setRepeats(false);
         pathSection.setOpaque(false);
-        JPanel head = new JPanel(new MigLayout("insets 0, gap 6 0", "[][grow, fill]", "[center]"));
-        head.setOpaque(false);
-        JLabel title = new JLabel(getLocaleString("toolpanel_path_label"));
-        title.setFont(ToolPanel.textFont().deriveFont(Font.BOLD));
-        head.add(title);
-        head.add(new JSeparator());
-        pathSection.add(head);
-
         resample = new ToolToolTip.Button(ResamplePreview.buttonText(1), null);
         ToolToolTip.install(resample, getLocaleString("toolpanel_name_Resample"), getLocaleString("help_action_Resample_what"),
                 shortcutOf(ShortcutManager.ShortcutID.RESAMPLE_PATH_SHORTCUT), null);
         resample.addActionListener(e -> ResamplePreview.start());
-        pathSection.add(resample, "growx 0");
+        // a row like the others: "Path" in the label column, Resample in the cards' column
+        JPanel resampleCell = new JPanel(new MigLayout("insets 0, gap 0", "[]push", "[center]"));
+        resampleCell.setOpaque(false);
+        resampleCell.add(resample);
+        pathRow = new OptionRow("toolpanel_path_label", () -> -1, resampleCell);
+        pathSection.add(pathRow);
 
         pendingSection.setOpaque(false);
         summary.setFont(ToolPanel.textFont().deriveFont(Font.BOLD));
@@ -131,6 +129,7 @@ public class SelectOptionsPage extends JPanel {
         showSpeed();
         pendingSection.setVisible(false);
         resample.setVisible(true);
+        pathRow.setVisible(true);
         revalidate();
         repaint();
     }
@@ -144,6 +143,7 @@ public class SelectOptionsPage extends JPanel {
         }
         pathSection.setVisible(true);
         resample.setVisible(false);
+        pathRow.setVisible(false);
         pendingSection.setVisible(true);
         summary.setText(ResamplePreview.summary(plan));
         slowest.setText(ResamplePreview.slowestText(plan));
