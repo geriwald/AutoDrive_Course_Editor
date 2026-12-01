@@ -8,21 +8,22 @@ import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.Locale;
 
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
- * The Link tool's own options, under the Node type and Link type rows of the Tool panel: the
- * shape (Straight / Curve cards), the control points of a curve (number cards), the node spacing,
- * and the pending paths with Flip direction, Reset curve, Cancel and Apply (Apply is the primary button).
+ * The Link tool's page: Shape, Node type, Link type, then the control points of a curve; with
+ * paths pending, a plain line with their count, the Actions row (Flip direction, Reset curve), the
+ * Speed row of the pending curves, and Cancel and Apply. Everything on the page applies to the
+ * pending paths, so nothing there is styled as a section of its own.
  */
 public class LinkOptionsPage extends JPanel {
 
     private final OptionRow shapeRow;
     private final OptionRow curveSection;
-    private final JLabel slowest = new JLabel();
-    private final JPanel pendingSection = new JPanel(new MigLayout("wrap 1, insets 4 0 0 0, gap 0 4, hidemode 3", "[grow, fill]"));
+    private final SpeedRow speedRow = new SpeedRow();
+    // the rows that exist only while paths are pending; no heading, no rule
+    private final JPanel pendingSection = new JPanel(new MigLayout("wrap 1, insets 0, gap 0 6, hidemode 3", "[grow, fill]"));
     private final JLabel pendingLabel = new JLabel();
     private final JButton reset;
 
@@ -36,6 +37,8 @@ public class LinkOptionsPage extends JPanel {
                 new OptionCard(getLocaleString("toolpanel_shape_curve"), CardGlyphs.CURVE,
                         () -> ToolSettings.setShape(ToolSettings.Shape.CURVE)).describe("help_option_shape_curve_what"));
         add(shapeRow);
+        add(new NodeTypeChooser());
+        add(new LinkTypeChooser());
 
         OptionCard[] counts = new OptionCard[4];
         for (int i = 0; i < counts.length; i++) {
@@ -48,14 +51,9 @@ public class LinkOptionsPage extends JPanel {
         add(curveSection);
         putClientProperty("curveSection", curveSection);
 
-
         pendingSection.setOpaque(false);
-        JPanel head = new JPanel(new MigLayout("insets 0, gap 6 0", "[][grow, fill]", "[center]"));
-        head.setOpaque(false);
-        pendingLabel.setFont(ToolPanel.textFont().deriveFont(Font.BOLD));
-        head.add(pendingLabel);
-        head.add(new JSeparator());
-        pendingSection.add(head);
+        pendingLabel.setFont(ToolPanel.textFont());
+        pendingSection.add(pendingLabel, "gapleft " + (OptionRow.labelWidth() + 6));
         // the same word and icon as the Flip tool
         JButton reverse = new ToolToolTip.Button(getLocaleString("toolpanel_pending_reverse"),
                 AutoDriveEditor.Managers.IconManager.getSVGIcon(AutoDriveEditor.Managers.IconManager.BUTTON_FLIP_CONNECTION_ICON, 16, 16));
@@ -68,40 +66,23 @@ public class LinkOptionsPage extends JPanel {
         ToolToolTip.install(reset, getLocaleString("toolpanel_name_PendingReset"), getLocaleString("help_action_PendingReset_what"), "", null);
         reset.addActionListener(e -> LinkButton.resetPending());
         putClientProperty("resetButton", reset);
-        JPanel flipRow = new JPanel(new MigLayout("insets 0, gap 6 0, hidemode 3", "[][][grow]", "[center]"));
-        flipRow.setOpaque(false);
-        flipRow.add(reverse);
-        flipRow.add(reset);
-        slowest.setForeground(UIManager.getColor("Label.disabledForeground"));
-        slowest.setFont(ToolPanel.textFont());
-        flipRow.add(slowest, "gapleft 4, wmin 0");
-        pendingSection.add(flipRow);
-        JButton cancel = new ToolToolTip.Button(getLocaleString("toolpanel_pending_cancel"), null);
-        ToolToolTip.install(cancel, getLocaleString("toolpanel_name_PendingCancel"), getLocaleString("help_action_PendingCancel_what"),
-                shortcutOf(AutoDriveEditor.Managers.ShortcutManager.ShortcutID.CANCEL_SHORTCUT), null);
-        cancel.addActionListener(e -> LinkButton.cancelPending());
-        JButton apply = new ToolToolTip.Button(getLocaleString("toolpanel_pending_apply"), null);
-        // the primary action, filled with the accent like a default button
-        apply.putClientProperty("FlatLaf.style", "background: $Component.accentColor; foreground: #fff; "
-                + "borderColor: $Component.accentColor; focusedBorderColor: $Component.focusColor; hoverBackground: darken($Component.accentColor,6%); "
-                + "pressedBackground: darken($Component.accentColor,12%)");
-        ToolToolTip.install(apply, getLocaleString("toolpanel_name_PendingApply"), getLocaleString("controls_link_enter"),
-                shortcutOf(AutoDriveEditor.Managers.ShortcutManager.ShortcutID.APPLY_CURVE_SHORTCUT), null);
-        apply.addActionListener(e -> LinkButton.applyPending());
-        for (JButton b : new JButton[]{reverse, reset, cancel, apply}) {
+        for (JButton b : new JButton[]{reverse, reset}) {
             b.setRequestFocusEnabled(false);
             b.setFont(ToolPanel.textFont());
         }
-        apply.setFont(ToolPanel.textFont().deriveFont(Font.BOLD));
-        putClientProperty("cancelButton", cancel);
-        putClientProperty("applyButton", apply);
-        JPanel actions = new JPanel(new MigLayout("insets 0, gap 6 0", "push[][]"));
-        actions.setOpaque(false);
-        actions.add(cancel);
-        actions.add(apply);
-        pendingSection.add(actions);
-        add(pendingSection, "gaptop 2");
-        // a right click that keeps the pending paths flashes this section
+        JPanel buttons = new JPanel(new MigLayout("insets 0, gap 6 0, hidemode 3", "[][]push", "[center]"));
+        buttons.setOpaque(false);
+        buttons.add(reverse);
+        buttons.add(reset);
+        pendingSection.add(new OptionRow("toolpanel_actions_label", () -> -1, buttons));
+        pendingSection.add(speedRow);
+        ApplyCancel applyCancel = new ApplyCancel("help_action_PendingCancel_what", LinkButton::cancelPending,
+                "controls_link_enter", LinkButton::applyPending);
+        pendingSection.add(applyCancel.row, "gaptop 2");
+        putClientProperty("cancelButton", applyCancel.cancel);
+        putClientProperty("applyButton", applyCancel.apply);
+        add(pendingSection);
+        // a right click that keeps the pending paths flashes these rows
         Runnable flash = this::flashPending;
         LinkButton.addPendingFlashListener(flash);
         addHierarchyListener(e -> {
@@ -135,9 +116,8 @@ public class LinkOptionsPage extends JPanel {
                 turn = turns[i];
             }
         }
-        slowest.setVisible(curveSectionVisible());
-        slowest.setText(speed == Double.MAX_VALUE ? getLocaleString("panel_curve_slowest_none")
-                : String.format(Locale.ROOT, getLocaleString("panel_curve_slowest"), speed, turn));
+        speedRow.setVisible(curveSectionVisible());
+        speedRow.setSpeed(speed == Double.MAX_VALUE ? null : new AutoDriveEditor.GUI.Checks.NodeSpeed(turn));
     }
 
     private boolean curveSectionVisible() { return ToolSettings.getShape() == ToolSettings.Shape.CURVE; }
@@ -153,11 +133,6 @@ public class LinkOptionsPage extends JPanel {
         pendingSection.setVisible(n > 0);
         revalidate();
         repaint();
-    }
-
-    private static String shortcutOf(AutoDriveEditor.Managers.ShortcutManager.ShortcutID id) {
-        AutoDriveEditor.Classes.KeyBinds.Shortcut s = AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID(id);
-        return s == null ? "" : s.getShortcutString();
     }
 
     // the Pending section lights up in the accent colour for a moment

@@ -55,7 +55,7 @@ public class ToolSettingsRepaintTest {
             assertRepaints("control points", () -> LinkButton.setControlPoints(points == 2 ? 3 : 2));
             assertRepaints("flip direction", LinkButton::reversePending);
             SelectOptionsPage select = new SelectOptionsPage(() -> {});
-            for (OptionCard r : all(select, OptionCard.class)) if (!r.isSelected()) assertRepaints("selection shape", r::doClick);
+            for (OptionCard r : all(select, OptionCard.class).subList(0, 2)) if (!r.isSelected()) assertRepaints("selection shape", r::doClick);
             RotateOptionsPage rotate = new RotateOptionsPage();
             assertRepaints("rotate snap", () -> all(rotate, OptionCard.class).get(0).doClick());
             assertRepaints("rotate step", () -> {

@@ -7,6 +7,8 @@ import AutoDriveEditor.GUI.Buttons.ToolToolTip;
 import AutoDriveEditor.GUI.Help.GuidePanel;
 import AutoDriveEditor.GUI.ToolPanel.CardGlyphs;
 import AutoDriveEditor.GUI.View.DockablePanel;
+import AutoDriveEditor.GUI.View.ViewItem;
+import AutoDriveEditor.GUI.View.ViewState;
 import AutoDriveEditor.GUI.ToolPanel.OptionCard;
 import AutoDriveEditor.GUI.ToolPanel.OptionRow;
 import AutoDriveEditor.GUI.ToolPanel.ToolPanel;
@@ -38,6 +40,7 @@ public class OptionCardsTest {
     private boolean rect, snap;
     private int points;
     private Color green, blue, cyan, violet;
+    private boolean speedView;
 
     @Before
     public void save() {
@@ -52,6 +55,7 @@ public class OptionCardsTest {
         blue = EditorXML.colourConnectDual;
         cyan = EditorXML.colourConnectReverse;
         violet = EditorXML.colourConnectReverseOneWay;
+        speedView = EditorXML.bSpeedView;
     }
 
     @After
@@ -69,6 +73,9 @@ public class OptionCardsTest {
         EditorXML.colourConnectReverseOneWay = violet;
         LinkButton.cancelPending();
         AutoDriveEditor.buttonManager.deSelectAll();
+        // the Speed row's card switches the speed view: back off, with the shared toolbar's button
+        ViewState.setShown(ViewItem.SPEED_VIEW, speedView);
+        SharedToolbar.byId("SpeedViewButton").getButton().setSelected(speedView);
     }
 
     private static ToolPanel panelFor(String id) {
@@ -107,10 +114,10 @@ public class OptionCardsTest {
 
     @Test
     public void nodeAndLinkTypeRowsShowOnlyWhereTheyApplyThenTheToolsOwnOptions() {
-        assertEquals(Arrays.asList("toolpanel_node_type_label", "toolpanel_link_type_label", "toolpanel_shape_label"),
+        assertEquals("Link: Shape first (2026-12-01)", Arrays.asList("toolpanel_shape_label", "toolpanel_node_type_label", "toolpanel_link_type_label"),
                 rowKeys(panelFor("LinkButton")).subList(0, 3));
         assertEquals(Arrays.asList("toolpanel_node_type_label"), rowKeys(panelFor("NodeButton")));
-        assertEquals(Arrays.asList("toolpanel_selection_shape"), rowKeys(panelFor("MultiSelectButton")));
+        assertEquals(Arrays.asList("toolpanel_selection_shape", "toolpanel_speed_label"), rowKeys(panelFor("MultiSelectButton")));
         assertEquals(Arrays.asList("toolpanel_rotate_label"), rowKeys(panelFor("RotateButton")));
         assertEquals(Arrays.asList(), rowKeys(panelFor("CutLinkButton")));
         for (OptionRow r : all(panelFor("LinkButton"), OptionRow.class))
@@ -294,8 +301,8 @@ public class OptionCardsTest {
             JComponent page = SharedToolbar.byId("LinkButton").createToolOptions();
             JButton apply = (JButton) page.getClientProperty("applyButton");
             JButton cancel = (JButton) page.getClientProperty("cancelButton");
-            assertEquals("Apply (Enter)", apply.getText());
-            assertEquals("Cancel (Esc)", cancel.getText());
+            assertEquals("Apply", apply.getText());
+            assertEquals("Cancel", cancel.getText());
             Color accent = UIManager.getColor("Component.accentColor");
             assertTrue(near(centre(apply), accent));
             assertFalse(near(centre(cancel), accent));
@@ -353,6 +360,7 @@ public class OptionCardsTest {
         ToolPanel p = panelFor("LinkButton");
         for (OptionRow r : all(p, OptionRow.class)) {
             List<OptionCard> cards = r.getCards();
+            if (cards.isEmpty()) continue;
             ButtonGroup group = ((DefaultButtonModel) cards.get(0).getModel()).getGroup();
             for (OptionCard c : cards) {
                 assertTrue(c.isFocusable());

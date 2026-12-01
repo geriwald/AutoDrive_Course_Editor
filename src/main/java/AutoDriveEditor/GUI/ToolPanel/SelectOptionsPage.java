@@ -23,6 +23,7 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 public class SelectOptionsPage extends JPanel {
 
     private final JLabel count = new JLabel();
+    private final SpeedRow speedRow = new SpeedRow();
     private final JPanel pathSection = new JPanel(new MigLayout("wrap 1, insets 4 0 0 0, gap 0 4, hidemode 3", "[grow, fill]"));
     private final JButton resample;
     private final JPanel pendingSection = new JPanel(new MigLayout("wrap 1, insets 0, gap 0 4, hidemode 3", "[grow, fill]"));
@@ -42,6 +43,8 @@ public class SelectOptionsPage extends JPanel {
         count.setFont(ToolPanel.textFont());
         add(count, "gapleft " + (OptionRow.labelWidth() + 6));
         putClientProperty("selectionCount", count);
+        // from two selected nodes: the slowest corner among them, from the checks' background pass
+        add(speedRow);
 
         refresh.setRepeats(false);
         pathSection.setOpaque(false);
@@ -65,27 +68,12 @@ public class SelectOptionsPage extends JPanel {
         slowest.setFont(ToolPanel.textFont());
         pendingSection.add(summary, "wmin 0");
         pendingSection.add(slowest, "wmin 0");
-        JButton cancel = new ToolToolTip.Button(getLocaleString("toolpanel_pending_cancel"), null);
-        ToolToolTip.install(cancel, getLocaleString("toolpanel_name_PendingCancel"), getLocaleString("help_action_ResampleCancel_what"),
-                shortcutOf(ShortcutManager.ShortcutID.CANCEL_SHORTCUT), null);
-        cancel.addActionListener(e -> ResamplePreview.cancel());
-        JButton apply = new ToolToolTip.Button(getLocaleString("toolpanel_pending_apply"), null);
-        // the primary action, filled with the accent like a default button (as the Link tool's Apply)
-        apply.putClientProperty("FlatLaf.style", "background: $Component.accentColor; foreground: #fff; "
-                + "borderColor: $Component.accentColor; focusedBorderColor: $Component.focusColor; hoverBackground: darken($Component.accentColor,6%); "
-                + "pressedBackground: darken($Component.accentColor,12%)");
-        ToolToolTip.install(apply, getLocaleString("toolpanel_name_PendingApply"), getLocaleString("help_action_ResampleApply_what"),
-                shortcutOf(ShortcutManager.ShortcutID.APPLY_CURVE_SHORTCUT), null);
-        apply.addActionListener(e -> ResamplePreview.apply());
-        for (JButton b : new JButton[]{resample, cancel, apply}) {
-            b.setRequestFocusEnabled(false);
-            b.setFont(ToolPanel.textFont());
-        }
-        apply.setFont(ToolPanel.textFont().deriveFont(Font.BOLD));
-        JPanel actions = new JPanel(new MigLayout("insets 0, gap 6 0", "push[][]"));
-        actions.setOpaque(false);
-        actions.add(cancel);
-        actions.add(apply);
+        ApplyCancel applyCancel = new ApplyCancel("help_action_ResampleCancel_what", ResamplePreview::cancel,
+                "help_action_ResampleApply_what", ResamplePreview::apply);
+        resample.setRequestFocusEnabled(false);
+        resample.setFont(ToolPanel.textFont());
+        JButton cancel = applyCancel.cancel, apply = applyCancel.apply;
+        JPanel actions = applyCancel.row;
         pendingSection.add(actions);
         pathSection.add(pendingSection);
         add(pathSection, "gaptop 2");
@@ -140,6 +128,7 @@ public class SelectOptionsPage extends JPanel {
                 getLocaleString(paths > 0 ? "help_action_Resample_what" : "toolpanel_resample_none_tip"),
                 shortcutOf(ShortcutManager.ShortcutID.RESAMPLE_PATH_SHORTCUT), null);
         pathSection.setVisible(!MultiSelectManager.multiSelectList.isEmpty());
+        showSpeed();
         pendingSection.setVisible(false);
         resample.setVisible(true);
         revalidate();
@@ -160,6 +149,12 @@ public class SelectOptionsPage extends JPanel {
         slowest.setText(ResamplePreview.slowestText(plan));
         revalidate();
         repaint();
+    }
+
+    private void showSpeed() {
+        java.util.List<AutoDriveEditor.RoadNetwork.MapNode> selected = MultiSelectManager.multiSelectList;
+        speedRow.setVisible(selected.size() >= 2);
+        if (selected.size() >= 2) speedRow.setSpeed(SpeedRow.slowestOf(selected, AutoDriveEditor.GUI.Checks.ChecksRunner::speedOf));
     }
 
     private static String shortcutOf(ShortcutManager.ShortcutID id) {
