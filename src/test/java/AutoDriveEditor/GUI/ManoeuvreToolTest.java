@@ -5,6 +5,7 @@ import AutoDriveEditor.Classes.Links.LinkEnd;
 import AutoDriveEditor.Classes.Manoeuvres.ManoeuvreVehicle;
 import AutoDriveEditor.Classes.Manoeuvres.ReverseParkingPlan;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ManoeuvreButton;
+import AutoDriveEditor.GUI.Help.WrappedText;
 import AutoDriveEditor.GUI.ToolPanel.ManoeuvreOptionsPage;
 import AutoDriveEditor.GUI.ToolPanel.OptionRow;
 import AutoDriveEditor.Listeners.MouseListener;
@@ -295,7 +296,9 @@ public class ManoeuvreToolTest {
         ManoeuvreOptionsPage page = new ManoeuvreOptionsPage();
         OptionRow first = (OptionRow) page.getComponent(0);
         assertEquals("toolpanel_manoeuvre_label", first.getLabelKey());
-        assertTrue(labels(page).contains(getLocaleString("toolpanel_manoeuvre_more_soon")));
+        WrappedText soon = (WrappedText) page.getClientProperty("moreSoon");
+        assertEquals("wraps instead of being cut with an ellipsis", getLocaleString("toolpanel_manoeuvre_more_soon"), soon.getText());
+        assertEquals(UIManager.getColor("Label.disabledForeground"), soon.getForeground());
         OptionRow vehicles = null;
         for (Component c : page.getComponents()) if (c instanceof OptionRow && "toolpanel_vehicle_label".equals(((OptionRow) c).getLabelKey())) vehicles = (OptionRow) c;
         assertNotNull(vehicles);

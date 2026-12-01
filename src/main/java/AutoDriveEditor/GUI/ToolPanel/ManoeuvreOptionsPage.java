@@ -49,9 +49,12 @@ public class ManoeuvreOptionsPage extends JPanel {
         JPanel strip = new JPanel(new MigLayout("insets 0, gap 6 0", "[][grow]", "[center]"));
         strip.setOpaque(false);
         strip.add(reverseParking);
-        JLabel soon = dim();
-        soon.setText(getLocaleString("toolpanel_manoeuvre_more_soon"));
-        strip.add(soon, "wmin 0");
+        // dim text that wraps to a second line rather than ending in "…"
+        AutoDriveEditor.GUI.Help.WrappedText soon = new AutoDriveEditor.GUI.Help.WrappedText(getLocaleString("toolpanel_manoeuvre_more_soon"));
+        soon.setForeground(UIManager.getColor("Label.disabledForeground"));
+        soon.setFont(ToolPanel.textFont());
+        strip.add(soon, "wmin 0, growx");
+        putClientProperty("moreSoon", soon);
         manoeuvreRow = new OptionRow("toolpanel_manoeuvre_label", () -> 1, strip, reverseParking);
         add(manoeuvreRow);
 
