@@ -125,7 +125,7 @@ public class ToolPanel extends JPanel implements Scrollable {
     // a gesture of the bar: a hand cursor, a soft background under the pointer, a click shows its Help row
     private JComponent clickable(GestureGlyph glyph) {
         clearTooltips(glyph);
-        JPanel cell = new JPanel(new MigLayout("insets 2 3 2 3, gap 0", "[]", "[center]"));
+        CommandCell cell = new CommandCell(glyph.getRow());
         cell.setOpaque(false);
         cell.add(glyph);
         cell.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -143,6 +143,58 @@ public class ToolPanel extends JPanel implements Scrollable {
             }
         });
         return cell;
+    }
+
+    /** One command of the list: its glyph, clickable, with its Help Controls row as tooltip. */
+    public static final class CommandCell extends JPanel {
+        private final GestureRow row;
+
+        CommandCell(GestureRow row) {
+            super(new MigLayout("insets 2 3 2 3, gap 0", "[]", "[center]"));
+            this.row = row;
+            setToolTipText(getLocaleString(row.meaningKey));
+        }
+
+        public GestureRow getRow() { return row; }
+
+        @Override
+        public JToolTip createToolTip() {
+            JToolTip tip = new CommandToolTip(row);
+            tip.setComponent(this);
+            return tip;
+        }
+    }
+
+    /** The tooltip of a command: its Help row (glyph and meaning, the same data), then how to open the Help. */
+    static final class CommandToolTip extends JToolTip {
+        private static final int TEXT_WIDTH = 240;
+
+        CommandToolTip(GestureRow row) {
+            setLayout(new MigLayout("wrap 1, insets 6 8 6 8, gap 0 5", "[]"));
+            Color fg = UIManager.getColor("ToolTip.foreground");
+            JPanel line = new JPanel(new MigLayout("insets 0, gap 8 0", "[][" + TEXT_WIDTH + "!]", "[top]"));
+            line.setOpaque(false);
+            line.add(new GestureGlyph(row));
+            WrappedText meaning = new WrappedText(getLocaleString(row.meaningKey));
+            if (fg != null) meaning.setForeground(fg);
+            // measured at its own width, so the tooltip is as tall as its text
+            meaning.setSize(TEXT_WIDTH, 1);
+            line.add(meaning, "w " + TEXT_WIDTH + "!");
+            add(line);
+            JLabel hint = new JLabel(getLocaleString("toolpanel_command_tooltip_hint"));
+            hint.setForeground(UIManager.getColor("Label.disabledForeground"));
+            hint.setFont(hint.getFont().deriveFont(hint.getFont().getSize2D() * 0.9f));
+            add(hint);
+        }
+
+        @Override public Dimension getPreferredSize() { return getLayout().preferredLayoutSize(this); }
+
+        // the background and border of a tooltip, and the content above; no tip text of its own
+        @Override
+        protected void paintComponent(Graphics g) {
+            g.setColor(getBackground());
+            g.fillRect(0, 0, getWidth(), getHeight());
+        }
     }
 
     /** A thin, very light vertical line between two commands, with a little air on each side. */

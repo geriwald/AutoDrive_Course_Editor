@@ -6,6 +6,7 @@ import AutoDriveEditor.GUI.Help.GestureGlyph;
 import AutoDriveEditor.GUI.Help.GestureRow;
 import AutoDriveEditor.GUI.Help.LegendSymbols;
 import AutoDriveEditor.GUI.Help.WrappedText;
+import AutoDriveEditor.Locale.LocaleManager;
 import AutoDriveEditor.Managers.MultiSelectManager;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.GUI.ToolPanel.ToolPanel;
@@ -58,6 +59,25 @@ public class ToolPanelTest {
             assertEquals(24, panel.getIconLabel().getIcon().getIconWidth());
             List<LegendSymbols.KeyCaps> caps = all(name.getParent(), LegendSymbols.KeyCaps.class, new ArrayList<>());
             assertEquals(id + " shortcut caps", tool.getShortcutKey().isEmpty() ? 0 : 1, caps.size());
+        }
+    }
+
+    @Test
+    public void eachCommandHasATooltipWithItsHelpRow() {
+        ToolPanel panel = panelFor("NodeButton");
+        for (ToolPanel.CommandCell cell : all(panel.getGesturesBar(), ToolPanel.CommandCell.class, new ArrayList<>())) {
+            GestureRow row = cell.getRow();
+            String meaning = LocaleManager.getLocaleString(row.meaningKey);
+            assertEquals(meaning, cell.getToolTipText());
+            JToolTip tip = cell.createToolTip();
+            GestureGlyph glyph = all(tip, GestureGlyph.class, new ArrayList<>()).get(0);
+            assertSame("the same row as the Help table", row, glyph.getRow());
+            List<String> texts = new ArrayList<>();
+            for (WrappedText t : all(tip, WrappedText.class, new ArrayList<>())) texts.add(t.getText());
+            for (JLabel l : all(tip, JLabel.class, new ArrayList<>())) texts.add(l.getText());
+            assertTrue(texts.toString(), texts.contains(meaning));
+            assertTrue(texts.toString(), texts.contains("Click to open the Help panel"));
+            assertTrue(tip.getPreferredSize().width > 0 && tip.getPreferredSize().height > 0);
         }
     }
 
@@ -178,6 +198,7 @@ public class ToolPanelTest {
         panel.setControlHandler(shown::add);
         GestureGlyph glyph = all(panel.getGesturesBar(), GestureGlyph.class, new ArrayList<>()).get(1);
         Component target = glyph.getParent();
+        assertTrue(target instanceof ToolPanel.CommandCell);
         for (java.awt.event.MouseListener l : target.getMouseListeners()) {
             l.mouseClicked(new java.awt.event.MouseEvent(target, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 2, 2, 1, false, java.awt.event.MouseEvent.BUTTON1));
         }
