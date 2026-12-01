@@ -67,7 +67,13 @@ public class DockablePanel {
         scroll.getVerticalScrollBar().setUnitIncrement(16);
 
         frame = new JPanel(new BorderLayout());
-        frame.add(header, BorderLayout.NORTH);
+        // a thin rule in the theme's separator colour sets the title bar off from the content
+        JSeparator rule = new JSeparator();
+        rule.putClientProperty("FlatLaf.style", "height: 1; stripeIndent: 0");
+        JPanel titleBar = new JPanel(new BorderLayout());
+        titleBar.add(header, BorderLayout.CENTER);
+        titleBar.add(rule, BorderLayout.SOUTH);
+        frame.add(titleBar, BorderLayout.NORTH);
         frame.add(scroll, BorderLayout.CENTER);
         Color border = UIManager.getColor("Component.borderColor");
         frame.setBorder(BorderFactory.createMatteBorder(1, 1, 1, 1, border != null ? border : Color.GRAY));

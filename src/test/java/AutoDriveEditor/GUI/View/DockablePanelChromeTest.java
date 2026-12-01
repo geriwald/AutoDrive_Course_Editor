@@ -14,7 +14,7 @@ import java.util.List;
 
 import static org.junit.Assert.*;
 
-/** The title bar of every dockable panel: a pin to float or dock it. */
+/** The title bar of every dockable panel: a pin to float or dock it, and a rule under it. */
 public class DockablePanelChromeTest {
 
     @BeforeClass
@@ -79,5 +79,16 @@ public class DockablePanelChromeTest {
         boolean close = false;
         for (JButton b : find(header(panel()), JButton.class)) close |= "×".equals(b.getText());
         assertTrue(close);
+    }
+
+    @Test
+    public void aThinRuleSeparatesTheTitleBarFromTheContent() {
+        DockablePanel p = panel();
+        List<JSeparator> rules = find(header(p), JSeparator.class);
+        assertEquals(1, rules.size());
+        assertEquals(SwingConstants.HORIZONTAL, rules.get(0).getOrientation());
+        // the rule sits under the title row, across the whole width
+        Container bar = rules.get(0).getParent();
+        assertEquals(BorderLayout.SOUTH, ((BorderLayout) bar.getLayout()).getConstraints(rules.get(0)));
     }
 }
