@@ -108,12 +108,12 @@ public final class CheckBadges {
     }
 
     /**
-     * The badge a node shows, or null: the worst of what the checks found; the overlap mark left by
+     * The badge a node shows, or null: the worst of the findings the checks put on its badge; the overlap mark left by
      * a scan and the old Y = -1 badge raise it to a warning with their own glyph, and still show it
      * on a node the checks have not seen yet (made since they last ran) or when their badges are hidden.
      */
     public static Badge badgeOf(NodeFindings findings, boolean overlapMarked, boolean heightMinusOne) {
-        if (findings == null) {
+        if (findings == null || findings.worst == null) {
             if (!overlapMarked && !heightMinusOne) return null;
             return new Badge(overlapMarked ? Glyph.OVERLAP : Glyph.HEIGHTS, CheckStatus.WARNING, 1);
         }
@@ -123,7 +123,7 @@ public final class CheckBadges {
             severity = CheckStatus.WARNING;
             glyph = overlapMarked ? Glyph.OVERLAP : Glyph.HEIGHTS;
         }
-        return new Badge(glyph, severity, findings.notes.size());
+        return new Badge(glyph, severity, findings.badgeCount());
     }
 
     /** Centre of the disc of a node at (x, y) of this radius: at its upper right, just clear of its edge. */

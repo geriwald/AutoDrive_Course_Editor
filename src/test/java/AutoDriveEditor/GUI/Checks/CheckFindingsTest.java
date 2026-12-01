@@ -163,7 +163,12 @@ public class CheckFindingsTest {
 
     private static List<MapNode> islandBadged(Map<MapNode, NodeFindings> map, List<MapNode> among) {
         List<MapNode> badged = new ArrayList<>();
-        for (MapNode n : among) if (map.containsKey(n) && map.get(n).checks.contains(ChecksRunner.Check.ISLANDS)) badged.add(n);
+        for (MapNode n : among) {
+            NodeFindings f = map.get(n);
+            if (f == null) continue;
+            for (int i = 0; i < f.checks.size(); i++)
+                if (f.checks.get(i) == ChecksRunner.Check.ISLANDS && f.badged.get(i)) badged.add(n);
+        }
         return badged;
     }
 
@@ -220,8 +225,22 @@ public class CheckFindingsTest {
         List<MapNode> all = new ArrayList<>(main);
         all.addAll(island);
         Map<MapNode, NodeFindings> map = report(all.toArray(new MapNode[0])).findings;
-        assertEquals(Collections.singletonList("finding_buried"), keys(map.get(island.get(0))));
+        assertEquals(Arrays.asList("finding_buried", "finding_island"), keys(map.get(island.get(0))));
         assertEquals(ChecksRunner.Check.HEIGHTS, map.get(island.get(0)).worst);
-        assertNull(map.get(island.get(1)));
+        CheckBadges.Badge badge = CheckBadges.badgeOf(map.get(island.get(0)), false, false);
+        assertEquals(CheckBadges.Glyph.HEIGHTS, badge.glyph);
+        assertEquals("the island finding is told in the hover box, not counted on the badge", 1, badge.count);
+        assertNull("an island node that is not its representative has no badge", CheckBadges.badgeOf(map.get(island.get(1)), false, false));
+    }
+
+    @Test
+    public void everyIslandNodeCarriesTheIslandFindingForTheHoverBox() {
+        List<MapNode> main = road(1, 0, 0, 8);
+        List<MapNode> island = road(101, 490, 300, 7);
+        List<MapNode> all = new ArrayList<>(main);
+        all.addAll(island);
+        Map<MapNode, NodeFindings> map = report(all.toArray(new MapNode[0])).findings;
+        for (MapNode n : island) assertEquals(String.valueOf(n.id), Collections.singletonList("finding_island"), keys(map.get(n)));
+        for (MapNode n : main) assertNull(map.get(n));
     }
 }
