@@ -114,4 +114,19 @@ public class HelpPanelContentTest {
         GuidePanel guide = helpFor("MultiSelectButton");
         assertTrue(all(guide, GestureGlyph.class).size() >= 5);
     }
+
+    @Test
+    public void theHelpTextIsOneStepSmallerThanTheBaseFont() {
+        float base = UIManager.getFont("Label.font").getSize2D(), body = base - 1;
+        for (String id : new String[]{"LinkButton", "MultiSelectButton"}) {
+            GuidePanel guide = helpFor(id);
+            assertEquals(id + " body", body, GuidePanel.bodyFont().getSize2D(), 0.01);
+            for (WrappedText t : all(guide, WrappedText.class)) assertEquals(id + ": " + t.getText(), body, t.getFont().getSize2D(), 0.01);
+            for (JLabel l : all(guide, JLabel.class)) {
+                if (l == guide.getHeaderLabel()) assertEquals(id + " title", body * 1.2f, l.getFont().getSize2D(), 0.01);
+                else if (l.getText() != null && (l.getText().equals("Steps") || l.getText().equals("Controls")))
+                    assertEquals(id + " heading", body, l.getFont().getSize2D(), 0.01);
+            }
+        }
+    }
 }

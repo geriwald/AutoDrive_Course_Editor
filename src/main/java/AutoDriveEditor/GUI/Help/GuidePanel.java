@@ -127,7 +127,7 @@ public class GuidePanel extends JPanel implements Scrollable {
         headerLabel.setIcon(toolIcon(tool, 24));
         headerLabel.setText(AutoDriveEditor.GUI.ToolPanel.ToolPanel.toolName(tool));
         headerLabel.setIconTextGap(8);
-        headerLabel.setFont(UIManager.getFont("Label.font").deriveFont(Font.BOLD, UIManager.getFont("Label.font").getSize2D() * 1.2f));
+        headerLabel.setFont(bodyFont().deriveFont(Font.BOLD, bodyFont().getSize2D() * 1.2f));
         add(headerLabel);
         boolean first = true;
         for (String s : what) {
@@ -159,7 +159,9 @@ public class GuidePanel extends JPanel implements Scrollable {
                 col.add(title(getLocaleString(group.titleKey)), "span 2");
                 for (KeyBindingRows.Binding b : group.rows) {
                     col.add(keyCaps(b));
-                    col.add(new JLabel(b.label));
+                    JLabel label = new JLabel(b.label);
+                    label.setFont(bodyFont());
+                    col.add(label);
                 }
                 add(col, first ? "" : "gaptop 12");
                 first = false;
@@ -214,9 +216,16 @@ public class GuidePanel extends JPanel implements Scrollable {
         }
     }
 
+    /** The Help panel's text font. */
+    public static Font bodyFont() {
+        Font base = UIManager.getFont("Label.font");
+        // one step smaller than the rest of the editor: the Help is read beside the map, not in front
+        return base.deriveFont(base.getSize2D() - 1);
+    }
+
     static JLabel title(String text) {
         JLabel title = new JLabel(text);
-        title.setFont(title.getFont().deriveFont(Font.BOLD));
+        title.setFont(bodyFont().deriveFont(Font.BOLD));
         return title;
     }
 
@@ -257,8 +266,11 @@ public class GuidePanel extends JPanel implements Scrollable {
 
     /** Text that wraps to the panel width, left-aligned. */
     static WrappedText wrapped(String s) {
-        return new WrappedText(s);
+        WrappedText text = new WrappedText(s);
+        text.setFont(bodyFont());
+        return text;
     }
+
 
     // Scrollable: follow the viewport width so the text wraps to the panel
     @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
