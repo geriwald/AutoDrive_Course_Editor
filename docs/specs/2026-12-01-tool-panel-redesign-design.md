@@ -458,6 +458,7 @@ Cancel (Q17).
 | An end dropped on a node, a pending new end or a link | As a click there: it attaches to the node or shares that new end (a PendingNode no path uses any more disappears); on a link it is inserted on Apply (Q2). |
 | An end dropped on the other end of its own path | That path is dropped. Two paths that end up between the same two nodes: the later one is kept, as when drawn. |
 | Undo of an end drag | None while pending (Undo is disabled then); Apply writes the final geometry as one undo step; Esc / Cancel drops everything. |
+| An intermediate node would lie within the Checks overlap distance (Checks › Geometry "Distance", default 0.10 m, 3D as the overlap check measures it) of another node (added 2026-12-01) | Apply leaves that intermediate node out and its path links straight over it, with the same link type and direction. "Another node" is an existing node, an end of any pending path, or an intermediate node already kept: paths are taken in set order and each path from start to end, so earlier nodes are kept. End nodes and existing nodes are never dropped or moved, and nodes are never merged across paths (that would make junctions with mixed directions). The preview does not draw the nodes Apply will leave out. Apply stays one undo step; when nodes were left out, the text panel adds "Dropped N intermediate nodes too close to other nodes." Typical case: several paths converging on one road end. |
 
 ## 4. Reverse + one-way: data model and every place it touches
 
