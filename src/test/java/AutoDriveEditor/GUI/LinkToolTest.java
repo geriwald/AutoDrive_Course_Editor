@@ -164,6 +164,18 @@ public class LinkToolTest {
     }
 
     @Test
+    public void aNodeIsNeverLinkedToItself() {
+        leftClick(a);
+        leftClick(a);
+        assertFalse("a second click on the start ends the path", LinkButton.isDrawing());
+        assertEquals(0, LinkButton.pendingCount());
+        LinkButton.applyPending();
+        assertTrue(a.outgoing.isEmpty() && a.incoming.isEmpty());
+        assertFalse("the editor's own link call refuses it too", MapPanel.createConnectionBetween(a, a, Connection.ConnectionType.REGULAR));
+        assertTrue(a.outgoing.isEmpty() && a.incoming.isEmpty());
+    }
+
+    @Test
     public void aPlainClickOffTheNodesEndsTheLinkWithANewNode() {
         leftClick(a);
         leftClickAt(-20, 30);
