@@ -41,7 +41,7 @@ public class ToggleTooltipsTest {
                 assertShows(b, on);
             }
         }
-        assertTrue("toggles found: " + toggles, toggles >= 6);
+        assertTrue("toggles found: " + toggles, toggles >= 5);
     }
 
     @Test

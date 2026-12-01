@@ -1,17 +1,14 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
-import AutoDriveEditor.Classes.UI_Components.JToggleStateButton;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
 import javax.swing.*;
-import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.GUI.MapPanel.getNodeAtScreenPosition;
-import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.Managers.MultiSelectManager.*;
@@ -36,49 +33,26 @@ public class MultiSelectButton extends BaseButton {
     @Override
     public Boolean usePanelEdgeScrolling() { return true; }
 
-    @Override
-    public boolean hasModes() { return true; }
-
-    @Override
-    public String getModeSuffix() { return useFreeformSelection ? getLocaleString("toolbar_mode_suffix_freeform") : null; }
-
-    @Override
-    public java.util.List<String> modeNames() { return java.util.Arrays.asList(getLocaleString("toolbar_nodes_select_rectangular"), getLocaleString("toolbar_nodes_select_freeform")); }
-
-    @Override
-    public int currentMode() { return useFreeformSelection ? 1 : 0; }
-
-    @Override
-    public String modeNoun() { return getLocaleString("help_mode_noun_selection"); }
-
-    private final String FREEFORM = "Freeform";
-    private final String RECTANGULAR = "Rectangular";
+    private final ScaleAnimIcon icon;
 
     public MultiSelectButton(JPanel panel) {
-
-        ScaleAnimIcon animRectangleSelectIcon = createScaleAnimIcon(SELECTION_ICON, false);
-        JToggleStateButton selectButton = createAnimToggleStateButton(animRectangleSelectIcon, panel, null, null, false, false, this);
-        selectButton.addState(SELECTION_FREEFORM_ICON, FREEFORM, "");
-        selectButton.addState(SELECTION_ICON, RECTANGULAR, "");
-        button = selectButton;
-
-        button.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (button.isEnabled() && SwingUtilities.isRightMouseButton(e)) {
-                    JToggleStateButton currentButton = (JToggleStateButton) button;;
-                    if (currentButton.getCurrentStateName().equals(FREEFORM)) {
-                        setUseFreeformSelection(true);
-                    } else {
-                        setUseRectangularSelection(true);
-                    }
-                    showInTextArea(currentButton.getCurrentStateTooltip(), true, false);
-                    currentButton.nextState();
-                    updateTooltip();
-                }
-            }
-        });
+        icon = createScaleAnimIcon(SELECTION_ICON, false);
+        button = createAnimToggleButton(icon, panel, null, null, false, false, this);
+        // the shape is chosen in the Tool panel; the saved choice applies at once
+        setUseRectangularSelection(AutoDriveEditor.XMLConfig.EditorXML.bUseRectangularSelection);
+        showShape();
     }
+
+    // the icon shows the selection shape
+    private void showShape() {
+        com.formdev.flatlaf.extras.FlatSVGIcon svg = getSVGIcon(useFreeformSelection ? SELECTION_FREEFORM_ICON : SELECTION_ICON);
+        if (svg != null) icon.setIcon(svg);
+        updateTooltip();
+        button.repaint();
+    }
+
+    @Override
+    public JComponent createToolOptions() { return new AutoDriveEditor.GUI.ToolPanel.SelectOptionsPage(this::showShape); }
 
     @Override
     public void mousePressed(MouseEvent e) {
@@ -99,9 +73,6 @@ public class MultiSelectButton extends BaseButton {
 
     @Override
     public String buildToolTip() {
-        String snapCurrent = useRectangularSelection ? getLocaleString("toolbar_nodes_select_rectangular") : getLocaleString("toolbar_nodes_select_freeform");
-        String snapNext = !useFreeformSelection ? getLocaleString("toolbar_nodes_select_freeform").toLowerCase() : getLocaleString("toolbar_nodes_select_rectangular").toLowerCase();
-        String statusLine = getLocaleString("toolbar_nodes_select_tooltip").replace("{current}", snapCurrent).replace("{next}", snapNext);
-        return String.format("<html>%s</html>", statusLine);
+        return getLocaleString("toolbar_nodes_select_name_tooltip");
     }
 }

@@ -50,6 +50,9 @@ public final class RotationButton extends BaseButton {
     public String getInfoText() { return getLocaleString("toolbar_nodes_rotate_infotext"); }
 
     @Override
+    public javax.swing.JComponent createToolOptions() { return new AutoDriveEditor.GUI.ToolPanel.RotateOptionsPage(); }
+
+    @Override
     public Boolean useMultiSelection() { return true; }
 
 //    @Override

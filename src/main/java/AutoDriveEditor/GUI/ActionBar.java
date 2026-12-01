@@ -86,7 +86,6 @@ public class ActionBar extends JPanel {
         addBarButton(new AutosaveButton(configPanel));
         configPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)));
         addBarButton(new SelectHiddenButton(configPanel));
-        addBarButton(new ContinuousConnectButton(configPanel));
         // the three snapping toggles side by side: Grid, Rotate, Nodes
         configPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)));
         addBarButton(new GridSnapButton(configPanel));

@@ -111,11 +111,6 @@ public class GuidePanel extends JPanel implements Scrollable {
             modeLine.add(new LegendSymbols.KeyCaps(java.util.Arrays.asList(shortcut.split("\\s+\\+\\s+"))));
         }
         if (modeLine.getComponentCount() > 0) add(modeLine);
-        // the modes the button switches between, always in the same place
-        if (tool instanceof BaseButton && ((BaseButton) tool).modeNames() != null) {
-            BaseButton b = (BaseButton) tool;
-            add(new ModeSwitchLine(b.modeNames(), b.currentMode(), b.modeNoun()), "gaptop 2");
-        }
         for (String s : what) add(wrapped(s), "gaptop 2");
 
         // only the steps of the active mode: in Game Controls mode, the in-game gestures (they work
