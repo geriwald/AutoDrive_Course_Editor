@@ -17,6 +17,8 @@ import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.Managers.MultiSelectManager.multiSelectList;
 import static AutoDriveEditor.Managers.ScanManager.checkAreaForNodeOverlap;
 import static AutoDriveEditor.RoadNetwork.RoadMap.networkNodesList;
+import static AutoDriveEditor.XMLConfig.EditorXML.bGridSnapEnabled;
+import static AutoDriveEditor.XMLConfig.EditorXML.bGridSnapSubs;
 import static AutoDriveEditor.XMLConfig.EditorXML.bNodeSnapEnabled;
 
 /**
@@ -33,6 +35,7 @@ public class AdeGameGraph implements GameGraph<MapNode> {
     private NodeSnapper<MapNode> nodeSnapper;
     private NodeSnapper.SnapResult<MapNode> nodeSnap;
     private boolean nodeSnapBypass;
+    private boolean axisLock;
 
     /** Alt held during the drag: place freely. */
     public void setNodeSnapBypass(boolean bypass) { nodeSnapBypass = bypass; }
@@ -59,16 +62,51 @@ public class AdeGameGraph implements GameGraph<MapNode> {
         nodeSnapper = bNodeSnapEnabled ? MapNodeSnapping.build(moveNodes).setMovingNode(node) : null;
     }
 
+    /** Ctrl held during the drag: the move is locked to one axis (spec Q16 a). */
+    public void setAxisLock(boolean lock) { axisLock = lock; }
+
     @Override
     public void moveNode(MapNode node, double worldX, double worldZ, boolean keepHeight) {
-        if (nodeSnapper != null) {
-            MapNodeSnapping.track(nodeSnapper, worldX, worldZ, nodeSnapBypass);
-            nodeSnap = nodeSnapper.snap(worldX, worldZ, MapNodeSnapping.toleranceWorld(), nodeSnapBypass, MapNodeSnapping.acquired());
-            worldX = nodeSnap.x;
-            worldZ = nodeSnap.z;
+        double startX = moveStart[0][0], startZ = moveStart[0][2];
+        boolean lockedToX = false, lockedToZ = false;
+        if (axisLock) {
+            double[] locked = MoveGroup.lockAxis(startX, startZ, worldX, worldZ);
+            lockedToX = locked[1] == startZ;
+            lockedToZ = !lockedToX;
+            worldX = locked[0];
+            worldZ = locked[1];
         }
-        node.x = limitDoubleToDecimalPlaces(worldX, 3, RoundingMode.HALF_UP);
-        node.z = limitDoubleToDecimalPlaces(worldZ, 3, RoundingMode.HALF_UP);
+        boolean snappedX = false, snappedZ = false;
+        if (nodeSnapper != null) {
+            if (axisLock) {
+                // a move locked to one axis can only align on that axis
+                nodeSnap = nodeSnapper.snapAxisOnly(worldX, worldZ, MapNodeSnapping.toleranceWorld(), nodeSnapBypass, lockedToX, lockedToZ);
+            } else {
+                MapNodeSnapping.track(nodeSnapper, worldX, worldZ, nodeSnapBypass);
+                nodeSnap = nodeSnapper.snap(worldX, worldZ, MapNodeSnapping.toleranceWorld(), nodeSnapBypass, MapNodeSnapping.acquired());
+            }
+            if (MapNodeSnapping.isActive(nodeSnap)) {
+                snappedX = nodeSnap.snappedX;
+                snappedZ = nodeSnap.snappedZ;
+                if (snappedX) worldX = nodeSnap.x;
+                if (snappedZ) worldZ = nodeSnap.z;
+            }
+        }
+        // the grid snaps the axes node snapping left free (spec Q16 b); a locked axis stays put
+        if (bGridSnapEnabled && !nodeSnapBypass) {
+            double gridX = bGridSnapSubs ? gridSpacingX / (gridSubDivisions + 1) : gridSpacingX;
+            double gridZ = bGridSnapSubs ? gridSpacingY / (gridSubDivisions + 1) : gridSpacingY;
+            double[] grid = MoveGroup.gridSnap(worldX, worldZ, gridX, gridZ);
+            if (!snappedX && !lockedToZ) worldX = grid[0];
+            if (!snappedZ && !lockedToX) worldZ = grid[1];
+        }
+        // no node of the group leaves the map
+        double[][] starts = new double[moveNodes.size()][];
+        for (int i = 0; i < starts.length; i++) starts[i] = new double[]{moveStart[i][0], moveStart[i][2]};
+        double half = 1024 * mapScale;
+        double[] offset = MoveGroup.clampOffset(starts, worldX - startX, worldZ - startZ, half, half);
+        node.x = limitDoubleToDecimalPlaces(startX + offset[0], 3, RoundingMode.HALF_UP);
+        node.z = limitDoubleToDecimalPlaces(startZ + offset[1], 3, RoundingMode.HALF_UP);
         if (!keepHeight && nodeSnap != null && nodeSnap.kind == NodeSnapper.Kind.NODE) {
             // superposed on another node: take its height
             node.y = nodeSnap.target.y;
@@ -76,8 +114,8 @@ public class AdeGameGraph implements GameGraph<MapNode> {
             node.y = heightAt(node, moveStart[0][1], keepHeight);
         }
         // the rest of the selection follows the grabbed node
-        double dx = node.x - moveStart[0][0];
-        double dz = node.z - moveStart[0][2];
+        double dx = node.x - startX;
+        double dz = node.z - startZ;
         for (int i = 1; i < moveNodes.size(); i++) {
             MapNode n = moveNodes.get(i);
             n.x = limitDoubleToDecimalPlaces(moveStart[i][0] + dx, 3, RoundingMode.HALF_UP);

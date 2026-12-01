@@ -2,7 +2,6 @@ package AutoDriveEditor.Managers;
 
 import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MoveNodeButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 import AutoDriveEditor.GameControls.AdeGameGraph;
 import AutoDriveEditor.GameControls.GameMouseButton;
@@ -47,11 +46,8 @@ public class NodeDragMover extends RenderManager.Drawable {
         }
     }
 
-    /** The Move tool is gone from the single model: it stays hidden until it is removed. The Select tool is the default. */
+    /** The Select tool is the default tool. */
     public static void updateToolbar() {
-        for (ButtonManager.ButtonInterface b : buttonManager.getPanelGroup("Nodes")) {
-            if (b instanceof MoveNodeButton) ((MoveNodeButton) b).showInToolbar(false);
-        }
         if (DefaultToolRules.selectWhenNoTool(buttonManager.getCurrentButton() == null)) buttonManager.selectDefaultTool();
     }
 
@@ -139,8 +135,9 @@ public class NodeDragMover extends RenderManager.Drawable {
         if (!dragging && pressPoint.distance(e.getPoint()) < DRAG_THRESHOLD) return;
         dragging = true;
         Point2D world = screenPosToWorldPos(e.getX(), e.getY());
-        // Alt places freely, Shift keeps the height
+        // Alt places freely, Shift keeps the height, Ctrl locks the move to one axis
         graph.setNodeSnapBypass(e.isAltDown());
+        graph.setAxisLock(e.isControlDown());
         controller.mouseDragged(e.isShiftDown(), world.getX(), world.getY());
     }
 
