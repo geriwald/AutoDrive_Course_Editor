@@ -8,6 +8,7 @@ import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ManoeuvreButton;
 import AutoDriveEditor.GUI.Help.WrappedText;
 import AutoDriveEditor.GUI.ToolPanel.ManoeuvreOptionsPage;
 import AutoDriveEditor.GUI.ToolPanel.OptionRow;
+import AutoDriveEditor.GUI.ToolPanel.ToolPanel;
 import AutoDriveEditor.Listeners.MouseListener;
 import AutoDriveEditor.Managers.MultiSelectManager;
 import AutoDriveEditor.Managers.NodeDragMover;
@@ -191,6 +192,24 @@ public class ManoeuvreToolTest {
         click(at(0, 0));
         tool.mousePressed(new MouseEvent(map(), MouseEvent.MOUSE_PRESSED, 0, InputEvent.BUTTON3_DOWN_MASK, p.x, p.y, 1, false, MouseEvent.BUTTON3));
         assertFalse(ManoeuvreButton.hasWorkInProgress());
+    }
+
+    @Test
+    public void aRightClickOnAPendingManoeuvreLeavesTheToolPanelAsItWas() throws Exception {
+        LookAndFeel savedLaf = UIManager.getLookAndFeel();
+        try {
+            com.formdev.flatlaf.FlatLightLaf.setup();
+            pickDefault();
+            ToolPanel panel = ToolPanelRender.panel();
+            BufferedImage before = ToolPanelRender.render(panel);
+            ManoeuvreButton tool = (ManoeuvreButton) SharedToolbar.byId("ManoeuvreButton");
+            Point p = at(10, 40);
+            tool.mousePressed(new MouseEvent(map(), MouseEvent.MOUSE_PRESSED, 0, InputEvent.BUTTON3_DOWN_MASK, p.x, p.y, 1, false, MouseEvent.BUTTON3));
+            assertTrue(ManoeuvreButton.isPending());
+            assertEquals("no highlight in the Tool panel", 0, ToolPanelRender.differingPixels(before, ToolPanelRender.render(panel)));
+        } finally {
+            UIManager.setLookAndFeel(savedLaf);
+        }
     }
 
     @Test

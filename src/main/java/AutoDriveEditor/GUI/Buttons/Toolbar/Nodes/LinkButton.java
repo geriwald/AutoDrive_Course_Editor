@@ -333,13 +333,6 @@ public class LinkButton extends ConnectionSelectBaseButton {
     /** A path being drawn or paths pending: a right click has something to keep the tool for. */
     public static boolean hasWorkInProgress() { return isDrawing() || hasPendingPaths(); }
 
-    private static final List<Runnable> flashListeners = new CopyOnWriteArrayList<>();
-
-    /** Hears a right click that keeps the pending paths: the Pending section flashes. */
-    public static void addPendingFlashListener(Runnable listener) { flashListeners.add(listener); }
-
-    public static void removePendingFlashListener(Runnable listener) { flashListeners.remove(listener); }
-
     /** "1 path pending: …" or "N paths pending: …". */
     public static String pendingHint(int n) {
         return n == 1 ? getLocaleString("toolbar_link_pending_hint_one")
@@ -465,9 +458,8 @@ public class LinkButton extends ConnectionSelectBaseButton {
         if (drawStart != null) {
             dropDrawing();
         } else if (!pending.isEmpty()) {
-            // the text panel says why nothing happened; the Tool panel's Pending section flashes
+            // the text panel says why nothing happened
             TextPanel.showInTextArea(pendingHint(pending.size()), true, false);
-            for (Runnable r : flashListeners) r.run();
         }
     }
 

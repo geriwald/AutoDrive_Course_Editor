@@ -628,7 +628,7 @@ being edited) and W2 (Node tool), each above the Help panel.
   | Situation | Right click | Esc |
   |---|---|---|
   | 1. A link is being drawn (rubber band to the pointer, Continuous or not) | Drops that link only, with its new start or end node; the pending paths stay pending | Same |
-  | 2. Nothing being drawn, paths pending | **Nothing changes**; the info line says "N paths pending: Apply (Enter) or Cancel (Esc)" and the Pending section of the Tool panel flashes (Q20) | Cancel all pending paths (the panel's Cancel key) |
+  | 2. Nothing being drawn, paths pending | **Nothing changes**; the info line says "N paths pending: Apply (Enter) or Cancel (Esc)"; that text-panel message alone is the feedback, nothing in the Tool panel lights up (Q20, revised 2026-12-01 after Géraud's report: the flash read as a stuck highlight) | Cancel all pending paths (the panel's Cancel key) |
   | 3. Nothing being drawn, nothing pending | Back to the Select tool | Same |
 
   So a stray right click can never lose pending work, and Esc stays the keyboard Cancel of the
