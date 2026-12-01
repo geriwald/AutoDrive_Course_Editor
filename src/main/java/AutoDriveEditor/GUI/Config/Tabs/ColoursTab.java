@@ -64,6 +64,7 @@ public class ColoursTab extends JPanel {
                 colourConnectDualSubprio = new Color(150,100,50); // Color.BROWN
                 colourConnectReverse = Color.CYAN;
                 colourConnectReverseSubprio = Color.CYAN;
+                colourConnectReverseOneWay = DEFAULT_COLOUR_CONNECT_REVERSE_ONE_WAY;
                 colourGridLines = new Color(25, 25, 25);
                 setPreviewNodeColour(colourNodeRegular);
                 setPreviewConnectionColour(colourConnectRegular, false);
@@ -167,6 +168,10 @@ public class ColoursTab extends JPanel {
                 setPreviewConnectionColour(newColor, false);
                 colourConnectReverseSubprio = newColor;
                 break;
+            case "CONNECT_REVERSE_ONE_WAY":
+                setPreviewConnectionColour(newColor, false);
+                colourConnectReverseOneWay = newColor;
+                break;
             case "GRID_LINES":
                 colourGridLines = newColor;
                 break;
@@ -192,6 +197,7 @@ public class ColoursTab extends JPanel {
         list.addColorEntry(colourConnectDualSubprio, getLocaleString("panel_config_tab_colours_connection_dual_subprio"), "CONNECT_DUAL_SUBPRIO");
         list.addColorEntry(colourConnectReverse, getLocaleString("panel_config_tab_colours_connection_reverse"), "CONNECT_REVERSE");
         list.addColorEntry(colourConnectReverseSubprio, getLocaleString("panel_config_tab_colours_connection_reverse_subprio"), "CONNECT_REVERSE_SUBPRIO");
+        list.addColorEntry(colourConnectReverseOneWay, getLocaleString("panel_config_tab_colours_connection_reverse_one_way"), "CONNECT_REVERSE_ONE_WAY");
         list.addSeparator(getLocaleString("panel_config_tab_colours_header_grid"), null, true, true, Color.LIGHT_GRAY);
         list.addColorEntry(colourGridLines, getLocaleString("panel_config_tab_colours_grid_lines"), "GRID_LINES");
     }

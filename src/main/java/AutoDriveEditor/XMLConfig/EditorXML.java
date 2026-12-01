@@ -139,6 +139,9 @@ public class EditorXML {
     public static Color colourConnectDualSubprio = new Color(152, 104, 50 );
     public static Color colourConnectReverse = Color.CYAN;
     public static Color colourConnectReverseSubprio = new Color(0,140,140);
+    // the line of a Reverse + one-way pair, so it never reads as two separate links on top of each other
+    public static final Color DEFAULT_COLOUR_CONNECT_REVERSE_ONE_WAY = new Color(0xB0, 0x61, 0xFF);
+    public static Color colourConnectReverseOneWay = DEFAULT_COLOUR_CONNECT_REVERSE_ONE_WAY;
     public static Color colourGridLines = new Color(25, 25, 25);
 
     //
@@ -229,6 +232,14 @@ public class EditorXML {
         return getBooleanValue(root, "LegacyAlignmentTools", !simplified);
     }
 
+    static Color readReverseOneWayColour(Element root) {
+        return getColorValue(root, "Colour_Connection_Reverse_One_Way", DEFAULT_COLOUR_CONNECT_REVERSE_ONE_WAY);
+    }
+
+    static void writeReverseOneWayColour(Document doc, Element colours, Color colour) {
+        setColorValue(doc, colours, "Colour_Connection_Reverse_One_Way", colour);
+    }
+
     public static void loadEditorXMLConfig() {
 
         DocumentBuilderFactory docFactory = DocumentBuilderFactory.newInstance();
@@ -315,6 +326,7 @@ public class EditorXML {
             colourConnectDualSubprio = getColorValue(rootElement, "Colour_Connection_Dual_Subprio", new Color(150,100,50)); // Color.BROWN
             colourConnectReverse = getColorValue(rootElement, "Colour_Connection_Reverse", Color.CYAN);
             colourConnectReverseSubprio = getColorValue(rootElement, "Colour_Connection_Reverse_Subprio", Color.CYAN);
+            colourConnectReverseOneWay = readReverseOneWayColour(rootElement);
             colourGridLines = getColorValue(rootElement, "Colour_Grid", new Color(25, 25, 25));
 
 
@@ -624,6 +636,7 @@ public class EditorXML {
         setColorValue(doc, colorElement, "Colour_Connection_Dual_Subprio", colourConnectDualSubprio);
         setColorValue(doc, colorElement, "Colour_Connection_Reverse", colourConnectReverse);
         setColorValue(doc, colorElement, "Colour_Connection_Reverse_Subprio", colourConnectReverseSubprio);
+        writeReverseOneWayColour(doc, colorElement, colourConnectReverseOneWay);
         setColorValue(doc, colorElement, "Colour_Grid", colourGridLines);
         rootElement.appendChild(colorElement);
 
