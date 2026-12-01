@@ -118,7 +118,9 @@ public final class ResamplePreview {
         mode = m;
         active = true;
         rebuildNow();
-        TextPanel.showToolState(hint());
+        // the Tool panel shows Cancel and Apply: no hint line there, only in the text panel
+        TextPanel.showToolState("");
+        TextPanel.showInTextArea(hint(), true, false);
     }
 
     /** Rebuilds the preview for the current selection now, without waiting for the end of an area drag. */
