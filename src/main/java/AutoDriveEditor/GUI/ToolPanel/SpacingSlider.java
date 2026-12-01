@@ -1,6 +1,8 @@
 package AutoDriveEditor.GUI.ToolPanel;
 
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
+import AutoDriveEditor.GUI.Help.GestureGlyph;
+import AutoDriveEditor.GUI.Help.GestureRow;
 import AutoDriveEditor.XMLConfig.ToolSettings;
 import net.miginfocom.swing.MigLayout;
 
@@ -18,7 +20,8 @@ public class SpacingSlider extends JPanel {
 
     private final JSlider slider = new JSlider(0, NodeSpacing.SLIDER_MAX_INDEX);
     private final JLabel value = new JLabel();
-    private final JLabel hint = new JLabel(getLocaleString("toolpanel_spacing_hint"));
+    // the shortcut, as everywhere: "Shortcut:" then the key cap and the wheel glyph
+    private final JPanel hint = new JPanel(new MigLayout("insets 0, gap 4 0", "", "[center]"));
     private boolean updating;
 
     public SpacingSlider() {
@@ -34,8 +37,11 @@ public class SpacingSlider extends JPanel {
         add(slider);
         value.setFont(value.getFont().deriveFont(Font.BOLD));
         add(value, "wmin 48, wrap");
-        hint.setForeground(UIManager.getColor("Label.disabledForeground"));
-        hint.setFont(hint.getFont().deriveFont(hint.getFont().getSize2D() * 0.9f));
+        hint.setOpaque(false);
+        JLabel caption = new JLabel(getLocaleString("toolpanel_shortcut_caption"));
+        caption.setForeground(UIManager.getColor("Label.disabledForeground"));
+        hint.add(caption);
+        hint.add(new GestureGlyph(new GestureRow(GestureRow.Mouse.WHEEL, "controls_link_ctrl_wheel", "Ctrl")));
         add(hint, "skip 1, span 2");
         slider.addChangeListener(e -> {
             if (updating) return;
@@ -69,5 +75,5 @@ public class SpacingSlider extends JPanel {
 
     public String getValueText() { return value.getText(); }
 
-    public String getHintText() { return hint.getText(); }
+    public JComponent getHint() { return hint; }
 }
