@@ -13,8 +13,8 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
  * The Link tool's page: Shape, the control points of a curve, then Node type and Link type; with
- * paths pending, a plain line with their count, the Actions row (Flip direction, Reset curve), the
- * Speed row of the pending curves, and Cancel and Apply. Everything on the page applies to the
+ * paths pending, the Actions row (Flip direction, Reset curve), the
+ * Speed row of the pending curves, and Cancel and Apply with the count of pending paths at their left. Everything on the page applies to the
  * pending paths, so nothing there is styled as a section of its own.
  */
 public class LinkOptionsPage extends JPanel {
@@ -53,7 +53,6 @@ public class LinkOptionsPage extends JPanel {
 
         pendingSection.setOpaque(false);
         pendingLabel.setFont(ToolPanel.textFont());
-        pendingSection.add(pendingLabel, "gapleft " + (OptionRow.labelWidth() + 6));
         // the same word and icon as the Flip tool
         JButton reverse = new ToolToolTip.Button(getLocaleString("toolpanel_pending_reverse"),
                 AutoDriveEditor.Managers.IconManager.getSVGIcon(AutoDriveEditor.Managers.IconManager.BUTTON_FLIP_CONNECTION_ICON, 16, 16));
@@ -76,7 +75,8 @@ public class LinkOptionsPage extends JPanel {
         buttons.add(reset);
         pendingSection.add(new OptionRow("toolpanel_actions_label", () -> -1, buttons));
         pendingSection.add(speedRow);
-        ApplyCancel applyCancel = new ApplyCancel("help_action_PendingCancel_what", LinkButton::cancelPending,
+        // the count on the row of Cancel and Apply, left of them
+        ApplyCancel applyCancel = new ApplyCancel(pendingLabel, "help_action_PendingCancel_what", LinkButton::cancelPending,
                 "controls_link_enter", LinkButton::applyPending);
         pendingSection.add(applyCancel.row, "gaptop 2");
         putClientProperty("cancelButton", applyCancel.cancel);

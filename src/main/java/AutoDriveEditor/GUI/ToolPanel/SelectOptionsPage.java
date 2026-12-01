@@ -66,7 +66,7 @@ public class SelectOptionsPage extends JPanel {
         slowest.setFont(ToolPanel.textFont());
         pendingSection.add(summary, "wmin 0");
         pendingSection.add(slowest, "wmin 0");
-        ApplyCancel applyCancel = new ApplyCancel("help_action_ResampleCancel_what", ResamplePreview::cancel,
+        ApplyCancel applyCancel = new ApplyCancel(null, "help_action_ResampleCancel_what", ResamplePreview::cancel,
                 "help_action_ResampleApply_what", ResamplePreview::apply);
         resample.setRequestFocusEnabled(false);
         resample.setFont(ToolPanel.textFont());

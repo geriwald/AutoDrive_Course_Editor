@@ -167,6 +167,21 @@ public class ToolPanelV3Test {
         assertEquals("the page's plain text, not a heading", ToolPanel.textFont(), pending.getFont());
     }
 
+    @Test
+    public void thePendingCountSitsOnTheRowOfCancelAndApplyCentredOnThem() {
+        ToolPanel p = linkPanelWithTwoPendingPaths();
+        JComponent page = p.getOptionsPage();
+        JLabel pending = (JLabel) page.getClientProperty("pendingLabel");
+        JButton cancel = (JButton) page.getClientProperty("cancelButton");
+        assertSame("same row as the buttons", cancel.getParent(), pending.getParent());
+        p.setSize(DockablePanel.DOCK_WIDTH, 2000);
+        layoutAll(p);
+        Rectangle lr = SwingUtilities.convertRectangle(pending.getParent(), pending.getBounds(), p);
+        Rectangle br = SwingUtilities.convertRectangle(cancel.getParent(), cancel.getBounds(), p);
+        assertEquals("vertically centred on the buttons", br.getCenterY(), lr.getCenterY(), 1.5);
+        assertTrue("left of the buttons", lr.x + lr.width <= br.x);
+    }
+
     // --- 3. Actions row ---
 
     @Test

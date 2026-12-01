@@ -573,7 +573,8 @@ filled with the accent colour (white bold label). No radio buttons, checkboxes o
 Amended 2026-12-01 (Géraud, final): the Link tool is called **Path** (`toolbar_label_LinkButton`) and its
 toolbar group **Paths** (`toolbar_links`); class names and link-type words stay. The Link page order is
 Shape, Control points (Curve, right after Shape), Node type, Link type. Cancel and Apply are larger
-plain buttons, each with its key cap (Esc, Enter) centred under it, outside the button. On the Select
+plain buttons, each with its key cap (Esc, Enter) centred under it, outside the button. The count "N pending paths"
+sits at the left of the same row, centred on the buttons; it has no line of its own. On the Select
 page, Path is a row like Actions: "Path" in the label column, Resample in the cards' column, no
 heading or rule. The link type icons have bigger triangles and one faint contour around the union of
 the line and its triangles (dark on light cards, light on dark and on the accent card). These

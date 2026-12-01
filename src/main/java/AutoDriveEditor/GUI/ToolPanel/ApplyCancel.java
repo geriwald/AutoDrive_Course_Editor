@@ -17,9 +17,10 @@ final class ApplyCancel {
     private static final int KEY_HEIGHT = 16;
 
     final JButton cancel, apply;
-    final JPanel row = new JPanel(new MigLayout("insets 0, gap 8 3", "push[center][center]"));
+    final JPanel row = new JPanel(new MigLayout("insets 0, gap 8 3", "[]push[center][center]"));
 
-    ApplyCancel(String cancelWhatKey, Runnable onCancel, String applyWhatKey, Runnable onApply) {
+    /** @param leading shown left of the buttons, centred on them (e.g. the pending count), or null */
+    ApplyCancel(JComponent leading, String cancelWhatKey, Runnable onCancel, String applyWhatKey, Runnable onApply) {
         String esc = shortcutOf(ShortcutManager.ShortcutID.CANCEL_SHORTCUT, "Esc");
         String enter = shortcutOf(ShortcutManager.ShortcutID.APPLY_CURVE_SHORTCUT, "Enter");
         cancel = button(getLocaleString("toolpanel_pending_cancel"), esc);
@@ -34,9 +35,10 @@ final class ApplyCancel {
         ToolToolTip.install(apply, getLocaleString("toolpanel_name_PendingApply"), getLocaleString(applyWhatKey), enter, null);
         apply.addActionListener(e -> onApply.run());
         row.setOpaque(false);
+        row.add(leading != null ? leading : new JLabel(), "aligny center, wmin 0");
         row.add(cancel);
         row.add(apply, "wrap");
-        row.add((JComponent) cancel.getClientProperty("keyCap"));
+        row.add((JComponent) cancel.getClientProperty("keyCap"), "skip 1");
         row.add((JComponent) apply.getClientProperty("keyCap"));
     }
 
