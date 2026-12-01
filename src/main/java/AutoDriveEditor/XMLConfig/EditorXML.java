@@ -935,5 +935,5 @@ public class EditorXML {
         return NodeSpacing.clamp(getFloatValue(rootElement, "LinearLineNodeDistance", (float) DEFAULT_NODE_SPACING));
     }
 
-    static final double DEFAULT_NODE_SPACING = NodeSpacing.MAX;
+    static final double DEFAULT_NODE_SPACING = 10.0;
 }

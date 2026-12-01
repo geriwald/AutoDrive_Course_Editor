@@ -13,7 +13,7 @@ import static AutoDriveEditor.AutoDriveEditor.curveManager;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
- * The node spacing of new links in the Tool panel: 1 to 10 m in half metres. It shares its
+ * The node spacing of new links in the Tool panel: 1 to 12 m in half metres. It shares its
  * value with Ctrl + wheel through {@link ToolSettings}, so either one moves the other.
  */
 public class SpacingSlider extends JPanel {

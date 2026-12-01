@@ -36,9 +36,10 @@ public class NodeSpacingTest {
     @Test
     public void spacingIsClampedToRange() {
         assertEquals(1.0, NodeSpacing.adjust(1.0, 1), EPS);
-        assertEquals(10.0, NodeSpacing.adjust(10.0, -1), EPS);
+        assertEquals(12.0, NodeSpacing.adjust(12.0, -1), EPS);
+        assertEquals(11.0, NodeSpacing.adjust(10.0, -1), EPS);
         assertEquals(1.0, NodeSpacing.clamp(0.2), EPS);
-        assertEquals("10 m at most", 10.0, NodeSpacing.clamp(80), EPS);
+        assertEquals("12 m at most, AutoDrive's recorder maximum", 12.0, NodeSpacing.clamp(80), EPS);
     }
 
     @Test
@@ -76,13 +77,14 @@ public class NodeSpacingTest {
     }
 
     @Test
-    public void theSliderHasHalfMetreStepsFromOneToTen() {
+    public void theSliderHasHalfMetreStepsFromOneToTwelve() {
         assertEquals(0, NodeSpacing.toSliderIndex(1.0));
         assertEquals(1, NodeSpacing.toSliderIndex(1.5));
         assertEquals(8, NodeSpacing.toSliderIndex(5.0));
         assertEquals(10, NodeSpacing.toSliderIndex(6.0));
         assertEquals(18, NodeSpacing.toSliderIndex(10.0));
-        assertEquals(18, NodeSpacing.SLIDER_MAX_INDEX);
+        assertEquals(22, NodeSpacing.toSliderIndex(12.0));
+        assertEquals(22, NodeSpacing.SLIDER_MAX_INDEX);
         assertEquals(1.0, NodeSpacing.fromSliderIndex(0), EPS);
         assertEquals(4.5, NodeSpacing.fromSliderIndex(7), EPS);
         assertEquals(5.5, NodeSpacing.fromSliderIndex(9), EPS);
@@ -93,6 +95,6 @@ public class NodeSpacingTest {
     public void everySliderStepRoundTripsAndOffGridValuesTakeTheNearestStep() {
         for (int i = 0; i <= NodeSpacing.SLIDER_MAX_INDEX; i++) assertEquals(i, NodeSpacing.toSliderIndex(NodeSpacing.fromSliderIndex(i)));
         assertEquals(NodeSpacing.toSliderIndex(7.0), NodeSpacing.toSliderIndex(7.2));
-        assertEquals(NodeSpacing.toSliderIndex(10.0), NodeSpacing.toSliderIndex(80));
+        assertEquals(NodeSpacing.toSliderIndex(12.0), NodeSpacing.toSliderIndex(80));
     }
 }

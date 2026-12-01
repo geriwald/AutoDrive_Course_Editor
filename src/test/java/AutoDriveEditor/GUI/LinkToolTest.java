@@ -57,7 +57,7 @@ public class LinkToolTest {
         ToolSettings.setSpacing(NodeSpacing.MAX);
         MapImage.pdaImage = new BufferedImage(2048, 2048, BufferedImage.TYPE_INT_RGB);
         MapPanel.roadMap = new RoadMap();
-        // node spacing is at most 10 m: the scene is drawn small (world = test units x SCALE) and seen
+        // node spacing is at most 12 m: the scene is drawn small (world = test units x SCALE) and seen
         // closer, so a link between two test nodes stays shorter than the spacing and the screen is as before
         MapPanel.zoomLevel = 4 / SCALE;
         MapPanel.nodeSizeScaledHalf = 4;

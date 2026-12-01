@@ -49,8 +49,9 @@ public class LegacySettingsTest {
     }
 
     @Test
-    public void aSavedSpacingAboveTenMetresIsReadAsTen() throws Exception {
-        assertEquals(10.0, EditorXML.readNodeSpacing(root("<LinearLineNodeDistance>25.0</LinearLineNodeDistance>")), 1e-9);
+    public void aSavedSpacingAboveTwelveMetresIsReadAsTwelve() throws Exception {
+        assertEquals(12.0, EditorXML.readNodeSpacing(root("<LinearLineNodeDistance>25.0</LinearLineNodeDistance>")), 1e-9);
+        assertEquals(11.0, EditorXML.readNodeSpacing(root("<LinearLineNodeDistance>11.0</LinearLineNodeDistance>")), 1e-9);
         assertEquals(4.5, EditorXML.readNodeSpacing(root("<LinearLineNodeDistance>4.5</LinearLineNodeDistance>")), 1e-9);
         assertEquals("the default", 10.0, EditorXML.readNodeSpacing(root("")), 1e-9);
     }

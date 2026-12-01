@@ -9,7 +9,8 @@ import java.util.Locale;
 public final class NodeSpacing {
 
     public static final double MIN = 1.0;
-    public static final double MAX = 10.0;
+    /** AutoDrive's recorder never places two nodes further apart than this. */
+    public static final double MAX = 12.0;
     /** Below this spacing (and when going down from it) the wheel moves in {@link #FINE_STEP}s. */
     public static final double FINE_LIMIT = 5.0;
     public static final double FINE_STEP = 0.5;

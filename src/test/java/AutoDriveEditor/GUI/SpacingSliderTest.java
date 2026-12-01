@@ -64,7 +64,7 @@ public class SpacingSliderTest {
             assertEquals("tick at " + metres, Math.rint(metres), metres, 1e-9);
             ticks++;
         }
-        assertEquals("1 to 10 m", 10, ticks);
+        assertEquals("1 to 12 m", 12, ticks);
         assertFalse("half metres stay reachable", s.getSnapToTicks());
     }
 
