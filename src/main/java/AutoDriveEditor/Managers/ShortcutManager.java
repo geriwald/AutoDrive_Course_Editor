@@ -56,7 +56,6 @@ public class ShortcutManager {
         //TOGGLE_HIDDEN_NODES_SHORTCUT("HIDE_NODES"),
         NODE_SIZE_UP_SHORTCUT("NODE_UP"),
         NODE_SIZE_DOWN_SHORTCUT("NODE_DOWN"),
-        TOGGLE_CONTINUOUS_CONNECTION_SHORTCUT("CONTINUOUS_CONNECT"),
         TOGGLE_MARKER_NAMES_SHORTCUT("MARKER_NAMES"),
         TOGGLE_MARKER_ICONS_SHORTCUT("MARKER_ICONS"),
         TOGGLE_PARKING_ICONS_SHORTCUT("PARKING_ICONS"),
@@ -118,7 +117,6 @@ public class ShortcutManager {
         //defaultShortcutList.add(new Shortcut(TOGGLE_HIDDEN_NODES_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_hidden_nodes", KeyEvent.VK_H, 0));
         defaultShortcutList.add(new Shortcut(NODE_SIZE_UP_SHORTCUT, "panel_config_tab_keybinds_shortcut_node_size_up", KeyEvent.VK_ADD, 0, KeyEvent.VK_EQUALS, 0));
         defaultShortcutList.add(new Shortcut(NODE_SIZE_DOWN_SHORTCUT, "panel_config_tab_keybinds_shortcut_node_size_down", KeyEvent.VK_SUBTRACT, 0, KeyEvent.VK_MINUS, 0));
-        defaultShortcutList.add(new Shortcut(TOGGLE_CONTINUOUS_CONNECTION_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_continuous_connection", KeyEvent.VK_SEMICOLON, 0));
         defaultShortcutList.add(new Shortcut(TOGGLE_MARKER_NAMES_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_marker_names", KeyEvent.VK_F1, 0));
         defaultShortcutList.add(new Shortcut(TOGGLE_MARKER_ICONS_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_marker_icons", KeyEvent.VK_F2, 0));
         defaultShortcutList.add(new Shortcut(TOGGLE_PARKING_ICONS_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_parking_icons", KeyEvent.VK_F3, 0));

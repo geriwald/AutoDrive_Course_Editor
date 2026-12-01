@@ -33,7 +33,7 @@ import static org.junit.Assert.*;
 public class PendingLinksTest {
 
     private RoadMap savedMap;
-    private boolean savedGrid, savedNodeSnap, savedContinuous;
+    private boolean savedGrid, savedNodeSnap;
     private LinkType savedType;
     private ToolSettings.Shape savedShape;
     private int savedControlPoints;
@@ -48,7 +48,6 @@ public class PendingLinksTest {
         savedMap = MapPanel.roadMap;
         savedGrid = EditorXML.bGridSnapEnabled;
         savedNodeSnap = EditorXML.bNodeSnapEnabled;
-        savedContinuous = EditorXML.bContinuousConnections;
         savedType = ToolSettings.getLinkType();
         savedShape = ToolSettings.getShape();
         savedControlPoints = EditorXML.curveControlPointDefault;
@@ -56,7 +55,6 @@ public class PendingLinksTest {
         savedSpacing = ToolSettings.getSpacing();
         EditorXML.bGridSnapEnabled = false;
         EditorXML.bNodeSnapEnabled = false;
-        EditorXML.bContinuousConnections = false;
         ToolSettings.setSpacing(50);
         MapImage.pdaImage = new BufferedImage(2048, 2048, BufferedImage.TYPE_INT_RGB);
         MapPanel.roadMap = new RoadMap();
@@ -84,7 +82,6 @@ public class PendingLinksTest {
         MapPanel.zoomLevel = 1;
         EditorXML.bGridSnapEnabled = savedGrid;
         EditorXML.bNodeSnapEnabled = savedNodeSnap;
-        EditorXML.bContinuousConnections = savedContinuous;
         ToolSettings.setLinkType(savedType);
         ToolSettings.setShape(savedShape);
         EditorXML.curveControlPointDefault = savedControlPoints;
@@ -137,7 +134,7 @@ public class PendingLinksTest {
         Action bKey = AutoDriveEditor.getMapPanel().getActionMap().get(ShortcutID.BEZIER_CURVE_SHORTCUT);
         bKey.actionPerformed(null);
         assertEquals(ToolSettings.Shape.CURVE, ToolSettings.getShape());
-        leftClick(b);
+        // links are continuous: the second one already starts at b
         leftClick(c);
         assertEquals(2, LinkButton.pendingCount());
         for (PendingLink l : LinkButton.pendingLinks()) assertTrue(l.isCurve());
@@ -148,6 +145,8 @@ public class PendingLinksTest {
         ToolSettings.setShape(ToolSettings.Shape.CURVE);
         leftClick(a);
         leftClick(b);
+        // drop the next link, started at b, to shape the pending one
+        assertTrue(LinkButton.escape());
         PendingLink link = LinkButton.pendingLinks().get(0);
         MapNode handle = link.getCurve().getActiveControlPoints().get(0);
         Point grab = MapPanel.worldPosToScreenPos(handle.x, handle.z);
@@ -180,7 +179,6 @@ public class PendingLinksTest {
         leftClick(a);
         leftClick(b);
         ToolSettings.setShape(ToolSettings.Shape.CURVE);
-        leftClick(b);
         leftClick(c);
         // the straight link between a and b became a curve too
         int expected = 0;
@@ -210,7 +208,6 @@ public class PendingLinksTest {
     public void reverseDirectionReversesEveryPendingLink() {
         MapNode c = c();
         leftClick(a);
-        leftClick(b);
         leftClick(b);
         leftClick(c);
         LinkButton.reversePending();

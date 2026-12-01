@@ -73,8 +73,6 @@ public class IconManager {
     public static final String MENU_DROPDOWN_ICON = "Menu_Dropdown";
     public static final String MENU_DROPDOWN_ROTATED_ICON = "Menu_Dropdown_Rotated";
     public static final String OPEN_CONFIG_ICON = "Open_Config";
-    public static final String CONTINIOUS_CONNECT_ON_ICON = "Continuous_Connect_ON";
-    public static final String CONTINIOUS_CONNECT_OFF_ICON = "Continuous_Connect_OFF";
     public static final String NODE_UP_ICON = "Node_Up";
     public static final String NODE_DOWN_ICON = "Node_Down";
     public static final String GRID_SNAP_ON_ICON = "Grid_Snapping_On";
@@ -264,8 +262,6 @@ public class IconManager {
         iconList.add(new EditorIcon(MENU_DROPDOWN_ICON,"editor/actionbar/menu_dropdown_icon.svg", 6, 4));
         iconList.add(new EditorIcon(MENU_DROPDOWN_ROTATED_ICON, "editor/actionbar/menu_dropdown_rotated_icon.svg", 6, 4));
         iconList.add(new EditorIcon(OPEN_CONFIG_ICON,"editor/actionbar/settings_icon.svg", 20, 20));
-        iconList.add(new EditorIcon(CONTINIOUS_CONNECT_ON_ICON,"editor/actionbar/continuous_connect_on_icon.svg", 20, 20));
-        iconList.add(new EditorIcon(CONTINIOUS_CONNECT_OFF_ICON,"editor/actionbar/continuous_connect_off_icon.svg", 20, 20));
         iconList.add(new EditorIcon(NODE_UP_ICON,"editor/actionbar/node_up_icon.svg", 20, 20));
         iconList.add(new EditorIcon(NODE_DOWN_ICON,"editor/actionbar/node_down_icon.svg", 20, 20));
         iconList.add(new EditorIcon(GRID_SNAP_ON_ICON,"editor/actionbar/snap_grid_on_icon.svg", 20, 20));

@@ -5,6 +5,7 @@ import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.Listeners.MouseListener;
+import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.Managers.NodeDragMover;
 import AutoDriveEditor.Managers.MultiSelectManager;
 import AutoDriveEditor.Managers.ShortcutManager.ShortcutID;
@@ -33,7 +34,7 @@ import static org.junit.Assert.*;
 public class LinkToolTest {
 
     private RoadMap savedMap;
-    private boolean savedGrid, savedNodeSnap, savedContinuous;
+    private boolean savedGrid, savedNodeSnap;
     private LinkType savedType;
     private double savedSpacing;
     private LinkButton tool;
@@ -46,12 +47,10 @@ public class LinkToolTest {
         savedMap = MapPanel.roadMap;
         savedGrid = EditorXML.bGridSnapEnabled;
         savedNodeSnap = EditorXML.bNodeSnapEnabled;
-        savedContinuous = EditorXML.bContinuousConnections;
         savedType = ToolSettings.getLinkType();
         savedSpacing = ToolSettings.getSpacing();
         EditorXML.bGridSnapEnabled = false;
         EditorXML.bNodeSnapEnabled = false;
-        EditorXML.bContinuousConnections = false;
         ToolSettings.setSpacing(50);
         MapImage.pdaImage = new BufferedImage(2048, 2048, BufferedImage.TYPE_INT_RGB);
         MapPanel.roadMap = new RoadMap();
@@ -79,7 +78,6 @@ public class LinkToolTest {
         MapPanel.zoomLevel = 1;
         EditorXML.bGridSnapEnabled = savedGrid;
         EditorXML.bNodeSnapEnabled = savedNodeSnap;
-        EditorXML.bContinuousConnections = savedContinuous;
         ToolSettings.setLinkType(savedType);
         ToolSettings.setSpacing(savedSpacing);
         ConnectionSelectBaseButton.connectionsList.clear();
@@ -110,12 +108,32 @@ public class LinkToolTest {
     }
 
     @Test
+    public void continuousIsNoLongerASetting() {
+        for (java.lang.reflect.Field f : EditorXML.class.getDeclaredFields()) assertNotEquals("bContinuousConnections", f.getName());
+        for (ShortcutManager.ShortcutID id : ShortcutManager.ShortcutID.values()) {
+            assertFalse(id.name(), id.name().contains("CONTINUOUS"));
+        }
+        for (Component c : allComponents(tool.createToolOptions())) {
+            if (c instanceof javax.swing.AbstractButton) assertNotEquals("Continuous", ((javax.swing.AbstractButton) c).getText());
+        }
+    }
+
+    private static java.util.List<Component> allComponents(Container root) {
+        java.util.List<Component> list = new ArrayList<>();
+        for (Component c : root.getComponents()) {
+            list.add(c);
+            if (c instanceof Container) list.addAll(allComponents((Container) c));
+        }
+        return list;
+    }
+
+    @Test
     public void aLinkBetweenTwoNodesIsPendingUntilApplyThenOneUndoStep() {
         ToolSettings.setLinkType(LinkType.REVERSE_PLUS_ONE_WAY);
         leftClick(a);
         assertTrue(LinkButton.isDrawing());
         leftClick(b);
-        assertFalse(LinkButton.isDrawing());
+        assertTrue("always continuous: the next link starts at the end", LinkButton.isDrawing());
         assertEquals(1, LinkButton.pendingCount());
         assertTrue("nothing written yet", a.outgoing.isEmpty());
 
@@ -156,8 +174,7 @@ public class LinkToolTest {
     }
 
     @Test
-    public void withContinuousTheNextLinkStartsAtTheEndAndAlsoEndsUpPending() {
-        EditorXML.bContinuousConnections = true;
+    public void theNextLinkAlwaysStartsAtTheEndAndAlsoEndsUpPending() {
         leftClick(a);
         leftClickAt(0, 30);
         assertTrue(LinkButton.isDrawing());
@@ -196,7 +213,6 @@ public class LinkToolTest {
 
     @Test
     public void rightClickLadderDropsTheLinkBeingDrawnThenKeepsThePendingLinks() {
-        EditorXML.bContinuousConnections = true;
         leftClick(a);
         leftClick(b);
         assertTrue(LinkButton.isDrawing());
@@ -212,7 +228,6 @@ public class LinkToolTest {
     @Test
     public void thePendingLinksHintIsTheToolPanelStateLine() {
         ToolPanel panel = new ToolPanel();
-        EditorXML.bContinuousConnections = true;
         leftClick(a);
         leftClick(b);
         rightClickAt(0, 40);
@@ -224,7 +239,6 @@ public class LinkToolTest {
 
     @Test
     public void escDropsTheLinkBeingDrawnThenCancelsThePendingLinks() {
-        EditorXML.bContinuousConnections = true;
         leftClick(a);
         leftClick(b);
         assertTrue(LinkButton.escape());

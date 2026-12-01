@@ -43,7 +43,7 @@ public class LegacySettingsTest {
     public void theSavedConfigWritesTheNewKeyAndDropsTheRemovedOnes() throws Exception {
         Element r = EditorXML.buildConfigDocument().getDocumentElement();
         assertEquals(1, r.getElementsByTagName("LegacyAlignmentTools").getLength());
-        for (String removed : new String[]{"SimplifiedAlignment", "ControlPointMoveScaler", "ReopenLastFileAtStartup"}) {
+        for (String removed : new String[]{"SimplifiedAlignment", "ControlPointMoveScaler", "ReopenLastFileAtStartup", "Continuous_Connection"}) {
             assertEquals(removed, 0, r.getElementsByTagName(removed).getLength());
         }
     }

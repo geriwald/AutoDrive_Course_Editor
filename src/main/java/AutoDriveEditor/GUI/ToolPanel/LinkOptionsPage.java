@@ -20,7 +20,7 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
  * The Link tool's page of the Tool panel: link type (with its legend symbol), node type of the new
- * nodes, node spacing, Continuous, and the pending links with Apply and Cancel.
+ * nodes, node spacing, and the pending links with Apply and Cancel.
  */
 public class LinkOptionsPage extends JPanel {
 
@@ -30,7 +30,6 @@ public class LinkOptionsPage extends JPanel {
     private final JPanel curveSection = new JPanel(new MigLayout("insets 0, gap 6 0"));
     private final JRadioButton[] controlPointButtons = new JRadioButton[4];
     private final JLabel slowest = new JLabel();
-    private final JCheckBox continuous = new JCheckBox(getLocaleString("toolpanel_continuous"));
     private final JPanel pendingSection = new JPanel(new MigLayout("insets 6 0 0 0, gap 6 4", "[grow, fill][][]"));
     private final JLabel pendingLabel = new JLabel();
 
@@ -90,14 +89,6 @@ public class LinkOptionsPage extends JPanel {
         add(new NodeTypeChooser("toolpanel_new_nodes_label"), "gaptop 4");
         add(new SpacingSlider(), "gaptop 4");
 
-        continuous.setOpaque(false);
-        continuous.setFocusable(false);
-        continuous.setToolTipText(getLocaleString("toolpanel_continuous_tooltip"));
-        continuous.addActionListener(e -> {
-            EditorXML.bContinuousConnections = continuous.isSelected();
-            AutoDriveEditor.GUI.ActionBar.refreshAllStates();
-        });
-        add(continuous);
 
         pendingSection.setOpaque(false);
         pendingSection.add(pendingLabel, "span, wrap");
@@ -157,7 +148,6 @@ public class LinkOptionsPage extends JPanel {
     private void showState() {
         JRadioButton type = typeButtons.get(ToolSettings.getLinkType());
         if (type != null) type.setSelected(true);
-        continuous.setSelected(EditorXML.bContinuousConnections);
         boolean curved = ToolSettings.getShape() == ToolSettings.Shape.CURVE;
         (curved ? curve : straight).setSelected(true);
         curveSection.setVisible(curved);

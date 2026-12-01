@@ -183,7 +183,6 @@ public class EditorXML {
     // Options buttons default values
     //
 
-    public static boolean bContinuousConnections = false;
     public static boolean bUseRectangularSelection = true;
     public static boolean bSelectHidden = false;
     public static boolean bRotationSnapEnabled = true;
@@ -288,7 +287,6 @@ public class EditorXML {
             bShowCheckBadges = getBooleanValue(rootElement, "ShowCheckBadges", DEFAULT_SHOW_CHECK_BADGES);
 //            public static boolean bCopyPasteVisible = true;
             bUseOnlineMapImages = getBooleanValue(rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
-            bContinuousConnections = getBooleanValue(rootElement, "Continuous_Connection", bContinuousConnections);
             bMiddleMouseMove = getBooleanValue(rootElement, "MiddleMouseMove", bMiddleMouseMove);
             curveControlPointDefault = getIntegerValue(rootElement, "NumControlPoints", curveControlPointDefault);
             maxControlPoints = getIntegerValue(rootElement, "MaxControlPoints", maxControlPoints);
@@ -593,7 +591,6 @@ public class EditorXML {
         setBooleanValue(doc, rootElement, "ShowCheckBadges", bShowCheckBadges);
 //            bCopyPasteVisible
         setBooleanValue(doc, rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
-        setBooleanValue(doc, rootElement, "Continuous_Connection", bContinuousConnections);
         setBooleanValue(doc, rootElement, "MiddleMouseMove", bMiddleMouseMove);
         ToolSettings.write(doc, rootElement);
         setIntegerValue(doc, rootElement, "NumControlPoints", curveControlPointDefault);
