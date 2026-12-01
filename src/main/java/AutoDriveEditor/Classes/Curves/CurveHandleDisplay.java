@@ -75,6 +75,24 @@ public final class CurveHandleDisplay {
     private static final BasicStroke DASH_STROKE = new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 10f, DASH, 0f);
     private static final BasicStroke DASH_OUTLINE_STROKE = new BasicStroke(3f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 10f, DASH, 0f);
 
+    /** Light grey of the cone around a road guide line. */
+    public static final Color CONE_FILL = new Color(220, 220, 220);
+
+    /** Fills the cone around a road guide line: light grey at the given opacity, no outline. */
+    public static void drawCone(Graphics2D g, Point2D apex, Point2D left, Point2D right, float alpha) {
+        Graphics2D g2d = (Graphics2D) g.create();
+        g2d.setComposite(AlphaComposite.SrcOver.derive(alpha));
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        Path2D wedge = new Path2D.Double();
+        wedge.moveTo(apex.getX(), apex.getY());
+        wedge.lineTo(left.getX(), left.getY());
+        wedge.lineTo(right.getX(), right.getY());
+        wedge.closePath();
+        g2d.setColor(CONE_FILL);
+        g2d.fill(wedge);
+        g2d.dispose();
+    }
+
     /** Draws the line a Ctrl-dragged handle slides along: thin white dashes on a dark edge, at the given opacity. */
     public static void drawConstraintLine(Graphics2D g, Point2D from, Point2D to, float alpha) {
         Graphics2D g2d = (Graphics2D) g.create();
