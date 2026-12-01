@@ -5,6 +5,7 @@ import AutoDriveEditor.Classes.SnapShot;
 import AutoDriveEditor.Classes.Util_Classes.ExceptionUtils;
 import AutoDriveEditor.GUI.Checks.CurveTurns;
 import AutoDriveEditor.GUI.Curves.CurvePanel;
+import AutoDriveEditor.Listeners.ControlPointDragger;
 import AutoDriveEditor.Listeners.ControlPointGestures;
 import AutoDriveEditor.Managers.ChangeManager;
 import AutoDriveEditor.Managers.CurveManager;
@@ -14,8 +15,8 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
-import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -165,7 +166,7 @@ abstract class CurveBase implements CurveInterface {
         drawSpeedRings(g2d);
         controlPointsMap.entrySet().stream().limit(numCurrentControlPoints).forEach(entry -> {
             MapNode controlNode = entry.getValue();
-            if (controlNode.isControlNode()) drawHandle(g2d, controlNodeImage, worldPosToScreenPos(controlNode.x, controlNode.z));
+            if (controlNode.isControlNode()) drawHandle(g2d, controlNode, controlNodeImage, controlNodeActiveImage, worldPosToScreenPos(controlNode.x, controlNode.z));
         });
         g2d.dispose();
     }
@@ -428,11 +429,10 @@ abstract class CurveBase implements CurveInterface {
             controlPointsMap.entrySet().stream().limit(numCurrentControlPoints).forEach(entry -> {
                 MapNode controlNode = entry.getValue();
                 Point nodePos = worldPosToScreenPos(controlNode.x, controlNode.z);
-                // drawn the same whether selected or hovered: the move cursor is the hover feedback
                 if (controlNode.isControlNode()) {
-                    drawHandle(g2d, controlNodeImage, nodePos);
+                    drawHandle(g2d, controlNode, controlNodeImage, controlNodeActiveImage, nodePos);
                 } else if (controlNode.isRotationNode()) {
-                    drawHandle(g2d, rotationNodeImage, nodePos);
+                    drawHandle(g2d, controlNode, rotationNodeImage, rotationNodeActiveImage, nodePos);
                 }
             });
             g2d.dispose();
@@ -448,32 +448,17 @@ abstract class CurveBase implements CurveInterface {
      */
     protected List<Point2D> getControlPolygon() { return Collections.emptyList(); }
 
-    private static final Color CONTROL_POLYGON_COLOUR = new Color(255, 255, 255, 110);
-
-    private static final BasicStroke CONTROL_POLYGON_STROKE = new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[]{6f, 4f}, 0f);
-
-    /** Draws the control polygon as a thin, dashed, translucent white line. */
+    /** Draws the control polygon as the handle line: thin white on a dark edge. */
     protected void drawControlPolygon(Graphics2D g) {
-        List<Point2D> polygon = getControlPolygon();
-        if (polygon.size() < 2) return;
-        Graphics2D g2d = (Graphics2D) g.create();
-        g2d.setComposite(AlphaComposite.SrcOver);
-        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2d.setColor(CONTROL_POLYGON_COLOUR);
-        g2d.setStroke(CONTROL_POLYGON_STROKE);
-        Path2D path = new Path2D.Double();
-        for (int i = 0; i < polygon.size(); i++) {
-            Point p = worldPosToScreenPos(polygon.get(i).getX(), polygon.get(i).getY());
-            if (i == 0) path.moveTo(p.x, p.y); else path.lineTo(p.x, p.y);
-        }
-        g2d.draw(path);
-        g2d.dispose();
+        List<Point2D> screen = new ArrayList<>();
+        for (Point2D p : getControlPolygon()) screen.add(worldPosToScreenPos(p.getX(), p.getY()));
+        CurveHandleDisplay.drawHandleLine(g, screen);
     }
 
-    /** Draws a handle icon centred on its point, at the fixed handle size. */
-    protected static void drawHandle(Graphics2D g, Image image, Point centre) {
-        int half = curveHandleSize / 2;
-        g.drawImage(image, centre.x - half, centre.y - half, curveHandleSize, curveHandleSize, null);
+    /** Draws a handle icon centred on its point, the active icon while it is hovered or dragged. */
+    protected static void drawHandle(Graphics2D g, MapNode handle, BufferedImage idle, BufferedImage active, Point centre) {
+        BufferedImage image = (active != null && ControlPointDragger.isActiveHandle(handle)) ? active : idle;
+        g.drawImage(image, centre.x - image.getWidth() / 2, centre.y - image.getHeight() / 2, null);
     }
 
     //

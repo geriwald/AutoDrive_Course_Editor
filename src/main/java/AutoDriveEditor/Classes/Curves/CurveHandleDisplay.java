@@ -1,13 +1,16 @@
 package AutoDriveEditor.Classes.Curves;
 
+import java.awt.*;
+import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 /**
- * Display rules for curve control points (handles): their on-screen size and
- * the control polygon drawn between them. Pure, so it can be unit tested.
+ * Display rules for curve control points (handles): their on-screen size, their colours
+ * and the control polygon drawn between them. Free of editor state, so it can be unit tested.
  */
 public final class CurveHandleDisplay {
 
@@ -18,7 +21,84 @@ public final class CurveHandleDisplay {
     /** Handles are this much larger than nodes between the two limits. */
     public static final double HANDLE_TO_NODE_RATIO = 1.5;
 
+    /** The line between handles; the same white as the default control point. */
+    public static final Color HANDLE_LINE = Color.WHITE;
+    /** One-pixel edge around the line and the points, so white still reads on light map areas. */
+    public static final Color HANDLE_OUTLINE = new Color(0, 0, 0, 153);
+    /** The app's accent blue, for when the look and feel gives none. */
+    public static final Color FALLBACK_ACCENT = new Color(38, 117, 191);
+
+    // solid: a dashed line with an edge breaks into busy dark stripes
+    private static final BasicStroke LINE_STROKE = new BasicStroke(1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
+    private static final BasicStroke OUTLINE_STROKE = new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
+
     private CurveHandleDisplay() {}
+
+    /**
+     * @param active  true while the point is hovered or dragged
+     * @param idle    the control point colour setting
+     * @param accent  the look and feel accent, or null
+     * @return the fill of a handle
+     */
+    public static Color pointFill(boolean active, Color idle, Color accent) {
+        if (!active) return idle;
+        return accent != null ? accent : FALLBACK_ACCENT;
+    }
+
+    /** @return true when the handle is the one dragged, or, when none is, the one under the mouse */
+    public static boolean isActive(Object handle, Object hovered, Object dragged) {
+        if (handle == null) return false;
+        return dragged != null ? handle == dragged : handle == hovered;
+    }
+
+    /** Draws the handle line through the given screen points: thin white on a dark edge. */
+    public static void drawHandleLine(Graphics2D g, List<? extends Point2D> screenPoints) {
+        if (screenPoints.size() < 2) return;
+        Path2D path = new Path2D.Double();
+        for (int i = 0; i < screenPoints.size(); i++) {
+            Point2D p = screenPoints.get(i);
+            if (i == 0) path.moveTo(p.getX(), p.getY()); else path.lineTo(p.getX(), p.getY());
+        }
+        Graphics2D g2d = (Graphics2D) g.create();
+        g2d.setComposite(AlphaComposite.SrcOver);
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2d.setColor(HANDLE_OUTLINE);
+        g2d.setStroke(OUTLINE_STROKE);
+        g2d.draw(path);
+        g2d.setColor(HANDLE_LINE);
+        g2d.setStroke(LINE_STROKE);
+        g2d.draw(path);
+        g2d.dispose();
+    }
+
+    /**
+     * @return the icon one pixel larger on each side, ringed by a {@link #HANDLE_OUTLINE} edge
+     *         that follows its shape
+     */
+    public static BufferedImage outlined(BufferedImage icon) {
+        int w = icon.getWidth(), h = icon.getHeight();
+        BufferedImage out = new BufferedImage(w + 2, h + 2, BufferedImage.TYPE_INT_ARGB);
+        int edgeAlpha = HANDLE_OUTLINE.getAlpha();
+        int edgeRgb = HANDLE_OUTLINE.getRGB() & 0xFFFFFF;
+        for (int y = 0; y < h + 2; y++) {
+            for (int x = 0; x < w + 2; x++) {
+                // the shape grown by one pixel: the strongest alpha around this pixel
+                int max = 0;
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int ix = x - 1 + dx, iy = y - 1 + dy;
+                        if (ix < 0 || iy < 0 || ix >= w || iy >= h) continue;
+                        max = Math.max(max, icon.getRGB(ix, iy) >>> 24);
+                    }
+                }
+                if (max > 0) out.setRGB(x, y, ((max * edgeAlpha / 255) << 24) | edgeRgb);
+            }
+        }
+        Graphics2D g = out.createGraphics();
+        g.drawImage(icon, 1, 1, null);
+        g.dispose();
+        return out;
+    }
 
     /**
      * @param nodeSizePx the current on-screen node size in pixels

@@ -71,7 +71,8 @@ public final class LegendSymbols {
         filters.put(new Color(128, 128, 128), fill);
         filters.put(new Color(64, 64, 64), ColourUtils.darken(fill, 50));
         icon.setColorFilter(new FlatSVGIcon.ColorFilter().addAll(filters));
-        return getSVGBufferImage(icon, size, size, null);
+        // the dark edge of the map handle, so a white point shows on a light tile
+        return AutoDriveEditor.Classes.Curves.CurveHandleDisplay.outlined(getSVGBufferImage(icon, size, size, null));
     }
 
     private static BufferedImage fallbackDisc(Color fill, int size) {

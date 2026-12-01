@@ -66,7 +66,7 @@ public class ConnectionPreviewPanel extends JPanel {
             controlNodeColourMap.put(new Color(128,128,128), colourNodeControl);
             controlNodeColourMap.put(new Color(64,64,64), ColourUtils.darken(colourNodeControl, 50));
             controlNodeIcon.setColorFilter(new FlatSVGIcon.ColorFilter().addAll(controlNodeColourMap));
-            cnImage = getSVGBufferImage(controlNodeIcon, this.getHeight() - 15, this.getHeight() - 15, null);
+            cnImage = AutoDriveEditor.Classes.Curves.CurveHandleDisplay.outlined(getSVGBufferImage(controlNodeIcon, this.getHeight() - 17, this.getHeight() - 17, null));
             g2d.drawImage(cnImage, (this.getWidth() / 2) - (cnImage.getWidth() / 2), (this.getHeight() / 2) - (cnImage.getHeight() / 2), cnImage.getWidth(), cnImage.getHeight(), null);
         } else {
             g2d.setColor(nodeColour);

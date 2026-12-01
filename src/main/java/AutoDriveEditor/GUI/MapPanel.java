@@ -114,6 +114,8 @@ public class MapPanel extends JLayeredPane {
     public static BufferedImage selectedNodeOverlayImage;
     public static BufferedImage controlNodeImage;
     public static BufferedImage radiusNodeImage;
+    // the same handles while hovered or dragged
+    public static BufferedImage controlNodeActiveImage, rotationNodeActiveImage, radiusNodeActiveImage;
     private static BufferedImage overlapWarningImage;
     private static BufferedImage negativeHeightWarningImage;
     private static BufferedImage parkingImage;
@@ -975,24 +977,17 @@ public class MapPanel extends JLayeredPane {
                 selectedNodeOverlayImage = SelectionHighlight.createRingImage(nodeSizeScaled, colourNodeSelected);
 
                 //
-                // create the control node colour filters
+                // the curve handles: the control point colour when idle, the accent under the mouse,
+                // both ringed by a dark edge so they read on light map areas
                 //
-                FlatSVGIcon controlNode = getSVGIcon(CONTROL_NODE_ICON);
-                Map<Color, Color> filters = new HashMap<>();
-                filters.put(new Color(128,128,128), colourNodeControl);
-                filters.put(new Color(64,64,64), ColourUtils.darken(colourNodeControl, 50));
-                FlatSVGIcon.ColorFilter controlNodeFilter = new FlatSVGIcon.ColorFilter().addAll(filters);
-                controlNode.setColorFilter(controlNodeFilter);
-
-                controlNodeImage = getSVGBufferImage(controlNode, curveHandleSize, curveHandleSize, null);
-
-                FlatSVGIcon rotateNode = getSVGIcon(ROTATE_NODE_ICON);
-                rotateNode.setColorFilter(controlNodeFilter);
-                rotationNodeImage = getSVGBufferImage(rotateNode, curveHandleSize, curveHandleSize, null);
-
-                FlatSVGIcon radiusNode = getSVGIcon(RADIUS_NODE_ICON);
-                radiusNode.setColorFilter(controlNodeFilter);
-                radiusNodeImage = getSVGBufferImage(radiusNode, curveHandleSize, curveHandleSize, null);
+                Color accent = UIManager.getColor("Component.accentColor");
+                Color activeFill = CurveHandleDisplay.pointFill(true, colourNodeControl, accent);
+                controlNodeImage = handleImage(CONTROL_NODE_ICON, colourNodeControl);
+                controlNodeActiveImage = handleImage(CONTROL_NODE_ICON, activeFill);
+                rotationNodeImage = handleImage(ROTATE_NODE_ICON, colourNodeControl);
+                rotationNodeActiveImage = handleImage(ROTATE_NODE_ICON, activeFill);
+                radiusNodeImage = handleImage(RADIUS_NODE_ICON, colourNodeControl);
+                radiusNodeActiveImage = handleImage(RADIUS_NODE_ICON, activeFill);
 
 
             } else {
@@ -1027,6 +1022,16 @@ public class MapPanel extends JLayeredPane {
                 selectedNodeOverlayImage = SelectionHighlight.createRingImage(nodeSizeScaled, colourNodeSelected);
             }
         }
+    }
+
+    /** A curve handle icon in the given fill (its centre dot darker), with its dark edge. */
+    private static BufferedImage handleImage(String iconName, Color fill) {
+        FlatSVGIcon icon = getSVGIcon(iconName);
+        Map<Color, Color> filters = new HashMap<>();
+        filters.put(new Color(128,128,128), fill);
+        filters.put(new Color(64,64,64), ColourUtils.darken(fill, 50));
+        icon.setColorFilter(new FlatSVGIcon.ColorFilter().addAll(filters));
+        return CurveHandleDisplay.outlined(getSVGBufferImage(icon, curveHandleSize, curveHandleSize, null));
     }
 
     private static final Color OUTSIDE_MAP = new Color(0x5a5e63);

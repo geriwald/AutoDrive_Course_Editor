@@ -2,6 +2,7 @@ package AutoDriveEditor.Classes.Curves;
 
 import AutoDriveEditor.Classes.Interfaces.ArcSplineInterface;
 import AutoDriveEditor.Classes.SnapShot;
+import AutoDriveEditor.Listeners.ControlPointDragger;
 import AutoDriveEditor.RoadNetwork.Connection;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
@@ -9,7 +10,9 @@ import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Point2D;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -597,11 +600,10 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
                 } else {
                     g2d.setComposite(AlphaComposite.SrcOver.derive(0.55f));
                 }
-                // drawn the same whether selected or hovered: the move cursor is the hover feedback
                 if (node.isControlNode()) {
-                    drawHandle(g2d, controlNodeImage, nodePos);
+                    drawHandle(g2d, node, controlNodeImage, controlNodeActiveImage, nodePos);
                 } else if (node.isRotationNode()) {
-                    drawHandle(g2d, rotationNodeImage, nodePos);
+                    drawHandle(g2d, node, rotationNodeImage, rotationNodeActiveImage, nodePos);
                 } else if (node.isSpecialNode()) {
                     // draw a dashed line between the centre node, the radius adjust node and the start angle node
                     Point2D centreNodeScreenPos = worldPosToScreenPos(centreNode.getX(), centreNode.getZ());
@@ -614,11 +616,12 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
                     double offsetX = (curveHandleSize / 2.0) * Math.cos(angleRad);
                     double offsetY = (curveHandleSize / 2.0) * Math.sin(angleRad);
 
-                    g2d.setColor(Color.GRAY);
-                    g2d.drawLine((int) (centreNodeScreenPos.getX() - offsetX), (int) (centreNodeScreenPos.getY() - offsetY),
-                                (int) (adjustRadiusNodeScreenPos.getX() + offsetX), (int) (adjustRadiusNodeScreenPos.getY() + offsetY));
-                    g2d.drawLine((int) (adjustRadiusNodeScreenPos.getX() - offsetX), (int) (adjustRadiusNodeScreenPos.getY() - offsetY),
-                                (int) (startAngleNodeScreenPos.getX() + offsetX), (int) (startAngleNodeScreenPos.getY() + offsetY));
+                    CurveHandleDisplay.drawHandleLine(g2d, Arrays.asList(
+                            new Point2D.Double(centreNodeScreenPos.getX() - offsetX, centreNodeScreenPos.getY() - offsetY),
+                            new Point2D.Double(adjustRadiusNodeScreenPos.getX() + offsetX, adjustRadiusNodeScreenPos.getY() + offsetY)));
+                    CurveHandleDisplay.drawHandleLine(g2d, Arrays.asList(
+                            new Point2D.Double(adjustRadiusNodeScreenPos.getX() - offsetX, adjustRadiusNodeScreenPos.getY() - offsetY),
+                            new Point2D.Double(startAngleNodeScreenPos.getX() + offsetX, startAngleNodeScreenPos.getY() + offsetY)));
 
 
                     double dx = startAngleNodeScreenPos.getX() - centreNodeScreenPos.getX();
@@ -634,7 +637,8 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
 
                     // Draw the image centered at (0,0)
                     g2d.setComposite(AlphaComposite.SrcOver.derive(0.5f));
-                    g2d.drawImage(radiusNodeImage, -(curveHandleSize / 2), -(curveHandleSize / 2), curveHandleSize, curveHandleSize, null);
+                    BufferedImage radius = ControlPointDragger.isActiveHandle(node) ? radiusNodeActiveImage : radiusNodeImage;
+                    g2d.drawImage(radius, -(radius.getWidth() / 2), -(radius.getHeight() / 2), null);
 
                         // Restore the original transform
                     g2d.setTransform(old);

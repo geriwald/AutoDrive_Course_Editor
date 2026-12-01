@@ -57,7 +57,7 @@ public class ColoursTab extends JPanel {
                 colourNodeSubprio = Color.ORANGE;
                 colourNodeSelected = DEFAULT_COLOUR_NODE_SELECTED;
                 colourNodeJunction = DEFAULT_COLOUR_NODE_JUNCTION;
-                colourNodeControl = Color.MAGENTA;
+                colourNodeControl = DEFAULT_COLOUR_NODE_CONTROL;
                 colourConnectRegular = Color.GREEN;
                 colourConnectSubprio =  Color.ORANGE;
                 colourConnectDual = Color.BLUE;

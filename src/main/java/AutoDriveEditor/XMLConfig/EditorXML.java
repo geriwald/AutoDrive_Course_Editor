@@ -132,7 +132,9 @@ public class EditorXML {
     // AutoDrive's ad_color_rightOfWayCenter = {0, 0.65, 0.7}
     public static final Color DEFAULT_COLOUR_NODE_JUNCTION = new Color(0, 166, 179);
     public static Color colourNodeJunction = DEFAULT_COLOUR_NODE_JUNCTION;
-    public static Color colourNodeControl = new Color(216,0,255);
+    // white like the handle line between control points
+    public static final Color DEFAULT_COLOUR_NODE_CONTROL = Color.WHITE;
+    public static Color colourNodeControl = DEFAULT_COLOUR_NODE_CONTROL;
     public static Color colourConnectRegular = Color.GREEN;
     public static Color colourConnectSubprio = Color.ORANGE;
     public static Color colourConnectDual = Color.BLUE;
@@ -239,6 +241,14 @@ public class EditorXML {
         setColorValue(doc, colours, "Colour_Connection_Reverse_One_Way", colour);
     }
 
+    static Color readControlNodeColour(Element root) {
+        return getColorValue(root, "Colour_Node_Control", DEFAULT_COLOUR_NODE_CONTROL);
+    }
+
+    static void writeControlNodeColour(Document doc, Element colours, Color colour) {
+        setColorValue(doc, colours, "Colour_Node_Control", colour);
+    }
+
     public static void loadEditorXMLConfig() {
 
         DocumentBuilderFactory docFactory = DocumentBuilderFactory.newInstance();
@@ -317,7 +327,7 @@ public class EditorXML {
             colourNodeSubprio = getColorValue(rootElement, "Colour_Node_Subprio", Color.ORANGE);
             colourNodeSelected = getColorValue(rootElement, "Colour_Node_Selected", DEFAULT_COLOUR_NODE_SELECTED);
             colourNodeJunction = getColorValue(rootElement, "Colour_Node_Junction", DEFAULT_COLOUR_NODE_JUNCTION);
-            colourNodeControl = getColorValue(rootElement, "Colour_Node_Control", Color.MAGENTA);
+            colourNodeControl = readControlNodeColour(rootElement);
             colourConnectRegular = getColorValue(rootElement, "Colour_Connection_Regular", Color.GREEN);
             colourConnectSubprio = getColorValue(rootElement, "Colour_Connection_Subprio", Color.ORANGE);
             colourConnectDual = getColorValue(rootElement, "Colour_Connection_Dual", Color.BLUE);
@@ -626,7 +636,7 @@ public class EditorXML {
         setColorValue(doc, colorElement, "Colour_Node_Subprio", colourNodeSubprio);
         setColorValue(doc, colorElement, "Colour_Node_Selected", colourNodeSelected);
         setColorValue(doc, colorElement, "Colour_Node_Junction", colourNodeJunction);
-        setColorValue(doc, colorElement, "Colour_Node_Control", colourNodeControl);
+        writeControlNodeColour(doc, colorElement, colourNodeControl);
         setColorValue(doc, colorElement, "Colour_Connection_Regular", colourConnectRegular);
         setColorValue(doc, colorElement, "Colour_Connection_Subprio", colourConnectSubprio);
         setColorValue(doc, colorElement, "Colour_Connection_Dual", colourConnectDual);

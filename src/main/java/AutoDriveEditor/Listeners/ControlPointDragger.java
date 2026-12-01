@@ -1,5 +1,6 @@
 package AutoDriveEditor.Listeners;
 
+import AutoDriveEditor.Classes.Curves.CurveHandleDisplay;
 import AutoDriveEditor.Classes.Interfaces.CurveInterface;
 import AutoDriveEditor.Classes.Interfaces.WidgetInterface;
 import AutoDriveEditor.Listeners.ControlPointGestures.PressAction;
@@ -19,7 +20,8 @@ import static AutoDriveEditor.GUI.MapPanel.screenPosToWorldPos;
 /**
  * Drags a curve control point directly: press on it and move, no prior
  * selection and no move widget needed. Also shows a move cursor while the
- * mouse is over a control point.
+ * mouse is over a control point, and tracks the point hovered or dragged so
+ * it can be drawn in the accent colour.
  * <p>
  * The press is captured: tools, widgets and the map do not see it. When the
  * mouse is released without moving past {@link ControlPointGestures#DRAG_THRESHOLD},
@@ -35,6 +37,24 @@ public class ControlPointDragger {
     private double grabOffsetZ;
     private boolean dragging;
     private boolean moveCursorShown;
+
+    private static MapNode hoveredHandle;
+    private static MapNode draggedHandle;
+
+    /** @return true when the handle is the one being dragged, or, when none is, the one under the mouse */
+    public static boolean isActiveHandle(MapNode handle) {
+        return CurveHandleDisplay.isActive(handle, hoveredHandle, draggedHandle);
+    }
+
+    /** @return the control point under the mouse, of the curve preview or of a curve pending in the Link tool */
+    private static MapNode handleAt(int x, int y) {
+        if (curveManager.isCurvePreviewCreated()) {
+            MapNode node = curveManager.getControlNodeAt(x, y);
+            if (node != null) return node;
+        }
+        Object[] pending = AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton.pendingHandleAt(x, y);
+        return pending != null ? (MapNode) pending[1] : null;
+    }
 
     /** @return what lies under the mouse, control points first */
     public static PressTarget targetAt(int x, int y) {
@@ -78,7 +98,9 @@ public class ControlPointDragger {
         grabOffsetX = node.getX() - mouseWorld.getX();
         grabOffsetZ = node.getZ() - mouseWorld.getY();
         dragging = false;
+        draggedHandle = node;
         showMoveCursor(true);
+        getMapPanel().repaint();
         return true;
     }
 
@@ -115,14 +137,21 @@ public class ControlPointDragger {
         point = null;
         curve = null;
         dragging = false;
+        draggedHandle = null;
+        getMapPanel().repaint();
         mouseMoved(e);
         return click;
     }
 
-    /** Hover feedback: a move cursor over a control point. */
+    /** Hover feedback: a move cursor over a control point, and the point in the accent colour. */
     public void mouseMoved(MouseEvent e) {
         if (press != null) return;
         showMoveCursor(targetAt(e.getX(), e.getY()) == PressTarget.CONTROL_POINT);
+        MapNode hovered = handleAt(e.getX(), e.getY());
+        if (hovered != hoveredHandle) {
+            hoveredHandle = hovered;
+            getMapPanel().repaint();
+        }
     }
 
     private void showMoveCursor(boolean show) {
