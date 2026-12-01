@@ -5,6 +5,7 @@ import AutoDriveEditor.Classes.Curves.BezierCurve;
 import AutoDriveEditor.Classes.Curves.HandleConstraint;
 import AutoDriveEditor.Classes.Curves.TangentJunction;
 import AutoDriveEditor.RoadNetwork.ConnectionSplitter;
+import AutoDriveEditor.RoadNetwork.LinkType;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
 import java.awt.geom.Point2D;
@@ -22,6 +23,7 @@ public final class PendingPath {
     private LinkEnd end;
     private BezierCurve curve;
     private List<Point2D> savedHandles;
+    private LinkType fixedType;
 
     public PendingPath(LinkEnd start, LinkEnd end) {
         this.start = start;
@@ -33,6 +35,14 @@ public final class PendingPath {
     public LinkEnd getEnd() { return end; }
 
     public boolean isCurve() { return curve != null; }
+
+    /** The link type Apply writes for this path whatever the set's type, or null to follow the set (manoeuvres). */
+    public LinkType getFixedType() { return fixedType; }
+
+    public PendingPath withFixedType(LinkType type) {
+        fixedType = type;
+        return this;
+    }
 
     /** The curve's geometry, or null for a straight link. */
     public BezierCurve getCurve() { return curve; }

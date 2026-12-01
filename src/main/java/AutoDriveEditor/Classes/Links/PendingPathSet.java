@@ -55,6 +55,9 @@ public final class PendingPathSet {
     private int lastDropped;
     private boolean curves;
     private int controlPoints = 1;
+    // a destination Apply creates on an end's node when it has none
+    private LinkEnd markerEnd;
+    private String markerName, markerGroup;
 
     /** Adds a link with the set's shape; a pending path between the same two nodes is replaced by it. */
     public void add(PendingPath link) {
@@ -96,7 +99,17 @@ public final class PendingPathSet {
 
     public boolean isEmpty() { return links.isEmpty(); }
 
-    public void cancel() { links.clear(); }
+    public void cancel() {
+        links.clear();
+        markerEnd = null;
+    }
+
+    /** Apply also creates a destination on that end's node, in the same undo step, unless the node has one. */
+    public void setMarker(LinkEnd end, String name, String group) {
+        markerEnd = end;
+        markerName = name;
+        markerGroup = group;
+    }
 
     /**
      * After an end was moved: a path whose two ends are now the same node is dropped, and of two
@@ -158,10 +171,16 @@ public final class PendingPathSet {
                 chain.add(edit.newNode(p.getX(), plan.heights[i], p.getY(), settings.nodeFlag));
             }
             chain.add(end);
+            LinkType type = link.getFixedType() != null ? link.getFixedType() : settings.type;
             for (int i = 0; i + 1 < chain.size(); i++) {
                 edit.touch(chain.get(i)).touch(chain.get(i + 1));
-                LinkKinds.set(chain.get(i), chain.get(i + 1), settings.type);
+                LinkKinds.set(chain.get(i), chain.get(i + 1), type);
             }
+        }
+        if (markerEnd != null) {
+            MapNode node = resolve(markerEnd, edit, settings, terrain);
+            if (!node.hasMapMarker()) edit.marker(node, markerName, markerGroup);
+            markerEnd = null;
         }
         for (PendingPath link : links) {
             link.getStart().created = null;
@@ -260,11 +279,11 @@ public final class PendingPathSet {
         ConnectionSplitter.Hit hit = end.getLink();
         if (hit != null) {
             edit.touch(hit.start).touch(hit.end);
-            MapNode n = edit.newNode(hit.x, hit.y(), hit.z, settings.nodeFlag);
+            MapNode n = edit.newNode(hit.x, hit.y(), hit.z, end.flagOr(settings.nodeFlag));
             ConnectionSplitter.split(hit.start, hit.end, n);
             end.created = n;
         } else {
-            end.created = edit.newNode(end.getX(), terrain.heightAt(end.getX(), end.getZ()), end.getZ(), settings.nodeFlag);
+            end.created = edit.newNode(end.getX(), terrain.heightAt(end.getX(), end.getZ()), end.getZ(), end.flagOr(settings.nodeFlag));
         }
         return end.created;
     }
