@@ -157,6 +157,20 @@ public class ChecksPanel extends JPanel implements Scrollable {
         runner.recheck();
     }
 
+    /** The icon of a check's line; for the tests. */
+    StatusIcon lineIcon(ChecksRunner.Check check) {
+        for (Row row : rows.values()) {
+            int i = row.group.checks.indexOf(check);
+            if (i >= 0) return row.lineIcons.get(i);
+        }
+        return null;
+    }
+
+    /** The icon of a group; for the tests. */
+    StatusIcon groupIcon(CheckGroup group) {
+        return rows.get(group).icon;
+    }
+
     /** The line of a check, with its verdict, Select link and actions; for the tests. */
     public JComponent lineOf(ChecksRunner.Check check) {
         for (Row row : rows.values()) {
@@ -223,7 +237,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
     /** One group: icon and title, one line per check with its icon, verdict and Select link, explanation, actions. */
     private static final class Row extends JPanel {
         private final CheckGroup group;
-        private final StatusIcon icon = new StatusIcon(16);
+        private final StatusIcon icon;
         private final List<StatusIcon> lineIcons = new ArrayList<>();
         private final List<WrappedText> lines = new ArrayList<>();
         private final List<JButton> selects = new ArrayList<>();
@@ -237,13 +251,14 @@ public class ChecksPanel extends JPanel implements Scrollable {
             setOpaque(false);
             this.group = group;
             this.explainKey = explainKey;
+            icon = new StatusIcon(16, CheckBadges.glyphOf(group));
             explanation = dimText(getLocaleString(explainKey));
             JLabel title = new JLabel(getLocaleString(titleKey));
             title.setFont(title.getFont().deriveFont(Font.BOLD));
             add(new JLabel(icon), "top, gaptop 2");
             add(title, "wrap");
             for (int i = 0; i < group.checks.size(); i++) {
-                StatusIcon small = new StatusIcon(11);
+                StatusIcon small = new StatusIcon(16, CheckBadges.glyphOf(group.checks.get(i)));
                 WrappedText line = new WrappedText("");
                 JButton select = selectLink();
                 int index = i;
@@ -254,7 +269,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
                 selects.add(select);
                 JPanel sub = new JPanel(new MigLayout("insets 0, gap 5 2, fillx, hidemode 3", "[][grow, fill][]"));
                 sub.setOpaque(false);
-                sub.add(new JLabel(small), "top, gaptop 4");
+                sub.add(new JLabel(small), "top, gaptop 1");
                 sub.add(line);
                 sub.add(select, "top, wrap");
                 List<JComponent> lineActions = actions.getOrDefault(group.checks.get(i), Collections.emptyList());
@@ -316,19 +331,32 @@ public class ChecksPanel extends JPanel implements Scrollable {
         }
     }
 
-    /** A disc in the status colour with its sign: tick, exclamation mark, cross or dash. */
+    /**
+     * The status of a line or group: a finding shows its check's glyph on the severity disc, the
+     * map badge's; a check that found nothing a green tick, one that does not apply a grey dash,
+     * one not run yet a grey ring.
+     */
     static final class StatusIcon implements Icon {
-        static final Color OK = new Color(0x3a9d5d), INFO = new Color(0x3d7fc4), WARNING = new Color(0xd99a1e), ERROR = new Color(0xd2483e), NONE = new Color(0x9a9a9a);
+        static final Color OK = new Color(0x3a9d5d), INFO = CheckBadges.INFO, WARNING = CheckBadges.WARNING, ERROR = CheckBadges.ERROR, NONE = new Color(0x9a9a9a);
         private final int size;
+        final CheckBadges.Glyph glyph;
+        private final Map<CheckStatus, Icon> discs = new EnumMap<>(CheckStatus.class);
         CheckStatus status;
 
-        StatusIcon(int size) { this.size = size; }
+        StatusIcon(int size, CheckBadges.Glyph glyph) {
+            this.size = size;
+            this.glyph = glyph;
+        }
 
         @Override public int getIconWidth() { return size; }
         @Override public int getIconHeight() { return size; }
 
         @Override
         public void paintIcon(Component c, Graphics g, int x, int y) {
+            if (status == CheckStatus.INFO || status == CheckStatus.WARNING || status == CheckStatus.ERROR) {
+                discs.computeIfAbsent(status, s -> CheckBadges.icon(glyph, s, size)).paintIcon(c, g, x, y);
+                return;
+            }
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.translate(x, y);
@@ -341,29 +369,12 @@ public class ChecksPanel extends JPanel implements Scrollable {
                 g2.dispose();
                 return;
             }
-            g2.setColor(status == CheckStatus.OK ? OK : status == CheckStatus.INFO ? INFO : status == CheckStatus.WARNING ? WARNING : status == CheckStatus.ERROR ? ERROR : NONE);
+            g2.setColor(status == CheckStatus.OK ? OK : NONE);
             g2.fillOval(0, 0, 16 - 1, 16 - 1);
             g2.setColor(Color.WHITE);
             g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            switch (status) {
-                case OK:
-                    g2.drawPolyline(new int[]{4, 7, 11}, new int[]{8, 11, 5}, 3);
-                    break;
-                case WARNING:
-                    g2.drawLine(7, 4, 7, 8);
-                    g2.fillOval(6, 10, 3, 3);
-                    break;
-                case INFO:
-                    g2.fillOval(6, 3, 3, 3);
-                    g2.drawLine(7, 8, 7, 11);
-                    break;
-                case ERROR:
-                    g2.drawLine(5, 5, 10, 10);
-                    g2.drawLine(10, 5, 5, 10);
-                    break;
-                default:
-                    g2.drawLine(4, 7, 11, 7);
-            }
+            if (status == CheckStatus.OK) g2.drawPolyline(new int[]{4, 7, 11}, new int[]{8, 11, 5}, 3);
+            else g2.drawLine(4, 7, 11, 7);
             g2.dispose();
         }
     }
