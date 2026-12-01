@@ -222,7 +222,6 @@ public class EditorXML {
     // local build: the owner prefers the centred style; upstream keeps the classic arrows
     public static final boolean DEFAULT_CENTRED_ARROWS = true;
     public static boolean bCentredArrows = DEFAULT_CENTRED_ARROWS;
-    public static boolean bShowSelectedNodeID = false;
 
     //
     // Default keybinds
@@ -315,6 +314,7 @@ public class EditorXML {
             bShowCheckBadges = getBooleanValue(rootElement, "ShowCheckBadges", DEFAULT_SHOW_CHECK_BADGES);
             bShowWhatsNew = readShowWhatsNew(rootElement);
             readSpeedView(rootElement);
+            AutoDriveEditor.GUI.Labels.MapTooltips.set(AutoDriveEditor.GUI.Labels.MapTooltips.read(rootElement));
 //            public static boolean bCopyPasteVisible = true;
             bUseOnlineMapImages = getBooleanValue(rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
             bMiddleMouseMove = getBooleanValue(rootElement, "MiddleMouseMove", bMiddleMouseMove);
@@ -336,7 +336,6 @@ public class EditorXML {
             bUseRectangularSelection = getBooleanValue(rootElement, "UseRectangularSelection", bUseRectangularSelection);
             bRotationSnapEnabled = getBooleanValue(rootElement, "RotationSnapEnabled", bRotationSnapEnabled);
             bShowMarkerNames = getBooleanValue(rootElement, "ShowMarkerNames", bShowMarkerNames);
-            bShowSelectedNodeID = getBooleanValue(rootElement, "ShowSelectedNodeID", bShowSelectedNodeID);
             bSelectHidden = getBooleanValue(rootElement, "SelectHidden", bSelectHidden);
             bShowMarkerIcons = getBooleanValue(rootElement, "ShowMarkerIcons", bShowMarkerIcons);
             bShowParkingIcons = getBooleanValue(rootElement, "ShowParkingIcons", bShowParkingIcons);
@@ -496,6 +495,7 @@ public class EditorXML {
         setBooleanValue(doc, rootElement, "ShowCheckBadges", bShowCheckBadges);
         setBooleanValue(doc, rootElement, "StartPageWhatsNew", bShowWhatsNew);
         setBooleanValue(doc, rootElement, "SpeedView", bSpeedView);
+        setTextValue(doc, rootElement, AutoDriveEditor.GUI.Labels.MapTooltips.XML_KEY, AutoDriveEditor.GUI.Labels.MapTooltips.current().name());
 //            bCopyPasteVisible
         setBooleanValue(doc, rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
         setBooleanValue(doc, rootElement, "MiddleMouseMove", bMiddleMouseMove);
@@ -516,7 +516,6 @@ public class EditorXML {
         setFloatValue(doc, rootElement, "OverlapScanDistance", (float) overlapScanDistance);
         setBooleanValue(doc, rootElement, "UseRectangularSelection", bUseRectangularSelection);
         setBooleanValue(doc, rootElement, "ShowMarkerNames", bShowMarkerNames);
-        setBooleanValue(doc, rootElement, "ShowSelectedNodeID", bShowSelectedNodeID);
         setBooleanValue(doc, rootElement, "SelectHidden", bSelectHidden);
         setBooleanValue(doc, rootElement, "ShowMarkerIcons", bShowMarkerIcons);
         setBooleanValue(doc, rootElement, "ShowParkingIcons", bShowParkingIcons);

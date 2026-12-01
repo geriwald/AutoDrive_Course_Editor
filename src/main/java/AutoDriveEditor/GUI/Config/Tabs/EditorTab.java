@@ -1,5 +1,7 @@
 package AutoDriveEditor.GUI.Config.Tabs;
 
+import AutoDriveEditor.GUI.Labels.MapTooltips;
+
 import AutoDriveEditor.Managers.SessionManager;
 import AutoDriveEditor.GUI.StartPage.StartPage;
 import AutoDriveEditor.GUI.Toolbar;
@@ -182,6 +184,23 @@ public class EditorTab extends JPanel {
         nodeSizeHint.setWrapStyleWord(true);
         nodeSizeHint.putClientProperty("FlatLaf.style", "font: -1; foreground: $Label.disabledForeground; border: 0,0,0,0");
         displayPanel.add(nodeSizeHint, "span 3, growx, w 10:10:n, wrap");
+        // the hover boxes of nodes and links: Off, Simple or Detailed, also in the View menu
+        JLabel tooltipsLabel = new JLabel(getLocaleString("panel_config_tab_editor_map_tooltips"), JLabel.TRAILING);
+        JComboBox<MapTooltips> tooltipsBox = new JComboBox<>(MapTooltips.values());
+        tooltipsBox.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                return super.getListCellRendererComponent(list, getLocaleString(((MapTooltips) value).localeKey), index, isSelected, cellHasFocus);
+            }
+        });
+        tooltipsBox.setSelectedItem(MapTooltips.current());
+        tooltipsBox.addActionListener(e -> MapTooltips.set((MapTooltips) tooltipsBox.getSelectedItem()));
+        MapTooltips.addListener(() -> tooltipsBox.setSelectedItem(MapTooltips.current()));
+        tooltipsLabel.setLabelFor(tooltipsBox);
+        tooltipsLabel.setToolTipText(getLocaleString("panel_config_tab_editor_map_tooltips_tooltip"));
+        tooltipsBox.setToolTipText(getLocaleString("panel_config_tab_editor_map_tooltips_tooltip"));
+        displayPanel.add(tooltipsLabel);
+        displayPanel.add(tooltipsBox, "span 2, wrap");
         add(displayLabel, "center, wrap");
         add(displayPanel, "center, grow, wrap");
     }

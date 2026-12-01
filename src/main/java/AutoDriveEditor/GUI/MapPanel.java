@@ -155,6 +155,7 @@ public class MapPanel extends JLayeredPane {
 
         setLayer(this, 0);
         ShortcutManager.bindMenuAlternates(this);
+        AutoDriveEditor.GUI.Labels.MapTooltips.addListener(this::repaint);
 
         // Add the Listeners needed to handle user input
         MouseListener mouseListener = new MouseListener(this);
@@ -440,7 +441,7 @@ public class MapPanel extends JLayeredPane {
      * guides), or the current tool previews an action on the node (the Node tool's Ctrl removal).
      */
     public static boolean hoverBoxHidden() {
-        if (NodeDragLabelHider.hidesHoverBox()) return true;
+        if (!AutoDriveEditor.GUI.Labels.MapTooltips.current().shows() || NodeDragLabelHider.hidesHoverBox()) return true;
         ButtonManager.ButtonInterface current = buttonManager == null ? null : buttonManager.getCurrentButton();
         return current != null && current.hidesHoverBox();
     }
@@ -453,7 +454,7 @@ public class MapPanel extends JLayeredPane {
 
         if (hoveredNode != null && nodeSizeScaled >= MIN_VISIBLE_NODE_SIZE) {
 
-            if (bDebugShowNodeLocationInfo || bShowSelectedNodeID) {
+            {
                 if (!hoveredNode.isControlNode()) infoList.add(new NodeHoverTextList("Node ID " + hoveredNode.id, TYPE_HEADER, Color.BLACK, Color.WHITE, true, 1.0f));
             }
 

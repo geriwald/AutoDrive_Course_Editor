@@ -59,7 +59,8 @@ public class ShortcutManager {
         TOGGLE_MARKER_NAMES_SHORTCUT("MARKER_NAMES"),
         TOGGLE_MARKER_ICONS_SHORTCUT("MARKER_ICONS"),
         TOGGLE_PARKING_ICONS_SHORTCUT("PARKING_ICONS"),
-        SHOW_NODE_ID_ON_HOVER_SHORTCUT("NODE_ID_HOVER"),
+        // the key keeps its old XML id, so a rebound F4 (once Show node ID) carries over
+        MAP_TOOLTIPS_SHORTCUT("NODE_ID_HOVER"),
         SELECT_SHORTCUT("SELECT"),
         CANCEL_SHORTCUT("CANCEL"),
         APPLY_CURVE_SHORTCUT("APPLY_CURVE"),
@@ -122,7 +123,7 @@ public class ShortcutManager {
         defaultShortcutList.add(new Shortcut(TOGGLE_MARKER_NAMES_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_marker_names", KeyEvent.VK_F1, 0));
         defaultShortcutList.add(new Shortcut(TOGGLE_MARKER_ICONS_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_marker_icons", KeyEvent.VK_F2, 0));
         defaultShortcutList.add(new Shortcut(TOGGLE_PARKING_ICONS_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_parking_icons", KeyEvent.VK_F3, 0));
-        defaultShortcutList.add(new Shortcut(SHOW_NODE_ID_ON_HOVER_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_show_node_id", KeyEvent.VK_F4, 0));
+        defaultShortcutList.add(new Shortcut(MAP_TOOLTIPS_SHORTCUT, "panel_config_tab_keybinds_shortcut_map_tooltips", KeyEvent.VK_F4, 0));
         defaultShortcutList.add(new Shortcut(SELECT_SHORTCUT, "panel_config_tab_keybinds_shortcut_select", KeyEvent.VK_V, 0));
         defaultShortcutList.add(new Shortcut(CANCEL_SHORTCUT, "panel_config_tab_keybinds_shortcut_cancel", KeyEvent.VK_ESCAPE, 0));
         defaultShortcutList.add(new Shortcut(APPLY_CURVE_SHORTCUT, "panel_config_tab_keybinds_shortcut_apply_curve", KeyEvent.VK_ENTER, 0));

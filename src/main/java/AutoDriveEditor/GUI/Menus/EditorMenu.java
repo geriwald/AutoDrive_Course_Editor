@@ -99,7 +99,6 @@ public class EditorMenu extends JMenuBar{
         displayMenu.add(new ShowParkingIcons());
         displayMenu.add(new ShowJunctionNodes());
         displayMenu.add(new ShowCentredArrows());
-        displayMenu.add(new ShowNodeID());
 
         // The scan, merge and fix actions live in the Checks panel (View menu)
 
