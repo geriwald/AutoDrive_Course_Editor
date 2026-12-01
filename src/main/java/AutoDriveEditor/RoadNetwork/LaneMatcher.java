@@ -1,6 +1,5 @@
 package AutoDriveEditor.RoadNetwork;
 
-import AutoDriveEditor.Classes.Curves.AdaptiveSpacing;
 import AutoDriveEditor.Classes.Curves.CatmullRom;
 
 import java.awt.geom.Point2D;
@@ -57,7 +56,7 @@ public final class LaneMatcher {
      */
     public static Samples sample(List<MapNode> lane, PathResampler.Terrain terrain) {
         int links = lane.size() - 1;
-        int per = Math.max(PathResampler.SAMPLES_PER_LINK, (AdaptiveSpacing.DEFAULT_SAMPLES + links - 1) / links);
+        int per = SpanSampler.samplesPerLink(links);
         int count = per * links + 1;
         List<Point2D> pts = new ArrayList<>(lane.size());
         for (MapNode n : lane) pts.add(new Point2D.Double(n.x, n.z));

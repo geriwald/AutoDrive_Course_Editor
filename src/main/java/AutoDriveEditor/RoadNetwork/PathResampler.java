@@ -215,20 +215,7 @@ public final class PathResampler {
 
         // the node beyond a path end that continues the path within ROAD_DEGREES, or the reflection
         private Point2D outerRoad(MapNode end, MapNode second) {
-            double dx = second.x - end.x, dz = second.z - end.z;
-            double best = ROAD_DEGREES + 1e-9;
-            MapNode road = null;
-            for (MapNode o : walk.neighbours(end)) {
-                if (o == second) continue;
-                double vx = end.x - o.x, vz = end.z - o.z;
-                if (vx == 0 && vz == 0) continue;
-                double angle = Math.toDegrees(Math.abs(Math.atan2(vx * dz - vz * dx, vx * dx + vz * dz)));
-                if (angle <= best) {
-                    best = angle;
-                    road = o;
-                }
-            }
-            return road != null ? pt(road) : CatmullRom.reflect(pt(end), pt(second));
+            return SpanSampler.outerRoad(walk, end, pt(second), Collections.singleton(second));
         }
 
         private ResamplePlan.Span span(int s, int e, CatmullRom spline, int pieceStart, double maxSpacing) {
@@ -243,7 +230,7 @@ public final class PathResampler {
             int minSegments = 1;
             if (first == last) minSegments = 3;
             else if (!interior.isEmpty() && (first.outgoing.contains(last) || last.outgoing.contains(first))) minSegments = 2;
-            int per = Math.max(SAMPLES_PER_LINK, (AdaptiveSpacing.DEFAULT_SAMPLES + links - 1) / links);
+            int per = SpanSampler.samplesPerLink(links);
             int samples = per * links;
             AdaptiveSpacing.Path path = spline.span(s - pieceStart, e - pieceStart);
             List<Point2D> points = AdaptiveSpacing.intermediates(path, maxSpacing, minSegments, samples, maxTurnDegrees);
