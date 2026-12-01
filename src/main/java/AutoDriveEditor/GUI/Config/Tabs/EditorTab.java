@@ -1,6 +1,7 @@
 package AutoDriveEditor.GUI.Config.Tabs;
 
 import AutoDriveEditor.Managers.SessionManager;
+import AutoDriveEditor.GUI.StartPage.StartPage;
 import AutoDriveEditor.GUI.Toolbar;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import net.miginfocom.swing.MigLayout;
@@ -50,8 +51,19 @@ public class EditorTab extends JPanel {
 
         add(onlinePanel, "center, grow, wrap");
 
-        // Startup panel
+        // Start page panel
 
+        JLabel startPageLabel = new JLabel(getLocaleString("panel_config_tab_editor_startpage"));
+        JPanel startPagePanel = new JPanel(new MigLayout("center"));
+        startPagePanel.putClientProperty("FlatLaf.style", "border: 10,10,10,10,@disabledForeground,1,16; background: darken($Panel.background,5%)");
+        JLabel whatsNewLabel = new JLabel(getLocaleString("panel_config_tab_editor_whats_new"), JLabel.TRAILING);
+        JCheckBox cbWhatsNew = makeCheckBox(whatsNewLabel, getLocaleString("panel_config_tab_editor_whats_new"), null, true, bShowWhatsNew);
+        cbWhatsNew.addItemListener(e -> StartPage.setShowWhatsNew(e.getStateChange() == ItemEvent.SELECTED));
+        whatsNewLabel.setLabelFor(cbWhatsNew);
+        startPagePanel.add(whatsNewLabel);
+        startPagePanel.add(cbWhatsNew);
+        add(startPageLabel, "center, wrap");
+        add(startPagePanel, "center, grow, wrap");
 
         // Map Movement Panel
 
