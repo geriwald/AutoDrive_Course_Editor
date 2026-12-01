@@ -337,6 +337,24 @@ Button ID `NodeButton` (new), shortcut N. The panel's node type is **T** (Main o
 with its intermediate nodes, is a **path**. A **link** is one connection between two neighbouring
 nodes, with its type (One-way, Two-way, Reverse, Reverse + one-way). The tool keeps the name Link.
 
+**The path of a node or a link (Géraud, 2026-12-01).** In the network, the path through a node
+or a link is the chain of **simple** nodes around it. A simple node has exactly two distinct
+neighbours, links counted in either direction (a reverse link, stored on its start node only,
+counts from both ends), with a way in and a way out. The walk goes both ways from the node or the
+link and stops at:
+
+- a **junction** (three or more neighbours): it is **not** part of the path, so deleting the
+  path keeps the junction and the other roads; the link that reaches it **is** part of the path;
+- a **dead end**, a node with **no way in**, or a node with **one neighbour**: it ends the path
+  and **is** part of it;
+- the start again, for a loop.
+
+A double-clicked junction is a path of its own (that node alone). The walk is linear in the
+path's length, plus one pass over the network's links per gesture to see the reverse links from
+their end (`RoadNetwork/PathWalk`). Use: two parallel one-way roads recorded by AutoDrive along
+one trajectory become one two-way road with a double-click on one of them in Select, Delete, then
+a double-click on the other in Link with K = Two-way.
+
 Button ID `LinkButton` (new), shortcuts L (Straight) and B (Curve). The panel holds the link
 type **K**, the node type **T** of the nodes it creates, the shape (Straight or Curve), the node
 spacing and Continuous.
@@ -347,6 +365,7 @@ spacing and Continuous.
 | Idle | Click on the map, off nodes and links | A start node of type T is placed there (Q1). It is created with the link, so a cancel leaves nothing behind. |
 | Idle | Click on a link, off its nodes | The link between the two nodes becomes K, as one undo step. Direction: see section 4.3. |
 | Idle | Left drag (area) | Every link the area crosses becomes K, as one undo step (the area selection of today's Cycle and Flip tools). |
+| Idle or links pending | Double-click on a link | The whole **path** of the link (above), the links into the junctions it stops at included, becomes K, as one undo step: the double-click's first click is taken back (`ChangeManager.withdraw`). A two-way link made one-way points the way the clicked link would, and so does every link of the path. |
 | Start picked | Click on another node | Places the end there. The link becomes **pending** (section 3.5), straight or curved alike; nothing is written to the network yet. When applied, an existing link between the two nodes is **replaced** by K, never toggled off (Cut removes links). |
 | Start picked | Click off the nodes | Places a **new end node of type T at the pointer**, without Ctrl (Géraud's item 8), and the link becomes pending. Grid and node snapping apply. When the click is on an existing link, the end node will be inserted on that link (Q2). |
 | Start picked | Click on the start node | Drops the path being drawn, as today. |
@@ -598,6 +617,8 @@ being edited) and W2 (Node tool), each above the Help panel.
 | Gesture | Every tool |
 |---|---|
 | Left click / left drag | The tool's click / the tool's area (Select: toggle node, area selection; Shift + click also toggles) |
+| Double-click (Select) | On a node: selects its **path** (section 3.3), in place of the selection, as one selection change; Shift + double-click adds the path to the selection |
+| Double-click (Link) | On a link: gives its **path** the link type K, as one undo step (section 3.3) |
 | Right drag on a node | Move the node, or the selection it belongs to; Shift keeps the height, Alt places freely; node snapping applies |
 | Right drag elsewhere | Pan (with "Pan with the middle button": area selection) |
 | Left or right drag on a curve control point | Move it |
