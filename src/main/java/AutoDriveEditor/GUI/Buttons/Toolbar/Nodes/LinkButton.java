@@ -57,7 +57,6 @@ public class LinkButton extends ConnectionSelectBaseButton {
     private static LinkEnd drawStart;
     // where the end of the link being drawn would go now, for the preview
     private static LinkEnd pointerEnd;
-    private static boolean keysInstalled;
 
     private final ScaleAnimIcon icon;
 
@@ -73,7 +72,6 @@ public class LinkButton extends ConnectionSelectBaseButton {
         // while links are pending, undo would change the network under them: Apply or Cancel first
         AutoDriveEditor.Managers.ChangeManager.setUndoBlocker(() -> pending.isEmpty() ? null
                 : getLocaleString("toolbar_link_pending_hint").replace("{n}", String.valueOf(pending.size())));
-        installKeys();
     }
 
     private static void followShape() {
@@ -190,22 +188,10 @@ public class LinkButton extends ConnectionSelectBaseButton {
         registerShortcut(this, key, action, getMapPanel());
     }
 
-    // Enter applies, while this tool is on and the key is not typed in a text field
-    private static void installKeys() {
-        if (keysInstalled) return;
-        keysInstalled = true;
-        KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(e -> {
-            if (e.getID() != KeyEvent.KEY_PRESSED || instance == null || buttonManager == null) return false;
-            if (buttonManager.getCurrentButton() != instance) return false;
-            if (e.getComponent() instanceof javax.swing.text.JTextComponent) return false;
-            if (editor == null || e.getComponent() == null || SwingUtilities.getWindowAncestor(e.getComponent()) != editor) return false;
-            // Esc goes through the app-wide cancel rule (NodeDragMover.escape), which asks this tool first
-            if (e.getKeyCode() == KeyEvent.VK_ENTER && !pending.isEmpty()) {
-                applyPending();
-                return true;
-            }
-            return false;
-        });
+    /** The Apply curve key: applies the pending links while this tool is on. */
+    public static void applyKey() {
+        if (instance == null || buttonManager == null || buttonManager.getCurrentButton() != instance) return;
+        if (!pending.isEmpty()) applyPending();
     }
 
     //

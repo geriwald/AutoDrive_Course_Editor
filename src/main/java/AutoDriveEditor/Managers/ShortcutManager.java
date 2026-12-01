@@ -60,7 +60,10 @@ public class ShortcutManager {
         TOGGLE_MARKER_NAMES_SHORTCUT("MARKER_NAMES"),
         TOGGLE_MARKER_ICONS_SHORTCUT("MARKER_ICONS"),
         TOGGLE_PARKING_ICONS_SHORTCUT("PARKING_ICONS"),
-        SHOW_NODE_ID_ON_HOVER_SHORTCUT("NODE_ID_HOVER");
+        SHOW_NODE_ID_ON_HOVER_SHORTCUT("NODE_ID_HOVER"),
+        SELECT_SHORTCUT("SELECT"),
+        CANCEL_SHORTCUT("CANCEL"),
+        APPLY_CURVE_SHORTCUT("APPLY_CURVE");
 
         private final String xmlDescriptor;
 
@@ -87,7 +90,7 @@ public class ShortcutManager {
 
         // set default shortcuts
 
-        defaultShortcutList.add(new Shortcut(DELETE_SHORTCUT, "panel_config_tab_keybinds_shortcut_delete", KeyEvent.VK_DELETE, 0));
+        defaultShortcutList.add(new Shortcut(DELETE_SHORTCUT, "panel_config_tab_keybinds_shortcut_delete", KeyEvent.VK_DELETE, 0, KeyEvent.VK_BACK_SPACE, 0));
         defaultShortcutList.add(new Shortcut(NEW_LINEAR_LINE_SHORTCUT, "panel_config_tab_keybinds_shortcut_linear_line", KeyEvent.VK_L, 0));
         defaultShortcutList.add(new Shortcut(NEW_NODE_SHORTCUT, "panel_config_tab_keybinds_shortcut_new_node", KeyEvent.VK_N, 0));
         defaultShortcutList.add(new Shortcut(FLIP_CONNECTION_SHORTCUT, "panel_config_tab_keybinds_shortcut_flip_connection", KeyEvent.VK_F, 0));
@@ -113,13 +116,16 @@ public class ShortcutManager {
         defaultShortcutList.add(new Shortcut(TOGGLE_GRID_SNAPPING_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_grid_snapping", KeyEvent.VK_S, 0));
         defaultShortcutList.add(new Shortcut(TOGGLE_SUBDIVISION_SNAPPING_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_subdivision_snapping", KeyEvent.VK_D, 0));
         //defaultShortcutList.add(new Shortcut(TOGGLE_HIDDEN_NODES_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_hidden_nodes", KeyEvent.VK_H, 0));
-        defaultShortcutList.add(new Shortcut(NODE_SIZE_UP_SHORTCUT, "panel_config_tab_keybinds_shortcut_node_size_up", KeyEvent.VK_ADD, 0));
-        defaultShortcutList.add(new Shortcut(NODE_SIZE_DOWN_SHORTCUT, "panel_config_tab_keybinds_shortcut_node_size_down", KeyEvent.VK_SUBTRACT, 0));
+        defaultShortcutList.add(new Shortcut(NODE_SIZE_UP_SHORTCUT, "panel_config_tab_keybinds_shortcut_node_size_up", KeyEvent.VK_ADD, 0, KeyEvent.VK_EQUALS, 0));
+        defaultShortcutList.add(new Shortcut(NODE_SIZE_DOWN_SHORTCUT, "panel_config_tab_keybinds_shortcut_node_size_down", KeyEvent.VK_SUBTRACT, 0, KeyEvent.VK_MINUS, 0));
         defaultShortcutList.add(new Shortcut(TOGGLE_CONTINUOUS_CONNECTION_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_continuous_connection", KeyEvent.VK_SEMICOLON, 0));
         defaultShortcutList.add(new Shortcut(TOGGLE_MARKER_NAMES_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_marker_names", KeyEvent.VK_F1, 0));
         defaultShortcutList.add(new Shortcut(TOGGLE_MARKER_ICONS_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_marker_icons", KeyEvent.VK_F2, 0));
         defaultShortcutList.add(new Shortcut(TOGGLE_PARKING_ICONS_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_parking_icons", KeyEvent.VK_F3, 0));
         defaultShortcutList.add(new Shortcut(SHOW_NODE_ID_ON_HOVER_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_show_node_id", KeyEvent.VK_F4, 0));
+        defaultShortcutList.add(new Shortcut(SELECT_SHORTCUT, "panel_config_tab_keybinds_shortcut_select", KeyEvent.VK_V, 0));
+        defaultShortcutList.add(new Shortcut(CANCEL_SHORTCUT, "panel_config_tab_keybinds_shortcut_cancel", KeyEvent.VK_ESCAPE, 0));
+        defaultShortcutList.add(new Shortcut(APPLY_CURVE_SHORTCUT, "panel_config_tab_keybinds_shortcut_apply_curve", KeyEvent.VK_ENTER, 0));
     }
 
     /**
@@ -130,23 +136,38 @@ public class ShortcutManager {
      * @param modifier The modifiers for the shortcut (e.g., CTRL, SHIFT).
      */
     public static void addShortcut(ShortcutID shortcutID, int keyCode, int modifier) {
-        String localeText ="";
-        for(Shortcut defaultShortcut : defaultShortcutList) {
-            if (shortcutID == defaultShortcut.getId()) {
-                if (bDebugLogShortcutInfo) LOG.info("Found identifier for shortcut ID {} '{}'", defaultShortcut.getId(), defaultShortcut.getPropertiesString());
-                shortcutList.add(new Shortcut(shortcutID, defaultShortcut.getPropertiesString(), keyCode, modifier));
-                return;
-            }
+        Shortcut def = getDefaultShortcutByID(shortcutID);
+        if (def == null) {
+            LOG.info("## ShortcutManager.addShortcut() : No default shortcut found for ID {}", shortcutID);
+            return;
         }
-        LOG.info("## ShortcutManager.addShortcut() : No default shortcut found for ID {}", shortcutID);
+        shortcutList.add(new Shortcut(shortcutID, def.getPropertiesString(), keyCode, modifier, def.getAltKeyCode(), def.getAltModifier()));
     }
+
+    /**
+     * Reads one {@code <KeyBind>} element of EditorConfig.xml. An element without an
+     * {@code AltKey} attribute comes from an older profile and gets the default alternate;
+     * an empty {@code AltKey} is a cleared alternate.
+     */
+    public static Shortcut readShortcut(org.w3c.dom.Element element, Shortcut defaultShortcut) {
+        Shortcut s = new Shortcut(defaultShortcut.getId(), defaultShortcut.getPropertiesString(),
+                getVKInteger(element.getAttribute("Key")), getModifiersIntFromString(element.getAttribute("Modifier")),
+                defaultShortcut.getAltKeyCode(), defaultShortcut.getAltModifier());
+        if (element.hasAttribute("AltKey")) {
+            int alt = getVKInteger(element.getAttribute("AltKey"));
+            s.setAlt(alt, alt == 0 ? 0 : getModifiersIntFromString(element.getAttribute("AltModifier")));
+        }
+        return s;
+    }
+
+    public static void addUserShortcut(Shortcut shortcut) { shortcutList.add(shortcut); }
 
     /**
      * Adds a missing user-defined shortcut to the list.
      * @param defaultShortcut the default shortcut to be added.
      */
     public static void addMissingUserShortcut(Shortcut defaultShortcut) {
-        shortcutList.add(new Shortcut(defaultShortcut.getId(), defaultShortcut.getPropertiesString(), defaultShortcut.getKeyCode(), defaultShortcut.getModifier()));
+        shortcutList.add(new Shortcut(defaultShortcut.getId(), defaultShortcut.getPropertiesString(), defaultShortcut.getKeyCode(), defaultShortcut.getModifier(), defaultShortcut.getAltKeyCode(), defaultShortcut.getAltModifier()));
     }
 
     /**
@@ -186,6 +207,7 @@ public class ShortcutManager {
         shortcut.setKeyCode(keyStroke.getKeyCode());
         shortcut.setModifiers(keyStroke.getModifiers());
         inputMap.put(keyStroke, shortcut.getId());
+        if (shortcut.hasAlt()) inputMap.put(KeyStroke.getKeyStroke(shortcut.getAltKeyCode(), shortcut.getAltModifier()), shortcut.getId());
         actionMap.put(shortcut.getId(), action);
         shortcut.setEnabled(true);
     }
@@ -202,6 +224,7 @@ public class ShortcutManager {
         shortcut.setModifiers(keyStroke.getModifiers());
         shortcut.setOwner(owner);
         shortcut.setEnabled(true);
+        bindMenuAlt(owner, shortcut);
         if (bDebugLogShortcutInfo) {
             LOG.info("## ShortcutManager.registerMenuShortcut() ## Registered KeyStroke: {}", keyStroke);
         }
@@ -223,9 +246,36 @@ public class ShortcutManager {
         shortcut.setOwner(owner);
 
         shortcut.setEnabled(true);
+        bindMenuAlt(owner, shortcut);
         if (bDebugLogShortcutInfo) {
             LOG.info("## ShortcutManager.registerMenuShortcut() ## Registered KeyStroke: {}", keyStroke);
         }
+    }
+
+    // a menu item has one accelerator: its Alternate key goes through the map panel's input map
+    private static final java.util.Map<Shortcut, JMenuItem> menuShortcuts = new java.util.LinkedHashMap<>();
+    private static JComponent menuAltPanel;
+
+    private static void bindMenuAlt(JMenuItem owner, Shortcut shortcut) {
+        menuShortcuts.put(shortcut, owner);
+        if (menuAltPanel != null) bindMenuAlt(menuAltPanel, owner, shortcut);
+    }
+
+    /** The menus are built before the map panel: their Alternate keys are bound once it exists. */
+    public static void bindMenuAlternates(JComponent panel) {
+        menuAltPanel = panel;
+        for (java.util.Map.Entry<Shortcut, JMenuItem> e : menuShortcuts.entrySet()) bindMenuAlt(panel, e.getValue(), e.getKey());
+    }
+
+    @SuppressWarnings("MagicConstant")
+    private static void bindMenuAlt(JComponent panel, JMenuItem owner, Shortcut shortcut) {
+        InputMap inputMap = panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        shortcut.setAltInputMap(inputMap);
+        panel.getActionMap().put(shortcut.getId(), new AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) { owner.doClick(); }
+        });
+        if (shortcut.hasAlt()) inputMap.put(KeyStroke.getKeyStroke(shortcut.getAltKeyCode(), shortcut.getAltModifier()), shortcut.getId());
     }
 
     /**
@@ -244,34 +294,48 @@ public class ShortcutManager {
                 if (bDebugLogShortcutInfo) LOG.info("## ShortcutManager.updateShortcut() ## Found '{}' in shortcut list, updating", id);
                 // Update the shortcut with the new key code and modifiers
                 shortcut.updateInputMap(newKeyCode, newModifiers);
-                // Check if the owner uses the ShortcutGroupInterface
-                if (shortcut.getOwner() instanceof ShortcutGroup.ShortcutGroups) {
-                    // get the Owner group
-                    ShortcutGroup g = ((ShortcutGroup.ShortcutGroups) shortcut.getOwner()).getGroup();
-                    // get the list of group members
-                    CircularList<BaseButton> groupMembers = ((ShortcutGroup.ShortcutGroups) shortcut.getOwner()).getGroupMembers();
-                    // Update the tooltip for all buttons in the group
-                    for (BaseButton button : groupMembers) {
-                        if (bDebugLogShortcutInfo) LOG.info("## ShortcutManager.updateShortcut() ## Updating tooltips for {} buttons in group '{}'", groupMembers.getSize(), g.getGroupName() );
-                        button.updateTooltip();
-                    }
-                } else if (shortcut.getOwner() instanceof BaseButton) {
-                    // If the owner is a BaseButton, updateWidget its tooltip
-                    BaseButton button = (BaseButton) shortcut.getOwner();
-                    if (bDebugLogShortcutInfo) LOG.info("## ShortcutManager.updateShortcut() ## Updating button tooltip for '{}'", button.getButtonID());
-                    button.updateTooltip();
-                } else if (shortcut.getOwner() instanceof JMenuItem) {
-                    if (bDebugLogShortcutInfo) LOG.info("## ShortcutManager.updateShortcut() ## Updating menu tooltip for '{}'", shortcut.getOwner().getClass().getSimpleName());
-                    ((JMenuItem) shortcut.getOwner()).setAccelerator(shortcut.getKeyStroke());
-                    if (shortcut.getCallbackObject() instanceof BaseButton) ((BaseButton) shortcut.getCallbackObject()).updateTooltip();
-                } else {
-                    LOG.info("## Shortcut = {}", shortcut);
-                    LOG.info("## ShortcutManager.updateShortcut() ## Unknown condition met for '{}'", shortcut.getOwner().getClass().getSimpleName());
-                }
+                refreshOwner(shortcut);
                 return;
             }
         }
         LOG.info("updateShortcut() : Shortcut not found for action '{}'", id);
+    }
+
+
+    /** Rebinds the Alternate key of an action; key code 0 clears it. */
+    public static void updateAltShortcut(ShortcutID id, int newKeyCode, int newModifiers) {
+        Shortcut shortcut = getUserShortcutByID(id);
+        if (shortcut == null) return;
+        shortcut.updateAltInputMap(newKeyCode, newModifiers);
+        refreshOwner(shortcut);
+    }
+
+    // the owner shows the keys in its tooltip or accelerator
+    private static void refreshOwner(Shortcut shortcut) {
+        // Check if the owner uses the ShortcutGroupInterface
+        if (shortcut.getOwner() instanceof ShortcutGroup.ShortcutGroups) {
+            // get the Owner group
+            ShortcutGroup g = ((ShortcutGroup.ShortcutGroups) shortcut.getOwner()).getGroup();
+            // get the list of group members
+            CircularList<BaseButton> groupMembers = ((ShortcutGroup.ShortcutGroups) shortcut.getOwner()).getGroupMembers();
+            // Update the tooltip for all buttons in the group
+            for (BaseButton button : groupMembers) {
+                if (bDebugLogShortcutInfo) LOG.info("## ShortcutManager.updateShortcut() ## Updating tooltips for {} buttons in group '{}'", groupMembers.getSize(), g.getGroupName() );
+                button.updateTooltip();
+            }
+        } else if (shortcut.getOwner() instanceof BaseButton) {
+            // If the owner is a BaseButton, updateWidget its tooltip
+            BaseButton button = (BaseButton) shortcut.getOwner();
+            if (bDebugLogShortcutInfo) LOG.info("## ShortcutManager.updateShortcut() ## Updating button tooltip for '{}'", button.getButtonID());
+            button.updateTooltip();
+        } else if (shortcut.getOwner() instanceof JMenuItem) {
+            if (bDebugLogShortcutInfo) LOG.info("## ShortcutManager.updateShortcut() ## Updating menu tooltip for '{}'", shortcut.getOwner().getClass().getSimpleName());
+            ((JMenuItem) shortcut.getOwner()).setAccelerator(shortcut.getKeyStroke());
+            if (shortcut.getCallbackObject() instanceof BaseButton) ((BaseButton) shortcut.getCallbackObject()).updateTooltip();
+        } else if (shortcut.getOwner() != null) {
+            LOG.info("## Shortcut = {}", shortcut);
+            LOG.info("## ShortcutManager.updateShortcut() ## Unknown condition met for '{}'", shortcut.getOwner().getClass().getSimpleName());
+        }
     }
 
     /**
@@ -369,9 +433,8 @@ public class ShortcutManager {
      */
     public static boolean checkIfShortcutInUse(int keyCode, int modifiers) {
         for (Shortcut shortcut : shortcutList) {
-            if (shortcut.getKeyCode() == keyCode && shortcut.getModifier() == modifiers) {
-                return true;
-            }
+            if (shortcut.getKeyCode() == keyCode && shortcut.getModifier() == modifiers) return true;
+            if (shortcut.hasAlt() && shortcut.getAltKeyCode() == keyCode && shortcut.getAltModifier() == modifiers) return true;
         }
         return false;
     }

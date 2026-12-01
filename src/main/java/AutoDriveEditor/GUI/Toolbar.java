@@ -136,6 +136,7 @@ public class Toolbar extends JPanel {
         for (BaseButton toolbarButton : toolbarButtons) toolbarButton.updateTooltip();
         setLabelsShown(bToolbarLabels);
         NodeDragMover.updateToolbar();
+        AutoDriveEditor.Managers.EditorKeyActions.install(getMapPanel());
         instance = this;
         // hiding the Tool Bar keeps its shortcuts: they are registered on the map panel
         ViewState.setApplier(ViewItem.TOOL_BAR, this::setVisible);

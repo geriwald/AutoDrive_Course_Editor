@@ -22,7 +22,12 @@ public class Shortcut {
     private final String localeString;
     private int keyCode;
     private int modifiers;
+    // the Alternate key: 0 when the action has none
+    private int altKeyCode;
+    private int altModifiers;
     private InputMap inputMap;
+    // where the Alternate key is bound: the input map, or the map panel's for a menu item
+    private InputMap altInputMap;
     private boolean isEnabled = true;
 
     public Object getCallbackObject() {
@@ -59,6 +64,52 @@ public class Shortcut {
         this.keyCode = keyCode;
         this.modifiers = modifiers;
         this.inputMap = null;
+    }
+
+    public Shortcut(ShortcutManager.ShortcutID id, String propertiesString, int keyCode, int modifiers, int altKeyCode, int altModifiers) {
+        this(id, propertiesString, keyCode, modifiers);
+        this.altKeyCode = altKeyCode;
+        this.altModifiers = altModifiers;
+    }
+
+    public boolean hasAlt() { return altKeyCode != 0; }
+
+    public int getAltKeyCode() { return altKeyCode; }
+
+    public int getAltModifier() { return altModifiers; }
+
+    public String getAltKeyVK() { return getVKString(altKeyCode); }
+
+    /** @return the Alternate key as shown to the user, empty when there is none */
+    public String getAltString() { return keyText(altKeyCode, altModifiers); }
+
+    /** @return the Key as shown to the user, empty when there is none */
+    public String getPrimaryString() { return keyText(keyCode, modifiers); }
+
+    private static String keyText(int code, int mods) {
+        if (code == 0) return "";
+        String m = InputEvent.getModifiersExText(mods);
+        return m.isEmpty() ? KeyEvent.getKeyText(code) : m + " + " + KeyEvent.getKeyText(code);
+    }
+
+    /** Rebinds the Alternate key, moving its key stroke in the input map when the action is registered. */
+    @SuppressWarnings("MagicConstant")
+    public void updateAltInputMap(int keyCode, int modifiers) {
+        InputMap map = altInputMap != null ? altInputMap : inputMap;
+        if (map != null) {
+            if (altKeyCode != 0) map.remove(KeyStroke.getKeyStroke(altKeyCode, altModifiers));
+            if (keyCode != 0) map.put(KeyStroke.getKeyStroke(keyCode, modifiers), id);
+        }
+        altKeyCode = keyCode;
+        altModifiers = keyCode == 0 ? 0 : modifiers;
+        updateOwnerToolTip();
+    }
+
+    public void clearAlt() { updateAltInputMap(0, 0); }
+
+    public void setAlt(int keyCode, int modifiers) {
+        altKeyCode = keyCode;
+        altModifiers = modifiers;
     }
 
     /**
@@ -107,6 +158,7 @@ public class Shortcut {
         }
         this.keyCode = 0;
         this.modifiers = 0;
+        clearAlt();
         this.isEnabled = false;
         updateOwnerToolTip();
     }
@@ -131,6 +183,7 @@ public class Shortcut {
                 } else {
                     if (bDebugLogShortcutInfo) LOG.info("## Shortcut.reset() ## InputMap is null for shortcut '{}', cannot add new keyStroke", this.localeString);
                 }
+                updateAltInputMap(defaultShortcut.altKeyCode, defaultShortcut.altModifiers);
                 if (bDebugLogShortcutInfo) LOG.info("## Shortcut.reset() ## Resetting shortcut '{}' to default '{}'", this.localeString, this.getShortcutString());
 
                 updateOwnerToolTip();
@@ -233,7 +286,11 @@ public class Shortcut {
      *
      * @return The shortcut as a string.
      */
-    public String getShortcutString() { return (getModifierString().isEmpty()) ? getKeyCodeString() : getModifierString() + " + " + getKeyCodeString(); }
+    public String getShortcutString() {
+        String key = getPrimaryString(), alt = getAltString();
+        if (key.isEmpty()) return alt;
+        return alt.isEmpty() ? key : key + " / " + alt;
+    }
 
     /**
      * Retrieves the string representation of a key code.
@@ -297,6 +354,8 @@ public class Shortcut {
      */
     public void setInputMap(InputMap inputMap) { this.inputMap = inputMap; }
 
+    public void setAltInputMap(InputMap altInputMap) { this.altInputMap = altInputMap; }
+
     /**
      * Returns a string representation of the shortcut.
      *
@@ -309,6 +368,8 @@ public class Shortcut {
                 ", Name='" + localeString + '\'' +
                 ", KeyCode=" + keyCode +
                 ", Modifiers=" + modifiers +
+                ", AltKeyCode=" + altKeyCode +
+                ", AltModifiers=" + altModifiers +
                 " }";
     }
 }

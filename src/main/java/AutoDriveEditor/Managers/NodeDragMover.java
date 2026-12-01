@@ -35,15 +35,10 @@ public class NodeDragMover extends RenderManager.Drawable {
     // a press captured to move a node, see captureMovePress()
     private MouseEvent capturedPress;
     private boolean dragging;
-    private static boolean escInstalled;
 
     public NodeDragMover() {
         LOG.info("  Initializing NodeDragMover");
         setRenderPriority(RenderManager.PRIORITY_HIGH);
-        if (!escInstalled) {
-            escInstalled = true;
-            KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(NodeDragMover::escapeKey);
-        }
     }
 
     /** The Select tool is the default tool. */
@@ -93,14 +88,6 @@ public class NodeDragMover extends RenderManager.Drawable {
             return true;
         }
         return false;
-    }
-
-    // Esc typed in the editor window, not in a text field or another window
-    private static boolean escapeKey(KeyEvent e) {
-        if (e.getID() != KeyEvent.KEY_PRESSED || e.getKeyCode() != KeyEvent.VK_ESCAPE) return false;
-        if (editor == null || e.getComponent() == null || SwingUtilities.getWindowAncestor(e.getComponent()) != editor) return false;
-        if (e.getComponent() instanceof javax.swing.text.JTextComponent) return false;
-        return escape();
     }
 
     /** Nodes move with a right drag in every tool. */

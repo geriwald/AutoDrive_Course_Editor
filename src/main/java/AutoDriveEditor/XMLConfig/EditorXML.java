@@ -343,9 +343,7 @@ public class EditorXML {
                             // Check if the ID matches any of the default shortcuts
                             if (defaultShortcut.getId().getXmlDescriptor().equals(id)) {
                                 found = true;
-                                String key = shortcutElement.getAttribute("Key");
-                                String modifiers = shortcutElement.getAttribute("Modifier");
-                                addShortcut(defaultShortcut.getId(), getVKInteger(key), getModifiersIntFromString(modifiers));
+                                addUserShortcut(readShortcut(shortcutElement, defaultShortcut));
                                 valid++;
                                 break;
                             }
@@ -646,6 +644,9 @@ public class EditorXML {
 
             String modifiersString = InputEvent.getModifiersExText(shortcut.getModifier());
             actionElement.setAttribute("Modifier", modifiersString);
+
+            actionElement.setAttribute("AltKey", shortcut.hasAlt() ? shortcut.getAltKeyVK() : "");
+            actionElement.setAttribute("AltModifier", shortcut.hasAlt() ? InputEvent.getModifiersExText(shortcut.getAltModifier()) : "");
 
             actionElement.setAttribute("Name", shortcut.getLocalizedString());
 

@@ -38,7 +38,6 @@ import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
 
 public class DeleteNodeButton extends BaseButton {
 
-    private static final String BACKSPACE_ALIAS = "DELETE_BACKSPACE_ALIAS";
 
     @Override
     public String getButtonID() { return "DeleteNodeButton"; }
@@ -79,9 +78,6 @@ public class DeleteNodeButton extends BaseButton {
                 }
             };
             registerShortcut(this, deleteShortcut, deleteButtonAction, getMapPanel());
-            // Backspace always does what the Delete shortcut does
-            getMapPanel().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0), BACKSPACE_ALIAS);
-            getMapPanel().getActionMap().put(BACKSPACE_ALIAS, deleteButtonAction);
         }
     }
 

@@ -1,5 +1,7 @@
 package AutoDriveEditor.GUI;
 
+import AutoDriveEditor.Managers.ShortcutManager;
+
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 
 import AutoDriveEditor.Classes.Curves.CurveHandleDisplay;
@@ -148,6 +150,7 @@ public class MapPanel extends JLayeredPane {
     public MapPanel() {
 
         setLayer(this, 0);
+        ShortcutManager.bindMenuAlternates(this);
 
         // Add the Listeners needed to handle user input
         MouseListener mouseListener = new MouseListener(this);

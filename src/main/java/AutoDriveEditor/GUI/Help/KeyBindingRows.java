@@ -16,21 +16,33 @@ public final class KeyBindingRows {
         public final String id;
         public final String label;
         public final List<String> keys;
+        /** the Alternate key, empty when there is none */
+        public final List<String> altKeys;
 
         public Binding(String id, String label, List<String> keys) {
+            this(id, label, keys, Collections.emptyList());
+        }
+
+        public Binding(String id, String label, List<String> keys, List<String> altKeys) {
             this.id = id;
             this.label = label;
             this.keys = Collections.unmodifiableList(new ArrayList<>(keys));
+            this.altKeys = Collections.unmodifiableList(new ArrayList<>(altKeys));
         }
 
         public static Binding of(Shortcut shortcut) {
+            return new Binding(shortcut.getId().name(), shortcut.getLocalizedString(),
+                    caps(shortcut.getKeyCode(), shortcut.getModifier()), caps(shortcut.getAltKeyCode(), shortcut.getAltModifier()));
+        }
+
+        // modifiers first, then the key
+        private static List<String> caps(int keyCode, int modifiers) {
             List<String> keys = new ArrayList<>();
-            if (shortcut.getKeyCode() != 0) {
-                String modifiers = shortcut.getModifierString();
-                if (!modifiers.isEmpty()) keys.addAll(Arrays.asList(modifiers.split("\\+")));
-                keys.add(shortcut.getKeyCodeString());
-            }
-            return new Binding(shortcut.getId().name(), shortcut.getLocalizedString(), keys);
+            if (keyCode == 0) return keys;
+            String mods = java.awt.event.InputEvent.getModifiersExText(modifiers);
+            if (!mods.isEmpty()) keys.addAll(Arrays.asList(mods.split("\\+")));
+            keys.add(java.awt.event.KeyEvent.getKeyText(keyCode));
+            return keys;
         }
     }
 
@@ -58,14 +70,14 @@ public final class KeyBindingRows {
     // declared in toolbar order: rows are sorted by it
     static final Map<String, String> GROUP_OF = new LinkedHashMap<>();
     static {
-        for (String id : new String[]{"NEW_NODE_SHORTCUT",
+        for (String id : new String[]{"SELECT_SHORTCUT", "NEW_NODE_SHORTCUT",
                 "ROTATE_NODES_SHORTCUT", "MERGE_NODES_SHORTCUT", "DELETE_SHORTCUT", "TOGGLE_SELECT_HIDDEN_SHORTCUT"}) GROUP_OF.put(id, GROUP_NODES);
         for (String id : new String[]{"NEW_LINEAR_LINE_SHORTCUT", "FLIP_CONNECTION_SHORTCUT",
-                "CUT_LINK_SHORTCUT", "BEZIER_CURVE_SHORTCUT", "TOGGLE_CONTINUOUS_CONNECTION_SHORTCUT"}) GROUP_OF.put(id, GROUP_LINKS);
+                "CUT_LINK_SHORTCUT", "BEZIER_CURVE_SHORTCUT", "TOGGLE_CONTINUOUS_CONNECTION_SHORTCUT", "APPLY_CURVE_SHORTCUT"}) GROUP_OF.put(id, GROUP_LINKS);
         for (String id : new String[]{"ADD_MARKER_SHORTCUT", "EDIT_MARKER_SHORTCUT", "DELETE_MARKER_SHORTCUT"}) GROUP_OF.put(id, GROUP_MARKERS);
         for (String id : new String[]{"ALIGN_NODES_HORIZONTALLY_SHORTCUT", "ALIGN_NODES_VERTICALLY_SHORTCUT", "ALIGN_NODES_ON_LINE_SHORTCUT",
                 "DISTRIBUTE_NODES_EVENLY_SHORTCUT", "FIX_HEIGHT_SHORTCUT"}) GROUP_OF.put(id, GROUP_ALIGN);
-        for (String id : new String[]{"CUT_SHORTCUT", "COPY_SHORTCUT", "PASTE_SHORTCUT",
+        for (String id : new String[]{"CANCEL_SHORTCUT", "CUT_SHORTCUT", "COPY_SHORTCUT", "PASTE_SHORTCUT",
                 "PASTE_ORIGINAL_LOCATION_SHORTCUT"}) GROUP_OF.put(id, GROUP_EDIT);
         for (String id : new String[]{"FOCUS_NODE_SHORTCUT", "TOGGLE_SHOW_GRID_SHORTCUT", "TOGGLE_GRID_SNAPPING_SHORTCUT",
                 "TOGGLE_SUBDIVISION_SNAPPING_SHORTCUT", "NODE_SIZE_UP_SHORTCUT", "NODE_SIZE_DOWN_SHORTCUT",

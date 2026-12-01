@@ -125,13 +125,26 @@ public class GuidePanel extends JPanel implements Scrollable {
                 col.setOpaque(false);
                 col.add(title(getLocaleString(group.titleKey)), "span 2");
                 for (KeyBindingRows.Binding b : group.rows) {
-                    col.add(b.keys.isEmpty() ? dim(new JLabel(getLocaleString("help_keys_unassigned"))) : new LegendSymbols.KeyCaps(b.keys));
+                    col.add(keyCaps(b));
                     col.add(new JLabel(b.label));
                 }
                 add(col, first ? "" : "gaptop 12");
                 first = false;
             }
         }
+    }
+
+    // "Delete / Backspace": the Key, then the Alternate key
+    private static JComponent keyCaps(KeyBindingRows.Binding b) {
+        if (b.keys.isEmpty() && b.altKeys.isEmpty()) return dim(new JLabel(getLocaleString("help_keys_unassigned")));
+        if (b.altKeys.isEmpty()) return new LegendSymbols.KeyCaps(b.keys);
+        if (b.keys.isEmpty()) return new LegendSymbols.KeyCaps(b.altKeys);
+        JPanel both = new JPanel(new MigLayout("insets 0, gap 4"));
+        both.setOpaque(false);
+        both.add(new LegendSymbols.KeyCaps(b.keys));
+        both.add(dim(new JLabel("/")));
+        both.add(new LegendSymbols.KeyCaps(b.altKeys));
+        return both;
     }
 
     /** The tool's toolbar icon at the given size, or null when it has none. */
