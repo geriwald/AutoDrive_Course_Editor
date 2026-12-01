@@ -2,6 +2,8 @@ package AutoDriveEditor.Classes.Links;
 
 import AutoDriveEditor.Classes.Curves.AdaptiveSpacing;
 import AutoDriveEditor.Classes.Curves.BezierCurve;
+import AutoDriveEditor.Classes.Curves.TangentJunction;
+import AutoDriveEditor.RoadNetwork.ConnectionSplitter;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
 import java.awt.geom.Point2D;
@@ -39,12 +41,43 @@ public final class PendingPath {
         return (start.sameAs(other.start) && end.sameAs(other.end)) || (start.sameAs(other.end) && end.sameAs(other.start));
     }
 
-    /** Turns the link into a curve with the default handles, or with the handles it had before. */
-    public void makeCurve(int controlPoints) {
-        if (curve != null) return;
+    /**
+     * Turns the link into a curve with the handles it had before, else the default handles. When
+     * both ends are on roads that cross in front of them, the default is one control point where
+     * they cross, so the curve continues both roads ({@link TangentJunction}).
+     *
+     * @return true when the curve got that one-control-point junction layout
+     */
+    public boolean makeCurve(int controlPoints) {
+        if (curve != null) return false;
         curve = new BezierCurve(anchor(start), anchor(end));
+        Point2D junction = savedHandles == null
+                ? TangentJunction.controlPoint(position(start), linksOf(start), position(end), linksOf(end)) : null;
+        if (junction != null) {
+            curve.setNumCurrentControlPoints(1);
+            curve.setTangentControlPoint(junction);
+            return true;
+        }
         curve.setNumCurrentControlPoints(controlPoints);
         if (savedHandles != null) curve.setHandlePositions(savedHandles);
+        return false;
+    }
+
+    private static Point2D position(LinkEnd e) { return new Point2D.Double(e.getX(), e.getZ()); }
+
+    // the nodes an end is linked to in the network: an existing node's links, or the two ends
+    // of the link a new end is inserted on
+    private static List<Point2D> linksOf(LinkEnd e) {
+        List<Point2D> links = new ArrayList<>();
+        if (!e.isNew()) {
+            for (MapNode n : e.getNode().incoming) links.add(new Point2D.Double(n.x, n.z));
+            for (MapNode n : e.getNode().outgoing) links.add(new Point2D.Double(n.x, n.z));
+        } else if (e.getLink() != null) {
+            ConnectionSplitter.Hit hit = e.getLink();
+            links.add(new Point2D.Double(hit.start.x, hit.start.z));
+            links.add(new Point2D.Double(hit.end.x, hit.end.z));
+        }
+        return links;
     }
 
     public void makeStraight() {

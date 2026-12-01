@@ -35,6 +35,8 @@ public class BezierCurve extends CurveBase {
     private int handleSide;
     // once the user moved a handle, changing the number of control points keeps the handles where they are
     private boolean handlesMovedByUser;
+    // where the roads at both ends cross, when the curve continues them (see TangentJunction), else null
+    private Point2D tangentPoint;
     // an end node created for this curve (Ctrl + click off the nodes): cancel removes it, commit keeps it
     private MapNode newEndNode;
     // set while the commit takes its undo snapshot: the snapshot skips the anchors of open curves
@@ -180,8 +182,8 @@ public class BezierCurve extends CurveBase {
      * for the maximum order, so they appear at a sensible spot when shown.
      */
     private void layoutDefaultHandles(int numActive) {
-        Point2D[] active = CurveHandleLayout.defaultHandles(startNode.x, startNode.z, endNode.x, endNode.z, numActive, handleSide);
-        Point2D[] all = CurveHandleLayout.defaultHandles(startNode.x, startNode.z, endNode.x, endNode.z, getMaxControlPoints(), handleSide);
+        Point2D[] active = defaultHandles(numActive);
+        Point2D[] all = defaultHandles(getMaxControlPoints());
         for (int i = 0; i < getMaxControlPoints(); i++) {
             Point2D pos = (i < numActive) ? active[i] : all[i];
             MapNode controlPoint = controlPointsMap.get(i);
@@ -190,6 +192,30 @@ public class BezierCurve extends CurveBase {
             virtualControlPointMap.get(controlPoint).setLocation(controlPoint.x, controlPoint.z);
         }
     }
+
+    // along the roads at both ends when the curve continues them, else spread along the chord
+    private Point2D[] defaultHandles(int count) {
+        if (tangentPoint != null) {
+            return TangentJunction.handles(startNode.getWorldPosition2D(), tangentPoint, endNode.getWorldPosition2D(), count);
+        }
+        return CurveHandleLayout.defaultHandles(startNode.x, startNode.z, endNode.x, endNode.z, count, handleSide);
+    }
+
+    /**
+     * Makes the default handles continue the roads at both ends: with one control point it sits
+     * at {@code point}, where the roads cross; more control points draw the same curve. Handles
+     * the user moved stay where they are.
+     */
+    public void setTangentControlPoint(Point2D point) {
+        tangentPoint = point;
+        if (!handlesMovedByUser) {
+            layoutDefaultHandles(getNumCurrentControlPoints());
+            refreshPreview();
+        }
+    }
+
+    /** Where the roads at both ends cross, when the default handles continue them, else null. */
+    public Point2D getTangentControlPoint() { return tangentPoint; }
 
     /**
      * Until the user moves a handle, a new number of control points re-spreads the
