@@ -89,6 +89,7 @@ public class ToolPanelTest {
             assertTrue(b.getButtonID() + ": " + name, name.length() <= 20);
         }
         assertEquals("Align on line", ToolPanel.toolName(SharedToolbar.byId("LineAlignButton")));
+        assertEquals("Edit", ToolPanel.toolName(SharedToolbar.byId("EditLocationButton")));
     }
 
     @Test

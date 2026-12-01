@@ -1,4 +1,4 @@
-package AutoDriveEditor.GUI.Buttons.Toolbar.Alignment;
+package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
 import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.GUI.Help.ToolControls;
@@ -37,10 +37,10 @@ public class EditLocationButton extends BaseButton {
     public String getButtonAction() { return "ActionButton"; }
 
     @Override
-    public String getButtonPanel() { return "Alignment"; }
+    public String getButtonPanel() { return "Nodes"; }
 
     @Override
-    public String getInfoText() { return getLocaleString("toolbar_align_edit_infotext"); }
+    public String getInfoText() { return getLocaleString("toolbar_nodes_edit_infotext"); }
 
     @Override
     public void mouseClicked(MouseEvent e) {

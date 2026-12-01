@@ -3,7 +3,6 @@ package AutoDriveEditor.GUI;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.DepthAlignButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.DistributeEvenlyButton;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.EditLocationButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.FixHeightButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.HorizontalAlignButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.LineAlignButton;
@@ -70,11 +69,12 @@ public class Toolbar extends JPanel {
         //
 
         JPanel nodePanel = addButtonPanel("toolbar_nodes");
-        // select, place nodes (Normal or Secondary mode) and set their priority, move, rotate,
-        // merge, delete. Hiding Move in game controls mode lets the others close the gap.
+        // select, place nodes (Normal or Secondary mode) and set their priority, rotate, edit one
+        // node's coordinates, merge, delete
         addToolbarButton(new MultiSelectButton(nodePanel));
         addToolbarButton(new NodeButton(nodePanel));
         addToolbarButton(new RotationButton(nodePanel));
+        addToolbarButton(new EditLocationButton(nodePanel));
         addToolbarButton(new MergeNodesButton(nodePanel));
         addToolbarButton(new DeleteNodeButton(nodePanel));
 
@@ -110,7 +110,6 @@ public class Toolbar extends JPanel {
         addToolbarButton(new FixHeightButton(alignPanel));
         addToolbarButton(new LineAlignButton(alignPanel));
         addToolbarButton(new DistributeEvenlyButton(alignPanel));
-        addToolbarButton(new EditLocationButton(alignPanel));
 
         //
         // Node/Connection visibility panel

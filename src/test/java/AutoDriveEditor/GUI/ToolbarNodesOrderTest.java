@@ -19,7 +19,8 @@ public class ToolbarNodesOrderTest {
     // select, place nodes and set their type, edit them (move, rotate, merge), delete
     private static final List<String> NODES_ORDER = Arrays.asList(
             "MultiSelectButton", "NodeButton",
-            "RotateButton", "MergeNodesButton", "DeleteNodeButton");
+            // Edit (once Edit position, in Alignment) joined the Nodes group on 2026-12-02
+            "RotateButton", "EditLocationButton", "MergeNodesButton", "DeleteNodeButton");
 
     // everything about links: draw them, fix them, then curves
     private static final List<String> LINKS_ORDER = Arrays.asList(
