@@ -29,7 +29,7 @@ import static AutoDriveEditor.XMLConfig.EditorXML.colourNodeControl;
 final class WhatsNewArt {
 
     static final int WIDTH = 220, HEIGHT = 104;
-    static final int CONTROLS = 0, PATHS = 1, AUTODRIVE = 2, CHECKS = 3;
+    static final int CONTROLS = 0, PATHS = 1, AUTODRIVE = 2, CHECKS = 3, TOOLS = 4;
 
     // the Help legend's map tile, a little darker so the white handle lines read on it
     private static final Color TILE = new Color(74, 94, 62);
@@ -63,6 +63,7 @@ final class WhatsNewArt {
         switch (index) {
             case CONTROLS: controls(g2); break;
             case PATHS: paths(g2); break;
+            case TOOLS: break; // kept in reserve: the plain tile for now
             case AUTODRIVE: autodrive(g2); break;
             default: checks(g2);
         }
@@ -145,27 +146,28 @@ final class WhatsNewArt {
 
     private static void paths(Graphics2D g) {
         LegendColours c = LegendColours.fromEditorSettings();
-        Point2D a = new Point2D.Double(58, 38), b = new Point2D.Double(178, 86);
-        double[] da = unit(1, -0.12), db = unit(0, 1);
+        Point2D a = new Point2D.Double(34, 22), b = new Point2D.Double(180, 92);
+        double[] da = unit(1, 0), db = unit(0, 1);
         // the two roads the curve joins
-        road(g, new Point2D.Double(-4, 38 + 62 * 0.12), a);
-        road(g, b, new Point2D.Double(178, 112));
-        Point2D h1 = along(a, da, 58), h2 = along(b, db, -44);
+        road(g, new Point2D.Double(-4, 22), a);
+        road(g, b, new Point2D.Double(180, 112));
+        // long handles: the curve runs straight off each road, then turns
+        Point2D h1 = along(a, da, 96), h2 = along(b, db, -50);
         // the turn-limit cones and road lines, dim as when Ctrl is not held
-        cone(g, a, da, 96, 13);
-        cone(g, b, new double[]{-db[0], -db[1]}, 84, 13);
-        CurveHandleDisplay.drawConstraintLine(g, a, along(a, da, 96), 0.55f);
-        CurveHandleDisplay.drawConstraintLine(g, b, along(b, db, -84), 0.55f);
-        // the pending curve, its nodes spaced evenly as for a target speed
+        cone(g, a, da, 120, 13);
+        cone(g, b, new double[]{-db[0], -db[1]}, 80, 13);
+        CurveHandleDisplay.drawConstraintLine(g, a, along(a, da, 120), 0.55f);
+        CurveHandleDisplay.drawConstraintLine(g, b, along(b, db, -80), 0.55f);
+        // the pending curve, its nodes placed as for a target speed: close in the bend, far apart where it runs straight
         CubicCurve2D curve = new CubicCurve2D.Double(a.getX(), a.getY(), h1.getX(), h1.getY(), h2.getX(), h2.getY(), b.getX(), b.getY());
-        List<Point2D> nodes = evenly(curve, 9);
+        List<Point2D> nodes = forTurnLimit(curve, 10, 26);
         Graphics2D p = (Graphics2D) g.create();
         p.setComposite(AlphaComposite.SrcOver.derive(0.85f));
         p.setColor(c.connectRegular);
         p.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         p.draw(curve);
         p.setColor(lighten(c.nodeRegular, 50));
-        for (int i = 1; i < nodes.size() - 1; i++) disc(p, nodes.get(i), 2.6);
+        for (int i = 1; i < nodes.size() - 1; i++) disc(p, nodes.get(i), 2.8);
         p.dispose();
         CurveHandleDisplay.drawHandleLine(g, Arrays.asList(a, h1, h2, b));
         handle(g, h1);
@@ -211,14 +213,14 @@ final class WhatsNewArt {
         link(g, path[2], dead, c.connectRegular, 1);
         for (int i = 1; i < path.length; i++) node(g, path[i], c.nodeRegular);
         node(g, dead, c.nodeRegular);
-        badge(g, path[2], CheckBadges.Glyph.LONG_LINK, CheckStatus.WARNING);
+        badge(g, path[2], CheckBadges.Glyph.HEIGHTS, CheckStatus.WARNING);
         badge(g, dead, CheckBadges.Glyph.DEAD_END, CheckStatus.ERROR);
-        badge(g, path[1], CheckBadges.Glyph.HEIGHTS, CheckStatus.INFO);
+        badge(g, path[1], CheckBadges.Glyph.LONG_LINK, CheckStatus.INFO);
         // the one-click fix, as in the Checks panel, under the pointer
         Font f = baseFont().deriveFont(Font.BOLD, 10.5f);
         g.setFont(f);
         FontMetrics fm = g.getFontMetrics();
-        String text = getLocaleString("checks_subdivide");
+        String text = getLocaleString("toolbar_label_FixHeightButton");
         int bw = fm.stringWidth(text) + 18, bh = 20, bx = WIDTH - bw - 12, by = 68;
         RoundRectangle2D button = new RoundRectangle2D.Float(bx, by, bw, bh, 8, 8);
         g.setColor(new Color(0, 0, 0, 70));
@@ -323,21 +325,30 @@ final class WhatsNewArt {
         g.draw(p);
     }
 
-    private static List<Point2D> evenly(CubicCurve2D c, int count) {
-        // sample finely, then pick points at equal arc length
-        int n = 400;
-        List<Point2D> fine = new ArrayList<>();
-        double[] len = new double[n + 1];
-        for (int i = 0; i <= n; i++) {
-            fine.add(cubic(c, (double) i / n));
-            if (i > 0) len[i] = len[i - 1] + fine.get(i).distance(fine.get(i - 1));
-        }
+    /**
+     * Nodes along the curve as the Link tool places them for a target speed: a new node once the
+     * direction has turned by turnDegrees since the last one, or once maxSpacing is reached.
+     */
+    private static List<Point2D> forTurnLimit(CubicCurve2D c, double turnDegrees, double maxSpacing) {
+        int n = 600;
         List<Point2D> out = new ArrayList<>();
-        int j = 0;
-        for (int k = 0; k < count; k++) {
-            double target = len[n] * k / (count - 1);
-            while (j < n && len[j] < target) j++;
-            out.add(fine.get(j));
+        Point2D last = cubic(c, 0), prev = last;
+        out.add(last);
+        double lastHeading = Double.NaN, run = 0;
+        for (int i = 1; i <= n; i++) {
+            Point2D p = cubic(c, (double) i / n);
+            double heading = Math.atan2(p.getY() - prev.getY(), p.getX() - prev.getX());
+            if (Double.isNaN(lastHeading)) lastHeading = heading;
+            run += p.distance(prev);
+            double turn = Math.toDegrees(Math.abs(Math.atan2(Math.sin(heading - lastHeading), Math.cos(heading - lastHeading))));
+            if (i == n || turn >= turnDegrees || run >= maxSpacing) {
+                // keep the last gap from being a sliver: drop the node just before the end
+                if (i == n && run < maxSpacing / 3 && out.size() > 1) out.remove(out.size() - 1);
+                out.add(p);
+                lastHeading = heading;
+                run = 0;
+            }
+            prev = p;
         }
         return out;
     }

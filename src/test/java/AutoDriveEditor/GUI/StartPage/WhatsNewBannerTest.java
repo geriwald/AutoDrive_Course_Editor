@@ -59,19 +59,46 @@ public class WhatsNewBannerTest {
     }
 
     @Test
-    public void theBannerShowsFourCardsWithTheirTitles() {
+    public void theBannerShowsFiveCardsWithTheirTitles() {
         WhatsNewBanner banner = banner(page(1280, 800));
         assertNotNull("banner on the start page", banner);
         List<WhatsNewBanner.FeatureCard> cards = banner.getCards();
-        assertEquals(4, cards.size());
-        assertEquals(getLocaleString("whatsnew_controls_title"), cards.get(0).getTitle());
-        assertEquals(getLocaleString("whatsnew_paths_title"), cards.get(1).getTitle());
-        assertEquals(getLocaleString("whatsnew_autodrive_title"), cards.get(2).getTitle());
-        assertEquals(getLocaleString("whatsnew_checks_title"), cards.get(3).getTitle());
-        for (WhatsNewBanner.FeatureCard card : cards) {
-            assertFalse(card.getTitle().startsWith("whatsnew_"));
-            assertFalse(card.getText().isEmpty());
+        String[] keys = {"controls", "paths", "autodrive", "checks", "tools"};
+        assertEquals(keys.length, cards.size());
+        for (int i = 0; i < keys.length; i++) {
+            assertEquals(getLocaleString("whatsnew_" + keys[i] + "_title"), cards.get(i).getTitle());
+            assertFalse(cards.get(i).getTitle().startsWith("whatsnew_"));
         }
+        assertEquals("Optimised for AutoDrive", cards.get(2).getTitle());
+        assertEquals("the reserved card comes last", "Smart tools", cards.get(4).getTitle());
+    }
+
+    @Test
+    public void oneSentencePerParagraphWithOneOrTwoHighlights() {
+        List<WhatsNewBanner.FeatureCard> cards = banner(page(1280, 800)).getCards();
+        for (WhatsNewBanner.FeatureCard card : cards) {
+            if (card == cards.get(4)) continue;
+            String text = card.getText();
+            assertFalse("no markup left in " + text, text.contains("*"));
+            List<Integer> highlights = card.highlightsPerParagraph();
+            assertTrue(card.getTitle() + " has several paragraphs", highlights.size() >= 2);
+            assertEquals(highlights.size(), text.split("\n").length);
+            for (String sentence : text.split("\n")) assertTrue("one sentence: " + sentence, sentence.endsWith(".") && !sentence.substring(0, sentence.length() - 1).contains(". "));
+            for (int n : highlights) assertTrue(card.getTitle() + ": 1 or 2 highlights per sentence, got " + n, n >= 1 && n <= 2);
+        }
+    }
+
+    @Test
+    public void checksNameFixHeightAndSmartToolsIsKeptEmpty() {
+        List<WhatsNewBanner.FeatureCard> cards = banner(page(1280, 800)).getCards();
+        assertEquals("Smart tools", cards.get(4).getTitle());
+        assertEquals("", cards.get(4).getText());
+        assertTrue(cards.get(4).highlightsPerParagraph().isEmpty());
+        assertTrue(cards.get(1).getText().contains("Resample"));
+        assertTrue(cards.get(2).getText().contains("Speed view"));
+        assertTrue(cards.get(3).getText().contains("Fix height"));
+        assertFalse(cards.get(3).getText().contains("Subdivide"));
+        for (WhatsNewBanner.FeatureCard c : cards) assertFalse(c.getText().toLowerCase().contains("parking"));
     }
 
     @Test
@@ -88,23 +115,34 @@ public class WhatsNewBannerTest {
         assertTrue("banner fits the page width", banner.getX() >= 0 && banner.getX() + banner.getWidth() <= 1280);
     }
 
-    @Test
-    public void fourCardsSideBySideWhenWideTwoByTwoWhenNarrow() {
-        List<WhatsNewBanner.FeatureCard> wide = banner(page(1280, 800)).getCards();
-        for (WhatsNewBanner.FeatureCard c : wide) assertEquals(wide.get(0).getY(), c.getY());
-        assertTrue(wide.get(0).getX() < wide.get(1).getX() && wide.get(2).getX() < wide.get(3).getX());
+    private static List<Integer> rowSizes(List<WhatsNewBanner.FeatureCard> cards) {
+        java.util.List<Integer> rows = new java.util.ArrayList<>();
+        int y = Integer.MIN_VALUE;
+        for (WhatsNewBanner.FeatureCard c : cards) {
+            if (c.getY() != y) { rows.add(0); y = c.getY(); }
+            rows.set(rows.size() - 1, rows.get(rows.size() - 1) + 1);
+        }
+        return rows;
+    }
 
-        List<WhatsNewBanner.FeatureCard> narrow = banner(page(760, 700)).getCards();
-        assertEquals(narrow.get(0).getY(), narrow.get(1).getY());
-        assertEquals(narrow.get(2).getY(), narrow.get(3).getY());
-        assertTrue(narrow.get(2).getY() > narrow.get(0).getY());
-        assertEquals(narrow.get(0).getX(), narrow.get(2).getX());
-        for (WhatsNewBanner.FeatureCard c : narrow) assertTrue(c.getX() + c.getWidth() <= narrow.get(0).getParent().getWidth());
+    @Test
+    public void fiveInARowWhenWideThreeAndTwoInBetweenTwoColumnsWhenNarrow() {
+        assertEquals(java.util.Arrays.asList(5), rowSizes(banner(page(1280, 800)).getCards()));
+        assertEquals(java.util.Arrays.asList(3, 2), rowSizes(banner(page(1100, 800)).getCards()));
+        assertEquals(java.util.Arrays.asList(2, 2, 1), rowSizes(banner(page(860, 800)).getCards()));
+        assertEquals(java.util.Arrays.asList(1, 1, 1, 1, 1), rowSizes(banner(page(420, 800)).getCards()));
+        for (int width : new int[]{1280, 1100, 860, 420}) {
+            WhatsNewBanner banner = banner(page(width, 800));
+            for (WhatsNewBanner.FeatureCard c : banner.getCards()) {
+                assertTrue(c.getX() >= 0 && c.getX() + c.getWidth() <= banner.getWidth());
+                assertTrue("readable width at " + width, c.getWidth() >= 190 || width < 500);
+            }
+        }
     }
 
     @Test
     public void cardsOfARowAreAsTallAsTheirText() {
-        for (int width : new int[]{1280, 760, 420}) {
+        for (int width : new int[]{1280, 1100, 860, 420}) {
             for (WhatsNewBanner.FeatureCard c : banner(page(width, 800)).getCards()) {
                 assertTrue("card tall enough for its text at " + width, c.getHeight() >= c.getPreferredHeight(c.getWidth()));
             }

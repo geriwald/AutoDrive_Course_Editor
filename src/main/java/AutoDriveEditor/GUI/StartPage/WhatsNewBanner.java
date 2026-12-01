@@ -16,9 +16,11 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
  */
 public class WhatsNewBanner extends JComponent {
 
-    static final int PAD = 16, GAP = 14, MIN_CARD = 196, MAX_WIDTH = 1060;
-    private static final int ARC = 16, CARD_ARC = 12, ART_HEIGHT = 98, TEXT_PAD = 14;
-    private static final String[] KEYS = {"controls", "paths", "autodrive", "checks"};
+    // five cards in a row down to MIN_CARD each; three in a row only when each keeps THREE_CARD
+    static final int PAD = 16, GAP = 14, MIN_CARD = 190, THREE_CARD = 260, MAX_WIDTH = 1180;
+    private static final int ARC = 16, CARD_ARC = 12, ART_HEIGHT = 98, TEXT_PAD = 14, PARAGRAPH_GAP = 5;
+    // "tools" (Smart tools) is kept in reserve: its title only, an empty tile and no text yet
+    private static final String[] KEYS = {"controls", "paths", "autodrive", "checks", "tools"};
 
     final JButton hide = new JButton();
     private final List<FeatureCard> cards = new ArrayList<>();
@@ -42,10 +44,11 @@ public class WhatsNewBanner extends JComponent {
 
     public List<FeatureCard> getCards() { return Collections.unmodifiableList(cards); }
 
-    /** Cards per row at this banner width: four, else two, else one. */
+    /** Cards per row at this banner width: all five, else three (3 + 2), else two, else one. */
     static int columns(int width) {
         int inner = width - 2 * PAD;
-        if (inner >= 4 * MIN_CARD + 3 * GAP) return 4;
+        if (inner >= 5 * MIN_CARD + 4 * GAP) return 5;
+        if (inner >= 3 * THREE_CARD + 2 * GAP) return 3;
         if (inner >= 2 * MIN_CARD + GAP) return 2;
         return 1;
     }
@@ -147,34 +150,68 @@ public class WhatsNewBanner extends JComponent {
         @Override public void removeLayoutComponent(Component comp) {}
     }
 
-    /** One card: an illustration on top, then the title and two or three short sentences. */
+    /**
+     * One card: an illustration on top, then the title and one sentence per paragraph. In the
+     * text, "\n" starts a new sentence and **words** are highlighted (bold, in the accent colour).
+     */
     public static class FeatureCard extends JComponent {
         private final int art;
         private final String title;
-        private final String text;
+        // one list of runs per sentence; a run is highlighted or not
+        private final List<List<Run>> paragraphs;
 
-        FeatureCard(int art, String title, String text) {
+        FeatureCard(int art, String title, String markup) {
             this.art = art;
             this.title = title;
-            this.text = text;
+            this.paragraphs = parse(markup);
             setOpaque(false);
         }
 
         public String getTitle() { return title; }
 
-        public String getText() { return text; }
+        /** The plain text, sentences separated by "\n", without the highlight marks. */
+        public String getText() {
+            StringBuilder sb = new StringBuilder();
+            for (List<Run> p : paragraphs) {
+                if (sb.length() > 0) sb.append('\n');
+                for (Run r : p) sb.append(r.text);
+            }
+            return sb.toString();
+        }
+
+        /** How many highlights each sentence has. */
+        public List<Integer> highlightsPerParagraph() {
+            List<Integer> counts = new ArrayList<>();
+            for (List<Run> p : paragraphs) {
+                int n = 0;
+                for (Run r : p) if (r.highlight) n++;
+                counts.add(n);
+            }
+            return counts;
+        }
 
         private Font titleFont() {
             Font base = baseFont();
             return base.deriveFont(Font.BOLD, base.getSize2D() + 1.5f);
         }
 
+        private List<List<List<Word>>> layoutText(int width) {
+            FontMetrics plain = getFontMetrics(baseFont());
+            FontMetrics bold = getFontMetrics(baseFont().deriveFont(Font.BOLD));
+            List<List<List<Word>>> out = new ArrayList<>();
+            for (List<Run> p : paragraphs) out.add(wrapRuns(p, plain, bold, width));
+            return out;
+        }
+
         /** The height this card needs at this width for its illustration and its whole text. */
         public int getPreferredHeight(int width) {
             FontMetrics t = getFontMetrics(titleFont());
             FontMetrics b = getFontMetrics(baseFont());
-            int lines = wrap(b, text, width - 2 * TEXT_PAD).size();
-            return ART_HEIGHT + 10 + t.getHeight() + 4 + lines * b.getHeight() + TEXT_PAD;
+            int lines = 0;
+            List<List<List<Word>>> text = layoutText(width - 2 * TEXT_PAD);
+            for (List<List<Word>> p : text) lines += p.size();
+            int gaps = Math.max(0, text.size() - 1) * PARAGRAPH_GAP;
+            return ART_HEIGHT + 10 + t.getHeight() + 4 + lines * b.getHeight() + gaps + TEXT_PAD;
         }
 
         @Override
@@ -196,25 +233,111 @@ public class WhatsNewBanner extends JComponent {
             g2.setColor(border);
             g2.drawLine(1, ART_HEIGHT, w - 2, ART_HEIGHT);
 
+            Color fg = colour("Label.foreground", Color.DARK_GRAY);
             g2.setFont(titleFont());
             FontMetrics t = g2.getFontMetrics();
             int y = ART_HEIGHT + 10 + t.getAscent();
-            g2.setColor(colour("Label.foreground", Color.DARK_GRAY));
+            g2.setColor(fg);
             g2.drawString(title, TEXT_PAD, y);
             y += t.getDescent() + 4;
-            g2.setFont(baseFont());
-            // break the lines with the metrics the height was measured with, so they always fit
-            FontMetrics b = getFontMetrics(baseFont());
+            // lay the lines out with the metrics the height was measured with, so they always fit
+            Font plain = baseFont(), bold = plain.deriveFont(Font.BOLD);
+            FontMetrics b = getFontMetrics(plain);
             y += b.getAscent();
-            g2.setColor(colour("Label.foreground", Color.DARK_GRAY));
-            for (String line : wrap(b, text, w - 2 * TEXT_PAD)) {
-                g2.drawString(line, TEXT_PAD, y);
-                y += b.getHeight();
+            Color highlight = highlightColour();
+            for (List<List<Word>> p : layoutText(w - 2 * TEXT_PAD)) {
+                for (List<Word> line : p) {
+                    for (Word word : line) {
+                        g2.setFont(word.highlight ? bold : plain);
+                        g2.setColor(word.highlight ? highlight : fg);
+                        g2.drawString(word.text, TEXT_PAD + word.x, y);
+                    }
+                    y += b.getHeight();
+                }
+                y += PARAGRAPH_GAP;
             }
             g2.setColor(border);
             g2.draw(shape);
             g2.dispose();
         }
+    }
+
+    /** A piece of a sentence, highlighted or not. */
+    static final class Run {
+        final String text;
+        final boolean highlight;
+
+        Run(String text, boolean highlight) {
+            this.text = text;
+            this.highlight = highlight;
+        }
+    }
+
+    /** A word placed on a line, at x from the line's start. */
+    static final class Word {
+        final String text;
+        final boolean highlight;
+        final int x;
+
+        Word(String text, boolean highlight, int x) {
+            this.text = text;
+            this.highlight = highlight;
+            this.x = x;
+        }
+    }
+
+    /** Splits the markup into sentences ("\n") and runs ("**" toggles the highlight). */
+    static List<List<Run>> parse(String markup) {
+        List<List<Run>> out = new ArrayList<>();
+        if (markup == null || markup.trim().isEmpty()) return out;
+        for (String sentence : markup.split("\n")) {
+            List<Run> runs = new ArrayList<>();
+            String[] parts = sentence.split("\\*\\*", -1);
+            for (int i = 0; i < parts.length; i++) if (!parts[i].isEmpty()) runs.add(new Run(parts[i], i % 2 == 1));
+            out.add(runs);
+        }
+        return out;
+    }
+
+    /** Breaks a sentence into lines no wider than maxWidth, at spaces, each word in its own font's width. */
+    static List<List<Word>> wrapRuns(List<Run> runs, FontMetrics plain, FontMetrics bold, int maxWidth) {
+        List<List<Word>> lines = new ArrayList<>();
+        List<Word> line = new ArrayList<>();
+        int x = 0;
+        boolean spaceBefore = false;
+        int space = plain.charWidth(' ');
+        for (Run run : runs) {
+            FontMetrics fm = run.highlight ? bold : plain;
+            String text = run.text;
+            // a run that starts with a space separates from the previous one; the rest split at spaces
+            boolean leading = text.startsWith(" ");
+            String[] words = text.trim().split(" +");
+            for (int i = 0; i < words.length; i++) {
+                String word = words[i];
+                if (word.isEmpty()) continue;
+                boolean gap = !line.isEmpty() && (i > 0 || leading || spaceBefore);
+                int start = x + (gap ? space : 0);
+                int ww = fm.stringWidth(word);
+                if (!line.isEmpty() && start + ww > maxWidth && gap) {
+                    lines.add(line);
+                    line = new ArrayList<>();
+                    start = 0;
+                }
+                line.add(new Word(word, run.highlight, start));
+                x = start + ww;
+            }
+            spaceBefore = text.endsWith(" ");
+        }
+        if (!line.isEmpty()) lines.add(line);
+        return lines;
+    }
+
+    private static Color highlightColour() {
+        Color accent = colour("Component.accentColor", new Color(38, 117, 191));
+        Color bg = colour("TextField.background", Color.WHITE);
+        // on a dark card the accent is lifted towards white, so the highlighted words keep their contrast
+        boolean dark = (bg.getRed() * 299 + bg.getGreen() * 587 + bg.getBlue() * 114) / 1000 < 128;
+        return dark ? mix(accent, Color.WHITE, 0.35f) : accent;
     }
 
     //
