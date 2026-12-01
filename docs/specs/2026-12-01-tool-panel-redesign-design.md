@@ -144,7 +144,7 @@ After this cleanup `GameControlsController` keeps only the node move, and
 | Editor › Simplified alignment tools | `SimplifiedAlignment` | **Invert** into "Display legacy alignment tools (H, V, Z)", new key `LegacyAlignmentTools`. | Off: Align H, V, Z hidden, Align on line labelled "Align". |
 | Editor › Pan the map with the middle button | `MiddleMouseMove` | **Keep.** | Off. |
 | Connections › Create End Node | `CreateLinearLineEndNode` | **Remove**: a click off the nodes always ends the link with a new node. | Always on. |
-| Connections › Linear Line Spacing | `LinearLineNodeDistance` | **Move** to the Tool panel (Link tool). Same key. Ctrl + wheel still changes it live. | Unchanged value. |
+| Connections › Linear Line Spacing | `LinearLineNodeDistance` | **Keep** in Settings › Connections as **Max node spacing** (amended 2026-12-01, Géraud: it first moved to the Tool panel, then came back once curve spacing became automatic): a slider 1 to 12 m, 0.5 m steps under 5 m then whole metres, value shown beside it, live on the pending paths. Same key. No Ctrl + wheel gesture any more. | Unchanged value; 12 m (AutoDrive's recorder maximum) for a profile without the key. |
 | Connections › Display Solid Arrows | `FilledConnectionArrows` | **Keep** in Settings: it is a display preference, not a tool option. Moving it next to View › Centred arrows is a possible later cleanup. | Unchanged. |
 | Connections › Hidden Connections Transparency | `HiddenNodeTransparency` | **Keep.** | Unchanged. |
 | Curves (whole tab, `GUI/Config/Tabs/CurvesTab.java`) | — | **Remove the tab** (Géraud's decision). Rows below. | — |
@@ -351,7 +351,6 @@ spacing and Continuous.
 | Start picked | Click off the nodes | Places a **new end node of type T at the pointer**, without Ctrl (Géraud's item 8), and the link becomes pending. Grid and node snapping apply. When the click is on an existing link, the end node will be inserted on that link (Q2). |
 | Start picked | Click on the start node | Drops the path being drawn, as today. |
 | Start picked | Moving the pointer | The preview follows the pointer as a straight chord with its intermediate nodes at the spacing. Ctrl + wheel during this drag is no longer a spacing gesture (Géraud, remark 1); the spacing is set on the pending paths. |
-| Links pending | Ctrl + wheel | Shortcut for the spacing slider: changes the spacing of every pending path live (`SpacingOverlay` still shows the value at the pointer). |
 | Links pending | Drag a control point | Moves it (curved pending paths), as today. |
 | Links pending | Click on a node or off the nodes | Starts one more link; it joins the pending set when its end is placed (section 3.5). |
 | Links pending | Apply (Enter) / Cancel (Esc) | Writes / drops **all** pending paths (section 3.5). |
@@ -378,7 +377,7 @@ at an intersection); one shared panel drives them all.
 
 - Once its end is placed, every link, straight or curved, is a **pending path**: drawn as a
   translucent preview with its intermediate nodes, not yet in the network.
-- Until Apply, the Tool panel edits it: shape (Straight ↔ Curve), node spacing (a **slider**),
+- Until Apply, the Tool panel edits it: shape (Straight ↔ Curve),
   node type of the new nodes, link type, number of control points; control points move on the
   map (curves).
 - Several links can be pending at once. The panel's settings are **shared**: a change applies to
@@ -537,7 +536,7 @@ drawable but not creatable combination; the Link tool overwrites it like any oth
 |---|---|
 | Select | Selection shape: Rectangle / Freeform (key `UseRectangularSelection`); number of selected nodes. |
 | Node | Node type: Main / Secondary, with the node dots in the theme colours. |
-| Link, Straight | Shape: Straight / Curve. Link type: One-way, Two-way, Reverse, Reverse + one-way, each with its legend symbol. New nodes: Main / Secondary. **Max node spacing** slider (1 to 12 m as `NodeSpacing.clamp`, AutoDrive's recorder maximum (amended 2026-12-01: was 50 m, then 10 m; a saved value above 12 m is read as 12 m; the default stays 10 m), 0.5 m slider steps with ticks at whole metres 1 to 12, value shown beside it, hint "Ctrl + wheel"). Spacing is automatic (amended 2026-12-01, `AdaptiveSpacing`): the nodes of every pending path are first spread evenly at no more than the slider value; then, where a node's turn between its two links reaches 5° (AutoDrive's no-slowdown limit, `DrivePathModule`), the links around it are respaced on the curve, more densely where it bends more, again and again until every turn is under 5° or a link would be shorter than 0.25 m (AutoDrive's recorder minimum in sharp turns). Straight paths keep the even spacing. The slowest-turn line and the speed marks measure these refined nodes. Continuous checkbox (mirror of the action bar toggle, `;`). |
+| Link, Straight | Shape: Straight / Curve. Link type: One-way, Two-way, Reverse, Reverse + one-way, each with its legend symbol. New nodes: Main / Secondary. Node spacing: no control on the page (amended 2026-12-01, Géraud); the maximum is **Max node spacing** in Settings › Connections (1 to 12 m as `NodeSpacing.clamp`, AutoDrive's recorder maximum; a saved value above 12 m is read as 12 m; default 12 m). Spacing is automatic (amended 2026-12-01, `AdaptiveSpacing`): the nodes of every pending path are first spread evenly at no more than Max node spacing; then, where a node's turn between its two links reaches 5° (AutoDrive's no-slowdown limit, `DrivePathModule`), the links around it are respaced on the curve, more densely where it bends more, again and again until every turn is under 5° or a link would be shorter than 0.25 m (AutoDrive's recorder minimum in sharp turns). Straight paths keep the even spacing. The slowest-turn line and the speed marks measure these refined nodes. Continuous checkbox (mirror of the action bar toggle, `;`). |
 | Link, Curve | As Straight, plus a Curve section: Control points 1–4 (`CurvePanelRules.controlPointChoices`). |
 | Link, paths pending (either shape) | A Pending section under the settings: "N pending paths", Flip direction (today's "Curve reverse", with the Flip tool's icon), the slowest-speed line over all pending paths (`CurvePanel.refreshSlowest`), Cancel (Esc) / Apply (Enter). Every setting above applies to all pending paths at once (section 3.5). |
 | Arc (experimental) | The Curve section only. |
@@ -550,15 +549,20 @@ bordered cards side by side, a simple icon on top and the label under it; the se
 filled with the accent colour (white bold label). No radio buttons, checkboxes or legend images.
 Every tool page has the same order: 1) Node type (Main / Secondary, node dots in the node
 colours), 2) Link type (One-way / Two-way / Reverse / Reverse + one-way, drawn in the map link
-colours of the settings with a thin halo; Reverse + one-way as the map draws it, R2), 3) the
-tool's own options. Rows 1 and 2 are always shown and greyed out (38 % opacity, not clickable)
-where they do not apply: Link uses both, Node only Node type, every other tool neither. The Link
-tool calls row 1 "Node type" (not "New nodes"). Shape is Straight / Curve cards, Control points
+colours of the settings as plain lines and triangles, no outline or halo, a little thicker on the
+selected card; Reverse + one-way as the map draws it, R2), 3) the tool's own options. Rows 1 and
+2 show only on the tools that use them (amended 2026-12-01, Géraud: no greyed rows): Link both,
+Node only Node type, every other tool neither. The Link tool calls row 1 "Node type" (not "New
+nodes"). Shape is Straight / Curve cards, Control points
 1–4 are number cards (Curve only), Rotate shows a row "Rotation" with a Snap to angle toggle card
 next to the step. In the Pending section Apply is the primary button (accent fill). Cards are
 focusable toggle buttons (Tab, then Left / Right along the row; a mouse click leaves the focus on
 the map), each row one button group; a card's tooltip is its label and its `help_option_*_what`
-description. A pick repaints the map at once.
+description. A pick repaints the map at once. The Tool panel text is one step smaller than the
+editor's, the same as the Help panel's (`GuidePanel.bodyFont()`, base font − 1; card labels half a
+step under it, the tool name 1.2 times it), and every card label fits inside its card at the
+docked width. Max node spacing is no longer on the Link page (amended 2026-12-01, Géraud): spacing
+is automatic on curves, and the maximum is a setting again (section 2.5).
 
 The wireframe `spikes/ui-1201/tool-panel-wireframe.png` shows W1 (Link tool, Curve shape, curve
 being edited) and W2 (Node tool), each above the Help panel.
@@ -600,7 +604,7 @@ being edited) and W2 (Node tool), each above the Help panel.
 | Left drag on an end of a pending path (Link tool) | Move that end (section 3.5); a curve handle on the same spot wins |
 | Middle drag | Pan when "Pan with the middle button" is on |
 | Right click, Esc | Section 6.1 |
-| Wheel / Ctrl + wheel | Zoom / node spacing (Link tool) |
+| Wheel | Zoom |
 
 Destinations are edited only with the marker tools, and nodes are deleted only with the Delete
 tool or the Delete key (Q4).
@@ -643,7 +647,7 @@ Inventory from `GUI/Checks/ChecksPanel.java` and `NetworkChecks.java`:
 | Connectivity | Unreachable destinations | none | Select only, same reason. |
 | Connectivity | Inconsistent links: **linked to itself**, same link stored twice, incoming entry without a link | Fix links (`LinkFix`), one button for the group | **Already fixed** by Fix links, self links included, but the button sits at the bottom of the group and is easy to miss. **Move every action onto its own line**, next to that line's Select link, so "Linked to itself" shows its Fix button where it is reported. |
 | Geometry | Overlapping nodes | Scan, Merge | Keep, on the line. |
-| Geometry | Long links (> 30 m) | none | **Add "Subdivide"**: inserts nodes along each long link at the Tool panel's node spacing, keeping its type (`ConnectionSplitter`), one undo step. |
+| Geometry | Long links (> 30 m) | none | **Add "Subdivide"**: inserts nodes along each long link at the Max node spacing (Settings › Connections), keeping its type (`ConnectionSplitter`), one undo step. |
 | Speed | Turns of 50° or more; turns of 30° to 50° | none | Select only: smoothing a turn is a design decision (out of scope). |
 | Speed | Reverse links | none (info) | None: they are legitimate. |
 | Outside the map | Out-of-bounds nodes | Delete | Keep. |
@@ -662,8 +666,8 @@ gestures.
   long, intermediate points will be added.", the `{figure:line_preview}` drawing
   (`GUI/Help/Figures.java`, removed with `Figures.NAMES`), the "Ctrl + wheel changes the
   spacing… (Settings › Connections › Linear Line Spacing)" line, and the Normal / Secondary
-  intermediate node line. Node type and spacing are now visible in the Tool panel; Ctrl + wheel
-  is its hint there.
+  intermediate node line. Node type is visible in the Tool panel and the spacing is automatic
+  under Max node spacing (Settings › Connections); there is no Ctrl + wheel gesture.
 - **What stays per tool**: one "what" sentence and the gesture rows of section 3 (Node: click
   map, click node, click link, drag, Alt, snap-to-nodes paragraph; Link: click node, click map,
   click link, drag, control points; others: their current steps without the removed lines).
@@ -742,9 +746,9 @@ user who chooses Secondary sees it in both tools (Q6).
   turns the pending straight one into a curve; Apply writes all three as one undo step; Cancel
   (or Esc) leaves the network unchanged and creates no node; a link started on a pending new
   end node shares it (one node after Apply).
-- AC7 The spacing slider and Ctrl + wheel (with paths pending) respace every pending path live;
-  Ctrl + wheel while dragging to the end node does nothing. Settings › Connections no longer shows Linear Line
-  Spacing nor Create End Node.
+- AC7 The Max node spacing slider of Settings › Connections respaces every pending path live;
+  Ctrl + wheel is only a zoom (amended 2026-12-01). Settings › Connections no longer shows Create
+  End Node.
 - AC8 Reverse + one-way written by the Link tool gives exactly the `out` / `incoming` table of
   4.1 after a save, reloads as the same pair, draws base to base, has a Legend row and its own
   hover descriptions, survives undo / redo, Flip, Cut, Copy / paste and node insertion.
