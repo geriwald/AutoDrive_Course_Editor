@@ -39,3 +39,14 @@ garage axis to the road on both sides of the crossing.
   - Manoeuvre: constrained to the garage–turnaround segment.
   - Road: only designates the exit road; it cannot be dragged; picking another node changes the
     road; the selected road is highlighted.
+
+## Automatic node spacing (Géraud, 2026-12-01)
+
+The Link tool places the intermediate nodes of a path with a variable spacing, chosen so that no
+turn angle between two consecutive links exceeds AutoDrive's no-slowdown limit (under 5°). It
+tightens the spacing only where the curvature requires it and keeps it long on straight parts.
+
+- Reference: AutoDrive's corner speed rules in `DrivePathModule` (already used by the Checks
+  panel): 5° to 30° → 60 km/h down to 12 km/h, 30° to 50° → 12 km/h, 50° and more → 3 km/h.
+- The user no longer sets the spacing by hand; or the slider becomes a maximum spacing that the
+  automatic placement never exceeds.
