@@ -99,4 +99,15 @@ public class LaneMatcherTest {
         m = LaneMatcher.match(a, b, (x, z) -> 0);
         assertFalse(m.onGround(m.size() / 2));
     }
+
+    @Test
+    public void lanesMeetingAtOneJunctionNodeAtEachEndPair() {
+        MapNode j1 = n(-10, 0), j2 = n(110, 0);
+        List<MapNode> a = line(0, 100, 2.5, 11), b = line(100, 0, -2.5, 31);
+        a.add(0, j1);
+        a.add(j2);
+        b.add(0, j2);
+        b.add(j1);
+        assertNull(LaneMatcher.match(a, b, null).refusalKey);
+    }
 }

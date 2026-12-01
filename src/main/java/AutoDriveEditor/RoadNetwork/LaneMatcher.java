@@ -150,32 +150,32 @@ public final class LaneMatcher {
             Pairing same = pair(sa, sample(b, terrain));
             if (same.good * 2 >= sa.size()) return Match.refuse(SAME_DIRECTION, 0, 0, 0);
         }
+        // the matched part: the longest run of good pairs; what lies beyond it is a tail
         int first = -1, last = -1;
-        for (int i = 0; i < sa.size(); i++) {
-            if (!opposite.ok[i]) continue;
-            if (first < 0) first = i;
-            last = i;
+        for (int i = 0; i < sa.size(); ) {
+            if (!opposite.ok[i]) { i++; continue; }
+            int j = i;
+            while (j + 1 < sa.size() && opposite.ok[j + 1]) j++;
+            if (first < 0 || sa.cum[j] - sa.cum[i] > sa.cum[last] - sa.cum[first]) {
+                first = i;
+                last = j;
+            }
+            i = j + 1;
         }
         if (first < 0) return Match.refuse(TOO_FAR, maxOf(opposite.dist, 0, sa.size() - 1), sa.length(), 0);
-        // a stretch inside the matched part where the lanes part
-        double worstLength = 0, worstGap = 0;
-        for (int i = first; i <= last; ) {
-            if (opposite.ok[i]) { i++; continue; }
-            int j = i;
-            while (!opposite.ok[j]) j++;
-            double len = sa.cum[j] - sa.cum[i - 1];
-            if (len > worstLength) {
-                worstLength = len;
-                worstGap = maxOf(opposite.dist, i, j - 1);
-            }
-            i = j;
-        }
-        if (worstLength > 0) return Match.refuse(TOO_FAR, worstGap, worstLength, 0);
         double headA = sa.cum[first], tailA = sa.length() - sa.cum[last];
         double headB = opposite.footCum[first], tailB = sbr.length() - opposite.footCum[last];
         // B is read backwards: its head here is where it arrives
         double worstA = Math.max(headA, tailA), worstB = Math.max(headB, tailB);
         if (worstA > MAX_TAIL || worstB > MAX_TAIL) {
+            // good pairs beyond the matched part: the lanes part in between, rather than one running on
+            int before = -1, after = -1;
+            for (int i = first - 1; i >= 0 && before < 0; i--) if (opposite.ok[i]) before = i;
+            for (int i = last + 1; i < sa.size() && after < 0; i++) if (opposite.ok[i]) after = i;
+            if (before >= 0 || after >= 0) {
+                int from = after >= 0 ? last + 1 : before + 1, to = after >= 0 ? after - 1 : first - 1;
+                return Match.refuse(TOO_FAR, maxOf(opposite.dist, from, to), sa.cum[to + 1] - sa.cum[from - 1], 0);
+            }
             return worstA >= worstB ? Match.refuse(TAIL, 0, worstA, 1) : Match.refuse(TAIL, 0, worstB, 2);
         }
         List<double[]> pairs = new ArrayList<>(last - first + 1);
