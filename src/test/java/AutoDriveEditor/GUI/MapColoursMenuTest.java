@@ -172,4 +172,23 @@ public class MapColoursMenuTest {
         assertFalse(hasText(legend, title));
         assertTrue(hasText(legend, LocaleManager.getLocaleString("help_section_link_priority")));
     }
+
+    @Test
+    public void theLegendShowsTheDirectionColoursOnlyForLinksOnDirection() {
+        String connections = LocaleManager.getLocaleString("help_section_connections");
+        String priority = LocaleManager.getLocaleString("help_section_link_priority");
+        String speed = LocaleManager.getLocaleString("help_section_speed_view");
+        ViewState.setShown(ViewItem.SPEED_VIEW, false);
+        MapColours.setLinks(Links.DIRECTION);
+        LegendPanel legend = new LegendPanel();
+        assertTrue(hasText(legend, connections));
+        MapColours.setLinks(Links.PRIORITY);
+        legend.refresh();
+        assertFalse(hasText(legend, connections));
+        assertTrue(hasText(legend, priority));
+        MapColours.setLinks(Links.SPEED);
+        legend.refresh();
+        assertFalse(hasText(legend, connections));
+        assertTrue(hasText(legend, speed));
+    }
 }

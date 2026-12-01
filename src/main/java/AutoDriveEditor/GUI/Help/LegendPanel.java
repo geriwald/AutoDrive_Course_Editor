@@ -39,6 +39,16 @@ public class LegendPanel extends JPanel implements Scrollable {
             nodes.add(new JLabel(getLocaleString(e.labelKey)));
         }
         add(nodes);
+        // the direction colours only while the links show them: another Links mode has its own section
+        if (MapColours.links() == MapColours.Links.DIRECTION) addConnections(colours);
+        if (MapColours.links() == MapColours.Links.PRIORITY) addLinkPriority(colours);
+        if (MapColours.showsSpeeds()) addSpeedView();
+        revalidate();
+        repaint();
+    }
+
+    // the links by direction, between main and between secondary nodes, then the secondary rule
+    private void addConnections(LegendColours colours) {
         add(GuidePanel.title(getLocaleString("help_section_connections")), "gaptop 8");
         // rows: the direction; columns: between main nodes, between secondary nodes
         JPanel connections = new JPanel(new MigLayout("wrap 3, insets 0, gap 8 3", "[][center][center]"));
@@ -55,14 +65,7 @@ public class LegendPanel extends JPanel implements Scrollable {
         connections.add(new JLabel(getLocaleString(toSecondary.labelKey)));
         connections.add(new JLabel(LegendSymbols.connection(toSecondary)), "span 2");
         add(connections);
-        // wraps to the panel width instead of being cut off
-        WrappedText rule = new WrappedText(getLocaleString("help_legend_secondary_rule"));
-        rule.setForeground(UIManager.getColor("Label.disabledForeground"));
-        add(rule, "gaptop 4, growx, wmin 0");
-        if (MapColours.links() == MapColours.Links.PRIORITY) addLinkPriority(colours);
-        if (MapColours.showsSpeeds()) addSpeedView();
-        revalidate();
-        repaint();
+        addRule("help_legend_secondary_rule");
     }
 
     // only while nodes or links show the speeds: the colours by km/h, then the rule behind them
@@ -85,6 +88,7 @@ public class LegendPanel extends JPanel implements Scrollable {
         add(rows);
     }
 
+    // wraps to the panel width instead of being cut off
     private void addRule(String key) {
         WrappedText rule = new WrappedText(getLocaleString(key));
         rule.setForeground(UIManager.getColor("Label.disabledForeground"));

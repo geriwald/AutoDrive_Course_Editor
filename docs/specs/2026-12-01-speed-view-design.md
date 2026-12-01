@@ -117,7 +117,9 @@ scope above.
   icon carries a small accent dot, so a non-default view is always visible.
 - **Legend.** The speed section is shown whenever Nodes or Links is on Speed; with Links on Speed
   it adds that a link takes the slower of its two ends. With Links on Priority the Legend shows a
-  short "Link priority" section with the two colours.
+  short "Link priority" section with the two colours. The Connections section (the direction
+  colours and the secondary rule) is shown only with Links on Direction: in another mode its
+  colours are not the map's.
 - **Previews follow.** The Link tool's pending paths draw their links in the chosen link colours
   (Priority by the node type being drawn, Speed by the slower of the two preview speeds at the
   link's ends) and their nodes in the chosen node colours. The Resample and Merge lanes previews
@@ -141,5 +143,6 @@ scope above.
 - MC6 `LinkColours` is written and read back by the config round trip; a profile without it
   reads Direction.
 - MC7 The button shows its badge exactly when Nodes is not Type or Links is not Direction.
-- MC8 The Legend shows the speed section when Nodes or Links is Speed, and only then.
+- MC8 The Legend shows the speed section when Nodes or Links is Speed, and only then; it shows
+  the Connections section only when Links is Direction.
 - MC9 A pending Link tool path draws its links in the chosen link colours.
