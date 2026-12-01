@@ -21,7 +21,6 @@ import static AutoDriveEditor.GUI.MapPanel.isStale;
 import static AutoDriveEditor.GUI.MapPanel.roadMap;
 import static AutoDriveEditor.GUI.MapPanel.setStale;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
-import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
 
 /**
  * Puts nodes with an unusable height back on the terrain: Y not a number, Y &lt;= 0 (the legacy
@@ -50,8 +49,8 @@ public final class NodeHeightFix {
     }
 
     /**
-     * Fixes every invalid node of the network as one undo step and selects the fixed nodes,
-     * so the user sees which ones moved.
+     * Fixes every invalid node of the network as one undo step. The selection is left as it
+     * was; undoing the step selects the nodes it put back.
      *
      * @return the number of fixed nodes
      */
@@ -61,7 +60,6 @@ public final class NodeHeightFix {
         if (!changes.isEmpty()) {
             HeightFixChanger changer = new HeightFixChanger(changes, wasStale);
             changeManager.addChangeable(changer);
-            selectOnly(new ArrayList<>(changer.getChangedNodes()));
             setStale(true);
             getMapPanel().repaint();
         }

@@ -172,4 +172,66 @@ public class SelectionPolicyTest {
             MultiSelectManager.addToMultiSelectList(a);
         }
     }
+
+    //
+    // Rule 2: an action does not select what it changed
+    //
+
+    @Test
+    public void nodeToolAreaRetypeLeavesTheSelectionAsItWas() {
+        MultiSelectManager.addToMultiSelectList(far);
+        ToolSettings.setNodeType(ToolSettings.NodeType.SECONDARY);
+        use("NodeButton");
+        release(dragAreaHeld());
+        assertTrue("a retyped", MapNode.isSubprio(a.flag));
+        assertTrue("b retyped", MapNode.isSubprio(b.flag));
+        assertSelection(far);
+    }
+
+    @Test
+    public void nodeToolAreaRetypeLeavesNoSelectionBehind() {
+        ToolSettings.setNodeType(ToolSettings.NodeType.SECONDARY);
+        use("NodeButton");
+        release(dragAreaHeld());
+        assertTrue(MapNode.isSubprio(a.flag));
+        assertSelection();
+    }
+
+    @Test
+    public void nodeToolClickRetypeLeavesTheSelectionAsItWas() {
+        MultiSelectManager.addToMultiSelectList(far);
+        ToolSettings.setNodeType(ToolSettings.NodeType.SECONDARY);
+        use("NodeButton");
+        clickOn(a);
+        assertTrue(MapNode.isSubprio(a.flag));
+        assertSelection(far);
+    }
+
+    @Test
+    public void linkToolAreaRetypeLeavesTheSelectionAsItWas() {
+        MultiSelectManager.addToMultiSelectList(far);
+        ToolSettings.setLinkType(LinkType.TWO_WAY);
+        use("LinkButton");
+        release(dragAreaHeld());
+        assertTrue("the link became two-way", b.outgoing.contains(a));
+        assertSelection(far);
+    }
+
+    @Test
+    public void flipAreaLeavesTheSelectionAsItWas() {
+        MultiSelectManager.addToMultiSelectList(far);
+        use("FlipDirectionButton");
+        release(dragAreaHeld());
+        assertTrue(b.outgoing.contains(a));
+        assertSelection(far);
+    }
+
+    @Test
+    public void cutAreaLeavesTheSelectionAsItWas() {
+        MultiSelectManager.addToMultiSelectList(far);
+        use("CutLinkButton");
+        release(dragAreaHeld());
+        assertFalse(a.outgoing.contains(b));
+        assertSelection(far);
+    }
 }
