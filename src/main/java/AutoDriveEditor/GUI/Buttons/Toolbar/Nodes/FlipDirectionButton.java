@@ -107,49 +107,13 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
         //       and use one for() loop to iterate through each entry in the array list
         //       and flip the connection immediately.
 
-        ArrayList<Connection> crossedList = new ArrayList<>();
-        for (Connection con : connectionsList) {
-            if (con.isCrossed()) {
-                Connection opposite = new Connection(con.getEndNode(), con.getStartNode(), (con.isCrossedRegular()) ? Connection.ConnectionType.CROSSED_REVERSE : Connection.ConnectionType.CROSSED_REGULAR);
-                if (!connectionsList.contains(opposite)) {
-                    if (bDebugLogFlipConnection) LOG.info("    ## FlipDirectionButton Debug ## Did NOT find opposite Connection, adding {} --> {} ( {} )", opposite.getStartNode().id, opposite.getEndNode().id, opposite.getConnectionType());
-                    crossedList.add(opposite);
-                }
-            }
-        }
-        connectionsList.addAll(crossedList);
+        addCrossedOpposites(connectionsList);
 
         if (!connectionsList.isEmpty()) {
             FlipConnectionChanger changer = new FlipConnectionChanger(connectionsList);
             changeManager.addChangeable(changer);
 
-            //
-            // WARNING: Until createConnections has been re-factored, the connection
-            // removal/creation MUST be done in this order
-            //
-
-            if (bDebugLogFlipConnection) LOG.info("Adjusting {} connections", connectionsList.size());
-
-            // removeOriginalNodes all the selected regular connection first
-            if (bDebugLogFlipConnection) LOG.info("removing regular connections");
-            removeRegularConnections(connectionsList);
-
-            // removeOriginalNodes all the selected reverse connections second
-            if (bDebugLogFlipConnection) LOG.info("removing reverse connections");
-            removeReverseConnections(connectionsList);
-
-            //
-            // now the selected connections are removed, we can add back the flipped versions
-            //
-
-            // add back the flipped reverse connections first
-            if (bDebugLogFlipConnection) LOG.info("adding reverse connections");
-            addFlippedReverseConnections(connectionsList);
-
-            // add back the flipped regular connections second
-            if (bDebugLogFlipConnection) LOG.info("adding regular connections");
-            addFlippedRegularConnections(connectionsList);
-            if (bDebugLogFlipConnection) LOG.info("--------------------------");
+            flipConnections(connectionsList);
 
             resetConnectionList();
             // the flipped connections' nodes become the selection, so the change stays visible
@@ -170,6 +134,37 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
             }
             connection.getStartNode().getPreviewConnectionHiddenList().add(connection.getEndNode());
         }
+    }
+
+    // a Reverse + one-way pair flips as a whole: the other half joins the list when it is missing
+    private static void addCrossedOpposites(ArrayList<Connection> connections) {
+        ArrayList<Connection> crossedList = new ArrayList<>();
+        for (Connection con : connections) {
+            if (con.isCrossed()) {
+                Connection opposite = new Connection(con.getEndNode(), con.getStartNode(), (con.isCrossedRegular()) ? Connection.ConnectionType.CROSSED_REVERSE : Connection.ConnectionType.CROSSED_REGULAR);
+                if (!connections.contains(opposite)) {
+                    if (bDebugLogFlipConnection) LOG.info("    ## FlipDirectionButton Debug ## Did NOT find opposite Connection, adding {} --> {} ( {} )", opposite.getStartNode().id, opposite.getEndNode().id, opposite.getConnectionType());
+                    crossedList.add(opposite);
+                }
+            }
+        }
+        connections.addAll(crossedList);
+    }
+
+    // WARNING: until createConnectionBetween() has been re-factored, the removal and
+    // creation MUST be done in this order
+    private static void flipConnections(ArrayList<Connection> connections) {
+        if (bDebugLogFlipConnection) LOG.info("Adjusting {} connections", connections.size());
+        removeRegularConnections(connections);
+        removeReverseConnections(connections);
+        addFlippedReverseConnections(connections);
+        addFlippedRegularConnections(connections);
+    }
+
+    /** Reverses the direction of the links, a Reverse + one-way pair as a whole, without recording a change. */
+    public static void flip(ArrayList<Connection> connections) {
+        addCrossedOpposites(connections);
+        flipConnections(connections);
     }
 
     private static void removeRegularConnections(ArrayList<Connection> removeList) {
