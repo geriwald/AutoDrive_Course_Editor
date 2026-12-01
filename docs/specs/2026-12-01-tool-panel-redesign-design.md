@@ -309,8 +309,10 @@ Display    (unchanged)
 
 Nodes loses Toggle priority and Move; Links loses One-way, Two-way, Reverse, Cycle type and
 Bézier, and gains Link. With the default 4-column grid, Nodes takes two rows as before (five
-buttons instead of seven) and Links one row instead of two. The Link button's icon shows the panel's current link type
-and shape (straight or curve), so the toolbar still tells what a click will draw.
+buttons instead of seven) and Links one row instead of two. A toolbar tool button's icon never changes
+with the tool's settings: Link always shows the former One-way straight connection icon, Node the main node
+icon and Select the rectangle selection icon, whatever the link type, shape, node type or selection shape.
+The settings are read in the Tool panel, not on the button (ruling of 2026-12-01).
 
 ### 3.2 Node tool (replaces Add node and Toggle priority)
 
