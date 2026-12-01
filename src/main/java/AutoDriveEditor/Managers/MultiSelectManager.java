@@ -241,7 +241,7 @@ public class MultiSelectManager extends RenderManager.Drawable implements MouseL
                                 if (buttonManager.getCurrentButton().alwaysSelectHidden() || mapNode.isSelectable()) {
                                     if (!selectedNodes.contains(mapNode)) selectedNodes.add(mapNode);
                                     // check if we need to set the node to display as selected
-                                    if (buttonManager.getCurrentButton().previewNodeSelectionChange()) mapNode.setPreviewNodeSelectionChange(true);
+                                    if (buttonManager.getCurrentButton().previewNodeSelectionChange() && previewToggles(buttonManager.getCurrentButton().addSelectedToMultiSelectList(), mapNode.isSelected())) mapNode.setPreviewNodeSelectionChange(true);
                                     if (buttonManager.getCurrentButton().previewNodeHiddenChange()) mapNode.setPreviewNodeHiddenChange(true);
                                     if (buttonManager.getCurrentButton().previewNodeFlagChange()) mapNode.setPreviewNodeFlagChange(true);
 
@@ -271,7 +271,7 @@ public class MultiSelectManager extends RenderManager.Drawable implements MouseL
                                 if (buttonManager.getCurrentButton().alwaysSelectHidden() || mapNode.isSelectable()) {
                                     selectedNodes.add(mapNode);
                                     // check if we need to set the node to display as selected
-                                    if (buttonManager.getCurrentButton().previewNodeSelectionChange()) mapNode.setPreviewNodeSelectionChange(true);
+                                    if (buttonManager.getCurrentButton().previewNodeSelectionChange() && previewToggles(buttonManager.getCurrentButton().addSelectedToMultiSelectList(), mapNode.isSelected())) mapNode.setPreviewNodeSelectionChange(true);
                                     if (buttonManager.getCurrentButton().previewNodeHiddenChange()) mapNode.setPreviewNodeHiddenChange(true);
                                     if (buttonManager.getCurrentButton().previewNodeFlagChange()) mapNode.setPreviewNodeFlagChange(true);
                                 }
@@ -307,6 +307,15 @@ public class MultiSelectManager extends RenderManager.Drawable implements MouseL
     @Override
     public void mouseExited(MouseEvent e) {}
 
+
+    /**
+     * Whether an area drag flips how a covered node is shown. An area that toggles the selection
+     * (Select) shows a selected node as about to be deselected; an area that only picks the targets
+     * of an action shows every covered node as selected, so an already selected one stays shown so.
+     */
+    public static boolean previewToggles(boolean areaTogglesSelection, boolean selected) {
+        return areaTogglesSelection || !selected;
+    }
 
     private static final List<Runnable> selectionWatchers = new ArrayList<>();
 

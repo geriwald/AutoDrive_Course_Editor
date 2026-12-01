@@ -26,6 +26,8 @@ import static AutoDriveEditor.XMLConfig.EditorXML.linearLineNodeDistance;
 public abstract class ConnectionSelectBaseButton extends BaseButton implements ButtonManager.ToolTipBuilder {
 
     public static final ArrayList<Connection> connectionsList = new ArrayList<>();
+    // end nodes of the links an area drag covers, shown as selected until the drag ends
+    private static final ArrayList<MapNode> previewedEnds = new ArrayList<>();
     public final int padding = (int) (linearLineNodeDistance * 2);
     public MapNode lastDetected;
     protected Connection.ConnectionType connectionTypeFilter = Connection.ConnectionType.NONE;
@@ -68,6 +70,18 @@ public abstract class ConnectionSelectBaseButton extends BaseButton implements B
                 getConnectionsInSelectionPath(getFreeformSelectionPath());
             }
             filterConnections();
+            previewEnds();
+        }
+    }
+
+    // shows the ends of the links the area covers as selected, as the Select tool shows its nodes
+    private static void previewEnds() {
+        for (Connection connection : connectionsList) {
+            for (MapNode node : new MapNode[]{connection.getStartNode(), connection.getEndNode()}) {
+                if (node.isSelected()) continue;
+                node.setPreviewNodeSelectionChange(true);
+                if (!previewedEnds.contains(node)) previewedEnds.add(node);
+            }
         }
     }
 
@@ -261,6 +275,8 @@ public abstract class ConnectionSelectBaseButton extends BaseButton implements B
     }
 
     public void resetConnectionList() {
+        for (MapNode node : previewedEnds) node.setPreviewNodeSelectionChange(false);
+        previewedEnds.clear();
         for (Connection connection: connectionsList) {
             connection.getStartNode().getIgnoreDrawingConnectionsList().clear();
             connection.getEndNode().getIgnoreDrawingConnectionsList().clear();
