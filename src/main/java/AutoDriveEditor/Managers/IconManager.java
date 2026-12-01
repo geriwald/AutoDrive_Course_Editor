@@ -93,6 +93,7 @@ public class IconManager {
 
     public static final String SELECT_HIDDEN_ON_ICON = "Select_Hidden_On";
     public static final String SELECT_HIDDEN_OFF_ICON = "Select_Hidden_Off";
+    public static final String MAP_COLOURS_ICON = "Map_Colours";
     public static final String GLOBE_HEIGHTMAP_ICON = "Globe_Heightmap";
     public static final String GLOBE_MAP_ICON = "Globe_Map";
     public static final String GLOBE_MANUAL_ICON = "Globe_Manual";
@@ -290,6 +291,7 @@ public class IconManager {
         iconList.add(new EditorIcon(GLOBE_ERROR_ICON,"editor/actionbar/globe_map_error_icon.svg", 20, 20));
         iconList.add(new EditorIcon(SELECT_HIDDEN_ON_ICON,"editor/actionbar/select_hidden_on_icon.svg", 20, 20));
         iconList.add(new EditorIcon(SELECT_HIDDEN_OFF_ICON,"editor/actionbar/select_hidden_off_icon.svg", 20, 20));
+        iconList.add(new EditorIcon(MAP_COLOURS_ICON, "editor/actionbar/map_colours_icon.svg", 20, 20));
 
         // Config Panel icons
         iconList.add(new EditorIcon(DOWNLOAD_ICON,"editor/config/download_icon.svg", 20, 25));

@@ -91,6 +91,9 @@ public class ActionBar extends JPanel {
         addBarButton(new GridSnapButton(configPanel));
         addBarButton(new RotationSnapButton(configPanel));
         addBarButton(new NodeSnapButton(configPanel));
+        // what the map colours: nodes by type or speed, links by direction, priority or speed
+        configPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)));
+        addBarButton(new MapColoursButton(configPanel));
         // Aa: labels on the action bar and on the toolbar rows, in its own group before Settings
         configPanel.add(new JLabel(IconManager.getSVGIcon(IconManager.VERTICAL_SEPERATOR_ICON)));
         labelsToggle = new JToggleButton("Aa", bToolbarLabels);
