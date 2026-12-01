@@ -87,6 +87,27 @@ node only and is legitimate.
 
 Out of scope: destinations placed on unload triggers (needs game data).
 
+### Links fixed on load (2026-12-01)
+
+Inconsistent links are data corruption with one obvious repair, so the editor repairs them
+without asking.
+
+- When a savegame config or a Route Manager file is loaded, Fix links runs on the whole
+  network right after the history is cleared. It is one undo step; undoing it gives back the
+  lists exactly as read and the config unmodified.
+- The config is marked modified only when something was fixed.
+- The text panel says what was fixed, counted in links and per kind, the empty kinds left out:
+  « Fixed 3 inconsistent links on load: 1 linked to itself, 2 stored twice. » Nothing is
+  printed when the links were clean. No dialog.
+- A link stored twice counts once, whether it is repeated on its start node, its end node or
+  both; a self link counts once per node.
+- Paste needs no repair: it copies links of the loaded network, already repaired, and there is
+  no import of network data.
+- The « Inconsistent links » line and its Fix links button stay, for links that appear later.
+  No editor operation creates a self link: the Link tool ends a path on a second click of its
+  start node, `createConnectionBetween` refuses start == target, and merges drop links between
+  merged nodes.
+
 ## Speed group (third revision)
 
 Read from FS25_AutoDrive 3.0.1.4 (`~/FS25/mods/FS25_AutoDrive.zip`):
