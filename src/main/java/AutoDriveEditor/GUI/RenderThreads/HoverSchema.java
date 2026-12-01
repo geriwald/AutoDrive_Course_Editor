@@ -25,13 +25,33 @@ public final class HoverSchema {
     public static final int MIN_WIDTH = 120, MIN_HEIGHT = 80;
     private static final double HEIGHT_PER_WIDTH = 0.6;
     private static final int PAD = 10;
-    private static final double NODE = 7, HOVERED_NODE = 9, ARROW = 8;
+    // the marks at the smallest width; they grow with the width, the hovered node up to the map's largest node
+    private static final double NODE = 7, HOVERED_NODE = 9, ARROW = 8, LINE = 1.5, RING_WIDTH = 1.6, EDGE_WIDTH = 1;
+    private static final double MAX_GROWTH = AutoDriveEditor.GUI.NodeScreenSize.MAX_NODE_SIZE / HOVERED_NODE;
     // the start page banner's green tile with a light grey grid, a cell every GRID px
     private static final Color GROUND = AutoDriveEditor.GUI.ArtColours.TILE, GRID_LINE = new Color(200, 200, 200, 90);
     private static final int GRID = 16;
     private static final Color EDGE = new Color(0, 0, 0, 90), RING = Color.WHITE;
 
     private HoverSchema() {}
+
+    /** The sizes of the drawing's marks, in px: one growth for all, in proportion to its width. */
+    public static final class Marks {
+        public final double node, hoveredNode, arrow, line, ring, edge;
+
+        Marks(double k) {
+            node = NODE * k;
+            hoveredNode = HOVERED_NODE * k;
+            arrow = ARROW * k;
+            line = LINE * k;
+            ring = RING_WIDTH * k;
+            edge = EDGE_WIDTH * k;
+        }
+    }
+
+    public static Marks marks(int width) {
+        return new Marks(Math.max(1, Math.min(MAX_GROWTH, (double) width / MIN_WIDTH)));
+    }
 
     /** The drawing's height for its width. */
     public static int heightFor(int width) {
@@ -113,18 +133,19 @@ public final class HoverSchema {
                 if (entry != null) links.add(ConnectionDrawThread.marked(entry, marked));
             }
         }
-        g.setStroke(new BasicStroke(1.5f));
-        ConnectionDrawThread.drawLinks(g, links, NODE, ARROW, bFilledArrows, 1f, bCentredArrows);
+        Marks m = marks(width);
+        g.setStroke(new BasicStroke((float) m.line));
+        ConnectionDrawThread.drawLinks(g, links, m.node, m.arrow, bFilledArrows, 1f, bCentredArrows);
 
         for (MapNode n : ring) {
             boolean hovered = n == hoveredNode || (hoveredLink != null && hoveredLink.hasEnd(n));
-            double d = hovered ? HOVERED_NODE : NODE;
+            double d = hovered ? m.hoveredNode : m.node;
             Point2D p = fit.apply(n);
             Ellipse2D dot = new Ellipse2D.Double(p.getX() - d / 2, p.getY() - d / 2, d, d);
             Color fill = MapNode.isSubprio(n.flag) ? colourNodeSubprio : colourNodeRegular;
             g.setColor(fill != null ? fill : Color.GRAY);
             g.fill(dot);
-            g.setStroke(new BasicStroke(hovered ? 1.6f : 1f));
+            g.setStroke(new BasicStroke((float) (hovered ? m.ring : m.edge)));
             g.setColor(hovered ? RING : EDGE);
             g.draw(dot);
         }

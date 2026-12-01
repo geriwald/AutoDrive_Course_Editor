@@ -120,4 +120,44 @@ public class HoverSchemaTest {
         assertEquals(80, HoverSchema.heightFor(120));
         assertEquals(150, HoverSchema.heightFor(250));
     }
+
+    @Test
+    public void theMarksGrowWithTheDrawingUpToTheMapsLargestNode() {
+        HoverSchema.Marks small = HoverSchema.marks(HoverSchema.MIN_WIDTH), mid = HoverSchema.marks(160), wide = HoverSchema.marks(600);
+        assertEquals(7, small.node, 1e-9);
+        assertEquals("in proportion to the width", 7 * 160.0 / 120, mid.node, 1e-9);
+        assertEquals(mid.node / small.node, mid.arrow / small.arrow, 1e-9);
+        assertEquals(mid.node / small.node, mid.line / small.line, 1e-9);
+        assertEquals(mid.node / small.node, mid.ring / small.ring, 1e-9);
+        double max = AutoDriveEditor.GUI.NodeScreenSize.MAX_NODE_SIZE;
+        assertEquals("never beyond the map's 13 px node", max, wide.hoveredNode, 1e-9);
+        assertTrue(wide.node <= max && wide.hoveredNode <= max);
+        assertTrue("the hovered node stays the larger", small.hoveredNode > small.node && wide.hoveredNode > wide.node);
+    }
+
+    private static int dotWidth(int width) {
+        Color old = EditorXML.colourNodeRegular;
+        EditorXML.colourNodeRegular = new Color(0xe0, 0x10, 0x10);
+        try {
+            MapNode a = node(1, 0, 0);
+            int h = HoverSchema.heightFor(width);
+            BufferedImage img = new BufferedImage(width, h, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = img.createGraphics();
+            HoverSchema.paint(g, width, h, new HashSet<>(Collections.singletonList(a)), null, null);
+            g.dispose();
+            int minX = Integer.MAX_VALUE, maxX = -1;
+            for (int x = 0; x < width; x++) {
+                Color c = new Color(img.getRGB(x, h / 2), true);
+                if (c.getRed() > 150 && c.getGreen() < 80) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); }
+            }
+            return maxX - minX + 1;
+        } finally {
+            EditorXML.colourNodeRegular = old;
+        }
+    }
+
+    @Test
+    public void aWiderDrawingDrawsLargerNodes() {
+        assertTrue(dotWidth(240) > dotWidth(120) + 3);
+    }
 }
