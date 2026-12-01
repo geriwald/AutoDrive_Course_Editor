@@ -381,6 +381,11 @@ public class ButtonManager implements MultiSelectManager.MultiSelectEventListene
             // last, after every deselect message: the new tool's instructions, or nothing, never the previous tool's line
             String infoText = currentNode.buttonInterface.getInfoText();
             AutoDriveEditor.GUI.TextPanel.showToolState(infoText == null ? "" : infoText);
+            // a closed Tool panel comes back, where it was, with the tool; it never takes the focus
+            // (a floating panel's window is not focusable). The start-up default tool leaves it closed.
+            if (AutoDriveEditor.GUI.View.ViewState.isConfigLoaded() && !AutoDriveEditor.GUI.View.ViewState.isShown(AutoDriveEditor.GUI.View.ViewItem.TOOL_PANEL)) {
+                AutoDriveEditor.GUI.View.ViewState.setShown(AutoDriveEditor.GUI.View.ViewItem.TOOL_PANEL, true);
+            }
         }
     }
 

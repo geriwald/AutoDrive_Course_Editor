@@ -70,6 +70,9 @@ public final class ViewState {
         for (ViewItem item : ViewItem.values()) if (hiddenOnStartPage(item)) apply(item);
     }
 
+    /** @return true once a config is loaded, false on the start page */
+    public static boolean isConfigLoaded() { return configLoaded; }
+
     private static void apply(ViewItem item) {
         Consumer<Boolean> applier = appliers.get(item);
         if (applier != null) applier.accept(isDisplayed(item));
