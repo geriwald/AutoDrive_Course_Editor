@@ -49,6 +49,7 @@ public final class HelpPanels {
         checks = new DockablePanel(ViewItem.CHECKS_PANEL, "panel_checks_title", checksPanelState, fillsDock(ViewItem.CHECKS_PANEL), checksPanel);
         checksPanel.start();
         ViewState.setApplier(ViewItem.CHECK_BADGES, shown -> getMapPanel().repaint());
+        ViewState.setApplier(ViewItem.SPEED_VIEW, shown -> getMapPanel().repaint());
         DockablePanel.restoreAll();
     }
 }

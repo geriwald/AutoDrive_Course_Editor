@@ -120,6 +120,7 @@ public class Toolbar extends JPanel {
         addToolbarButton(new HideSubprioConnectionsButton(visibilityPanel));
         addToolbarButton(new HideDualConnectionsButton(visibilityPanel));
         addToolbarButton(new HideReverseConnectionsButton(visibilityPanel));
+        addToolbarButton(new SpeedViewButton(visibilityPanel));
 
         //
         // Early testing, may not make it into release..

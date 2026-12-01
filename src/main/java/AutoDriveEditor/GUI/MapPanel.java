@@ -470,6 +470,14 @@ public class MapPanel extends JLayeredPane {
             findingsAt = infoList.size();
             AutoDriveEditor.GUI.Checks.NodeFindings findings = bShowCheckBadges ? AutoDriveEditor.GUI.Checks.ChecksRunner.findingsOf(hoveredNode) : null;
             if (findings != null) findingRows = AutoDriveEditor.GUI.Checks.FindingRows.rows(findings, AutoDriveEditor.Locale.LocaleManager::getLocaleString);
+            // the speed view's row leads them: "Speed: 24 km/h, turn 18°"
+            HoverRow speedRow = hoveredNode.isControlNode() ? null : AutoDriveEditor.GUI.Speed.SpeedView.hoverRow(AutoDriveEditor.GUI.Checks.ChecksRunner.speedOf(hoveredNode));
+            if (speedRow != null) {
+                java.util.List<HoverRow> withSpeed = new ArrayList<>();
+                withSpeed.add(speedRow);
+                withSpeed.addAll(findingRows);
+                findingRows = withSpeed;
+            }
 
             if (hoveredNode.hasWarning()) {
                 infoList.add(new NodeHoverTextList((hoveredNode.getWarningNodes().size()) + " Overlapping Nodes", TYPE_HEADER, Color.BLACK, Color.YELLOW, true, 1.0f));

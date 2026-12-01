@@ -43,7 +43,7 @@ public class ViewStateTest {
 
     @Test
     public void theMenuListsThePanelsFirstThenTheBars() {
-        assertEquals(Arrays.asList(ViewItem.TOOL_PANEL, ViewItem.HELP_PANEL, ViewItem.LEGEND_PANEL, ViewItem.CHECKS_PANEL, ViewItem.CHECK_BADGES, ViewItem.ACTION_BAR, ViewItem.TOOL_BAR,
+        assertEquals(Arrays.asList(ViewItem.TOOL_PANEL, ViewItem.HELP_PANEL, ViewItem.LEGEND_PANEL, ViewItem.CHECKS_PANEL, ViewItem.CHECK_BADGES, ViewItem.SPEED_VIEW, ViewItem.ACTION_BAR, ViewItem.TOOL_BAR,
                 ViewItem.TEXT_PANEL, ViewItem.UNDO_REDO, ViewItem.COPY_PASTE), Arrays.asList(ViewItem.values()));
     }
 

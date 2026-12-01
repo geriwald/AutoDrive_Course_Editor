@@ -76,6 +76,8 @@ public class EditorXML {
     public static boolean bShowCheckBadges = DEFAULT_SHOW_CHECK_BADGES;
     // the start page banner that presents what this edition adds, until its Hide button is used
     public static boolean bShowWhatsNew = true;
+    /** View › Speed View: nodes coloured by AutoDrive's corner speed, off by default */
+    public static boolean bSpeedView = false;
 
 
     //public static boolean bNoSavedWindowPosition;
@@ -230,6 +232,11 @@ public class EditorXML {
      * LegacyAlignmentTools, or for a profile saved before it the inverse of SimplifiedAlignment;
      * hidden by default.
      */
+    /** Reads View › Speed View; off for a profile without the key. */
+    public static void readSpeedView(Element root) {
+        bSpeedView = getBooleanValue(root, "SpeedView", false);
+    }
+
     static boolean readLegacyAlignmentTools(Element root) {
         boolean simplified = getBooleanValue(root, "SimplifiedAlignment", true);
         return getBooleanValue(root, "LegacyAlignmentTools", !simplified);
@@ -307,6 +314,7 @@ public class EditorXML {
             checksPanelState.read(rootElement);
             bShowCheckBadges = getBooleanValue(rootElement, "ShowCheckBadges", DEFAULT_SHOW_CHECK_BADGES);
             bShowWhatsNew = readShowWhatsNew(rootElement);
+            readSpeedView(rootElement);
 //            public static boolean bCopyPasteVisible = true;
             bUseOnlineMapImages = getBooleanValue(rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
             bMiddleMouseMove = getBooleanValue(rootElement, "MiddleMouseMove", bMiddleMouseMove);
@@ -487,6 +495,7 @@ public class EditorXML {
         checksPanelState.write(doc, rootElement);
         setBooleanValue(doc, rootElement, "ShowCheckBadges", bShowCheckBadges);
         setBooleanValue(doc, rootElement, "StartPageWhatsNew", bShowWhatsNew);
+        setBooleanValue(doc, rootElement, "SpeedView", bSpeedView);
 //            bCopyPasteVisible
         setBooleanValue(doc, rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
         setBooleanValue(doc, rootElement, "MiddleMouseMove", bMiddleMouseMove);

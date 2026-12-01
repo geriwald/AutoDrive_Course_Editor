@@ -37,6 +37,8 @@ public class ToolbarToggleTest {
             if (b.getButtonID().equals("MoveNodeButton")) continue;
             // plain buttons (Merge nodes) are actions, not tools; Select is the default tool itself
             if (!(b.getButton() instanceof JToggleButton) || b.getButtonID().equals("MultiSelectButton")) continue;
+            // on/off switches (Speed View) are not tools
+            if (b.modelState() != null) continue;
             try {
                 b.getButton().doClick();
                 if (buttonManager.getCurrentButton() != b) failures.append(b.getButtonID()).append(" not on; ");

@@ -166,6 +166,7 @@ public class IconManager {
     public static final String BUTTON_VISIBILITY_CONNECT_SUBPRIO_ICON = "Visibility_Connect_Subprio_Icon";
     public static final String BUTTON_VISIBILITY_CONNECT_DUAL_ICON = "Visibility_Connect_Dual_Icon";
     public static final String BUTTON_VISIBILITY_CONNECT_REVERSE_ICON = "Visibility_Connect_Reverse_Icon";
+    public static final String BUTTON_SPEED_VIEW_ICON = "Speed_View_Icon";
 
     public static final String TEMPLATE_ICON = "Template_Icon";
     public static final String ROAD_ICON = "Road_Icon";
@@ -357,6 +358,7 @@ public class IconManager {
         iconList.add(new EditorIcon(BUTTON_VISIBILITY_CONNECT_SUBPRIO_ICON, "editor/toolbar/buttons/visibility_connect_subprio_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_VISIBILITY_CONNECT_DUAL_ICON, "editor/toolbar/buttons/visibility_connect_dual_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_VISIBILITY_CONNECT_REVERSE_ICON, "editor/toolbar/buttons/visibility_connect_reverse_icon.svg", 20, 20));
+        iconList.add(new EditorIcon(BUTTON_SPEED_VIEW_ICON, "editor/toolbar/buttons/speed_view_icon.svg", 20, 20));
 
         // Experimental Panel
         iconList.add(new EditorIcon(TEMPLATE_ICON, "editor/toolbar/buttons/template_icon.svg", 20, 20));

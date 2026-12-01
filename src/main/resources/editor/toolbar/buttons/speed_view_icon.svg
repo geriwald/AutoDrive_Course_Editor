@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" shape-rendering="geometricPrecision">
+  <g fill="none" stroke-width="2.8" stroke-linecap="butt">
+    <path stroke="#9fb7cc" d="M2.5,13 A7.5,7.5 0 0 1 4.7,7.7"/>
+    <path stroke="#fed976" d="M4.7,7.7 A7.5,7.5 0 0 1 10,5.5"/>
+    <path stroke="#fd8d3c" d="M10,5.5 A7.5,7.5 0 0 1 15.3,7.7"/>
+    <path stroke="#e31a1c" d="M15.3,7.7 A7.5,7.5 0 0 1 17.5,13"/>
+  </g>
+  <path stroke="#8c8c8c" stroke-width="1.6" stroke-linecap="round" fill="none" d="M10,13 L14,8.6"/>
+  <circle cx="10" cy="13" r="1.8" fill="#8c8c8c"/>
+</svg>

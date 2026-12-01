@@ -30,6 +30,8 @@ import static AutoDriveEditor.XMLConfig.EditorXML.bShowCheckBadges;
 import AutoDriveEditor.GUI.Checks.CheckBadges;
 import AutoDriveEditor.GUI.Checks.ChecksRunner;
 import AutoDriveEditor.GUI.Checks.NodeFindings;
+import AutoDriveEditor.GUI.Checks.NodeSpeed;
+import AutoDriveEditor.GUI.Speed.SpeedView;
 import static AutoDriveEditor.XMLConfig.EditorXML.*;
 
 public class NodeDrawThread implements Runnable {
@@ -118,7 +120,7 @@ public class NodeDrawThread implements Runnable {
                                 select = SelectionHighlight.isShownSelected(mapNode.isSelected(), mapNode.getPreviewNodeSelectionChange());
                                 flag = (mapNode.getPreviewNodeFlagChange())? MapNode.toggleSubprio(mapNode.flag) : mapNode.flag;
                                 boolean neighbour = HoverHighlight.isNeighbour(mapNode, hovered, hoveredLink);
-                                nodeDrawArray.add(new NodeDisplayList((int) nodePos.getX(), (int) nodePos.getY(), flag, select, vis, bShowJunctionNodes && mapNode.isJunction(), neighbour));
+                                nodeDrawArray.add(new NodeDisplayList((int) nodePos.getX(), (int) nodePos.getY(), flag, select, vis, bShowJunctionNodes && mapNode.isJunction(), neighbour, speedColour(mapNode)));
                             }
                         }
 
@@ -183,7 +185,7 @@ public class NodeDrawThread implements Runnable {
                         if (hoverNode.isMapNode()) {
                             boolean selected = buttonManager.getCurrentButton() == null || buttonManager.getCurrentButton().showHoverNodeSelect() || hoverNode.isSelected();
                             Point2D hoverNodePos = worldPosToScreenPos(hoverNode.x, hoverNode.z);
-                            nodeDrawArray.add(new NodeDisplayList((int) hoverNodePos.getX(), (int) hoverNodePos.getY(), hoverNode.flag, selected, !hoverNode.isNodeHidden(), bShowJunctionNodes && hoverNode.isJunction()));
+                            nodeDrawArray.add(new NodeDisplayList((int) hoverNodePos.getX(), (int) hoverNodePos.getY(), hoverNode.flag, selected, !hoverNode.isNodeHidden(), bShowJunctionNodes && hoverNode.isJunction(), false, speedColour(hoverNode)));
                         }
                     }
                 }
@@ -217,6 +219,13 @@ public class NodeDrawThread implements Runnable {
         }
     }
 
+    /** The speed view colour of a node, or null when the view is off or the node not measured yet. */
+    private static Color speedColour(MapNode node) {
+        if (!SpeedView.isOn()) return null;
+        NodeSpeed speed = ChecksRunner.speedOf(node);
+        return speed == null ? null : SpeedView.colourOf(speed);
+    }
+
     /** Draws the nodes with the images and size of MapPanel; public so the render boards use this very code. */
     public static void drawNodes(Graphics g, List<NodeDisplayList> nodeList) {
         Graphics2D gTrans = (Graphics2D) g.create();
@@ -225,7 +234,10 @@ public class NodeDrawThread implements Runnable {
 
         for (NodeDisplayList node : nodeList) {
             gTrans.setComposite((node.isVisible) ? visible : hidden);
-            gTrans.drawImage(node.isJunction ? junctionNodeImage : (!MapNode.isSubprio(node.flag)) ? regularNodeImage : subprioNodeImage, (int) (node.x - (double) (regularNodeImage.getWidth()-1) / 2), (int) (node.y - (double) (regularNodeImage.getHeight()-1) / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+            // the speed view replaces the node's type colour by its corner speed colour
+            BufferedImage image = node.speedColour != null ? SpeedView.nodeImage(node.speedColour, (int) nodeSizeScaled)
+                    : node.isJunction ? junctionNodeImage : (!MapNode.isSubprio(node.flag)) ? regularNodeImage : subprioNodeImage;
+            gTrans.drawImage(image, (int) (node.x - (double) (regularNodeImage.getWidth()-1) / 2), (int) (node.y - (double) (regularNodeImage.getHeight()-1) / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
 
             // the ring images are larger than the node: centre them, at their own size;
             // a selected neighbour keeps its thicker selection ring
@@ -270,12 +282,19 @@ public class NodeDrawThread implements Runnable {
         final boolean isJunction;
         // linked to the hovered node, or an end of the hovered link: the thinner ring
         final boolean isNeighbour;
+        final Color speedColour;
 
         public NodeDisplayList(int x, int y, int flag, boolean isSelected, boolean isVisible, boolean isJunction) {
             this(x, y, flag, isSelected, isVisible, isJunction, false);
         }
 
         public NodeDisplayList(int x, int y, int flag, boolean isSelected, boolean isVisible, boolean isJunction, boolean isNeighbour) {
+            this(x, y, flag, isSelected, isVisible, isJunction, isNeighbour, null);
+        }
+
+        /** @param speedColour the speed view colour, null to draw the node in its type colour */
+        public NodeDisplayList(int x, int y, int flag, boolean isSelected, boolean isVisible, boolean isJunction, boolean isNeighbour, Color speedColour) {
+            this.speedColour = speedColour;
             this.isNeighbour = isNeighbour;
             this.isJunction = isJunction;
             this.x = x;

@@ -14,7 +14,7 @@ import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.*;
 import static AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID;
 import static AutoDriveEditor.Managers.ShortcutManager.registerShortcut;
 
-/** The keybinds that belong to no tool button: Select, Cancel and Apply curve. */
+/** The keybinds that belong to no tool button: Select, Cancel, Apply curve, Resample and Speed View. */
 public final class EditorKeyActions {
 
     private EditorKeyActions() {}
@@ -24,6 +24,12 @@ public final class EditorKeyActions {
         register(panel, CANCEL_SHORTCUT, NodeDragMover::escape);
         register(panel, APPLY_CURVE_SHORTCUT, () -> { if (!ResamplePreview.applyKey()) LinkButton.applyKey(); });
         register(panel, RESAMPLE_PATH_SHORTCUT, EditorKeyActions::resample);
+        register(panel, SPEED_VIEW_SHORTCUT, EditorKeyActions::toggleSpeedView);
+    }
+
+    /** The Speed View key: the same switch as View › Speed View. */
+    public static void toggleSpeedView() {
+        AutoDriveEditor.GUI.View.ViewState.toggle(AutoDriveEditor.GUI.View.ViewItem.SPEED_VIEW);
     }
 
     /** The Resample key: the preview of the selected paths, in the Select tool. */

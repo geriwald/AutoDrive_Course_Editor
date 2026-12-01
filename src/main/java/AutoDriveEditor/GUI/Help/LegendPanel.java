@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Help;
 
+import AutoDriveEditor.GUI.View.ViewState;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
@@ -8,6 +9,7 @@ import java.awt.*;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.XMLConfig.EditorXML.bCentredArrows;
 import static AutoDriveEditor.XMLConfig.EditorXML.bFilledArrows;
+import static AutoDriveEditor.XMLConfig.EditorXML.bSpeedView;
 
 /** The map symbols: nodes and connections, drawn with the map's own icons, arrows and current colours. */
 public class LegendPanel extends JPanel implements Scrollable {
@@ -19,11 +21,13 @@ public class LegendPanel extends JPanel implements Scrollable {
         refresh();
         // follows the Colours settings
         new Timer(500, e -> { if (isShowing()) refresh(); }).start();
+        // the speed view section comes and goes with the mode
+        ViewState.addListener(this::refresh);
     }
 
     public void refresh() {
         LegendColours colours = LegendColours.fromEditorSettings();
-        String now = colours.hashCode() + ":" + bFilledArrows + ":" + bCentredArrows;
+        String now = colours.hashCode() + ":" + bFilledArrows + ":" + bCentredArrows + ":" + bSpeedView;
         if (now.equals(shownSignature)) return;
         shownSignature = now;
         removeAll();
@@ -55,8 +59,18 @@ public class LegendPanel extends JPanel implements Scrollable {
         WrappedText rule = new WrappedText(getLocaleString("help_legend_secondary_rule"));
         rule.setForeground(UIManager.getColor("Label.disabledForeground"));
         add(rule, "gaptop 4, growx, wmin 0");
+        if (bSpeedView) addSpeedView();
         revalidate();
         repaint();
+    }
+
+    // only while the speed view is on: the node colours by km/h, then the rule behind them
+    private void addSpeedView() {
+        add(GuidePanel.title(getLocaleString("help_section_speed_view")), "gaptop 8");
+        add(new JLabel(new SpeedRampIcon()));
+        WrappedText rule = new WrappedText(getLocaleString("help_legend_speed_rule"));
+        rule.setForeground(UIManager.getColor("Label.disabledForeground"));
+        add(rule, "gaptop 4, growx, wmin 0");
     }
 
     private static JLabel dim(String text) {
