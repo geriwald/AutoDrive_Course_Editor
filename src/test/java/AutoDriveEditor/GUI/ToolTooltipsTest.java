@@ -121,14 +121,33 @@ public class ToolTooltipsTest {
             KeyStroke k = item.getAccelerator();
             assertNotNull(b.getButtonID(), k);
             String expected = AutoDriveEditor.Classes.KeyBinds.Shortcut.keyText(k);
-            assertTrue(b.getButtonID() + ": " + b.rawToolTip(), b.rawToolTip().endsWith("( Shortcut: " + expected + " )"));
+            assertTrue(b.getButtonID() + ": " + b.rawToolTip(), b.rawToolTip().contains("( Shortcut: " + expected));
             JToolTip tip = b.getButton().createToolTip();
             List<LegendSymbols.KeyCaps> caps = all(tip, LegendSymbols.KeyCaps.class);
-            assertEquals(b.getButtonID(), 1, caps.size());
             assertEquals(b.getButtonID(), Arrays.asList(expected.split("\\s+\\+\\s+")), caps.get(0).keys());
             items.remove(b.getButtonID());
         }
         assertTrue("Undo and Redo found: " + items.keySet(), items.isEmpty());
+    }
+
+    @Test
+    public void redoIsCtrlYWithCtrlShiftZAsSecondKey() {
+        SharedToolbar.get();
+        new AutoDriveEditor.GUI.Menus.EditMenu.RedoMenu();
+        JMenuItem redo = AutoDriveEditor.GUI.Menus.EditMenu.RedoMenu.menu_Redo;
+        assertEquals(KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_Y, java.awt.event.InputEvent.CTRL_DOWN_MASK), redo.getAccelerator());
+        KeyStroke second = KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_Z, java.awt.event.InputEvent.CTRL_DOWN_MASK | java.awt.event.InputEvent.SHIFT_DOWN_MASK);
+        assertEquals(second, AutoDriveEditor.GUI.Menus.EditMenu.RedoMenu.ALTERNATE);
+        InputMap map = AutoDriveEditor.AutoDriveEditor.getMapPanel().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        Object name = map.get(second);
+        assertNotNull("Ctrl + Shift + Z is bound on the map", name);
+        assertNotNull(AutoDriveEditor.AutoDriveEditor.getMapPanel().getActionMap().get(name));
+        assertNull("a bare Shift + Z does nothing", map.get(KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_Z, java.awt.event.InputEvent.SHIFT_DOWN_MASK)));
+        BaseButton button = null;
+        for (BaseButton b : ActionBar.barButtons()) if (b.getButtonID().equals("RedoButton")) button = b;
+        button.updateTooltip();
+        assertTrue(button.rawToolTip(), button.rawToolTip().endsWith("( Shortcut: Ctrl + Y / Ctrl + Shift + Z )"));
+        assertEquals(2, all(button.getButton().createToolTip(), LegendSymbols.KeyCaps.class).size());
     }
 
     @Test

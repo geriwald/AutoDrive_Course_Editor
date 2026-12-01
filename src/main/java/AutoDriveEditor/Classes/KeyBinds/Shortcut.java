@@ -91,7 +91,8 @@ public class Shortcut {
 
     private static String keyText(int code, int mods) {
         if (code == 0) return "";
-        String m = InputEvent.getModifiersExText(mods);
+        // "Ctrl+Shift" from AWT becomes "Ctrl + Shift", so every key gets its own cap
+        String m = InputEvent.getModifiersExText(mods).replace("+", " + ");
         return m.isEmpty() ? KeyEvent.getKeyText(code) : m + " + " + KeyEvent.getKeyText(code);
     }
 
