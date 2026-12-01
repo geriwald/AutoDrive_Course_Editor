@@ -4,7 +4,13 @@ import AutoDriveEditor.Classes.Interfaces.WidgetInterface;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.Classes.Widgets.CurveWidget;
+import AutoDriveEditor.Classes.Curves.BezierCurve;
+import AutoDriveEditor.Classes.Interfaces.CurveInterface;
+import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
+import AutoDriveEditor.Classes.Snapping.NodeSnapper;
+import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
+import AutoDriveEditor.RoadNetwork.RoadMap;
 import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
@@ -29,12 +35,16 @@ import static AutoDriveEditor.Managers.RenderManager.PRIORITY_HIGH;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.BEZIER_CURVE_SHORTCUT;
 import static AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID;
 import static AutoDriveEditor.Managers.ShortcutManager.registerShortcut;
+import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_REGULAR;
+import static AutoDriveEditor.RoadNetwork.MapNode.createNewNetworkNode;
 
 public final class BezierCurveButton extends BaseButton {
 
     private MapNode curveStartNode;
     private final Point2D selectEnd = new Point2D.Double();
     private boolean showConnectingLine = false;
+    // where a Ctrl + click off the nodes would create the end node, shown while Ctrl is held
+    private AddNodeBaseButton.Placement newEndPlacement;
 
     private WidgetInterface curveWidget;
 
@@ -81,7 +91,9 @@ public final class BezierCurveButton extends BaseButton {
     public void mouseReleased(MouseEvent e) {
         if (e.getButton() == MouseEvent.BUTTON1) {
             MapNode selected = getNodeAtScreenPosition(e.getX(), e.getY());
-            if (selected != null && !selected.isControlNode()) {
+            if (selected == null && curveStartNode != null && e.isControlDown()) {
+                endAtNewNode(e);
+            } else if (selected != null && !selected.isControlNode()) {
                 if (curveStartNode == null) {
                     curveStartNode = selected;
                     selectEnd.setLocation(selected.getScreenPosition2D());
@@ -110,15 +122,54 @@ public final class BezierCurveButton extends BaseButton {
         }
     }
 
+    /**
+     * Ctrl + click off the nodes: creates the end node at the pointer (grid and node snapping as for
+     * a new node, height from the heightmap) and opens the curve preview as a click on an end node
+     * would. Cancelling the curve removes the node again; applying it keeps the node in the same
+     * undo step as the curve.
+     */
+    private void endAtNewNode(MouseEvent e) {
+        AddNodeBaseButton.Placement placement = AddNodeBaseButton.placeNewNode(e.getX(), e.getY(), e.isAltDown(), e.isShiftDown());
+        MapNode snappedNode = (placement.snap != null && placement.snap.kind == NodeSnapper.Kind.NODE) ? placement.snap.target : null;
+        if (snappedNode != null && snappedNode != curveStartNode && !snappedNode.isControlNode()) {
+            // snapped onto an existing node: end there rather than stack a new node on it
+            Point2D mouseWorld = screenPosToWorldPos(e.getX(), e.getY());
+            showInTextArea(getLocaleString("toolbar_curves_preview"), true, false);
+            curveManager.addActiveCurve(this.getButtonID(), CURVE_TYPE_BEZIER, CurveWidget.class, curveStartNode, snappedNode, mouseWorld);
+            cancelSelection();
+            return;
+        }
+        MapNode endNode = createNewNetworkNode(placement.world.getX(), placement.height(), placement.world.getY(), NODE_FLAG_REGULAR, false);
+        showInTextArea(getLocaleString("toolbar_curves_preview"), true, false);
+        if (bDebugLogCurveInfo) LOG.info("Creating Bezier Curve Preview {} -> new end node {}", curveStartNode, endNode);
+        Point2D mouseWorld = screenPosToWorldPos(e.getX(), e.getY());
+        CurveInterface curve = curveManager.addActiveCurve(this.getButtonID(), CURVE_TYPE_BEZIER, CurveWidget.class, curveStartNode, endNode, mouseWorld);
+        if (curve instanceof BezierCurve) {
+            ((BezierCurve) curve).setEndNodeCreatedForCurve();
+        } else {
+            // no preview: no orphan node either
+            RoadMap.removeMapNode(endNode);
+        }
+        cancelSelection();
+    }
+
     @Override
     public void mouseMoved(MouseEvent e) {
         if (showConnectingLine) {
             MapNode endNode = getNodeAtScreenPosition(e.getX(), e.getY());
+            newEndPlacement = null;
             if (endNode != null) {
                 Point2D nodePose = worldPosToScreenPos(endNode.x, endNode.z);
                 selectEnd.setLocation(nodePose);
             } else {
-                selectEnd.setLocation(e.getX(), e.getY());
+                // keeps the node snapping's acquisition going, so a Ctrl + click can snap
+                AddNodeBaseButton.Placement placement = AddNodeBaseButton.placeNewNode(e.getX(), e.getY(), e.isAltDown(), e.isShiftDown());
+                if (e.isControlDown()) {
+                    newEndPlacement = placement;
+                    selectEnd.setLocation(worldPosToScreenPos(placement.world.getX(), placement.world.getY()));
+                } else {
+                    selectEnd.setLocation(e.getX(), e.getY());
+                }
             }
             getMapPanel().repaint();
         }
@@ -138,6 +189,8 @@ public final class BezierCurveButton extends BaseButton {
     private void cancelSelection() {
         curveStartNode = null;
         showConnectingLine = false;
+        newEndPlacement = null;
+        MapNodeSnapping.endGesture();
         getMapPanel().repaint();
     }
 
@@ -147,6 +200,7 @@ public final class BezierCurveButton extends BaseButton {
         if (showConnectingLine) {
             Point2D startNodePos = worldPosToScreenPos(curveStartNode.x, curveStartNode.z);
             drawArrowBetween(g, startNodePos, selectEnd, false, Color.WHITE);
+            if (newEndPlacement != null) MapNodeSnapping.drawGuides(g, newEndPlacement.snap);
         }
     }
 

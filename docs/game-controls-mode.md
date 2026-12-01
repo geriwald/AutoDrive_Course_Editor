@@ -86,7 +86,7 @@ Every change is one step in the editor's undo history.
 
 With a link tool of the **Links** group (one-way, two-way, reverse) and a line in progress (start node picked, translucent preview to the pointer), **Ctrl + click** off the nodes ends the line there: a new end node is created at the pointer (on the grid when grid snapping is on), with the intermediate nodes of the preview, as one undo step. It works whatever the **create linear line end node** setting; a plain click keeps following that setting. With **Continuous connections** on, the new end node starts the next line. A click on a node still ends the line on that node.
 
-Curves do not take this gesture: a Bézier or arc curve already ends on two nodes, and Ctrl is busy with Ctrl + wheel (node spacing) while the curve is edited; the curve panel's apply button commits it.
+The **Bézier curve** tool takes the same gesture: with its start node picked, **Ctrl + click** off the nodes creates the end node at the pointer (grid and node snapping as for a new node, height from the heightmap; when node snapping lands on an existing node, the curve ends on that node instead) and opens the curve preview as a click on an end node would. **Cancel** (or Esc) removes the new node again; **Apply** (or Enter) commits the curve and the new node as one undo step. Ctrl + wheel keeps changing the node spacing while the curve is edited. The arc curve tool is placed by one click on the map, without start and end nodes, so it has no such gesture.
 
 ## Node spacing wheel (not a game gesture)
 

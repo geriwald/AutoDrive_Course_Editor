@@ -3,6 +3,7 @@ package AutoDriveEditor.Classes.Curves;
 import AutoDriveEditor.Classes.SnapShot;
 import AutoDriveEditor.RoadNetwork.Connection;
 import AutoDriveEditor.RoadNetwork.MapNode;
+import AutoDriveEditor.RoadNetwork.RoadMap;
 
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
@@ -32,6 +33,10 @@ public class BezierCurve extends CurveBase {
     private int handleSide;
     // once the user moved a handle, changing the number of control points keeps the handles where they are
     private boolean handlesMovedByUser;
+    // an end node created for this curve (Ctrl + click off the nodes): cancel removes it, commit keeps it
+    private MapNode newEndNode;
+    // set while the commit takes its undo snapshot: the snapshot skips the anchors of open curves
+    private boolean committing;
 
     /**
      * Constructor for the BezierCurve class, initializes the
@@ -60,6 +65,32 @@ public class BezierCurve extends CurveBase {
         initControlPoints();
         // set the initial number of control points ( will also trigger initial curve generation )
         setNumCurrentControlPoints(curveControlPointDefault);
+    }
+
+    /**
+     * Marks the end node as created for this curve: cancelling the curve removes it from the
+     * network, applying it keeps it in the same undo step as the curve. It takes the curve's
+     * node priority.
+     */
+    public void setEndNodeCreatedForCurve() {
+        this.newEndNode = this.endNode;
+        this.newEndNode.flag = getCurvePriority();
+    }
+
+    @Override
+    public void setCurvePriority(int nodeType) {
+        if (newEndNode != null) newEndNode.flag = nodeType;
+        super.setCurvePriority(nodeType);
+    }
+
+    @Override
+    public void cancelCurve() {
+        if (newEndNode != null) {
+            RoadMap.removeMapNode(newEndNode);
+            newEndNode = null;
+            getMapPanel().repaint();
+        }
+        super.cancelCurve();
     }
 
     /**
@@ -216,7 +247,12 @@ public class BezierCurve extends CurveBase {
         }
 
         connectNodes(networkNodes);
+        // a new end node goes into the same undo step; it is older than the curve nodes, so it comes first
+        if (newEndNode != null) networkNodes.addFirst(newEndNode);
+        newEndNode = null;
+        committing = true;
         changeManager.addChangeable( new CurveChanger(new SnapShot(networkNodes)));
+        committing = false;
         resumeAutoSaving();
         curveManager.getCurrentCurveWidget().setCurrentAnchor(null);
 
@@ -293,7 +329,7 @@ public class BezierCurve extends CurveBase {
      */
     @Override
     public boolean isCurveAnchorNode(MapNode node) {
-        return node.equals(startNode) || node.equals(endNode);
+        return !committing && (node.equals(startNode) || node.equals(endNode));
     }
 
 
