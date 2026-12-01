@@ -74,4 +74,25 @@ public class NodeSpacingTest {
         assertEquals(NONE, NodeSpacing.decide(true, false, false));
         assertEquals(NONE, NodeSpacing.decide(false, false, false));
     }
+
+    @Test
+    public void theSliderHasHalfMetreStepsUpToFiveThenWholeMetres() {
+        assertEquals(0, NodeSpacing.toSliderIndex(1.0));
+        assertEquals(1, NodeSpacing.toSliderIndex(1.5));
+        assertEquals(8, NodeSpacing.toSliderIndex(5.0));
+        assertEquals(9, NodeSpacing.toSliderIndex(6.0));
+        assertEquals(53, NodeSpacing.toSliderIndex(50.0));
+        assertEquals(53, NodeSpacing.SLIDER_MAX_INDEX);
+        assertEquals(1.0, NodeSpacing.fromSliderIndex(0), EPS);
+        assertEquals(4.5, NodeSpacing.fromSliderIndex(7), EPS);
+        assertEquals(12.0, NodeSpacing.fromSliderIndex(15), EPS);
+        assertEquals(50.0, NodeSpacing.fromSliderIndex(53), EPS);
+    }
+
+    @Test
+    public void everySliderStepRoundTripsAndOffGridValuesTakeTheNearestStep() {
+        for (int i = 0; i <= NodeSpacing.SLIDER_MAX_INDEX; i++) assertEquals(i, NodeSpacing.toSliderIndex(NodeSpacing.fromSliderIndex(i)));
+        assertEquals(NodeSpacing.toSliderIndex(7.0), NodeSpacing.toSliderIndex(7.4));
+        assertEquals(NodeSpacing.toSliderIndex(50.0), NodeSpacing.toSliderIndex(80));
+    }
 }

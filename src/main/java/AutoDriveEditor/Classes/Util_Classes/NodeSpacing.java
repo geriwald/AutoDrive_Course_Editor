@@ -53,6 +53,22 @@ public final class NodeSpacing {
         return Math.min(MAX, Math.max(MIN, value));
     }
 
+    // slider positions: half metres from MIN to FINE_LIMIT, then whole metres up to MAX
+    private static final int FINE_POSITIONS = (int) Math.round((FINE_LIMIT - MIN) / FINE_STEP);
+    public static final int SLIDER_MAX_INDEX = FINE_POSITIONS + (int) Math.round((MAX - FINE_LIMIT) / COARSE_STEP);
+
+    /** The slider position of a spacing, the nearest step for a value between steps. */
+    public static int toSliderIndex(double spacing) {
+        double v = clamp(spacing);
+        if (v <= FINE_LIMIT) return (int) Math.round((v - MIN) / FINE_STEP);
+        return FINE_POSITIONS + (int) Math.round((v - FINE_LIMIT) / COARSE_STEP);
+    }
+
+    public static double fromSliderIndex(int index) {
+        if (index <= FINE_POSITIONS) return clamp(MIN + index * FINE_STEP);
+        return clamp(FINE_LIMIT + (index - FINE_POSITIONS) * COARSE_STEP);
+    }
+
     public static String format(double spacing) {
         return String.format(Locale.ROOT, "%.1f m", spacing);
     }
