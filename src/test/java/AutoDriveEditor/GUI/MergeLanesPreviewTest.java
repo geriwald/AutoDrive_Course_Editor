@@ -256,6 +256,25 @@ public class MergeLanesPreviewTest {
     }
 
     @Test
+    public void theAvailableCommandsSayMergeDuringAMergePreview() {
+        selectLanes();
+        ResamplePreview.startMerge();
+        List<String> meanings = new ArrayList<>();
+        for (GestureRow r : SharedToolbar.byId("MultiSelectButton").controls().available()) meanings.add(r.meaningKey);
+        assertTrue(meanings.contains("controls_merge_enter"));
+        assertTrue(meanings.contains("controls_merge_esc"));
+        assertFalse(meanings.contains("controls_resample_enter"));
+        assertEquals("Apply the merge", LocaleManager.getLocaleString("controls_merge_enter"));
+        assertEquals("Cancel the merge", LocaleManager.getLocaleString("controls_merge_esc"));
+        ResamplePreview.cancel();
+        ResamplePreview.start();
+        meanings.clear();
+        for (GestureRow r : SharedToolbar.byId("MultiSelectButton").controls().available()) meanings.add(r.meaningKey);
+        assertTrue(meanings.contains("controls_resample_enter"));
+        assertFalse(meanings.contains("controls_merge_enter"));
+    }
+
+    @Test
     public void inTheSpeedViewTheMergedNodesTakeTheirSpeedColour() {
         boolean saved = EditorXML.bSpeedView;
         EditorXML.bSpeedView = true;

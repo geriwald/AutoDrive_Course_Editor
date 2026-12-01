@@ -29,6 +29,9 @@ public class MultiSelectButton extends BaseButton {
     /** The resample preview is shown: Enter applies it, Esc cancels it. */
     public static final String STATE_RESAMPLE = "resample";
     private static final String RESAMPLE_ENTER = "controls_resample_enter", RESAMPLE_ESC = "controls_resample_esc";
+    /** The merge preview is shown: Enter applies the merge, Esc cancels it. */
+    public static final String STATE_MERGE = "merge";
+    private static final String MERGE_ENTER = "controls_merge_enter", MERGE_ESC = "controls_merge_esc";
 
     @Override
     public ToolControls controls() {
@@ -49,11 +52,15 @@ public class MultiSelectButton extends BaseButton {
                 .row(GestureRow.keys("controls_delete_key", "Delete"))
                 .row(GestureRow.keys(RESAMPLE_ENTER, "Enter"))
                 .row(GestureRow.keys(RESAMPLE_ESC, "Esc"))
+                .row(GestureRow.keys(MERGE_ENTER, "Enter"))
+                .row(GestureRow.keys(MERGE_ESC, "Esc"))
                 .state(STATE_EMPTY, "controls_select_click", PATH, PATH_ADD, area, ToolControls.moveRow().meaningKey)
                 .state(STATE_SELECTED, "controls_select_click", PATH, PATH_ADD, area, ToolControls.moveRow().meaningKey,
                         clear, esc, "controls_delete_key")
                 .state(STATE_RESAMPLE, "controls_select_click", PATH, PATH_ADD, area, RESAMPLE_ENTER, RESAMPLE_ESC)
-                .stateFrom(() -> ResamplePreview.isActive() ? STATE_RESAMPLE : ToolControls.selectionState())
+                .state(STATE_MERGE, "controls_select_click", PATH, PATH_ADD, area, MERGE_ENTER, MERGE_ESC)
+                // one source per mode: the preview shown decides which Enter and Esc rows apply
+                .stateFrom(() -> ResamplePreview.isMerging() ? STATE_MERGE : ResamplePreview.isActive() ? STATE_RESAMPLE : ToolControls.selectionState())
                 .build();
     }
 
