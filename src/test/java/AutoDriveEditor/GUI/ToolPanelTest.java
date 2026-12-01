@@ -2,7 +2,12 @@ package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
+import AutoDriveEditor.GUI.Help.GestureGlyph;
+import AutoDriveEditor.GUI.Help.GestureRow;
 import AutoDriveEditor.GUI.Help.LegendSymbols;
+import AutoDriveEditor.GUI.Help.WrappedText;
+import AutoDriveEditor.Managers.MultiSelectManager;
+import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.GUI.ToolPanel.ToolPanel;
 import AutoDriveEditor.Managers.ButtonManager;
 import org.junit.After;
@@ -49,16 +54,82 @@ public class ToolPanelTest {
             assertTrue(id + " bold name", name.getFont().isBold());
             assertNotNull(id + " icon", panel.getIconLabel().getIcon());
             assertEquals(24, panel.getIconLabel().getIcon().getIconWidth());
-            List<LegendSymbols.KeyCaps> caps = all(panel, LegendSymbols.KeyCaps.class, new ArrayList<>());
+            List<LegendSymbols.KeyCaps> caps = all(name.getParent(), LegendSymbols.KeyCaps.class, new ArrayList<>());
             assertEquals(id + " shortcut caps", tool.getShortcutKey().isEmpty() ? 0 : 1, caps.size());
         }
     }
 
     @Test
-    public void theFooterStatesTheCancelRuleForEveryTool() {
-        for (String id : new String[]{"MultiSelectButton", "CutLinkButton"}) {
-            assertEquals("Right click or Esc cancels what is in progress; again: Select tool.", panelFor(id).getFooterText());
+    public void theGenericCancelSentenceIsGone() {
+        for (String id : new String[]{"MultiSelectButton", "CutLinkButton", "LinkButton"}) {
+            for (WrappedText t : all(panelFor(id), WrappedText.class, new ArrayList<>())) {
+                assertFalse(id, t.getText().contains("cancels what is in progress"));
+            }
         }
+    }
+
+    @Test
+    public void theShortcutHasItsCaption() {
+        ToolPanel panel = panelFor("NodeButton");
+        LegendSymbols.KeyCaps caps = all(panel, LegendSymbols.KeyCaps.class, new ArrayList<>()).get(0);
+        Container header = caps.getParent();
+        int at = java.util.Arrays.asList(header.getComponents()).indexOf(caps);
+        Component before = header.getComponent(at - 1);
+        assertTrue(before instanceof JLabel);
+        assertEquals("Shortcut:", ((JLabel) before).getText());
+    }
+
+    private static List<String> barKeys(ToolPanel panel) {
+        List<String> keys = new ArrayList<>();
+        for (GestureGlyph g : all(panel.getGesturesBar(), GestureGlyph.class, new ArrayList<>())) keys.add(g.getRow().meaningKey);
+        return keys;
+    }
+
+    @Test
+    public void theGesturesBarShowsTheGesturesOfTheCurrentStateAsIconsOnly() {
+        for (String id : new String[]{"MultiSelectButton", "NodeButton", "LinkButton", "CutLinkButton"}) {
+            ToolPanel panel = panelFor(id);
+            BaseButton tool = SharedToolbar.byId(id);
+            List<String> expected = new ArrayList<>();
+            for (GestureRow r : tool.controls().available()) expected.add(r.meaningKey);
+            assertEquals(id, expected, barKeys(panel));
+            JComponent bar = panel.getGesturesBar();
+            assertFalse(id + " a separator line above", all(bar, JSeparator.class, new ArrayList<>()).isEmpty());
+            for (JLabel l : all(bar, JLabel.class, new ArrayList<>())) {
+                assertTrue(id + " no text: " + l.getText(), l.getText() == null || l.getText().isEmpty());
+            }
+            for (WrappedText t : all(bar, WrappedText.class, new ArrayList<>())) fail(id + " no text in the bar");
+        }
+    }
+
+    @Test
+    public void theGesturesBarFollowsTheToolState() {
+        ToolPanel panel = panelFor("MultiSelectButton");
+        MultiSelectManager.clearMultiSelection();
+        panel.refresh(false);
+        assertFalse(barKeys(panel).contains("controls_delete_key"));
+        MapNode node = new MapNode(1, 0, 0, 0, MapNode.NODE_FLAG_REGULAR, false);
+        MultiSelectManager.addToMultiSelectList(node);
+        try {
+            panel.refresh(false);
+            assertTrue(barKeys(panel).contains("controls_delete_key"));
+        } finally {
+            MultiSelectManager.clearMultiSelection();
+        }
+    }
+
+    @Test
+    public void clickingAGestureShowsItsHelpRow() {
+        ToolPanel panel = panelFor("NodeButton");
+        List<String> shown = new ArrayList<>();
+        panel.setControlHandler(shown::add);
+        GestureGlyph glyph = all(panel.getGesturesBar(), GestureGlyph.class, new ArrayList<>()).get(1);
+        Component target = glyph.getParent();
+        for (java.awt.event.MouseListener l : target.getMouseListeners()) {
+            l.mouseClicked(new java.awt.event.MouseEvent(target, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 2, 2, 1, false, java.awt.event.MouseEvent.BUTTON1));
+        }
+        assertEquals(java.util.Collections.singletonList(glyph.getRow().meaningKey), shown);
+        assertEquals(Cursor.HAND_CURSOR, target.getCursor().getType());
     }
 
     @Test

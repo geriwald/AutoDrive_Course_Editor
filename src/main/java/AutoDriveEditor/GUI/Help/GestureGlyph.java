@@ -14,12 +14,14 @@ public class GestureGlyph extends JPanel {
 
     private static final int KEYS_GAP = 3;
 
+    private final GestureRow row;
     private final boolean mouseOnly, keysOnly;
     private final JComponent keys;
     private final JLabel mouse;
 
     public GestureGlyph(GestureRow row) {
         setOpaque(false);
+        this.row = row;
         mouseOnly = row.keys.isEmpty();
         keysOnly = row.isKeysOnly();
         // keys held with the mouse stack one under the other; keys alone sit side by side
@@ -75,6 +77,8 @@ public class GestureGlyph extends JPanel {
         }
         for (GestureGlyph g : glyphs) g.setColumns(keysWidth, mouseWidth);
     }
+
+    public GestureRow getRow() { return row; }
 
     /** @return true when the glyph is keys alone */
     public boolean isKeysOnly() { return keysOnly; }

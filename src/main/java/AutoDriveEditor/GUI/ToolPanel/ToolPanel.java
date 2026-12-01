@@ -1,7 +1,10 @@
 package AutoDriveEditor.GUI.ToolPanel;
 
 import AutoDriveEditor.GUI.Buttons.BaseButton;
+import AutoDriveEditor.GUI.Help.GestureGlyph;
+import AutoDriveEditor.GUI.Help.GestureRow;
 import AutoDriveEditor.GUI.Help.GuidePanel;
+import AutoDriveEditor.GUI.Help.HelpPanels;
 import AutoDriveEditor.GUI.Help.LegendSymbols;
 import AutoDriveEditor.GUI.Help.ToolGuides;
 import AutoDriveEditor.GUI.Help.WrappedText;
@@ -11,15 +14,19 @@ import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
  * The Tool panel, docked on top of the right column: the current tool's icon, name and shortcut,
- * its options page ({@link BaseButton#createToolOptions()}), its live state line, and the one
- * place that states the cancel rule.
+ * its options page ({@link BaseButton#createToolOptions()}), its live state line, and under a line
+ * the gestures available in the tool's current state ({@link AutoDriveEditor.GUI.Help.ToolControls}), as icons only. A click
+ * on a gesture shows its row in the Help panel's Controls table.
  */
 public class ToolPanel extends JPanel implements Scrollable {
 
@@ -28,10 +35,14 @@ public class ToolPanel extends JPanel implements Scrollable {
     private final WrappedText stateLine = new WrappedText("");
     private JComponent optionsPage;
     private String shownToolID = "";
+    private final JPanel gesturesBar = new JPanel(new MigLayout("wrap 1, insets 0, gap 0 6", "[grow, fill]"));
+    private String shownGestures = "";
+    private Consumer<String> controlHandler = HelpPanels::showControl;
 
     public ToolPanel() {
         super(new MigLayout("wrap 1, insets 6 8 8 8, gap 0 6, hidemode 3", "[grow, fill]"));
         stateLine.setVisible(false);
+        gesturesBar.setOpaque(false);
         Font font = nameLabel.getFont();
         nameLabel.setFont(font.deriveFont(Font.BOLD, font.getSize2D() * 1.2f));
         stateLine.setForeground(UIManager.getColor("Label.disabledForeground"));
@@ -56,13 +67,70 @@ public class ToolPanel extends JPanel implements Scrollable {
     public void refresh(boolean force) {
         ButtonManager.ButtonInterface tool = currentTool();
         String id = tool == null ? "" : tool.getButtonID();
-        if (!force && id.equals(shownToolID)) return;
+        if (!force && id.equals(shownToolID)) {
+            refreshGestures(tool, false);
+            return;
+        }
         shownToolID = id;
         removeAll();
         optionsPage = null;
         if (tool != null) build(tool);
         revalidate();
         repaint();
+    }
+
+    /** What a click on a gesture of the bar does; the Help panel by default. */
+    public void setControlHandler(Consumer<String> handler) { controlHandler = handler; }
+
+    /** The gestures of the tool's current state, under their separator line. */
+    public JComponent getGesturesBar() { return gesturesBar; }
+
+    private void refreshGestures(ButtonManager.ButtonInterface tool, boolean force) {
+        List<GestureRow> rows = tool instanceof BaseButton ? ((BaseButton) tool).controls().available() : java.util.Collections.emptyList();
+        StringBuilder sig = new StringBuilder();
+        for (GestureRow r : rows) sig.append(r.meaningKey).append(';');
+        if (!force && sig.toString().equals(shownGestures)) return;
+        shownGestures = sig.toString();
+        gesturesBar.removeAll();
+        gesturesBar.setVisible(!rows.isEmpty());
+        gesturesBar.add(new JSeparator());
+        JPanel icons = new JPanel(new MigLayout("insets 0, gap 6 4", "", "[center]"));
+        icons.setOpaque(false);
+        for (GestureRow r : rows) icons.add(clickable(new GestureGlyph(r)));
+        gesturesBar.add(icons);
+        revalidate();
+        repaint();
+    }
+
+    // a gesture of the bar: a hand cursor, a soft background under the pointer, a click shows its Help row
+    private JComponent clickable(GestureGlyph glyph) {
+        clearTooltips(glyph);
+        JPanel cell = new JPanel(new MigLayout("insets 2 3 2 3, gap 0", "[]", "[center]"));
+        cell.setOpaque(false);
+        cell.add(glyph);
+        cell.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        Color hover = UIManager.getColor("Button.hoverBackground");
+        cell.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent e) { controlHandler.accept(glyph.getRow().meaningKey); }
+            @Override public void mouseEntered(MouseEvent e) {
+                cell.setOpaque(true);
+                cell.setBackground(hover != null ? hover : UIManager.getColor("Panel.background").darker());
+                cell.repaint();
+            }
+            @Override public void mouseExited(MouseEvent e) {
+                cell.setOpaque(false);
+                cell.repaint();
+            }
+        });
+        return cell;
+    }
+
+    // a tooltip would take the mouse events of its component, and the bar has no text at all
+    private static void clearTooltips(Container c) {
+        for (Component ch : c.getComponents()) {
+            if (ch instanceof JComponent) ((JComponent) ch).setToolTipText(null);
+            if (ch instanceof Container) clearTooltips((Container) ch);
+        }
     }
 
     private void build(ButtonManager.ButtonInterface tool) {
@@ -73,7 +141,12 @@ public class ToolPanel extends JPanel implements Scrollable {
         nameLabel.setText(toolName(tool));
         header.add(nameLabel, "aligny center");
         String shortcut = tool instanceof BaseButton ? ((BaseButton) tool).getShortcutKey() : "";
-        if (!shortcut.isEmpty()) header.add(new LegendSymbols.KeyCaps(Arrays.asList(shortcut.split("\\s+\\+\\s+"))), "aligny center");
+        if (!shortcut.isEmpty()) {
+            JLabel caption = new JLabel(getLocaleString("toolpanel_shortcut_caption"));
+            caption.setForeground(UIManager.getColor("Label.disabledForeground"));
+            header.add(caption, "aligny center, split 2, gapright 4");
+            header.add(new LegendSymbols.KeyCaps(Arrays.asList(shortcut.split("\\s+\\+\\s+"))), "aligny center");
+        }
         Color accent = UIManager.getColor("Component.accentColor");
         header.setBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, accent != null ? accent : new Color(38, 117, 191)));
         add(header);
@@ -81,11 +154,8 @@ public class ToolPanel extends JPanel implements Scrollable {
         if (tool instanceof BaseButton) optionsPage = ((BaseButton) tool).createToolOptions();
         if (optionsPage != null) add(optionsPage, "gaptop 4");
         add(stateLine, "gaptop 4, wmin 0");
-
-        WrappedText footer = new WrappedText(getFooterText());
-        footer.setForeground(UIManager.getColor("Label.disabledForeground"));
-        footer.setFont(footer.getFont().deriveFont(footer.getFont().getSize2D() * 0.9f));
-        add(footer, "gaptop 6, wmin 0");
+        add(gesturesBar, "gaptop 6");
+        refreshGestures(tool, true);
     }
 
     private void setStateText(String text) {
@@ -95,8 +165,6 @@ public class ToolPanel extends JPanel implements Scrollable {
     }
 
     public String getStateText() { return stateLine.getText(); }
-
-    public String getFooterText() { return getLocaleString("toolpanel_footer_cancel_rule"); }
 
     public JLabel getNameLabel() { return nameLabel; }
 
