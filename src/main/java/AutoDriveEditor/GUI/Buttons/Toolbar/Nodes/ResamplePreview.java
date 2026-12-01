@@ -86,7 +86,8 @@ public final class ResamplePreview {
         return LaneMerger.plan(RoadMap.networkNodesList, selection, ToolSettings.getSpacing(), terrain(), ToolSettings.getMaxTurnDegrees());
     }
 
-    private static PathResampler.Terrain terrain() {
+    /** The heightmap as the resample reads it, or null without a plausible one. */
+    static PathResampler.Terrain terrain() {
         if (MapImage.heightMapImage == null || !NetworkChecks.isScalePlausible(MapImage.heightMapScale)) return null;
         return (x, z) -> {
             double y = MapPanel.getYValueFromHeightMap(x, z);
@@ -543,7 +544,19 @@ public final class ResamplePreview {
             drawMerge(g, mergePlan);
             return;
         }
-        ResamplePlan p = plan();
+        drawPlan(g, plan());
+    }
+
+    /**
+     * Another tool's plan (the Deform tool's live resample): the map leaves its old nodes and
+     * links to {@link #drawPlan}; null hands them back. The Select tool's own preview wins.
+     */
+    static void maskExternal(ResamplePlan p) {
+        if (!active) mask(p);
+    }
+
+    /** Draws a plan as the preview does; nothing for null. */
+    static void drawPlan(Graphics g, ResamplePlan p) {
         if (p == null) return;
         Layout layout = layout(p);
         Graphics2D g2 = (Graphics2D) g.create();
