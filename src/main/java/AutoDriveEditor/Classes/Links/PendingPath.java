@@ -24,6 +24,7 @@ public final class PendingPath {
     private BezierCurve curve;
     private List<Point2D> savedHandles;
     private LinkType fixedType;
+    private boolean noIntermediates;
 
     public PendingPath(LinkEnd start, LinkEnd end) {
         this.start = start;
@@ -41,6 +42,12 @@ public final class PendingPath {
 
     public PendingPath withFixedType(LinkType type) {
         fixedType = type;
+        return this;
+    }
+
+    /** A straight path written as one link, whatever its length (a manoeuvre's link that must have no node in its span). */
+    public PendingPath withoutIntermediates() {
+        noIntermediates = true;
         return this;
     }
 
@@ -149,6 +156,7 @@ public final class PendingPath {
      * ({@link AdaptiveSpacing}).
      */
     public List<Point2D> intermediates(double spacing) {
+        if (curve == null && noIntermediates) return new ArrayList<>();
         if (curve == null) return chord(start.getX(), start.getZ(), end.getX(), end.getZ(), spacing);
         curve.refreshPreview();
         List<Point2D> points = new ArrayList<>();

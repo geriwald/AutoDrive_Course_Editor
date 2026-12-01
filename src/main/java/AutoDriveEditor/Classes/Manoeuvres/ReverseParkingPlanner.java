@@ -32,6 +32,10 @@ public final class ReverseParkingPlanner {
     public static final double JUNCTION_MARGIN = 1;
     /** Less road than this on a needed side of the crossing is not enough. */
     public static final double MIN_ROAD = 1;
+    /** Align stays this far past the crossing… */
+    public static final double ALIGN_CLEARANCE = 3;
+    /** …and this far before the turnaround. */
+    public static final double ALIGN_BEFORE_TURNAROUND = 1;
 
     /** What the planner works from. */
     public static final class Input {
@@ -42,7 +46,11 @@ public final class ReverseParkingPlanner {
         public MapNode garageNode, turnaroundNode;
         /** A node of the road the user picked, or null to choose the road nearest the garage. */
         public MapNode roadNode;
+        /** Where the user put Align, or null for the default: the rig length before the turnaround. */
+        public Point2D align;
         public double radius;
+        /** The vehicle's length: Align's default distance from the turnaround, and the measure's reference. */
+        public double rigLength;
         /** A joint within this distance of a road node uses that node. */
         public double overlap;
         public Collection<MapNode> network;
@@ -53,7 +61,7 @@ public final class ReverseParkingPlanner {
     public static ReverseParkingPlan plan(Input in) {
         Context c = new Context(in);
         if (c.chain == null) {
-            return new ReverseParkingPlan(in.garage, c.door, in.turnaround, null, null, null, false, 0,
+            return new ReverseParkingPlan(in.garage, c.door, c.align, in.turnaround, in.rigLength, null, null, null, false, 0,
                     Collections.emptyList(), Collections.emptyList(), c.problems);
         }
         double best = -1, bestRadius = -1;
@@ -71,7 +79,7 @@ public final class ReverseParkingPlanner {
         List<Joint> joints = new ArrayList<>();
         List<Curve> curves = new ArrayList<>();
         c.build(best, joints, curves, true);
-        return new ReverseParkingPlan(in.garage, c.door, in.turnaround, c.crossing, c.road, c.crossingLink,
+        return new ReverseParkingPlan(in.garage, c.door, c.align, in.turnaround, in.rigLength, c.crossing, c.road, c.crossingLink,
                 c.oneWay, best, joints, curves, c.problems);
     }
 
@@ -104,7 +112,7 @@ public final class ReverseParkingPlanner {
         final EnumSet<Problem> problems = EnumSet.noneOf(Problem.class);
         final Point2D u;
         final double length;
-        Point2D door, crossing;
+        Point2D door, align, crossing;
         PathWalk.Path road;
         MapNode[] crossingLink;
         List<MapNode> chain;
@@ -122,6 +130,9 @@ public final class ReverseParkingPlanner {
             findRoad();
             double sX = crossing == null ? length : along(crossing);
             door = at(clamp(in.door == null ? DEFAULT_DOOR : along(in.door), DOOR_MARGIN, sX - DOOR_MARGIN));
+            double lo = (crossing == null ? 0 : sX) + ALIGN_CLEARANCE, hi = length - ALIGN_BEFORE_TURNAROUND;
+            align = at(clamp(in.align == null ? length - in.rigLength : along(in.align), lo, hi));
+            if (crossing != null && hi < lo) problems.add(Problem.ALIGN_NO_ROOM);
             if (chain == null) {
                 problems.add(Problem.NO_ROAD);
                 return;
@@ -222,7 +233,7 @@ public final class ReverseParkingPlanner {
             double lo = arc[0] + JUNCTION_MARGIN, hi = arc[arc.length - 1] - JUNCTION_MARGIN;
             Joint before = crossingArc - lo >= MIN_ROAD ? joint(Math.max(lo, crossingArc - a), true, withEnds) : null;
             Joint after = hi - crossingArc >= MIN_ROAD ? joint(Math.min(hi, crossingArc + a), false, withEnds) : null;
-            Point2D t = in.turnaround;
+            Point2D t = align;
             Point2D back = new Point2D.Double(-u.getX(), -u.getY());
             for (Joint j : new Joint[]{before, after}) {
                 if (j == null) continue;
