@@ -103,8 +103,7 @@ public abstract class AddNodeBaseButton extends BaseButton {
                 if (previewHit != null) {
                     insertNodeOnConnection(previewHit, nodeType);
                 } else {
-                    double terrainY = getYValueFromHeightMap(previewWorldPos.getX(), previewWorldPos.getY());
-                    double y = limitDoubleToDecimalPlaces(MapNodeSnapping.heightFor(previewSnap, previewWorldPos.getX(), previewWorldPos.getY(), terrainY), 3, RoundingMode.HALF_UP);
+                    double y = new Placement(previewWorldPos, previewSnap).height();
                     MapNode newNode = createNode(previewWorldPos.getX(), y, previewWorldPos.getY(), nodeType);
                     checkAreaForNodeOverlap(newNode);
                 }
@@ -122,24 +121,49 @@ public abstract class AddNodeBaseButton extends BaseButton {
         return gridSnapEnabled != shiftDown;
     }
 
-    private void calcPosition(int screenPosX, int screenPosY, boolean bypassNodeSnap, boolean shiftDown) {
-        previewSnap = null;
-        previewWorldPos = snapsToGrid(bGridSnapEnabled, shiftDown)
-                ? calcWorldSnapPosition(screenPosX, screenPosY)
-                : screenPosToWorldPos(screenPosX, screenPosY);
+    /** Where a new node goes for a pointer position, and the node snap that placed it (null when none). */
+    public static final class Placement {
+        public final Point2D world;
+        public final NodeSnapper.SnapResult<MapNode> snap;
+
+        Placement(Point2D world, NodeSnapper.SnapResult<MapNode> snap) {
+            this.world = world;
+            this.snap = snap;
+        }
+
+        /** The height of the new node: the snapped node's height when it snaps, the terrain otherwise. */
+        public double height() {
+            double terrainY = getYValueFromHeightMap(world.getX(), world.getY());
+            return limitDoubleToDecimalPlaces(MapNodeSnapping.heightFor(snap, world.getX(), world.getY(), terrainY), 3, RoundingMode.HALF_UP);
+        }
+    }
+
+    /**
+     * Places a new node at the pointer: on the grid when it snaps (Shift swaps it), then node
+     * snapping, which wins on every axis it snaps; Alt (bypassNodeSnap) places freely.
+     * Feeds the node snapping's acquisition, so call it on every pointer move.
+     */
+    public static Placement placeNewNode(int screenPosX, int screenPosY, boolean bypassNodeSnap, boolean shiftDown) {
+        Point2D raw = screenPosToWorldPos(screenPosX, screenPosY);
+        Point2D world = snapsToGrid(bGridSnapEnabled, shiftDown) ? gridSnapped(raw) : raw;
         if (bNodeSnapEnabled) {
             // node snapping wins over the grid on every axis it snaps; the grid keeps the other axis
-            Point2D raw = screenPosToWorldPos(screenPosX, screenPosY);
             NodeSnapper<MapNode> snapper = MapNodeSnapping.creationSnapper();
             MapNodeSnapping.track(snapper, raw.getX(), raw.getY(), bypassNodeSnap);
             NodeSnapper.SnapResult<MapNode> snap = snapper.snap(raw.getX(), raw.getY(), MapNodeSnapping.toleranceWorld(), bypassNodeSnap, MapNodeSnapping.acquired());
             if (MapNodeSnapping.isActive(snap)) {
-                previewSnap = snap;
-                previewWorldPos = new Point2D.Double(
-                        snap.snappedX ? snap.x : previewWorldPos.getX(),
-                        snap.snappedZ ? snap.z : previewWorldPos.getY());
+                return new Placement(new Point2D.Double(
+                        snap.snappedX ? snap.x : world.getX(),
+                        snap.snappedZ ? snap.z : world.getY()), snap);
             }
         }
+        return new Placement(world, null);
+    }
+
+    private void calcPosition(int screenPosX, int screenPosY, boolean bypassNodeSnap, boolean shiftDown) {
+        Placement placement = placeNewNode(screenPosX, screenPosY, bypassNodeSnap, shiftDown);
+        previewSnap = placement.snap;
+        previewWorldPos = placement.world;
         // on a connection the node goes exactly on it, the grid does not apply
         previewHit = null;
         if (roadMap != null) {
@@ -245,9 +269,8 @@ public abstract class AddNodeBaseButton extends BaseButton {
         g2d.dispose();
     }
 
-    Point2D calcWorldSnapPosition(int screenPosX, int screenPosY) {
+    private static Point2D gridSnapped(Point2D p) {
         Point2D.Double scaledDiff = new Point2D.Double();
-        Point2D p = screenPosToWorldPos(screenPosX, screenPosY);
         double gridX = bGridSnapSubs ? gridSpacingX / (gridSubDivisions + 1) : gridSpacingX;
         double gridY = bGridSnapSubs ? gridSpacingY / (gridSubDivisions + 1) : gridSpacingY;
         scaledDiff.x = Math.round((p.getX()) / gridX) * gridX;
