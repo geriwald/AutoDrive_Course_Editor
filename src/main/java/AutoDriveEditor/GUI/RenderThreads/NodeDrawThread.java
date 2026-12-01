@@ -131,18 +131,15 @@ public class NodeDrawThread implements Runnable {
 
                         // one badge per node, at its upper right so the node stays visible: the glyph of the
                         // worst of the checks' findings (once nodes are drawn) with their count; the overlap
-                        // mark of a scan and the old Y = -1 badge raise it to a warning
+                        // mark of a scan and the old Y = -1 badge raise it to a warning, and keep their own
+                        // badge on a node the checks have not seen yet
                         NodeFindings findings = bShowCheckBadges && nodeSizeScaled >= 2.0 ? ChecksRunner.findingsOf(mapNode) : null;
                         boolean overlapMarked = mapNode.hasWarning() && mapNode.getWarningType() == NODE_WARNING_OVERLAP;
                         boolean minusOne = !mapNode.hasWarning() && mapNode.y == -1;
-                        if (findings != null) {
-                            CheckBadges.Badge badge = CheckBadges.badgeOf(findings, overlapMarked, minusOne);
+                        CheckBadges.Badge badge = CheckBadges.badgeOf(findings, overlapMarked, minusOne);
+                        if (badge != null) {
                             Point2D disc = CheckBadges.centre(nodePos.getX(), nodePos.getY(), nodeSizeScaledHalf);
                             imageDrawArray.add(new ImageDisplayList(CheckBadges.image(badge, ChecksRunner.isStale(mapNode)), (int) Math.round(disc.getX()), (int) Math.round(disc.getY())));
-                        } else if (overlapMarked) {
-                            imageDrawArray.add(new ImageDisplayList(getOverlapWarningImage(), (int) nodePos.getX(), (int) nodePos.getY()));
-                        } else if (minusOne) {
-                            imageDrawArray.add(new ImageDisplayList(getNegativeHeightWarningImage(), (int) nodePos.getX(), (int) nodePos.getY()));
                         }
 
                         boolean hasName = mapNode.hasMapMarker() && mapNode.getMarkerName() != null;

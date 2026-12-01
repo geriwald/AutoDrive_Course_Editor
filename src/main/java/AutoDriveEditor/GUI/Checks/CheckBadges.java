@@ -109,10 +109,14 @@ public final class CheckBadges {
 
     /**
      * The badge a node shows, or null: the worst of what the checks found; the overlap mark left by
-     * a scan and the old Y = -1 badge raise it to a warning with their own glyph.
+     * a scan and the old Y = -1 badge raise it to a warning with their own glyph, and still show it
+     * on a node the checks have not seen yet (made since they last ran) or when their badges are hidden.
      */
     public static Badge badgeOf(NodeFindings findings, boolean overlapMarked, boolean heightMinusOne) {
-        if (findings == null) return null;
+        if (findings == null) {
+            if (!overlapMarked && !heightMinusOne) return null;
+            return new Badge(overlapMarked ? Glyph.OVERLAP : Glyph.HEIGHTS, CheckStatus.WARNING, 1);
+        }
         Glyph glyph = glyphOf(findings.worst);
         CheckStatus severity = findings.severity;
         if ((overlapMarked || heightMinusOne) && severity == CheckStatus.INFO) {

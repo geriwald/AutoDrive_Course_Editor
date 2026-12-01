@@ -102,6 +102,25 @@ public class CheckBadgesTest {
     }
 
     @Test
+    public void aScanOverlapMarkWithoutFindingsStillGetsTheOverlapBadge() {
+        // nodes made since the last checks (applied curves) have no findings yet: the mark keeps its K4 badge
+        CheckBadges.Badge marked = CheckBadges.badgeOf(null, true, false);
+        assertNotNull(marked);
+        assertEquals(CheckBadges.Glyph.OVERLAP, marked.glyph);
+        assertEquals(CheckStatus.WARNING, marked.severity);
+        assertEquals(1, marked.count);
+    }
+
+    @Test
+    public void aYMinusOneNodeWithoutFindingsStillGetsTheHeightBadge() {
+        CheckBadges.Badge minusOne = CheckBadges.badgeOf(null, false, true);
+        assertNotNull(minusOne);
+        assertEquals(CheckBadges.Glyph.HEIGHTS, minusOne.glyph);
+        assertEquals(CheckStatus.WARNING, minusOne.severity);
+        assertEquals(1, minusOne.count);
+    }
+
+    @Test
     public void theDiscSitsAtTheUpperRightOfTheNodeWithoutCoveringIt() {
         for (double r : new double[]{1, 3, 5.5, 12, 30}) {
             Point2D c = CheckBadges.centre(100, 200, r);

@@ -119,8 +119,6 @@ public class MapPanel extends JLayeredPane {
     public static BufferedImage radiusNodeImage;
     // the same handles while hovered or dragged
     public static BufferedImage controlNodeActiveImage, rotationNodeActiveImage, radiusNodeActiveImage;
-    private static BufferedImage overlapWarningImage;
-    private static BufferedImage negativeHeightWarningImage;
     private static BufferedImage parkingImage;
     private static BufferedImage markerImage;
 
@@ -246,8 +244,6 @@ public class MapPanel extends JLayeredPane {
         // Create the map panel icons
         markerImage = getSVGBufferImage(MARKER_ICON, 25, 25);
         parkingImage = getSVGBufferImage(PARKING_ICON, 20, 20);
-        overlapWarningImage = getSVGBufferImage(WARNING_ICON, 20, 20);
-        negativeHeightWarningImage = getSVGBufferImage(WARNING_Y_ICON, 20, 20);
 
 
         // Not sure if this helps, but does not appear to have a negative effect either
@@ -1134,9 +1130,6 @@ public class MapPanel extends JLayeredPane {
     public static boolean isStale() { return stale; }
     public MapNode getHoveredNode() { return hoveredNode; }
     // Getters for the MapPanel Icons
-    public static BufferedImage getOverlapWarningImage() { return overlapWarningImage; }
-
-    public static BufferedImage getNegativeHeightWarningImage() { return negativeHeightWarningImage; }
     public static BufferedImage getParkingImage() { return parkingImage; }
     public static BufferedImage getMarkerImage() { return markerImage; }
 

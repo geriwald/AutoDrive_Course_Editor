@@ -46,8 +46,6 @@ public class IconManager {
 
     public static final String MARKER_ICON = "Marker";
     public static final String PARKING_ICON = "Parking_Icon";
-    public static final String WARNING_ICON = "Warning_Icon";
-    public static final String WARNING_Y_ICON = "Warning_Y_Icon";
     public static final String NODE_ICON = "Node_Icon";
     public static final String CONTROL_NODE_ICON = "Control_Node_Icon";
     public static final String CONTROL_NODE_SELECTED_ICON = "Control_Node_Selection";
@@ -211,8 +209,6 @@ public class IconManager {
         iconList.add(new EditorIcon(FLATLAF_ICON,"editor/flatlaf_icon.svg", 16, 16));
         iconList.add(new EditorIcon(MARKER_ICON, "editor/nodes/marker_icon.svg", 20, 20));
         iconList.add(new EditorIcon(PARKING_ICON, "editor/nodes/parking_icon.svg", 20, 20));
-        iconList.add(new EditorIcon(WARNING_ICON, "editor/nodes/warning_icon.svg", 20, 20));
-        iconList.add(new EditorIcon(WARNING_Y_ICON, "editor/nodes/warning_y_icon.svg", 20, 20));
         iconList.add(new EditorIcon(NODE_ICON, "editor/nodes/node_icon.svg", 20, 20));
         iconList.add(new EditorIcon(CONTROL_NODE_ICON, "editor/nodes/control_node_icon.svg", 20, 20));
         iconList.add(new EditorIcon(CONTROL_NODE_SELECTED_ICON, "editor/nodes/control_node_selected_icon.svg", 20, 20));
