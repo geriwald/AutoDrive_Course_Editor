@@ -123,11 +123,11 @@ reverse is not a road for this tool (validation).
 
 ### 4.2 Invocation: a new Manoeuvre tool (Q1)
 
-- A new toolbar tool, **Manoeuvre** (`ManoeuvreButton`), in the Links group after Cut (the
-  group becomes Paths and the Link tool Path with `feat/tool-panel-v3`; the tool goes in that
-  group either way): `Link  Flip  Cut  Manoeuvre  [Arc, experimental]`. No default key; it is bindable in the
+- A new toolbar tool, **Manoeuvre** (`ManoeuvreButton`), in the Paths group after Cut (amended
+  2026-12-01: `feat/tool-panel-v3` renamed the Links group Paths and the Link tool Path):
+  `Path  Flip  Cut  Manoeuvre  [Arc, experimental]`. No default key; it is bindable in the
   Keybinds tab (Q2).
-- It is not a mode of the Link tool. The Link tool's settings are shared by every pending path
+- It is not a mode of the Path tool. The Path tool's settings are shared by every pending path
   (tool panel spec, section 3.5), while a manoeuvre fixes a different link type on each of its
   parts. Mixing both in one pending set would break that rule.
 - It is not in the Markers group, because it mainly writes links; it only creates a destination
