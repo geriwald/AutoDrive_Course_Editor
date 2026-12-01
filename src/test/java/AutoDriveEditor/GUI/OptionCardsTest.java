@@ -223,11 +223,38 @@ public class OptionCardsTest {
     private static boolean contains(OptionCard.Glyph glyph, Color colour) {
         BufferedImage img = new BufferedImage(OptionCard.Glyph.WIDTH, OptionCard.Glyph.HEIGHT, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
-        glyph.paint(g, Color.BLACK, Color.WHITE);
+        glyph.paint(g, Color.BLACK, false);
         g.dispose();
         for (int x = 0; x < img.getWidth(); x++)
             for (int y = 0; y < img.getHeight(); y++) if ((img.getRGB(x, y) & 0xFFFFFF) == (colour.getRGB() & 0xFFFFFF)) return true;
         return false;
+    }
+
+    @Test
+    public void linkIconsAreDrawnPlainWithoutAnyOutlineOrHalo() {
+        EditorXML.colourConnectRegular = new Color(0x10, 0xE0, 0x20);
+        EditorXML.colourConnectDual = new Color(0x20, 0x30, 0xD0);
+        EditorXML.colourConnectReverse = new Color(0x30, 0xD0, 0xE0);
+        EditorXML.colourConnectReverseOneWay = new Color(0xA0, 0x50, 0xF0);
+        for (LinkType t : LinkType.values()) {
+            for (boolean onAccent : new boolean[]{false, true}) {
+                for (Color ink : new Color[]{Color.BLACK, Color.WHITE}) {
+                    BufferedImage img = new BufferedImage(OptionCard.Glyph.WIDTH, OptionCard.Glyph.HEIGHT, BufferedImage.TYPE_INT_ARGB);
+                    Graphics2D g = img.createGraphics();
+                    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    CardGlyphs.link(t).paint(g, ink, onAccent);
+                    g.dispose();
+                    for (int x = 0; x < img.getWidth(); x++)
+                        for (int y = 0; y < img.getHeight(); y++) {
+                            int argb = img.getRGB(x, y);
+                            if ((argb >>> 24) == 0) continue;
+                            Color c = new Color(argb);
+                            assertFalse(t + " has an outline at " + x + "," + y, near(c, Color.BLACK) || near(c, Color.WHITE)
+                                    || near(c, new Color(0x303030)) || near(c, new Color(0xd8d8d8)));
+                        }
+                }
+            }
+        }
     }
 
     // --- 4. pending section: Apply is the primary button ---

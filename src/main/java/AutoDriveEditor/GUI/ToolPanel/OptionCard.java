@@ -14,11 +14,11 @@ import java.awt.geom.RoundRectangle2D;
  */
 public class OptionCard extends ToolToolTip.Toggle {
 
-    /** A card icon, painted in a 32 x 20 box; ink is the label colour, halo the contrast edge of coloured strokes. */
+    /** A card icon, painted in a 32 x 20 box; ink is the label colour, onAccent true on the selected (accent) card. */
     public interface Glyph {
         int WIDTH = 32, HEIGHT = 20;
 
-        void paint(Graphics2D g, Color ink, Color halo);
+        void paint(Graphics2D g, Color ink, boolean onAccent);
     }
 
     private static final int ARC = 8, ICON_TOP = 6, ICON_GAP = 3;
@@ -110,10 +110,8 @@ public class OptionCard extends ToolToolTip.Toggle {
         String[] ls = getText().split("\n");
         int y;
         if (glyph != null) {
-            // coloured strokes keep their colours; only their thin halo follows the card
-            Color halo = selected ? Color.WHITE : isDark() ? new Color(0xd8d8d8) : new Color(0x303030);
             Graphics2D ig = (Graphics2D) g2.create((w - Glyph.WIDTH) / 2, ICON_TOP, Glyph.WIDTH, Glyph.HEIGHT);
-            glyph.paint(ig, ink, halo);
+            glyph.paint(ig, ink, selected);
             ig.dispose();
             int textTop = ICON_TOP + Glyph.HEIGHT + ICON_GAP;
             int block = ls.length * fm.getHeight();
