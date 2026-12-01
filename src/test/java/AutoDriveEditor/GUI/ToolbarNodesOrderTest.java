@@ -23,7 +23,7 @@ public class ToolbarNodesOrderTest {
 
     // everything about links: draw them, fix them, then curves
     private static final List<String> LINKS_ORDER = Arrays.asList(
-            "LinkButton", "DeformPathButton", "FlipDirectionButton", "CutLinkButton");
+            "LinkButton", "DeformPathButton", "FlipDirectionButton", "CutLinkButton", "ManoeuvreButton");
 
     private JPanel nodePanel;
 

@@ -2,6 +2,7 @@ package AutoDriveEditor.Managers;
 
 import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ManoeuvreButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 import AutoDriveEditor.GameControls.AdeGameGraph;
 import AutoDriveEditor.GameControls.GameMouseButton;
@@ -61,7 +62,7 @@ public class NodeDragMover extends RenderManager.Drawable {
         // tools that keep their selection on a right click (Cut, Flip, display filters) have nothing to cancel
         boolean clearsSelection = tool != null && tool.useMultiSelection() && !tool.ignoreDeselect();
         return DefaultToolRules.somethingToCancel(
-                LinkButton.hasWorkInProgress(),
+                LinkButton.hasWorkInProgress() || ManoeuvreButton.hasWorkInProgress(),
                 curveManager != null && curveManager.isCurvePreviewCreated(),
                 isMultiSelectDragging,
                 clearsSelection,
@@ -79,6 +80,7 @@ public class NodeDragMover extends RenderManager.Drawable {
         ButtonManager.ButtonInterface tool = buttonManager.getCurrentButton();
         if (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview.cancel()) return true;
         if (tool instanceof LinkButton && LinkButton.escape()) return true;
+        if (tool instanceof ManoeuvreButton && ManoeuvreButton.escape()) return true;
         boolean clearsSelection = tool != null && tool.useMultiSelection() && !tool.ignoreDeselect();
         if (!multiSelectList.isEmpty() && (clearsSelection || tool instanceof MultiSelectButton)) {
             clearMultiSelection();

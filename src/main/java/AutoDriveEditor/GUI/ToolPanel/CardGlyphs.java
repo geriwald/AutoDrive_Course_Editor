@@ -25,6 +25,12 @@ public final class CardGlyphs {
     // a little thicker on the accent card so they stay legible
     private static final float LINK_WIDTH = 2.2f, LINK_WIDTH_ON_ACCENT = 2.8f;
 
+    /** A coloured pictogram from an SVG file in the 32 x 20 box (vehicles, manoeuvres), the same on every card. */
+    public static OptionCard.Glyph svg(String path) {
+        com.formdev.flatlaf.extras.FlatSVGIcon icon = new com.formdev.flatlaf.extras.FlatSVGIcon(path, 32, 20);
+        return (g, ink, onAccent) -> icon.paintIcon(null, g, 0, 0);
+    }
+
     /** A node dot in the node colour of the settings, read when painted. */
     public static OptionCard.Glyph node(boolean main) {
         return (g, ink, onAccent) -> {

@@ -65,6 +65,7 @@ public class ShortcutManager {
         CANCEL_SHORTCUT("CANCEL"),
         APPLY_CURVE_SHORTCUT("APPLY_CURVE"),
         RESAMPLE_PATH_SHORTCUT("RESAMPLE_PATH"),
+        MANOEUVRE_SHORTCUT("MANOEUVRE"),
         MERGE_LANES_SHORTCUT("MERGE_LANES"),
         DEFORM_PATH_SHORTCUT("DEFORM_PATH"),
         SPEED_VIEW_SHORTCUT("SPEED_VIEW");
@@ -135,6 +136,8 @@ public class ShortcutManager {
         defaultShortcutList.add(new Shortcut(MERGE_LANES_SHORTCUT, "panel_config_tab_keybinds_shortcut_merge_lanes", 0, 0));
         // no default key (spec 2026-12-01-path-deform-tool, Q6): bound in the Keybinds tab
         defaultShortcutList.add(new Shortcut(DEFORM_PATH_SHORTCUT, "panel_config_tab_keybinds_shortcut_deform_path", 0, 0));
+        // no default key (spec 2026-12-01-reverse-parking-tool, Q2): bound in the Keybinds tab
+        defaultShortcutList.add(new Shortcut(MANOEUVRE_SHORTCUT, "panel_config_tab_keybinds_shortcut_manoeuvre", 0, 0));
         // no default key: bound in the Keybinds tab
         defaultShortcutList.add(new Shortcut(SPEED_VIEW_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_speed_view", 0, 0));
     }

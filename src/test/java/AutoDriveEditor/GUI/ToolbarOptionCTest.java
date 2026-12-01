@@ -89,7 +89,7 @@ public class ToolbarOptionCTest {
     @Test
     public void everyToolbarButtonHasAnEnglishShortLabel() {
         ResourceBundle english = ResourceBundle.getBundle("locale.AutoDriveEditor", Locale.US);
-        assertEquals(25, toolbar.getToolbarButtons().size());
+        assertEquals(26, toolbar.getToolbarButtons().size());
         for (BaseButton b : toolbar.getToolbarButtons()) {
             assertTrue("toolbar_label_" + b.getButtonID(), english.containsKey("toolbar_label_" + b.getButtonID()));
         }

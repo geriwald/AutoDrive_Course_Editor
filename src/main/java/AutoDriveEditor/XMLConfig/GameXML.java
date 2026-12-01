@@ -121,6 +121,8 @@ public class GameXML {
             // links still pending in the Link tool are written before the file
             AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton.applyPending();
             AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.DeformPathButton.cancelDrag();
+            // a valid pending manoeuvre too; an invalid one stays pending
+            AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ManoeuvreButton.applyPending();
             AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview.apply();
         }
 
