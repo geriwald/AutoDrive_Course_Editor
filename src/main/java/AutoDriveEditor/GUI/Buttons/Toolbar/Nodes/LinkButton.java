@@ -191,7 +191,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
                     ToolSettings.setShape(shape);
                     if (!on) buttonManager.makeCurrent(buttonNode);
                 }
-                showToolState(getInfoText());
+                showToolState(stateText());
             }
         };
         registerShortcut(this, key, action, getMapPanel());
@@ -276,8 +276,12 @@ public class LinkButton extends ConnectionSelectBaseButton {
 
     @Override
     public void onButtonSelect() {
-        showToolState(getInfoText());
+        showToolState(stateText());
     }
+
+    /** "Drawing a path" while a path is drawn, else nothing: the Pending section counts the pending paths. */
+    @Override
+    public String stateText() { return drawStart != null ? getLocaleString("toolbar_link_drawing_state") : ""; }
 
     @Override
     public void onButtonDeselect() {
@@ -344,7 +348,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
             }
             drawStart = start;
             pointerEnd = null;
-            showToolState(getLocaleString("toolbar_link_pick_end_infotext"));
+            showToolState(stateText());
             pendingChanged();
         } else {
             LinkEnd end = endAt(e);
@@ -356,7 +360,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
             // always continuous: the next link starts at this end at once
             drawStart = end;
             pointerEnd = null;
-            showToolState(getLocaleString("toolbar_link_pending_infotext").replace("{n}", String.valueOf(pending.size())));
+            showToolState(stateText());
             pendingChanged();
         }
     }

@@ -87,7 +87,7 @@ public class NodeButton extends AddNodeBaseButton {
     @Override
     protected void switchMode() {
         ToolSettings.setNodeType(ToolSettings.getNodeType() == NodeType.MAIN ? NodeType.SECONDARY : NodeType.MAIN);
-        if (button.isSelected()) showToolState(getInfoText());
+        if (button.isSelected()) showToolState(stateText());
         getMapPanel().repaint();
     }
 

@@ -99,7 +99,7 @@ public final class RotationButton extends BaseButton {
     public void setSelected(boolean selected) {
         if (selected) {
             button.setSelected(true);
-            showToolState(getInfoText());
+            showToolState(stateText());
             if (!multiSelectList.isEmpty()) updateSelection();
             getMapPanel().repaint();
         } else {

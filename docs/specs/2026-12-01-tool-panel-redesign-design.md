@@ -511,7 +511,11 @@ drawable but not creatable combination; the Link tool overwrites it like any oth
   caps, and an accent rule. No mode chip.
 - Body: the tool's page (5.2). A tool provides its page through a new `BaseButton` hook,
   `JComponent createToolOptions()` (null for no options). The page shows the live state line
-  that today goes to the text panel infotext, such as "Pick the end node".
+  that today goes to the text panel infotext, such as "Pick the end node". Amended 2026-12-01 (Géraud): the state line states the
+  tool's **state** only, short (`BaseButton.stateText()`, e.g. Link "Drawing a path"), plus short
+  event feedback ("Paths applied", "Path in progress cancelled; pending paths kept"); never the
+  instructions, which live in Help › Steps. Select's count and Link's pending count are already
+  on their pages, so the state line stays empty there.
 - Footer (amended 2026-12-01, Géraud): no sentence. Under a separator line, the gestures
   available in the tool's **current state** (`ToolControls.available()`), as glyphs only (keys
   and mouse, no text). A click on one opens the Help panel if hidden and highlights its row of

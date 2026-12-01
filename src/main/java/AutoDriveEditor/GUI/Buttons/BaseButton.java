@@ -60,6 +60,9 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
     /** The tool's page of the Tool panel, below its header; null when the tool has no options. */
     public javax.swing.JComponent createToolOptions() { return null; }
 
+    /** The tool's state for the Tool panel's state line when the tool is selected: short, never instructions; "" for none. */
+    public String stateText() { return ""; }
+
     /** The tool's Controls: the Help panel's table and, per state, the gestures bar of the Tool panel. */
     public AutoDriveEditor.GUI.Help.ToolControls controls() {
         return AutoDriveEditor.GUI.Help.ToolControls.simple("controls_click_tool", useMultiSelection() ? "help_mouse_left_drag_select" : null, false);

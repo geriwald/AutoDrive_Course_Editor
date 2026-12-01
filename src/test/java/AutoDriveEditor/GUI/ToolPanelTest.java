@@ -139,11 +139,15 @@ public class ToolPanelTest {
     }
 
     @Test
-    public void theStateLineShowsTheInstructionsOfTheToolJustSelected() {
-        ToolPanel panel = panelFor("CutLinkButton");
-        BaseButton tool = SharedToolbar.byId("CutLinkButton");
-        assertFalse(tool.getInfoText().isEmpty());
-        assertEquals(tool.getInfoText(), panel.getStateText());
+    public void theStateLineNeverShowsTheInstructions() {
+        for (BaseButton tool : SharedToolbar.get().getToolbarButtons()) {
+            ToolPanel panel = new ToolPanel();
+            AutoDriveEditor.buttonManager.makeCurrent(tool.buttonNode);
+            if (AutoDriveEditor.buttonManager.getCurrentButton() != tool) continue;
+            String state = panel.getStateText(), info = tool.getInfoText();
+            if (info != null && !info.isEmpty()) assertNotEquals(tool.getButtonID(), info, state);
+            assertTrue(tool.getButtonID() + " short state: " + state, state.length() <= 40);
+        }
     }
 
     @Test
@@ -153,19 +157,18 @@ public class ToolPanelTest {
         String scan = "Network scan completed, Checked 14012 Roadmap nodes --- Found 51 nodes overlapping --- Time Taken 38.67ms";
         TextPanel.showInTextArea(scan, true, true);
         assertEquals("the text panel shows the scan result", scan, TextPanel.getMessage());
-        assertEquals("the Tool panel keeps the tool's own state", tool.getInfoText(), panel.getStateText());
+        assertEquals("the Tool panel keeps the tool's own state", tool.stateText(), panel.getStateText());
     }
 
     @Test
-    public void selectingAnyToolResetsTheStateLineToItsInstructionsOrEmpty() {
+    public void selectingAnyToolResetsTheStateLineToItsStateOrEmpty() {
         SharedToolbar.get();
         ToolPanel panel = new ToolPanel();
         for (BaseButton tool : SharedToolbar.get().getToolbarButtons()) {
             TextPanel.showToolState("stale line of the previous tool");
             AutoDriveEditor.buttonManager.makeCurrent(tool.buttonNode);
             if (AutoDriveEditor.buttonManager.getCurrentButton() != tool) continue;
-            String expected = tool.getInfoText() == null ? "" : tool.getInfoText();
-            assertEquals(tool.getButtonID(), expected, panel.getStateText());
+            assertEquals(tool.getButtonID(), tool.stateText(), panel.getStateText());
         }
     }
 

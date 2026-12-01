@@ -129,6 +129,17 @@ public class LinkToolTest {
     }
 
     @Test
+    public void theStateLineSaysDrawingAPathAndNothingElse() {
+        ToolPanel panel = new ToolPanel();
+        AutoDriveEditor.buttonManager.makeCurrent(tool.buttonNode);
+        assertEquals("idle: nothing", "", panel.getStateText());
+        leftClick(a);
+        assertEquals("Drawing a path", panel.getStateText());
+        leftClick(b);
+        assertEquals("the next path starts at once", "Drawing a path", panel.getStateText());
+    }
+
+    @Test
     public void aLinkBetweenTwoNodesIsPendingUntilApplyThenOneUndoStep() {
         ToolSettings.setLinkType(LinkType.REVERSE_PLUS_ONE_WAY);
         leftClick(a);
