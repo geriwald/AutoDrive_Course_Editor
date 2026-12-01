@@ -24,6 +24,7 @@ public class RotateOptionsPage extends JPanel {
         }).describe("help_action_RotationSnapButton_what");
         JSpinner step = new JSpinner(new SpinnerNumberModel(Math.max(1, Math.min(90, EditorXML.rotationStep)), 1, 90, 1));
         ((JSpinner.DefaultEditor) step.getEditor()).getTextField().setColumns(3);
+        ((JSpinner.DefaultEditor) step.getEditor()).getTextField().setFont(ToolPanel.textFont());
         step.addChangeListener(e -> {
             EditorXML.rotationStep = (Integer) step.getValue();
             ActionBar.refreshAllStates();
@@ -33,7 +34,9 @@ public class RotateOptionsPage extends JPanel {
         content.setOpaque(false);
         content.add(snap);
         content.add(step);
-        content.add(new JLabel("°"));
+        JLabel degrees = new JLabel("°");
+        degrees.setFont(ToolPanel.textFont());
+        content.add(degrees);
         add(new OptionRow("toolpanel_rotate_label", () -> EditorXML.bRotationSnapEnabled ? 1 : 0, content, snap));
     }
 }

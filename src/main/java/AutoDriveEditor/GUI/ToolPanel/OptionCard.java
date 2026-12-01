@@ -62,11 +62,14 @@ public class OptionCard extends ToolToolTip.Toggle {
     int textLines() { return getText().split("\n").length; }
 
     private Font cardFont(boolean bold) {
-        Font f = UIManager.getFont("Label.font");
-        if (f == null) f = getFont();
+        // half a step under the Tool panel's text, itself one step under the editor's
+        Font f = ToolPanel.textFont();
         f = f.deriveFont(f.getSize2D() - 1.5f);
         return bold ? f.deriveFont(Font.BOLD) : f;
     }
+
+    /** The font of the label as the selected card draws it (bold, the widest). */
+    public Font labelFont() { return cardFont(true); }
 
     @Override
     public Dimension getPreferredSize() {

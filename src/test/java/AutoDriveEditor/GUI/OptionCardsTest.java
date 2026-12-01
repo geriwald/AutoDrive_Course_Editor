@@ -4,7 +4,10 @@ import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.GUI.Buttons.ToolToolTip;
+import AutoDriveEditor.GUI.Help.GuidePanel;
 import AutoDriveEditor.GUI.ToolPanel.CardGlyphs;
+import AutoDriveEditor.GUI.ToolPanel.SpacingSlider;
+import AutoDriveEditor.GUI.View.DockablePanel;
 import AutoDriveEditor.GUI.ToolPanel.OptionCard;
 import AutoDriveEditor.GUI.ToolPanel.OptionRow;
 import AutoDriveEditor.GUI.ToolPanel.ToolPanel;
@@ -255,6 +258,52 @@ public class OptionCardsTest {
                 }
             }
         }
+    }
+
+    // --- text one step smaller, like the Help panel ---
+
+    @Test
+    public void theToolPanelTextIsOneStepSmallerLikeTheHelp() {
+        float body = GuidePanel.bodyFont().getSize2D();
+        float base = UIManager.getFont("Label.font").getSize2D();
+        assertEquals(base - 1, body, 0.01f);
+        LinkButton.cancelPending();
+        ToolSettings.setShape(ToolSettings.Shape.CURVE);
+        ToolPanel p = panelFor("LinkButton");
+        JComponent page = p.getOptionsPage();
+        assertEquals("row label", body, row(p, "toolpanel_node_type_label").getLabel().getFont().getSize2D(), 0.01f);
+        assertEquals("pending header", body, ((JLabel) page.getClientProperty("pendingLabel")).getFont().getSize2D(), 0.01f);
+        for (String key : new String[]{"reverseButton", "cancelButton", "applyButton"})
+            assertEquals(key, body, ((JComponent) page.getClientProperty(key)).getFont().getSize2D(), 0.01f);
+        SpacingSlider slider = all(page, SpacingSlider.class).get(0);
+        assertEquals("slider value", body, slider.getValueLabel().getFont().getSize2D(), 0.01f);
+        for (JLabel l : all(slider, JLabel.class)) if (l.getText() != null && !l.getText().isEmpty()) assertTrue("slider labels " + l.getText(), l.getFont().getSize2D() <= body + 0.01f);
+        assertTrue("state line", p.getStateLine().getFont().getSize2D() <= body + 0.01f);
+        assertTrue("commands title", p.getCommandsTitle().getFont().getSize2D() <= body + 0.01f);
+        assertTrue("card labels", row(p, "toolpanel_link_type_label").getCards().get(0).labelFont().getSize2D() < body);
+        assertEquals("tool name 1.2 times the text", body * 1.2f, p.getNameLabel().getFont().getSize2D(), 0.01f);
+    }
+
+    @Test
+    public void everyCardLabelFitsInsideItsCardAtTheDockedWidth() {
+        for (String id : new String[]{"LinkButton", "NodeButton", "MultiSelectButton", "RotateButton"}) {
+            ToolSettings.setShape(ToolSettings.Shape.CURVE);
+            ToolPanel p = panelFor(id);
+            p.setSize(DockablePanel.DOCK_WIDTH - 2, 2000);
+            layoutAll(p);
+            for (OptionRow r : all(p, OptionRow.class)) {
+                for (OptionCard c : r.getCards()) {
+                    FontMetrics fm = c.getFontMetrics(c.labelFont());
+                    for (String line : c.getText().split("\n"))
+                        assertTrue(id + ": \"" + line + "\" " + fm.stringWidth(line) + " in " + c.getWidth(), fm.stringWidth(line) <= c.getWidth() - 6);
+                }
+            }
+        }
+    }
+
+    private static void layoutAll(Container c) {
+        c.doLayout();
+        for (Component ch : c.getComponents()) if (ch instanceof Container) layoutAll((Container) ch);
     }
 
     // --- 4. pending section: Apply is the primary button ---

@@ -44,6 +44,7 @@ public class OptionRow extends JPanel {
         this.labelKey = labelKey;
         this.current = current;
         label = new JLabel(getLocaleString(labelKey));
+        label.setFont(ToolPanel.textFont());
         add(label);
         add(content, "growx, wmin 0");
         int lines = 1;
@@ -70,7 +71,7 @@ public class OptionRow extends JPanel {
     /** The label column: the widest row label, so every row's cards start at the same x. */
     public static int labelWidth() {
         JLabel probe = new JLabel();
-        FontMetrics fm = probe.getFontMetrics(probe.getFont());
+        FontMetrics fm = probe.getFontMetrics(ToolPanel.textFont());
         int w = 0;
         for (String key : LABEL_KEYS) w = Math.max(w, fm.stringWidth(getLocaleString(key)));
         return Math.max(84, w + 6);
@@ -95,6 +96,8 @@ public class OptionRow extends JPanel {
     public boolean applies() { return applies; }
 
     public String getLabelKey() { return labelKey; }
+
+    public JLabel getLabel() { return label; }
 
     public List<OptionCard> getCards() { return cards; }
 

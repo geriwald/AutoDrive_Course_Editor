@@ -22,6 +22,7 @@ public class SelectOptionsPage extends JPanel {
                 new OptionCard(getLocaleString("toolbar_nodes_select_freeform"), CardGlyphs.FREEFORM,
                         () -> setRectangle(false, shapeChanged)).describe("help_option_selection_freeform_what")));
         count.setForeground(UIManager.getColor("Label.disabledForeground"));
+        count.setFont(ToolPanel.textFont());
         add(count, "gapleft " + (OptionRow.labelWidth() + 6));
         putClientProperty("selectionCount", count);
         MultiSelectManager.onSelectionChanged(this::showCount);

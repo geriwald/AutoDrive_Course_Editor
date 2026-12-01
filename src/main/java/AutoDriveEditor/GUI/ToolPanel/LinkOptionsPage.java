@@ -52,7 +52,7 @@ public class LinkOptionsPage extends JPanel {
         pendingSection.setOpaque(false);
         JPanel head = new JPanel(new MigLayout("insets 0, gap 6 0", "[][grow, fill]", "[center]"));
         head.setOpaque(false);
-        pendingLabel.setFont(pendingLabel.getFont().deriveFont(Font.BOLD));
+        pendingLabel.setFont(ToolPanel.textFont().deriveFont(Font.BOLD));
         head.add(pendingLabel);
         head.add(new JSeparator());
         pendingSection.add(head);
@@ -67,6 +67,7 @@ public class LinkOptionsPage extends JPanel {
         flipRow.setOpaque(false);
         flipRow.add(reverse);
         slowest.setForeground(UIManager.getColor("Label.disabledForeground"));
+        slowest.setFont(ToolPanel.textFont());
         flipRow.add(slowest, "gapleft 4, wmin 0");
         pendingSection.add(flipRow);
         JButton cancel = new ToolToolTip.Button(getLocaleString("toolpanel_pending_cancel"), null);
@@ -77,11 +78,15 @@ public class LinkOptionsPage extends JPanel {
         // the primary action, filled with the accent like a default button
         apply.putClientProperty("FlatLaf.style", "background: $Component.accentColor; foreground: #fff; "
                 + "borderColor: $Component.accentColor; focusedBorderColor: $Component.focusColor; hoverBackground: darken($Component.accentColor,6%); "
-                + "pressedBackground: darken($Component.accentColor,12%); font: bold");
+                + "pressedBackground: darken($Component.accentColor,12%)");
         ToolToolTip.install(apply, getLocaleString("toolpanel_name_PendingApply"), getLocaleString("controls_link_enter"),
                 shortcutOf(AutoDriveEditor.Managers.ShortcutManager.ShortcutID.APPLY_CURVE_SHORTCUT), null);
         apply.addActionListener(e -> LinkButton.applyPending());
-        for (JButton b : new JButton[]{reverse, cancel, apply}) b.setRequestFocusEnabled(false);
+        for (JButton b : new JButton[]{reverse, cancel, apply}) {
+            b.setRequestFocusEnabled(false);
+            b.setFont(ToolPanel.textFont());
+        }
+        apply.setFont(ToolPanel.textFont().deriveFont(Font.BOLD));
         putClientProperty("cancelButton", cancel);
         putClientProperty("applyButton", apply);
         JPanel actions = new JPanel(new MigLayout("insets 0, gap 6 0", "push[][]"));

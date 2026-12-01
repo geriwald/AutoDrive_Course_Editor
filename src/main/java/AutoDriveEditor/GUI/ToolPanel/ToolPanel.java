@@ -37,14 +37,16 @@ public class ToolPanel extends JPanel implements Scrollable {
     private String shownToolID = "";
     private final JPanel gesturesBar = new JPanel(new MigLayout("wrap 1, insets 0, gap 0 6", "[grow, fill]"));
     private String shownGestures = "";
+    private JLabel commandsTitle;
     private Consumer<String> controlHandler = HelpPanels::showControl;
 
     public ToolPanel() {
         super(new MigLayout("wrap 1, insets 6 8 8 8, gap 0 6, hidemode 3", "[grow, fill]"));
         stateLine.setVisible(false);
         gesturesBar.setOpaque(false);
-        Font font = nameLabel.getFont();
-        nameLabel.setFont(font.deriveFont(Font.BOLD, font.getSize2D() * 1.2f));
+        // the tool name is 1.2 times the text, as the Help panel's title
+        nameLabel.setFont(textFont().deriveFont(Font.BOLD, textFont().getSize2D() * 1.2f));
+        stateLine.setFont(textFont());
         stateLine.setForeground(UIManager.getColor("Label.disabledForeground"));
         TextPanel.addMessageListener(this::setStateText);
         // follows tool changes
@@ -112,10 +114,11 @@ public class ToolPanel extends JPanel implements Scrollable {
         JPanel heading = new JPanel(new MigLayout("insets 0, gap 4 0", "", "[baseline]"));
         heading.setOpaque(false);
         JLabel title = new JLabel(getLocaleString("toolpanel_commands_title"));
-        title.setFont(title.getFont().deriveFont(Font.BOLD, title.getFont().getSize2D() * 0.9f));
+        title.setFont(textFont().deriveFont(Font.BOLD, textFont().getSize2D() * 0.9f));
+        commandsTitle = title;
         heading.add(title);
         JLabel hint = new JLabel(getLocaleString("toolpanel_commands_hint"));
-        hint.setFont(hint.getFont().deriveFont(hint.getFont().getSize2D() * 0.9f));
+        hint.setFont(textFont().deriveFont(textFont().getSize2D() * 0.9f));
         hint.setForeground(UIManager.getColor("Label.disabledForeground"));
         heading.add(hint);
         gesturesBar.add(heading, "gaptop 2");
@@ -255,6 +258,7 @@ public class ToolPanel extends JPanel implements Scrollable {
         if (!shortcut.isEmpty()) {
             JLabel caption = new JLabel(getLocaleString("toolpanel_shortcut_caption"));
             caption.setForeground(UIManager.getColor("Label.disabledForeground"));
+            caption.setFont(textFont());
             header.add(caption, "aligny center, split 2, gapright 4");
             header.add(new LegendSymbols.KeyCaps(Arrays.asList(shortcut.split("\\s+\\+\\s+"))), "aligny center");
         }
@@ -283,6 +287,13 @@ public class ToolPanel extends JPanel implements Scrollable {
     }
 
     public String getStateText() { return stateLine.getText(); }
+
+    public JComponent getStateLine() { return stateLine; }
+
+    public JLabel getCommandsTitle() { return commandsTitle; }
+
+    /** The Tool panel's text: one step under the editor's, the same as the Help panel's. */
+    public static Font textFont() { return GuidePanel.bodyFont(); }
 
     public JLabel getNameLabel() { return nameLabel; }
 

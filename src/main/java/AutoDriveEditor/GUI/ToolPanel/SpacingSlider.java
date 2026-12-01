@@ -27,18 +27,21 @@ public class SpacingSlider extends JPanel {
     public SpacingSlider() {
         super(new MigLayout("insets 0, gap 6 2", "[" + OptionRow.labelWidth() + ":pref][grow, fill][]"));
         setOpaque(false);
-        add(new JLabel(getLocaleString("toolpanel_spacing_label")));
+        JLabel label = new JLabel(getLocaleString("toolpanel_spacing_label"));
+        label.setFont(ToolPanel.textFont());
+        add(label);
         slider.setOpaque(false);
         slider.setFocusable(false);
         // a tick at every whole metre; the half metres between them stay reachable
         slider.setMajorTickSpacing(NodeSpacing.SLIDER_POSITIONS_PER_METRE);
         slider.setPaintTicks(true);
         add(slider);
-        value.setFont(value.getFont().deriveFont(Font.BOLD));
+        value.setFont(ToolPanel.textFont().deriveFont(Font.BOLD));
         add(value, "wmin 48, wrap");
         hint.setOpaque(false);
         JLabel caption = new JLabel(getLocaleString("toolpanel_shortcut_caption"));
         caption.setForeground(UIManager.getColor("Label.disabledForeground"));
+        caption.setFont(ToolPanel.textFont());
         hint.add(caption);
         hint.add(new GestureGlyph(new GestureRow(GestureRow.Mouse.WHEEL, "controls_link_ctrl_wheel", "Ctrl")));
         add(hint, "skip 1, span 2");
@@ -73,6 +76,8 @@ public class SpacingSlider extends JPanel {
     public JSlider getSlider() { return slider; }
 
     public String getValueText() { return value.getText(); }
+
+    public JLabel getValueLabel() { return value; }
 
     public JComponent getHint() { return hint; }
 }
