@@ -43,6 +43,14 @@ public class SpacingSliderTest {
     }
 
     @Test
+    public void theSliderShowsATickAtEachStop() {
+        javax.swing.JSlider s = new SpacingSlider().getSlider();
+        assertTrue(s.getPaintTicks());
+        assertEquals("one tick per stop", 1, s.getMinorTickSpacing());
+        assertTrue(s.getSnapToTicks());
+    }
+
+    @Test
     public void theLinkToolShowsTheSpacingInTheToolPanel() {
         for (String id : new String[]{"LinkButton"}) {
             assertNotNull(id, SharedToolbar.byId(id).createToolOptions());
