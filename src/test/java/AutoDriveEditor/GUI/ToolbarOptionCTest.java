@@ -90,7 +90,7 @@ public class ToolbarOptionCTest {
     @Test
     public void everyToolbarButtonHasAnEnglishShortLabel() {
         ResourceBundle english = ResourceBundle.getBundle("locale.AutoDriveEditor", Locale.US);
-        assertEquals(28, toolbar.getToolbarButtons().size());
+        assertEquals(25, toolbar.getToolbarButtons().size());
         for (BaseButton b : toolbar.getToolbarButtons()) {
             assertTrue("toolbar_label_" + b.getButtonID(), english.containsKey("toolbar_label_" + b.getButtonID()));
         }
@@ -99,20 +99,9 @@ public class ToolbarOptionCTest {
     @Test
     public void sharedShortcutRowsShowTheCycleInGroupOrder() {
         toolbar.getLabelToggle().doClick();
-        assertTrue(rowText("NormalConnectionButton"), rowText("NormalConnectionButton").contains(">L 1/3<"));
-        assertTrue(rowText("DualConnectionButton"), rowText("DualConnectionButton").contains(">L 2/3<"));
-        assertTrue(rowText("ReverseConnectionButton"), rowText("ReverseConnectionButton").contains(">L 3/3<"));
+        assertTrue(rowText("LinkButton"), rowText("LinkButton").contains(">L<"));
         assertTrue(rowText("NodeButton"), rowText("NodeButton").contains(">N<"));
         assertTrue(rowText("MoveNodeButton"), rowText("MoveNodeButton").contains(">M<"));
-    }
-
-    @Test
-    public void sharedShortcutTooltipExplainsTheCycle() {
-        String tooltip = byId("DualConnectionButton").getButton().getToolTipText();
-        assertTrue(tooltip, tooltip.contains("One-way \u2192 Two-way \u2192 Reverse"));
-        assertTrue(tooltip, tooltip.contains("each further press"));
-        String move = byId("MoveNodeButton").getButton().getToolTipText();
-        assertFalse(move, move.contains("each further press"));
     }
 
     @Test

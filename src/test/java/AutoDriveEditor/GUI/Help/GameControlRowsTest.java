@@ -68,8 +68,6 @@ public class GameControlRowsTest {
 
     @Test
     public void connectionAndNodeToolsHaveTheirGameGestures() {
-        assertNotNull(find(ToolGuides.gameRows("DualConnectionButton"), LEFT_CLICK, "L-Ctrl", "L-Alt"));
-        assertNotNull(find(ToolGuides.gameRows("ReverseConnectionButton"), LEFT_CLICK, "R-Shift"));
         assertNotNull(find(ToolGuides.gameRows("NodeButton"), LEFT_CLICK, "L-Ctrl"));
         assertNotNull(find(ToolGuides.gameRows("DeleteNodeButton"), LEFT_CLICK, "L-Alt"));
         assertNull(find(ToolGuides.gameRows("DeleteNodeButton"), LEFT_CLICK, "L-Shift", "L-Ctrl", "L-Alt"));
@@ -77,7 +75,7 @@ public class GameControlRowsTest {
         assertNotNull(find(ToolGuides.gameRows("MoveNodeButton"), RIGHT_DRAG));
         assertNull(find(ToolGuides.gameRows("MoveNodeButton"), LEFT_DRAG));
         assertEquals("the Select guide keeps to selecting, moving and starting a chain", GameControlRows.selectRows().toString(), ToolGuides.gameRows("MultiSelectButton").toString());
-        assertTrue("no plain click connects any more", ToolGuides.gameRows("NormalConnectionButton").isEmpty());
+        assertTrue("no plain click connects any more", ToolGuides.gameRows("LinkButton").isEmpty());
         assertNotNull(find(ToolGuides.gameRows("DeleteMarkerButton"), RIGHT_CLICK, "L-Alt"));
         assertTrue(ToolGuides.gameRows("BezierCurveButton").isEmpty());
         for (ToolGuides.Guide g : ToolGuides.all()) {

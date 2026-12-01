@@ -33,7 +33,6 @@ public class ShortcutManager {
         NEW_LINEAR_LINE_SHORTCUT("NEW_LINE"),
         NEW_NODE_SHORTCUT("NEW_NODE"),
         FLIP_CONNECTION_SHORTCUT("FLIP_CONNECT"),
-        CYCLE_CONNECTION_TYPE_SHORTCUT("CYCLE_TYPE"),
         CUT_LINK_SHORTCUT("CUT_LINK"),
         FIX_HEIGHT_SHORTCUT("FIX_HEIGHT"),
         ROTATE_NODES_SHORTCUT("ROTATE_NODES"),
@@ -94,7 +93,6 @@ public class ShortcutManager {
         defaultShortcutList.add(new Shortcut(NEW_LINEAR_LINE_SHORTCUT, "panel_config_tab_keybinds_shortcut_linear_line", KeyEvent.VK_L, 0));
         defaultShortcutList.add(new Shortcut(NEW_NODE_SHORTCUT, "panel_config_tab_keybinds_shortcut_new_node", KeyEvent.VK_N, 0));
         defaultShortcutList.add(new Shortcut(FLIP_CONNECTION_SHORTCUT, "panel_config_tab_keybinds_shortcut_flip_connection", KeyEvent.VK_F, 0));
-        defaultShortcutList.add(new Shortcut(CYCLE_CONNECTION_TYPE_SHORTCUT, "panel_config_tab_keybinds_shortcut_cycle_connection_type", KeyEvent.VK_C, 0));
         defaultShortcutList.add(new Shortcut(CUT_LINK_SHORTCUT, "panel_config_tab_keybinds_shortcut_cut_link", KeyEvent.VK_X, 0));
         defaultShortcutList.add(new Shortcut(FIX_HEIGHT_SHORTCUT, "panel_config_tab_keybinds_shortcut_fix_height", KeyEvent.VK_T, 0));
         defaultShortcutList.add(new Shortcut(ROTATE_NODES_SHORTCUT, "panel_config_tab_keybinds_shortcut_rotate_nodes", KeyEvent.VK_R, 0));

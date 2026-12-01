@@ -78,11 +78,10 @@ public class ChangeManagerSelectionTest {
     }
 
     @Test
-    public void flipCycleAndCutChangesDoNotSelectOnUndo() {
-        AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ConnectionTypeCycler.LinkSnapshot links = new AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ConnectionTypeCycler.LinkSnapshot(Collections.emptyList());
+    public void flipCutAndLinkRetypeChangesDoNotSelectOnUndo() {
         AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ConnectionCutter.LinkSnapshot cut = new AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ConnectionCutter.LinkSnapshot(Collections.emptyList());
         assertFalse(new AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.FlipDirectionButton.FlipConnectionChanger(new ArrayList<>()).selectsAffectedNodes());
-        assertFalse(new AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.CycleConnectionTypeButton.CycleConnectionChanger(links, links).selectsAffectedNodes());
+        assertFalse(new AutoDriveEditor.Classes.Links.LinkEdit.Builder().finish().selectsAffectedNodes());
         assertFalse(new AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.CutLinkButton.CutLinkChanger(cut, cut).selectsAffectedNodes());
     }
 

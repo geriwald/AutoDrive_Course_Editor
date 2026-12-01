@@ -1,0 +1,264 @@
+package AutoDriveEditor.GUI;
+
+import AutoDriveEditor.AutoDriveEditor;
+import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
+import AutoDriveEditor.Listeners.MouseListener;
+import AutoDriveEditor.Managers.GameControlsManager;
+import AutoDriveEditor.Managers.MultiSelectManager;
+import AutoDriveEditor.Managers.ShortcutManager.ShortcutID;
+import AutoDriveEditor.RoadNetwork.Connection;
+import AutoDriveEditor.RoadNetwork.LinkKinds;
+import AutoDriveEditor.RoadNetwork.LinkType;
+import AutoDriveEditor.RoadNetwork.MapNode;
+import AutoDriveEditor.RoadNetwork.RoadMap;
+import AutoDriveEditor.XMLConfig.EditorXML;
+import AutoDriveEditor.XMLConfig.ToolSettings;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.InputEvent;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.Arrays;
+
+import static org.junit.Assert.*;
+
+/** The Link tool (spec 3.3, AC4, AC5): links are drawn as pending, written on Apply; idle clicks retype links. */
+public class LinkToolTest {
+
+    private RoadMap savedMap;
+    private boolean savedGrid, savedNodeSnap, savedContinuous;
+    private LinkType savedType;
+    private double savedSpacing;
+    private LinkButton tool;
+    private MouseListener mouse;
+    private MapNode a, b;
+
+    @Before
+    public void setUp() {
+        SharedToolbar.get();
+        savedMap = MapPanel.roadMap;
+        savedGrid = EditorXML.bGridSnapEnabled;
+        savedNodeSnap = EditorXML.bNodeSnapEnabled;
+        savedContinuous = EditorXML.bContinuousConnections;
+        savedType = ToolSettings.getLinkType();
+        savedSpacing = ToolSettings.getSpacing();
+        EditorXML.bGridSnapEnabled = false;
+        EditorXML.bNodeSnapEnabled = false;
+        EditorXML.bContinuousConnections = false;
+        ToolSettings.setSpacing(50);
+        MapImage.pdaImage = new BufferedImage(2048, 2048, BufferedImage.TYPE_INT_RGB);
+        MapPanel.roadMap = new RoadMap();
+        MapPanel.zoomLevel = 4;
+        MapPanel.nodeSizeScaledHalf = 4;
+        MapPanel.stale = true;
+        AutoDriveEditor.changeManager.clear();
+        MultiSelectManager.clearMultiSelection();
+        if (AutoDriveEditor.gameControlsManager == null) AutoDriveEditor.gameControlsManager = new GameControlsManager();
+        mouse = new MouseListener();
+        a = node(1, -20, 0);
+        b = node(2, 20, 0);
+        tool = (LinkButton) SharedToolbar.byId("LinkButton");
+        tool.getButton().setEnabled(true);
+        AutoDriveEditor.buttonManager.makeCurrent(tool.buttonNode);
+    }
+
+    @After
+    public void tearDown() {
+        LinkButton.cancelPending();
+        AutoDriveEditor.buttonManager.deSelectAll();
+        SharedToolbar.reset();
+        MapPanel.roadMap = savedMap;
+        MapImage.pdaImage = null;
+        MapPanel.zoomLevel = 1;
+        EditorXML.bGridSnapEnabled = savedGrid;
+        EditorXML.bNodeSnapEnabled = savedNodeSnap;
+        EditorXML.bContinuousConnections = savedContinuous;
+        ToolSettings.setLinkType(savedType);
+        ToolSettings.setSpacing(savedSpacing);
+        ConnectionSelectBaseButton.connectionsList.clear();
+    }
+
+    private static MapNode node(int id, double x, double z) {
+        MapNode n = new MapNode(id, x, 0, z, MapNode.NODE_FLAG_REGULAR, false);
+        RoadMap.networkNodesList.add(n);
+        return n;
+    }
+
+    private void click(Point p, int button, int mask) {
+        Component c = AutoDriveEditor.getMapPanel();
+        mouse.mouseMoved(new MouseEvent(c, MouseEvent.MOUSE_MOVED, 0, 0, p.x, p.y, 0, false, MouseEvent.NOBUTTON));
+        mouse.mousePressed(new MouseEvent(c, MouseEvent.MOUSE_PRESSED, 0, mask, p.x, p.y, 1, false, button));
+        mouse.mouseReleased(new MouseEvent(c, MouseEvent.MOUSE_RELEASED, 0, 0, p.x, p.y, 1, false, button));
+        mouse.mouseClicked(new MouseEvent(c, MouseEvent.MOUSE_CLICKED, 0, 0, p.x, p.y, 1, false, button));
+    }
+
+    private void leftClick(MapNode n) { leftClickAt(n.x, n.z); }
+
+    private void leftClickAt(double x, double z) {
+        click(MapPanel.worldPosToScreenPos(x, z), MouseEvent.BUTTON1, InputEvent.BUTTON1_DOWN_MASK);
+    }
+
+    private void rightClickAt(double x, double z) {
+        click(MapPanel.worldPosToScreenPos(x, z), MouseEvent.BUTTON3, InputEvent.BUTTON3_DOWN_MASK);
+    }
+
+    @Test
+    public void aLinkBetweenTwoNodesIsPendingUntilApplyThenOneUndoStep() {
+        ToolSettings.setLinkType(LinkType.REVERSE_PLUS_ONE_WAY);
+        leftClick(a);
+        assertTrue(LinkButton.isDrawing());
+        leftClick(b);
+        assertFalse(LinkButton.isDrawing());
+        assertEquals(1, LinkButton.pendingCount());
+        assertTrue("nothing written yet", a.outgoing.isEmpty());
+
+        LinkButton.applyPending();
+        assertEquals(LinkType.REVERSE_PLUS_ONE_WAY, LinkKinds.kindOf(a, b));
+        assertEquals(0, LinkButton.pendingCount());
+        AutoDriveEditor.changeManager.undo();
+        assertTrue(a.outgoing.isEmpty() && b.outgoing.isEmpty());
+    }
+
+    @Test
+    public void aPlainClickOffTheNodesEndsTheLinkWithANewNode() {
+        leftClick(a);
+        leftClickAt(-20, 30);
+        assertEquals(2, RoadMap.networkNodesList.size());
+        LinkButton.applyPending();
+        assertEquals(3, RoadMap.networkNodesList.size());
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(a, RoadMap.networkNodesList.getLast()));
+    }
+
+    @Test
+    public void aClickOnTheEmptyMapStartsALinkFromANewNode() {
+        leftClickAt(0, 30);
+        assertTrue(LinkButton.isDrawing());
+        assertEquals("the start node waits for the link", 2, RoadMap.networkNodesList.size());
+        leftClick(b);
+        LinkButton.applyPending();
+        assertEquals(3, RoadMap.networkNodesList.size());
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(RoadMap.networkNodesList.getLast(), b));
+    }
+
+    @Test
+    public void aClickOnTheStartNodeDropsTheLinkBeingDrawn() {
+        leftClick(a);
+        leftClick(a);
+        assertFalse(LinkButton.isDrawing());
+        assertEquals(0, LinkButton.pendingCount());
+    }
+
+    @Test
+    public void withContinuousTheNextLinkStartsAtTheEndAndAlsoEndsUpPending() {
+        EditorXML.bContinuousConnections = true;
+        leftClick(a);
+        leftClickAt(0, 30);
+        assertTrue(LinkButton.isDrawing());
+        leftClick(b);
+        assertEquals(2, LinkButton.pendingCount());
+        LinkButton.applyPending();
+        MapNode middle = RoadMap.networkNodesList.getLast();
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(a, middle));
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(middle, b));
+    }
+
+    @Test
+    public void anIdleClickOnALinkGivesItThePanelsTypeAsOneUndoStep() {
+        LinkKinds.set(a, b, LinkType.TWO_WAY);
+        ToolSettings.setLinkType(LinkType.ONE_WAY);
+        leftClickAt(15, 0);
+        assertFalse("no link is started", LinkButton.isDrawing());
+        assertEquals("towards the end nearer the click", LinkType.ONE_WAY, LinkKinds.kindOf(a, b));
+        AutoDriveEditor.changeManager.undo();
+        assertEquals(LinkType.TWO_WAY, LinkKinds.kindOf(a, b));
+    }
+
+    @Test
+    public void anAreaGivesEveryLinkItCrossesThePanelsTypeAsOneUndoStep() {
+        MapNode c = node(3, 20, 40);
+        LinkKinds.set(a, b, LinkType.ONE_WAY);
+        LinkKinds.set(b, c, LinkType.ONE_WAY);
+        ToolSettings.setLinkType(LinkType.REVERSE);
+        tool.retype(new ArrayList<>(Arrays.asList(new Connection(a, b, Connection.ConnectionType.REGULAR), new Connection(b, c, Connection.ConnectionType.REGULAR))), 0, 0);
+        assertEquals(LinkType.REVERSE, LinkKinds.kindOf(a, b));
+        assertEquals(LinkType.REVERSE, LinkKinds.kindOf(b, c));
+        AutoDriveEditor.changeManager.undo();
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(a, b));
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(b, c));
+    }
+
+    @Test
+    public void rightClickLadderDropsTheLinkBeingDrawnThenKeepsThePendingLinks() {
+        EditorXML.bContinuousConnections = true;
+        leftClick(a);
+        leftClick(b);
+        assertTrue(LinkButton.isDrawing());
+        rightClickAt(0, 40);
+        assertFalse("the link being drawn is dropped", LinkButton.isDrawing());
+        assertEquals(1, LinkButton.pendingCount());
+        rightClickAt(0, 40);
+        assertEquals("a right click never loses pending links", 1, LinkButton.pendingCount());
+        assertSame(tool, AutoDriveEditor.buttonManager.getCurrentButton());
+        assertTrue(TextPanel.getMessage(), TextPanel.getMessage().contains("pending"));
+    }
+
+    @Test
+    public void escDropsTheLinkBeingDrawnThenCancelsThePendingLinks() {
+        EditorXML.bContinuousConnections = true;
+        leftClick(a);
+        leftClick(b);
+        assertTrue(LinkButton.escape());
+        assertFalse(LinkButton.isDrawing());
+        assertEquals(1, LinkButton.pendingCount());
+        assertTrue(LinkButton.escape());
+        assertEquals(0, LinkButton.pendingCount());
+        assertTrue(a.outgoing.isEmpty());
+    }
+
+    @Test
+    public void pickingAnotherToolAppliesThePendingLinks() {
+        leftClick(a);
+        leftClick(b);
+        AutoDriveEditor.buttonManager.makeCurrent(SharedToolbar.byId("CutLinkButton").buttonNode);
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(a, b));
+    }
+
+    @Test
+    public void lTurnsTheToolOnThenCyclesTheFourLinkTypes() {
+        AutoDriveEditor.buttonManager.deSelectAll();
+        ToolSettings.setLinkType(LinkType.ONE_WAY);
+        Action l = AutoDriveEditor.getMapPanel().getActionMap().get(ShortcutID.NEW_LINEAR_LINE_SHORTCUT);
+        l.actionPerformed(null);
+        assertSame(tool, AutoDriveEditor.buttonManager.getCurrentButton());
+        assertEquals(LinkType.ONE_WAY, ToolSettings.getLinkType());
+        for (LinkType next : new LinkType[]{LinkType.TWO_WAY, LinkType.REVERSE, LinkType.REVERSE_PLUS_ONE_WAY, LinkType.ONE_WAY}) {
+            l.actionPerformed(null);
+            assertEquals(next, ToolSettings.getLinkType());
+        }
+    }
+
+    @Test
+    public void theToolPanelPageChoosesTheTypeAndShowsThePendingLinks() {
+        JComponent page = tool.createToolOptions();
+        java.util.List<JRadioButton> radios = new ArrayList<>();
+        collect(page, JRadioButton.class, radios);
+        // four link types, then Main / Secondary
+        assertEquals(6, radios.size());
+        radios.get(3).doClick();
+        assertEquals(LinkType.REVERSE_PLUS_ONE_WAY, ToolSettings.getLinkType());
+        assertNotNull(page.getClientProperty("pendingLabel"));
+    }
+
+    private static <T> void collect(Container c, Class<T> type, java.util.List<T> into) {
+        for (Component ch : c.getComponents()) {
+            if (type.isInstance(ch)) into.add(type.cast(ch));
+            if (ch instanceof Container) collect((Container) ch, type, into);
+        }
+    }
+}

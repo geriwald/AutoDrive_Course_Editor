@@ -1,7 +1,6 @@
 package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.GUI.Buttons.BaseButton;
-import AutoDriveEditor.GUI.Buttons.LinerLineBaseButton;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -53,15 +52,4 @@ public class ToggleTooltipsTest {
         assertTrue(OFF.matcher(ActionBar.labelsToggle().getToolTipText()).find());
     }
 
-    @Test
-    public void theConnectToolsSayWhichIntermediateNodesTheyAdd() {
-        for (String id : new String[]{"NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton"}) {
-            LinerLineBaseButton b = (LinerLineBaseButton) SharedToolbar.byId(id);
-            b.setIntermediateSecondary(false);
-            assertTrue(id + ": " + b.getToolTip(), b.getToolTip().contains("Intermediate nodes: Main"));
-            b.setIntermediateSecondary(true);
-            assertTrue(id + ": " + b.getToolTip(), b.getToolTip().contains("Intermediate nodes: Secondary"));
-            b.setIntermediateSecondary(false);
-        }
-    }
 }

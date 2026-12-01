@@ -61,11 +61,11 @@ public class KeyBindingRowsTest {
     @Test
     public void linkRowsShareTheLinksGroupWithTheCurves() {
         List<Group> groups = KeyBindingRows.build(Arrays.asList(b("BEZIER_CURVE_SHORTCUT", "B"), b("FLIP_CONNECTION_SHORTCUT", "F"),
-                b("CYCLE_CONNECTION_TYPE_SHORTCUT", "C"), b("CUT_LINK_SHORTCUT", "X"), b("NEW_LINEAR_LINE_SHORTCUT", "L"), b("MOVE_NODE_SHORTCUT", "M")));
+                b("CUT_LINK_SHORTCUT", "X"), b("NEW_LINEAR_LINE_SHORTCUT", "L"), b("MOVE_NODE_SHORTCUT", "M")));
         assertEquals(KeyBindingRows.GROUP_LINKS, groups.get(1).titleKey);
         List<String> ids = new java.util.ArrayList<>();
         for (Binding row : groups.get(1).rows) ids.add(row.id);
-        assertEquals(Arrays.asList("NEW_LINEAR_LINE_SHORTCUT", "CYCLE_CONNECTION_TYPE_SHORTCUT", "FLIP_CONNECTION_SHORTCUT",
+        assertEquals(Arrays.asList("NEW_LINEAR_LINE_SHORTCUT", "FLIP_CONNECTION_SHORTCUT",
                 "CUT_LINK_SHORTCUT", "BEZIER_CURVE_SHORTCUT"), ids);
     }
 

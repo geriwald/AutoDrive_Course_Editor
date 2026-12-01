@@ -24,7 +24,7 @@ public final class NodeSpacing {
      * Decides what the wheel changes.
      *
      * @param modifierDown     the spacing modifier (Ctrl) is held
-     * @param lineInProgress   a linear line has a start node and no end yet
+     * @param lineInProgress   straight links are pending (drawn, not applied yet)
      * @param curveInProgress  a curve preview is being edited
      */
     public static Target decide(boolean modifierDown, boolean lineInProgress, boolean curveInProgress) {

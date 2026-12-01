@@ -2,7 +2,6 @@ package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
-import AutoDriveEditor.GUI.Buttons.LinerLineBaseButton;
 import AutoDriveEditor.GUI.Help.GuidePanel;
 import AutoDriveEditor.GUI.Help.ModeSwitchLine;
 import AutoDriveEditor.GUI.Help.WrappedText;
@@ -40,16 +39,11 @@ public class HelpModesTest {
     @Test
     public void theModedToolsNameTheirModes() {
         SharedToolbar.get();
-        for (String id : new String[]{"MultiSelectButton", "NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton"}) {
+        for (String id : new String[]{"MultiSelectButton"}) {
             BaseButton b = SharedToolbar.byId(id);
             assertNotNull(id, b.modeNames());
             assertEquals(id, 2, b.modeNames().size());
         }
-        LinerLineBaseButton oneWay = (LinerLineBaseButton) SharedToolbar.byId("NormalConnectionButton");
-        oneWay.setIntermediateSecondary(true);
-        assertEquals(1, oneWay.currentMode());
-        oneWay.setIntermediateSecondary(false);
-        assertEquals(0, oneWay.currentMode());
         assertNull(SharedToolbar.byId("DeleteNodeButton").modeNames());
     }
 
@@ -75,7 +69,7 @@ public class HelpModesTest {
 
     @Test
     public void theModeSwitchComesRightUnderTheHeader() {
-        for (String id : new String[]{"MultiSelectButton", "NormalConnectionButton"}) {
+        for (String id : new String[]{"MultiSelectButton"}) {
             for (boolean gameControls : new boolean[]{true, false}) {
                 GuidePanel guide = guideFor(id, gameControls);
                 List<Component> order = new ArrayList<>();

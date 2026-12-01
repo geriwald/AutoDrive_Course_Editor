@@ -20,16 +20,10 @@ public class ToolGuidesTest {
 
     @Test
     public void theNodeToolsHaveAGuide() {
-        for (String id : new String[]{"MoveNodeButton", "NormalConnectionButton", "NodeButton",
+        for (String id : new String[]{"MoveNodeButton", "LinkButton", "NodeButton",
                 "DeleteNodeButton", "HorizontalAlignButton", "AddMarkerButton"}) {
             assertNotNull(id, ToolGuides.forButton(id));
         }
-    }
-
-    @Test
-    public void theCycleToolHasAGuideAndTheGameGesture() {
-        assertNotNull(ToolGuides.forButton("CycleConnectionTypeButton"));
-        assertEquals(ToolGuides.gameRows("FlipDirectionButton"), ToolGuides.gameRows("CycleConnectionTypeButton"));
     }
 
     @Test
@@ -81,14 +75,4 @@ public class ToolGuidesTest {
         }
     }
 
-    @Test
-    public void theConnectToolsShowTheLinePreview() {
-        for (String id : new String[]{"NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton"}) {
-            String steps = EN.getString("help_tool_" + id + "_steps");
-            assertTrue(id, steps.contains("{figure:line_preview}"));
-            // the Normal / Secondary switch is the mode line under the header now, not a step
-            assertFalse(id, steps.contains("Right click the tool button"));
-            assertTrue(id, steps.contains("Settings"));
-        }
-    }
 }

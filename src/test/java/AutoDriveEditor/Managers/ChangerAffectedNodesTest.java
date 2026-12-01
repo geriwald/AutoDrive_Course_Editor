@@ -10,9 +10,7 @@ import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.DeleteMarkerButton.MarkerRemo
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.EditMarkerButton.MarkerEditChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.DeleteNodeButton.DeleteNodeChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ConnectionCutter;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ConnectionTypeCycler;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.CutLinkButton.CutLinkChanger;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.CycleConnectionTypeButton.CycleConnectionChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.FlipDirectionButton.FlipConnectionChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.RotationButton.RotateNodeChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.NodeButton.NodePriorityChanger;
@@ -137,9 +135,11 @@ public class ChangerAffectedNodesTest {
     }
 
     @Test
-    public void cycledConnectionsChangeTheirEnds() {
-        ConnectionTypeCycler.LinkSnapshot links = new ConnectionTypeCycler.LinkSnapshot(Arrays.asList(b, c));
-        assertEquals(set(b, c), set(new CycleConnectionChanger(links, links).getChangedNodes()));
+    public void aLinkEditReportsTheNodesItTouchedAndCreated() {
+        AutoDriveEditor.Classes.Links.LinkEdit.Builder edit = new AutoDriveEditor.Classes.Links.LinkEdit.Builder();
+        edit.touch(b).touch(c);
+        MapNode n = edit.newNode(50, 0, 50, MapNode.NODE_FLAG_REGULAR);
+        assertEquals(set(b, c, n), set(edit.finish().getChangedNodes()));
     }
 
     @Test

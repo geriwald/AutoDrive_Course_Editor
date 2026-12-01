@@ -1,7 +1,7 @@
 package AutoDriveEditor.Listeners;
 
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
-import AutoDriveEditor.GUI.Buttons.LinerLineBaseButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.GUI.MapPanel;
 import AutoDriveEditor.GUI.SpacingOverlay;
 import AutoDriveEditor.Managers.MultiSelectManager;
@@ -234,19 +234,15 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
      * Returns true when the event was consumed.
      */
     private boolean adjustNodeSpacing(MouseWheelEvent e) {
+        // while drawing to the end node the wheel zooms; once links are pending it sets their spacing
         NodeSpacing.Target target = NodeSpacing.decide(e.isControlDown(),
-                LinerLineBaseButton.isLineInProgress(), curveManager.isCurvePreviewCreated());
+                LinkButton.hasPendingLinks(), curveManager.isCurvePreviewCreated());
         int rotation = e.getWheelRotation();
         if (target == NodeSpacing.Target.NONE || rotation == 0) return false;
+        if (target == NodeSpacing.Target.CURVE && curveManager.getCurrentCurve() == null) return false;
         // through ToolSettings, so the Tool panel's spacing slider follows
-        if (target == NodeSpacing.Target.LINE) {
-            ToolSettings.setSpacing(NodeSpacing.adjust(ToolSettings.getSpacing(), rotation));
-            LinerLineBaseButton.refreshLinePreview();
-        } else {
-            if (curveManager.getCurrentCurve() == null) return false;
-            ToolSettings.setSpacing(NodeSpacing.adjust(ToolSettings.getSpacing(), rotation));
-            curveManager.updateAllCurves();
-        }
+        ToolSettings.setSpacing(NodeSpacing.adjust(ToolSettings.getSpacing(), rotation));
+        if (target == NodeSpacing.Target.CURVE) curveManager.updateAllCurves();
         // the spacing label shows for a moment after the change, for lines and curves alike
         SpacingOverlay.flash();
         getMapPanel().repaint();

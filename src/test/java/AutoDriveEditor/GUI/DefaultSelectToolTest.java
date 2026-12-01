@@ -34,7 +34,7 @@ public class DefaultSelectToolTest {
 
     @Test
     public void turningAToolOffFallsBackToSelect() {
-        BaseButton line = SharedToolbar.byId("NormalConnectionButton");
+        BaseButton line = SharedToolbar.byId("LinkButton");
         line.getButton().doClick();
         assertSame(line, buttonManager.getCurrentButton());
         line.getButton().doClick();

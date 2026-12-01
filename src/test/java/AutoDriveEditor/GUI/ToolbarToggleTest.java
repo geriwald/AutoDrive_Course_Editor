@@ -60,7 +60,7 @@ public class ToolbarToggleTest {
     @Test
     public void pressingTheShortcutOfTheActiveToolTurnsItOff() {
         for (Object[] tool : new Object[][]{
-                {FLIP_CONNECTION_SHORTCUT, "FlipDirectionButton"}, {CYCLE_CONNECTION_TYPE_SHORTCUT, "CycleConnectionTypeButton"}, {CUT_LINK_SHORTCUT, "CutLinkButton"},
+                {FLIP_CONNECTION_SHORTCUT, "FlipDirectionButton"}, {CUT_LINK_SHORTCUT, "CutLinkButton"},
                 {ROTATE_NODES_SHORTCUT, "RotateButton"}, {BEZIER_CURVE_SHORTCUT, "BezierCurveButton"},
                 {ALIGN_NODES_HORIZONTALLY_SHORTCUT, "HorizontalAlignButton"}, {ALIGN_NODES_VERTICALLY_SHORTCUT, "VerticalAlignButton"},
                 {ALIGN_NODES_ON_LINE_SHORTCUT, "LineAlignButton"}, {DISTRIBUTE_NODES_EVENLY_SHORTCUT, "DistributeEvenlyButton"}}) {
@@ -69,15 +69,6 @@ public class ToolbarToggleTest {
             press((ShortcutID) tool[0]);
             assertNull(tool[1].toString(), buttonManager.getCurrentButton());
         }
-    }
-
-    @Test
-    public void sharedShortcutsKeepCyclingTheirGroup() {
-        buttonManager.deSelectAll();
-        press(NEW_LINEAR_LINE_SHORTCUT);
-        assertSame(SharedToolbar.byId("NormalConnectionButton"), buttonManager.getCurrentButton());
-        press(NEW_LINEAR_LINE_SHORTCUT);
-        assertSame(SharedToolbar.byId("DualConnectionButton"), buttonManager.getCurrentButton());
     }
 
     @Test
@@ -103,14 +94,6 @@ public class ToolbarToggleTest {
         assertTrue(tooltip, tooltip.contains("Delete / Backspace"));
         // the labelled row is too narrow for both keys
         assertEquals("Del", SharedToolbar.byId("DeleteNodeButton").getRowShortcut());
-    }
-
-    @Test
-    public void cycleTypeShortcutIsCAndShows() {
-        assertEquals(java.awt.event.KeyEvent.VK_C, AutoDriveEditor.Managers.ShortcutManager.getDefaultShortcutByName("CYCLE_TYPE").getKeyCode());
-        String tooltip = SharedToolbar.byId("CycleConnectionTypeButton").getButton().getToolTipText();
-        assertTrue(tooltip, tooltip.contains("Shortcut") && tooltip.contains(">C<"));
-        assertEquals("C", SharedToolbar.byId("CycleConnectionTypeButton").getRowShortcut());
     }
 
 }

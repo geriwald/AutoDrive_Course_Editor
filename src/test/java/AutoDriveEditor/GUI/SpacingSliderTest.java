@@ -43,8 +43,8 @@ public class SpacingSliderTest {
     }
 
     @Test
-    public void theLineAndCurveToolsShowTheSpacingInTheToolPanel() {
-        for (String id : new String[]{"NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton", "BezierCurveButton"}) {
+    public void theLinkAndCurveToolsShowTheSpacingInTheToolPanel() {
+        for (String id : new String[]{"LinkButton", "BezierCurveButton"}) {
             assertNotNull(id, SharedToolbar.byId(id).createToolOptions());
         }
     }

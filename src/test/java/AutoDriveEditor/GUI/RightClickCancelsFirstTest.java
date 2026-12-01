@@ -1,7 +1,7 @@
 package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.AutoDriveEditor;
-import AutoDriveEditor.GUI.Buttons.LinerLineBaseButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.Listeners.MouseListener;
 import AutoDriveEditor.Managers.ButtonManager;
 import AutoDriveEditor.Managers.GameControlsManager;
@@ -96,20 +96,20 @@ public class RightClickCancelsFirstTest {
     }
 
     private void lineCancelledThenSelect(boolean gameControls, boolean middleMouseMove) {
-        use("NormalConnectionButton", gameControls, middleMouseMove);
+        use("LinkButton", gameControls, middleMouseMove);
         leftClick(a);
-        assertTrue("the line has its start node", LinerLineBaseButton.isLineInProgress());
+        assertTrue("the link has its start node", LinkButton.isDrawing());
 
         rightClickOffNodes();
-        assertFalse("the first right click cancels the line", LinerLineBaseButton.isLineInProgress());
-        assertEquals("the first right click keeps the tool", "NormalConnectionButton", currentTool());
+        assertFalse("the first right click drops the link", LinkButton.isDrawing());
+        assertEquals("the first right click keeps the tool", "LinkButton", currentTool());
 
         leftClick(a);
-        assertTrue("the tool can start another line", LinerLineBaseButton.isLineInProgress());
+        assertTrue("the tool can start another link", LinkButton.isDrawing());
         rightClickOffNodes();
         rightClickOffNodes();
         assertEquals("the second right click returns to Select only in game-controls mode",
-                gameControls ? "MultiSelectButton" : "NormalConnectionButton", currentTool());
+                gameControls ? "MultiSelectButton" : "LinkButton", currentTool());
     }
 
     @Test
@@ -150,8 +150,8 @@ public class RightClickCancelsFirstTest {
     }
 
     @Test
-    public void cutFlipAndCycleReturnAtOnceAndKeepTheirSelection() {
-        for (String id : new String[]{"CutLinkButton", "FlipDirectionButton", "CycleConnectionTypeButton"}) {
+    public void cutAndFlipReturnAtOnceAndKeepTheirSelection() {
+        for (String id : new String[]{"CutLinkButton", "FlipDirectionButton"}) {
             for (boolean middle : new boolean[]{false, true}) {
                 use(id, true, middle);
                 MultiSelectManager.clearMultiSelection();
@@ -166,7 +166,7 @@ public class RightClickCancelsFirstTest {
     @Test
     public void anIdleToolReturnsAtOnce() {
         for (boolean middle : new boolean[]{false, true}) {
-            use("NormalConnectionButton", true, middle);
+            use("LinkButton", true, middle);
             rightClickOffNodes();
             assertEquals("MultiSelectButton", currentTool());
         }

@@ -115,16 +115,6 @@ public class ActionsKeepSelectionTest {
     }
 
     @Test
-    public void cycleTypeLeavesTheSelectionUnchanged() {
-        MapNode.addConnection(new Connection(a, b, Connection.ConnectionType.REGULAR));
-        ConnectionSelectBaseButton.connectionsList.add(new Connection(a, b, Connection.ConnectionType.REGULAR));
-        select(far);
-        SharedToolbar.byId("CycleConnectionTypeButton").mouseReleased(release());
-        assertSelected(far);
-        assertTrue(RoadMap.isDual(a, b));
-    }
-
-    @Test
     public void cutLeavesTheSelectionUnchanged() {
         MapNode.addConnection(new Connection(a, b, Connection.ConnectionType.REGULAR));
         ConnectionSelectBaseButton.connectionsList.add(new Connection(a, b, Connection.ConnectionType.REGULAR));

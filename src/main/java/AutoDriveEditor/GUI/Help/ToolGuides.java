@@ -23,9 +23,8 @@ public final class ToolGuides {
 
     private static final Map<String, Guide> GUIDES = new LinkedHashMap<>();
     static {
-        for (String id : new String[]{"MoveNodeButton", "NormalConnectionButton", "DualConnectionButton",
-                "ReverseConnectionButton", "NodeButton",
-                "FlipDirectionButton", "CutLinkButton", "CycleConnectionTypeButton", "RotateButton", "MergeNodesButton", "DeleteNodeButton", "BezierCurveButton", "AddMarkerButton",
+        for (String id : new String[]{"MoveNodeButton", "LinkButton", "NodeButton",
+                "FlipDirectionButton", "CutLinkButton", "RotateButton", "MergeNodesButton", "DeleteNodeButton", "BezierCurveButton", "AddMarkerButton",
                 "EditMarkerButton", "DeleteMarkerButton", "HorizontalAlignButton", "VerticalAlignButton",
                 "DepthAlignButton", "FixHeightButton", "EditLocationButton", "MultiSelectButton", "LineAlignButton", "DistributeEvenlyButton"}) {
             GUIDES.put(id, new Guide(id));
@@ -56,10 +55,6 @@ public final class ToolGuides {
                 new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_game_right_drag_node"),
                 new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_game_shift_drag_node", shift),
                 new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_game_alt_drag_node", alt)));
-        GAME_ROWS.put("DualConnectionButton", Collections.singletonList(
-                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_connect_keys", ctrl, alt)));
-        GAME_ROWS.put("ReverseConnectionButton", Collections.singletonList(
-                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_connect_keys", rShift)));
         GAME_ROWS.put("NodeButton", Arrays.asList(
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_node", ctrl),
                 new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_subprio", ctrl, shift),

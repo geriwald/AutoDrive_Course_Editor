@@ -23,8 +23,7 @@ public class ToolbarNodesOrderTest {
 
     // everything about links: draw them, fix them, then curves
     private static final List<String> LINKS_ORDER = Arrays.asList(
-            "NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton",
-            "CycleConnectionTypeButton", "FlipDirectionButton", "CutLinkButton", "BezierCurveButton");
+            "LinkButton", "FlipDirectionButton", "CutLinkButton", "BezierCurveButton");
 
     private JPanel nodePanel;
 
@@ -63,7 +62,7 @@ public class ToolbarNodesOrderTest {
 
     @Test
     public void linksHaveTheirOwnGroupWithTheCurves() {
-        JPanel links = (JPanel) SharedToolbar.byId("NormalConnectionButton").getButton().getParent();
+        JPanel links = (JPanel) SharedToolbar.byId("LinkButton").getButton().getParent();
         assertNotSame(nodePanel, links);
         assertEquals(LINKS_ORDER, panelOrder(links));
     }

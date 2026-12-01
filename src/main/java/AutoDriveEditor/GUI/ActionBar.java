@@ -142,6 +142,11 @@ public class ActionBar extends JPanel {
     /** The Action Bar buttons, for the tests. */
     static List<BaseButton> barButtons() { return instance.barButtons; }
 
+    /** Every bar button shows its setting again, after a setting changed elsewhere (the Tool panel). */
+    public static void refreshAllStates() {
+        if (instance != null) for (BaseButton b : instance.barButtons) b.refreshState();
+    }
+
     static JToggleButton labelsToggle() { return instance.labelsToggle; }
 
     public static void setLabelsShown(boolean shown) {

@@ -1,7 +1,6 @@
 package AutoDriveEditor.GUI.ToolPanel;
 
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
-import AutoDriveEditor.GUI.Buttons.LinerLineBaseButton;
 import AutoDriveEditor.XMLConfig.ToolSettings;
 import net.miginfocom.swing.MigLayout;
 
@@ -58,7 +57,6 @@ public class SpacingSlider extends JPanel {
 
     // a line or curve being edited re-spreads its nodes at once
     private static void refreshPreviews() {
-        LinerLineBaseButton.refreshLinePreview();
         if (curveManager != null && curveManager.getCurrentCurve() != null) curveManager.updateAllCurves();
         if (AutoDriveEditor.AutoDriveEditor.editor != null) AutoDriveEditor.AutoDriveEditor.getMapPanel().repaint();
     }

@@ -85,10 +85,7 @@ public class Toolbar extends JPanel {
         //
 
         JPanel linksPanel = addButtonPanel("toolbar_links");
-        addToolbarButton(new NormalConnectionButton(linksPanel));
-        addToolbarButton(new DualConnectionButton(linksPanel));
-        addToolbarButton(new ReverseConnectionButton(linksPanel));
-        addToolbarButton(new CycleConnectionTypeButton(linksPanel));
+        addToolbarButton(new LinkButton(linksPanel));
         addToolbarButton(new FlipDirectionButton(linksPanel));
         addToolbarButton(new CutLinkButton(linksPanel));
         addToolbarButton(new BezierCurveButton(linksPanel));

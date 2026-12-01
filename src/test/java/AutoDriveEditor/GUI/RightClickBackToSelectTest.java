@@ -50,9 +50,9 @@ public class RightClickBackToSelectTest {
     }
 
     @Test
-    public void cutFlipAndCycleReturnEvenWithTheSelectionTheyLeft() {
+    public void cutAndFlipReturnEvenWithTheSelectionTheyLeft() {
         MultiSelectManager.addToMultiSelectList(new MapNode(1, 0, 0, 0, MapNode.NODE_FLAG_REGULAR, false));
-        for (String id : new String[]{"CutLinkButton", "FlipDirectionButton", "CycleConnectionTypeButton"}) {
+        for (String id : new String[]{"CutLinkButton", "FlipDirectionButton"}) {
             assertTrue(id, rightClickReturnsToSelect(id));
         }
     }
