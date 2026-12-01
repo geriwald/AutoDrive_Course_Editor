@@ -504,8 +504,10 @@ drawable but not creatable combination; the Link tool overwrites it like any oth
 - Body: the tool's page (5.2). A tool provides its page through a new `BaseButton` hook,
   `JComponent createToolOptions()` (null for no options). The page shows the live state line
   that today goes to the text panel infotext, such as "Pick the end node".
-- Footer, the same for every tool, one dim line: "Right click or Esc cancels what is in
-  progress; again: Select tool." This is the only place in the interface that states the rule.
+- Footer (amended 2026-12-01, Géraud): no sentence. Under a separator line, the gestures
+  available in the tool's **current state** (`ToolControls.available()`), as glyphs only (keys
+  and mouse, no text). A click on one opens the Help panel if hidden and highlights its row of
+  the Controls table (section 8). The header shows "Shortcut:" before the shortcut key cap.
 - Without a current tool (only during start-up and on the start page) the panel is hidden.
 
 ### 5.2 Page per tool
@@ -652,7 +654,8 @@ user who chooses Secondary sees it in both tools (Q6).
   Align, Spread, Fix height, Edit location / display; no button carries a mode triangle and no
   right click on a toolbar button does anything.
 - AC2 The Tool panel docks at the top of the right column above Help on a fresh profile, shows
-  the current tool's icon, name and shortcut, and its footer states the cancel rule. It floats,
+  the current tool's icon, name and shortcut, and its footer shows the gestures of the tool's
+  current state. It floats,
   docks, and is listed in the View menu.
 - AC3 Node tool: a click on the map makes a node of the panel's type; a click on a node gives
   it that type (one undo step); a click on a link inserts a node of that type; an area drag
