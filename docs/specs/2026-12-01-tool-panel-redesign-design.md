@@ -434,6 +434,12 @@ Cancel (Q17).
 | The user picks another tool while links are pending | The pending paths are applied first, as one undo step (Q19). |
 | Save while links are pending | They are applied first, then the file is saved. |
 | A pending path's existing end node is deleted meanwhile | Impossible: deleting needs another tool, which applies the set first. |
+| Left drag on an end of a pending path (amended 2026-12-01) | Moves that end, live: spacing, turn badges, the slowest-speed line and a curve's default handles follow (handles the user moved stay). Hit order under the pointer: curve handle, then path end, then the tool's click (a press that does not move stays a click: it starts or ends a path there). Hovered or dragged, the end shows a ring in the hovered-handle colour and the move cursor. |
+| The dragged end is a new node (PendingNode) | It is placed like a click: grid snapping, node snapping and acquisition, Alt places freely; its height comes from the heightmap on Apply. Every pending path that shares it follows, and so does the path being drawn from it. |
+| The dragged end is an existing node | The end detaches; the node never moves. Every pending path that ends on that node, and the path being drawn from it, follow the drag together. Released over another node: the end attaches to it. Released elsewhere: a new node at the pointer. Released on the original node: nothing changes. A right drag on that node still moves the node (section 6.2). |
+| An end dropped on a node, a pending new end or a link | As a click there: it attaches to the node or shares that new end (a PendingNode no path uses any more disappears); on a link it is inserted on Apply (Q2). |
+| An end dropped on the other end of its own path | That path is dropped. Two paths that end up between the same two nodes: the later one is kept, as when drawn. |
+| Undo of an end drag | None while pending (Undo is disabled then); Apply writes the final geometry as one undo step; Esc / Cancel drops everything. |
 
 ## 4. Reverse + one-way: data model and every place it touches
 
@@ -591,6 +597,7 @@ being edited) and W2 (Node tool), each above the Help panel.
 | Right drag on a node | Move the node, or the selection it belongs to; Shift keeps the height, Alt places freely; node snapping applies |
 | Right drag elsewhere | Pan (with "Pan with the middle button": area selection) |
 | Left or right drag on a curve control point | Move it |
+| Left drag on an end of a pending path (Link tool) | Move that end (section 3.5); a curve handle on the same spot wins |
 | Middle drag | Pan when "Pan with the middle button" is on |
 | Right click, Esc | Section 6.1 |
 | Wheel / Ctrl + wheel | Zoom / node spacing (Link tool) |
