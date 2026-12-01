@@ -27,7 +27,7 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleStringOrEnglish;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogGUIInfoMenu.bDebugLogGUIInfo;
-import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
+import static AutoDriveEditor.GUI.TextPanel.showToolState;
 import static AutoDriveEditor.Managers.ButtonManager.*;
 import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_REGULAR;
 import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_SUBPRIO;
@@ -215,7 +215,7 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
     public void setSelected(boolean selected) {
         if (!buttonNode.buttonInterface.ignoreButtonDeselect()) {
             button.setSelected(selected);
-            if (selected) showInTextArea(buttonNode.buttonInterface.getInfoText(), true, false);
+            if (selected) showToolState(buttonNode.buttonInterface.getInfoText());
             if (bDebugLogGUIInfo) LOG.info("## BaseButton.setSelected() ## setSelected: button {} ( {} )",buttonNode.buttonInterface.getButtonID(), selected);
         } else {
             if (bDebugLogGUIInfo) LOG.info("## BaseButton.setSelected() ## ignoring deselect for {}", buttonNode.buttonInterface.getButtonID());

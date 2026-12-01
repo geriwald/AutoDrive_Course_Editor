@@ -17,7 +17,7 @@ public class TextPanel extends JPanel {
     private static final StringBuilder message = new StringBuilder();
     private static final java.util.List<java.util.function.Consumer<String>> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
 
-    /** Hears every new message text, e.g. the Tool panel's state line. */
+    /** Hears the current tool's live state (see {@link #showToolState}), e.g. the Tool panel's state line. */
     public static void addMessageListener(java.util.function.Consumer<String> listener) { listeners.add(listener); }
 
     public TextPanel() {
@@ -43,6 +43,16 @@ public class TextPanel extends JPanel {
     /** @return the plain text of the message lines */
     public static String getMessage() { return message.toString(); }
 
+    /**
+     * Shows the current tool's live state ("Pick the end node", "2 pending links...") in the text panel
+     * and in the Tool panel's state line.
+     */
+    public static void showToolState(String text) {
+        showInTextArea(text, true, false);
+        for (java.util.function.Consumer<String> l : listeners) l.accept(text);
+    }
+
+    /** Shows a message in the text panel only: status, results and errors that are not the current tool's state. */
     public static void showInTextArea(String text, boolean clearAll, boolean outputToLogFile) {
         if (clearAll) message.setLength(0);
         if (outputToLogFile) LOG.info(text);
@@ -51,6 +61,5 @@ public class TextPanel extends JPanel {
         String html = "<html>" + message.toString().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>") + "</html>";
         textArea.setText(ControlText.toHtml(html));
         textArea.setCaretPosition(0);
-        for (java.util.function.Consumer<String> l : listeners) l.accept(message.toString());
     }
 }

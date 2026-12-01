@@ -23,7 +23,7 @@ import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogUndoRedoMenu.bDebugLogUndoRedoInfo;
-import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
+import static AutoDriveEditor.GUI.TextPanel.showToolState;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.Managers.MultiSelectManager.multiSelectList;
@@ -95,7 +95,7 @@ public final class RotationButton extends BaseButton {
     public void setSelected(boolean selected) {
         if (selected) {
             button.setSelected(true);
-            showInTextArea(getInfoText(), true, false);
+            showToolState(getInfoText());
             if (!multiSelectList.isEmpty()) updateSelection();
             getMapPanel().repaint();
         } else {

@@ -68,10 +68,23 @@ public class ToolPanelTest {
     }
 
     @Test
-    public void theStateLineFollowsTheToolMessages() {
+    public void theStateLineShowsTheInstructionsOfTheToolJustSelected() {
         ToolPanel panel = panelFor("CutLinkButton");
-        TextPanel.showInTextArea("Pick the end node", true, false);
-        assertEquals("Pick the end node", panel.getStateText());
+        BaseButton tool = SharedToolbar.byId("CutLinkButton");
+        tool.setSelected(true);
+        assertFalse(tool.getInfoText().isEmpty());
+        assertEquals(tool.getInfoText(), panel.getStateText());
+    }
+
+    @Test
+    public void globalMessagesStayInTheTextPanelAndLeaveTheStateLineAlone() {
+        ToolPanel panel = panelFor("CutLinkButton");
+        BaseButton tool = SharedToolbar.byId("CutLinkButton");
+        tool.setSelected(true);
+        String scan = "Network scan completed, Checked 14012 Roadmap nodes --- Found 51 nodes overlapping --- Time Taken 38.67ms";
+        TextPanel.showInTextArea(scan, true, true);
+        assertEquals("the text panel shows the scan result", scan, TextPanel.getMessage());
+        assertEquals("the Tool panel keeps the tool's own state", tool.getInfoText(), panel.getStateText());
     }
 
     @Test

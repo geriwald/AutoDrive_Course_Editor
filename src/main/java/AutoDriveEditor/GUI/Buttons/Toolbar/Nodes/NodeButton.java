@@ -21,7 +21,7 @@ import static AutoDriveEditor.AutoDriveEditor.changeManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.GUI.MapPanel.isStale;
 import static AutoDriveEditor.GUI.MapPanel.setStale;
-import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
+import static AutoDriveEditor.GUI.TextPanel.showToolState;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
@@ -87,7 +87,7 @@ public class NodeButton extends AddNodeBaseButton {
     @Override
     protected void switchMode() {
         ToolSettings.setNodeType(ToolSettings.getNodeType() == NodeType.MAIN ? NodeType.SECONDARY : NodeType.MAIN);
-        if (button.isSelected()) showInTextArea(getInfoText(), true, false);
+        if (button.isSelected()) showToolState(getInfoText());
         getMapPanel().repaint();
     }
 
@@ -100,7 +100,7 @@ public class NodeButton extends AddNodeBaseButton {
         List<MapNode> one = new ArrayList<>();
         one.add(node);
         if (retype(one).isEmpty()) {
-            showInTextArea(getLocaleString("toolbar_nodes_node_already_infotext").replace("{type}", typeName()), true, false);
+            showToolState(getLocaleString("toolbar_nodes_node_already_infotext").replace("{type}", typeName()));
         }
         return true;
     }

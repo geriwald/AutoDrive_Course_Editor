@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI;
 
+import AutoDriveEditor.GUI.ToolPanel.ToolPanel;
 import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
@@ -206,6 +207,19 @@ public class LinkToolTest {
         assertEquals("a right click never loses pending links", 1, LinkButton.pendingCount());
         assertSame(tool, AutoDriveEditor.buttonManager.getCurrentButton());
         assertTrue(TextPanel.getMessage(), TextPanel.getMessage().contains("pending"));
+    }
+
+    @Test
+    public void thePendingLinksHintIsTheToolPanelStateLine() {
+        ToolPanel panel = new ToolPanel();
+        EditorXML.bContinuousConnections = true;
+        leftClick(a);
+        leftClick(b);
+        rightClickAt(0, 40);
+        rightClickAt(0, 40);
+        assertTrue(panel.getStateText(), panel.getStateText().contains("pending"));
+        TextPanel.showInTextArea("Network scan completed", true, true);
+        assertTrue("a global message does not replace the tool state: " + panel.getStateText(), panel.getStateText().contains("pending"));
     }
 
     @Test

@@ -34,7 +34,7 @@ import static AutoDriveEditor.Classes.Util_Classes.GUIUtils.makeRadioButton;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogCurveInfoMenu.bDebugLogCurveInfo;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogGUIInfoMenu.bDebugLogGUIInfo;
-import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
+import static AutoDriveEditor.GUI.TextPanel.showToolState;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_REGULAR;
@@ -302,12 +302,12 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
 
     private void applyCurve() {
         curveManager.commitActiveCurve();
-        showInTextArea(getLocaleString("toolbar_curves_complete"), true, false);
+        showToolState(getLocaleString("toolbar_curves_complete"));
     }
 
     private void cancelCurve() {
         curveManager.cancelActiveCurve();
-        showInTextArea(getLocaleString("toolbar_curves_canceled"), true, false);
+        showToolState(getLocaleString("toolbar_curves_canceled"));
     }
 
     @Override

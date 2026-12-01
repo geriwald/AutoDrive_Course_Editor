@@ -26,7 +26,7 @@ import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogMarkerInfoMenu.bDebugLogMarkerInfo;
-import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
+import static AutoDriveEditor.GUI.TextPanel.showToolState;
 import static AutoDriveEditor.Listeners.MouseListener.currentMouseX;
 import static AutoDriveEditor.Listeners.MouseListener.currentMouseY;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
@@ -76,7 +76,8 @@ public class AddMarkerButton extends MarkerBaseButton {
             MapNode selectedNode = getNodeAtScreenPosition(e.getX(), e.getY());
             if (selectedNode != null) {
                 if (selectedNode.hasMapMarker()) {
-                    showInTextArea(getLocaleString("toolbar_markers_exists_infotext"), true, true);
+                    LOG.info(getLocaleString("toolbar_markers_exists_infotext"));
+                    showToolState(getLocaleString("toolbar_markers_exists_infotext"));
                 } else {
                     showNewMarkerDialog(selectedNode);
                 }

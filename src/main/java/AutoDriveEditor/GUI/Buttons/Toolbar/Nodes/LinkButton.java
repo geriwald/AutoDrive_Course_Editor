@@ -29,7 +29,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.GUI.MapPanel.*;
-import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
+import static AutoDriveEditor.GUI.TextPanel.showToolState;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.Managers.MultiSelectManager.releaseEndedAreaSelection;
@@ -159,7 +159,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
                 @Override
                 public void actionPerformed(ActionEvent e) {
                     bContinuousConnections = !bContinuousConnections;
-                    showInTextArea(getLocaleString(bContinuousConnections ? "toolpanel_continuous_on" : "toolpanel_continuous_off"), true, false);
+                    showToolState(getLocaleString(bContinuousConnections ? "toolpanel_continuous_on" : "toolpanel_continuous_off"));
                     pendingChanged();
                 }
             }, getMapPanel());
@@ -182,7 +182,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
                     ToolSettings.setShape(shape);
                     if (!on) buttonManager.makeCurrent(buttonNode);
                 }
-                showInTextArea(getInfoText(), true, false);
+                showToolState(getInfoText());
             }
         };
         registerShortcut(this, key, action, getMapPanel());
@@ -225,7 +225,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
         changeManager.addChangeable(edit);
         for (MapNode n : edit.getCreatedNodes()) checkAreaForNodeOverlap(n);
         setStale(true);
-        showInTextArea(getLocaleString("toolbar_link_applied_infotext"), true, false);
+        showToolState(getLocaleString("toolbar_link_applied_infotext"));
         pendingChanged();
     }
 
@@ -248,7 +248,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
         }
         if (!pending.isEmpty()) {
             cancelPending();
-            showInTextArea(getLocaleString("toolbar_link_cancelled_infotext"), true, false);
+            showToolState(getLocaleString("toolbar_link_cancelled_infotext"));
             return true;
         }
         return false;
@@ -257,7 +257,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
     private static void dropDrawing() {
         drawStart = null;
         pointerEnd = null;
-        showInTextArea(getLocaleString("toolbar_link_dropped_infotext"), true, false);
+        showToolState(getLocaleString("toolbar_link_dropped_infotext"));
         pendingChanged();
     }
 
@@ -267,7 +267,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
 
     @Override
     public void onButtonSelect() {
-        showInTextArea(getInfoText(), true, false);
+        showToolState(getInfoText());
     }
 
     @Override
@@ -305,7 +305,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
         if (drawStart != null) {
             dropDrawing();
         } else if (!pending.isEmpty()) {
-            showInTextArea(getLocaleString("toolbar_link_pending_hint").replace("{n}", String.valueOf(pending.size())), true, false);
+            showToolState(getLocaleString("toolbar_link_pending_hint").replace("{n}", String.valueOf(pending.size())));
         }
     }
 
@@ -335,7 +335,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
             }
             drawStart = start;
             pointerEnd = null;
-            showInTextArea(getLocaleString("toolbar_link_pick_end_infotext"), true, false);
+            showToolState(getLocaleString("toolbar_link_pick_end_infotext"));
             pendingChanged();
         } else {
             LinkEnd end = endAt(e);
@@ -346,7 +346,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
             pending.add(new PendingLink(drawStart, end));
             drawStart = bContinuousConnections ? end : null;
             pointerEnd = null;
-            showInTextArea(getLocaleString("toolbar_link_pending_infotext").replace("{n}", String.valueOf(pending.size())), true, false);
+            showToolState(getLocaleString("toolbar_link_pending_infotext").replace("{n}", String.valueOf(pending.size())));
             pendingChanged();
         }
     }
@@ -390,7 +390,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
         }
         LinkEdit result = edit.finish();
         if (result.isEmpty()) {
-            showInTextArea(getLocaleString("toolbar_link_same_type_infotext"), true, false);
+            showToolState(getLocaleString("toolbar_link_same_type_infotext"));
             return;
         }
         changeManager.addChangeable(result);

@@ -18,7 +18,7 @@ import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.Classes.Util_Classes.MathUtils.roundUpDoubleToDecimalPlaces;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogLinearLineInfoMenu.bDebugLogLinearlineInfo;
-import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
+import static AutoDriveEditor.GUI.TextPanel.showToolState;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_REGULAR;
@@ -64,7 +64,7 @@ public class RoadConnection extends BaseButton {
     public void setSelected(boolean selected) {
         if (selected) {
             button.setSelected(true);
-            showInTextArea(getInfoText(), true, false);
+            showToolState(getInfoText());
         } else {
             button.setSelected(false);
             if (isLinePreviewCreated) {
@@ -87,7 +87,7 @@ public class RoadConnection extends BaseButton {
 //                    primaryLinearLine = new LinearLine(startNode, e.getX(), e.getY()/*, nodeFlag, connectionType*/);
 //                    isLinePreviewCreated = true;
 //                    if (bDebugLogLinearlineInfo) LOG.info("## RoadConnection Debug ## created primary linear line starting at x={},y={},z={} : ending a mouse pointer x={},y={}",startNode.x, startNode.y, startNode.z, e.getX(), e.getY());
-//                    showInTextArea(getLocaleString("toolbar_nodes_connection_started_infotext"), true, false);
+//                    showToolState(getLocaleString("toolbar_nodes_connection_started_infotext"));
 //                    LOG.info("## RoadConnection Debug ## primary linear line = {}", primaryLinearLine);
 
                     // create secondary Linear Line
@@ -107,7 +107,7 @@ public class RoadConnection extends BaseButton {
                 startNode = null;
                 isLinePreviewCreated = false;
                 if (bDebugLogLinearlineInfo) LOG.info("## RoadConnection Debug ## canceling primary and secondary linear lines");
-                showInTextArea("Road connection Cancelled", true, false);
+                showToolState("Road connection Cancelled");
             } else {
 
                 if (selected != null && !selected.isControlNode()) {

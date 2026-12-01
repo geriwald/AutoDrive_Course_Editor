@@ -26,7 +26,7 @@ import static AutoDriveEditor.GUI.Buttons.BaseButton.drawArrowBetween;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogLinearLineInfoMenu.bDebugLogLinearlineInfo;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogUndoRedoMenu.bDebugLogUndoRedoInfo;
-import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
+import static AutoDriveEditor.GUI.TextPanel.showToolState;
 import static AutoDriveEditor.Listeners.MouseListener.*;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.RenderManager.PRIORITY_HIGH;
@@ -313,7 +313,7 @@ public class LinearLine extends RenderManager.Drawable implements MouseMotionLis
             changeManager.addChangeable(new LinearLineChanger(startNode, endNode, CONNECTION_ONLY));
 
         }
-        showInTextArea(getLocaleString("toolbar_nodes_connection_completed_infotext"), true, false);
+        showToolState(getLocaleString("toolbar_nodes_connection_completed_infotext"));
         setStale(true);
 
         resumeAutoSaving();
