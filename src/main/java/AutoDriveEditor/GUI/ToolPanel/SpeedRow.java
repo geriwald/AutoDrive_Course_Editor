@@ -59,10 +59,21 @@ public class SpeedRow extends OptionRow {
         return card[0].describe("help_action_SpeedViewButton_what");
     }
 
-    /** Shows this slowest corner; null for none. */
-    public void setSpeed(NodeSpeed slowest) { value.setText(slowestText(slowest)); }
+    /** Shows this slowest corner, short ("3 km/h · 58°") so it never truncates, the full sentence as tooltip; null for none. */
+    public void setSpeed(NodeSpeed slowest) {
+        value.setText(shortText(slowest));
+        value.setToolTipText(slowestText(slowest));
+    }
 
     public String getValueText() { return value.getText(); }
+
+    public String getValueToolTip() { return value.getToolTipText(); }
+
+    /** "3 km/h · 58°", or "No slow-down". */
+    public static String shortText(NodeSpeed slowest) {
+        if (slowest == null || slowest.isUnlimited()) return getLocaleString("toolpanel_speed_none");
+        return String.format(Locale.ROOT, getLocaleString("toolpanel_speed_short"), slowest.kmh, slowest.turnDegrees);
+    }
 
     /** "Slowest 3 km/h (turn 58°)", or "No slow-down" when no corner slows AutoDrive down. */
     public static String slowestText(NodeSpeed slowest) {
