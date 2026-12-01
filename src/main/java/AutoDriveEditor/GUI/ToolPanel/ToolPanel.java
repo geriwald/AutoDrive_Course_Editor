@@ -53,6 +53,9 @@ public class ToolPanel extends JPanel implements Scrollable {
 
     /** The tool's name: the first sentence of the first line of its tooltip. */
     public static String toolName(ButtonManager.ButtonInterface tool) {
+        // a short name of its own; the tooltip can stay long
+        String own = AutoDriveEditor.Locale.LocaleManager.getLocaleStringOrEnglish("toolpanel_name_" + tool.getButtonID());
+        if (own != null) return own;
         List<String> tooltip = ToolGuides.tooltipLines(tool instanceof BaseButton ? ((BaseButton) tool).getToolTip() : "");
         String name = tooltip.isEmpty() ? tool.getButtonID() : tooltip.get(0);
         int stop = name.indexOf(". ");
@@ -103,7 +106,7 @@ public class ToolPanel extends JPanel implements Scrollable {
         icons.setOpaque(false);
         // a glyph shows once: the first row with it (e.g. Rotate's handle drag before Select's area drag)
         java.util.Set<String> shown = new java.util.HashSet<>();
-        Color divider = dividerColour(rule.getForeground());
+        Color divider = dividerColour();
         for (GestureRow r : rows) {
             if (!shown.add(r.mouse + " " + r.keys)) continue;
             if (icons.getComponentCount() > 0) {

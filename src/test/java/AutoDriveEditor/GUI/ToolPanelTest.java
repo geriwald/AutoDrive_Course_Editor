@@ -62,6 +62,16 @@ public class ToolPanelTest {
     }
 
     @Test
+    public void toolNamesAreShort() {
+        for (BaseButton b : SharedToolbar.get().getToolbarButtons()) {
+            if (!(b.getButton() instanceof JToggleButton)) continue;
+            String name = ToolPanel.toolName(b);
+            assertTrue(b.getButtonID() + ": " + name, name.length() <= 20);
+        }
+        assertEquals("Align on line", ToolPanel.toolName(SharedToolbar.byId("LineAlignButton")));
+    }
+
+    @Test
     public void theGenericCancelSentenceIsGone() {
         for (String id : new String[]{"MultiSelectButton", "CutLinkButton", "LinkButton"}) {
             for (WrappedText t : all(panelFor(id), WrappedText.class, new ArrayList<>())) {
