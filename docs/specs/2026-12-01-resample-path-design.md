@@ -2,9 +2,9 @@
 
 Date: 2026-12-01
 Branch: `docs/resample-path-spec` (from `local/all-height-fixes` at `7f2ffcd`)
-Status: draft, waiting for Géraud's validation (open questions in section 13)
-Depends on: `PathWalk` from `feat/select-path-double-click` (commit `86b9601`), which must be
-merged into `local/all-height-fixes` first.
+Status: validated by Géraud on 2026-12-01, with every open question decided as recommended
+(section 14)
+Depends on: `PathWalk` (merged into `local/all-height-fixes` at `4daef91`).
 
 ## 1. Problem
 
@@ -285,9 +285,8 @@ pending-path look of the Link tool (tool panel spec, section 3.5):
 
 ## 11. Related backlog items
 
-`docs/notes/2026-12-01-backlog-after-tool-panel.md` at `7f2ffcd` lists the speed view and
-"smoothing sharp turns automatically". It does not list "merge parallel one-ways"; that item is
-taken from the brief of this spec.
+`docs/notes/2026-12-01-backlog-after-tool-panel.md` lists the speed view, "smoothing sharp
+turns automatically" and "merge parallel one-way roads".
 
 - **Merge parallel one-ways** (two one-way lanes into one two-way path). The hard part is a good
   centreline. The resample pipeline provides it: one Catmull–Rom spline per lane, both sampled at
@@ -302,12 +301,11 @@ taken from the brief of this spec.
 
 ## 12. Implementation plan
 
-Each step is one branch onto `local/all-height-fixes`, tests first. Estimates are agent wall time
+Each step is one set of commits on `feat/resample-path`, onto `local/all-height-fixes`, tests first. Estimates are agent wall time
 (TDD, merge and jar included) and Géraud's hands-on check, as in the tool panel spec.
 
 | Step | Content | Tests | Agent (min) | Géraud (min) |
 |---|---|---|---|---|
-| 0 | Merge `PathWalk` (`feat/select-path-double-click`) if not done yet. | `PathWalkTest` | 2 | 0 |
 | 1 | `CatmullRom` and the `AdaptiveSpacing` sample-count overload. | `CatmullRomTest`, `AdaptiveSpacingTest` | 10 | 0 |
 | 2 | `PathResampler` and `ResamplePlan`: chains, anchors, spans, flags, heights, link types. | `PathResamplerAnchorsTest`, `PathResamplerTest` | 25 | 0 |
 | 3 | `NetworkEdit`: one-pass apply, exact undo / redo, reported nodes. | `NetworkEditTest`, `ChangeablesReportNodesTest` | 15 | 0 |
@@ -329,35 +327,51 @@ Steps 1 and 3 can run in parallel worktrees; 2 needs 1; 4 needs 2 and 3.
   node ids across a save (3.6); AC4 checks object identity instead.
 - **Parallel lanes close together.** Two one-way lanes a few metres apart can come closer after
   resampling. Mitigation: the overlap check runs on the changed nodes after Apply.
-- **Dependency on `PathWalk`.** Step 0 merges it; until then the planner cannot be built.
 
-## 14. Open questions for Géraud
+## 14. Open questions for Géraud (all decided)
 
 1. **Corner anchors: keep a corner at an old node whose turn is 45° or more, or smooth through
    every node?** Recommendation: keep the corner from 45°. At that angle AutoDrive already drives
    at 12 km/h or less, so the corner is deliberate (field entries, turnarounds), and smoothing
    through it makes the curve bulge outside the old road.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 2. **Heights: heightmap when loaded, or the hybrid rule?** Recommendation: the hybrid rule
    (heightmap where the old path lay on the ground within 0.3 m, interpolation elsewhere). The
    brief's "heightmap if loaded" would flatten every bridge and ramp on the path.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 3. **Tangent at a chain end (junction or dead end): continue the outer road, or use only the
    path's own nodes?** Recommendation: continue the outer road when it extends the path within
    30°, otherwise use the reflection. The new nodes then join the road smoothly, which matters
    for AutoDrive's speed at the junction.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 4. **Selection after Apply: clear it, or keep the anchors that were selected?** Recommendation:
    clear it, as Merge does. The selected nodes are mostly gone, and a few anchors left selected
    look accidental.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 5. **Default key for Resample?** Recommendation: none, bindable in the Keybinds tab. Free letters
    are scarce, and the tool panel spec decided that free keys are better than surprising ones.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 6. **Where else should Resample appear?** Recommendation: only on the Select page for now. A
    "Resample" line action in Checks › Speed and Long links is a cheap follow-up once Géraud has
    used it on real paths.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 7. **Tool switch or save during the preview: apply or cancel?** Recommendation: apply, as one
    undo step, the same rule as pending paths (Q19 of the tool panel spec).
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 8. **Flags beyond Secondary (AutoDrive bits 2, 4 and 8): treat a change as an anchor?**
    Recommendation: yes. These bits come from the map's traffic system and fields, and the new
    nodes must not change them.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 9. **Spans that already meet the rules (all turns under 5°, links within the maximum): resample
    them anyway?** Recommendation: yes. The user asked for the selection to be recomputed, and
    skipping some spans silently would make the result hard to predict. The preview shows the
    change before Apply.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
