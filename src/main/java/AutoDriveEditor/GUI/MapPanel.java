@@ -115,7 +115,6 @@ public class MapPanel extends JLayeredPane {
     public static BufferedImage controlNodeImage;
     public static BufferedImage radiusNodeImage;
     private static BufferedImage overlapWarningImage;
-    private static BufferedImage errorBadgeImage, infoBadgeImage, staleErrorBadgeImage, staleWarningBadgeImage, staleInfoBadgeImage;
     private static BufferedImage negativeHeightWarningImage;
     private static BufferedImage parkingImage;
     private static BufferedImage markerImage;
@@ -229,11 +228,6 @@ public class MapPanel extends JLayeredPane {
         parkingImage = getSVGBufferImage(PARKING_ICON, 20, 20);
         overlapWarningImage = getSVGBufferImage(WARNING_ICON, 20, 20);
         negativeHeightWarningImage = getSVGBufferImage(WARNING_Y_ICON, 20, 20);
-        errorBadgeImage = AutoDriveEditor.GUI.Checks.CheckBadges.tint(overlapWarningImage, AutoDriveEditor.GUI.Checks.CheckBadges.ERROR);
-        infoBadgeImage = AutoDriveEditor.GUI.Checks.CheckBadges.tint(overlapWarningImage, AutoDriveEditor.GUI.Checks.CheckBadges.INFO);
-        staleErrorBadgeImage = AutoDriveEditor.GUI.Checks.CheckBadges.stale(errorBadgeImage);
-        staleWarningBadgeImage = AutoDriveEditor.GUI.Checks.CheckBadges.stale(overlapWarningImage);
-        staleInfoBadgeImage = AutoDriveEditor.GUI.Checks.CheckBadges.stale(infoBadgeImage);
 
 
         // Not sure if this helps, but does not appear to have a negative effect either
@@ -447,8 +441,7 @@ public class MapPanel extends JLayeredPane {
 
             AutoDriveEditor.GUI.Checks.NodeFindings findings = bShowCheckBadges ? AutoDriveEditor.GUI.Checks.ChecksRunner.findingsOf(hoveredNode) : null;
             if (findings != null) {
-                Color accent = findings.severity == AutoDriveEditor.GUI.Checks.CheckStatus.ERROR ? AutoDriveEditor.GUI.Checks.CheckBadges.ERROR
-                        : findings.severity == AutoDriveEditor.GUI.Checks.CheckStatus.INFO ? AutoDriveEditor.GUI.Checks.CheckBadges.INFO : Color.YELLOW;
+                Color accent = AutoDriveEditor.GUI.Checks.CheckBadges.colourOf(findings.severity);
                 infoList.add(new NodeHoverTextList(getLocaleString("checks_findings_header"), TYPE_HEADER, Color.BLACK, accent, true, 1.0f));
                 for (AutoDriveEditor.GUI.Checks.NodeNote note : findings.notes) {
                     infoList.add(new NodeHoverTextList(String.format(getLocaleString(note.key), note.args), TYPE_FOOTER, Color.BLACK, new Color(255, 255, 170), false, 0.75f));
@@ -1103,24 +1096,6 @@ public class MapPanel extends JLayeredPane {
     // Getters for the MapPanel Icons
     public static BufferedImage getOverlapWarningImage() { return overlapWarningImage; }
 
-    /**
-     * The node badge for a check severity: red error, the yellow warning icon, blue info; grey
-     * and translucent when {@code stale}: the node changed since the last checks.
-     */
-    public static BufferedImage getCheckBadgeImage(AutoDriveEditor.GUI.Checks.CheckStatus severity, boolean stale) {
-        if (stale) {
-            switch (severity) {
-                case ERROR: return staleErrorBadgeImage;
-                case INFO: return staleInfoBadgeImage;
-                default: return staleWarningBadgeImage;
-            }
-        }
-        switch (severity) {
-            case ERROR: return errorBadgeImage;
-            case INFO: return infoBadgeImage;
-            default: return overlapWarningImage;
-        }
-    }
     public static BufferedImage getNegativeHeightWarningImage() { return negativeHeightWarningImage; }
     public static BufferedImage getParkingImage() { return parkingImage; }
     public static BufferedImage getMarkerImage() { return markerImage; }

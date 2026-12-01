@@ -1,44 +1,148 @@
 package AutoDriveEditor.GUI.Checks;
 
+import AutoDriveEditor.GUI.Checks.ChecksRunner.Check;
 import org.junit.Test;
 
 import java.awt.*;
+import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
-import java.util.Collections;
+import java.util.*;
+import java.util.List;
 
 import static org.junit.Assert.*;
 
+/** K4 check badges: one glyph per check on a severity disc, beside the node, with a count. */
 public class CheckBadgesTest {
 
-    private static NodeFindings findings(CheckStatus s) {
-        return new NodeFindings(s, Collections.singletonList(new NodeNote("finding_dead_end")));
+    private static NodeFindings findings(Check... checks) {
+        List<NodeNote> notes = new ArrayList<>();
+        for (Check c : checks) notes.add(new NodeNote("finding_" + c.name().toLowerCase(Locale.ROOT)));
+        return new NodeFindings(CheckStatus.WARNING, checks[0], notes, Arrays.asList(checks));
+    }
+
+    private static NodeFindings findings(CheckStatus severity, Check worst, Check... checks) {
+        List<NodeNote> notes = new ArrayList<>();
+        for (Check ignored : checks) notes.add(new NodeNote("finding_x"));
+        return new NodeFindings(severity, worst, notes, Arrays.asList(checks));
+    }
+
+    private static boolean near(Color expected, int argb, int tolerance) {
+        Color c = new Color(argb, true);
+        return c.getAlpha() > 200 && Math.abs(c.getRed() - expected.getRed()) <= tolerance
+                && Math.abs(c.getGreen() - expected.getGreen()) <= tolerance && Math.abs(c.getBlue() - expected.getBlue()) <= tolerance;
     }
 
     @Test
-    public void oneBadgePerNodeAndTheWorstSeverityWins() {
-        assertNull(CheckBadges.severity(null, false, false));
-        assertEquals(CheckStatus.INFO, CheckBadges.severity(findings(CheckStatus.INFO), false, false));
-        // a node the overlap scan marked keeps at least its yellow badge
-        assertEquals(CheckStatus.WARNING, CheckBadges.severity(findings(CheckStatus.INFO), true, false));
-        assertEquals(CheckStatus.WARNING, CheckBadges.severity(null, true, false));
-        assertEquals(CheckStatus.ERROR, CheckBadges.severity(findings(CheckStatus.ERROR), true, false));
-        // a node at Y = -1 keeps its badge when the checks are off or found nothing
-        assertEquals(CheckStatus.WARNING, CheckBadges.severity(null, false, true));
+    public void everyCheckHasItsOwnGlyph() {
+        Set<CheckBadges.Glyph> seen = EnumSet.noneOf(CheckBadges.Glyph.class);
+        for (Check c : Check.values()) {
+            CheckBadges.Glyph g = CheckBadges.glyphOf(c);
+            assertNotNull(c.name(), g);
+            assertTrue("one glyph per check: " + c, seen.add(g));
+        }
+        assertEquals(CheckBadges.Glyph.DEAD_END, CheckBadges.glyphOf(Check.DEAD_ENDS));
+        assertEquals(CheckBadges.Glyph.ISLAND, CheckBadges.glyphOf(Check.ISLANDS));
+        assertEquals(CheckBadges.Glyph.OUT_OF_MAP, CheckBadges.glyphOf(Check.BOUNDS));
     }
 
     @Test
-    public void theBadgeTakesTheSeverityColourAndKeepsItsShape() {
-        BufferedImage icon = new BufferedImage(4, 1, BufferedImage.TYPE_INT_ARGB);
-        icon.setRGB(0, 0, new Color(0xff, 0xfc, 0x00).getRGB());   // yellow body
-        icon.setRGB(1, 0, new Color(5, 5, 5).getRGB());            // black mark
-        icon.setRGB(2, 0, 0);                                       // transparent
-        icon.setRGB(3, 0, new Color(0xff, 0xfc, 0x00, 128).getRGB()); // anti-aliased edge
-        BufferedImage red = CheckBadges.tint(icon, new Color(0xd2, 0x48, 0x3e));
-        assertEquals(new Color(0xd2, 0x48, 0x3e).getRGB(), red.getRGB(0, 0));
-        assertEquals(new Color(5, 5, 5).getRGB(), red.getRGB(1, 0));
-        assertEquals(0, red.getRGB(2, 0));
-        assertEquals(128, new Color(red.getRGB(3, 0), true).getAlpha());
-        assertEquals(0xd2, new Color(red.getRGB(3, 0), true).getRed());
+    public void everyGlyphIsAnSvgResource() {
+        for (CheckBadges.Glyph g : CheckBadges.Glyph.values())
+            assertNotNull(g.resource, CheckBadges.class.getClassLoader().getResource(g.resource));
+    }
+
+    @Test
+    public void everyGroupHasAGlyph() {
+        for (CheckGroup g : CheckGroup.values()) assertNotNull(g.name(), CheckBadges.glyphOf(g));
+    }
+
+    @Test
+    public void theMapWideChecksNeverDrawAMapBadge() {
+        assertFalse(CheckBadges.onMap(Check.HEIGHTMAP));
+        assertFalse(CheckBadges.onMap(Check.SCALE));
+        assertTrue(CheckBadges.onMap(Check.HEIGHTS));
+        assertTrue(CheckBadges.onMap(Check.DEAD_ENDS));
+        assertTrue(CheckBadges.onMap(Check.BOUNDS));
+    }
+
+    @Test
+    public void severityColours() {
+        assertEquals(new Color(0xf2c12e), CheckBadges.WARNING);
+        assertEquals(new Color(0xd2483e), CheckBadges.ERROR);
+        assertEquals(new Color(0x3d7fc4), CheckBadges.INFO);
+        assertEquals(CheckBadges.ERROR, CheckBadges.colourOf(CheckStatus.ERROR));
+        assertEquals(CheckBadges.WARNING, CheckBadges.colourOf(CheckStatus.WARNING));
+        assertEquals(CheckBadges.INFO, CheckBadges.colourOf(CheckStatus.INFO));
+    }
+
+    @Test
+    public void theBadgeShowsTheWorstFindingAndHowManyThereAre() {
+        assertNull(CheckBadges.badgeOf(null, false, false));
+        CheckBadges.Badge one = CheckBadges.badgeOf(findings(CheckStatus.WARNING, Check.DEAD_ENDS, Check.DEAD_ENDS), false, false);
+        assertEquals(CheckBadges.Glyph.DEAD_END, one.glyph);
+        assertEquals(CheckStatus.WARNING, one.severity);
+        assertEquals(1, one.count);
+        CheckBadges.Badge two = CheckBadges.badgeOf(findings(CheckStatus.ERROR, Check.UNREACHABLE, Check.UNREACHABLE, Check.SLOW_TURNS), false, false);
+        assertEquals(CheckBadges.Glyph.UNREACHABLE, two.glyph);
+        assertEquals(CheckStatus.ERROR, two.severity);
+        assertEquals(2, two.count);
+    }
+
+    @Test
+    public void anOverlapMarkOrYMinusOneRaisesAnInfoBadgeToAWarning() {
+        CheckBadges.Badge marked = CheckBadges.badgeOf(findings(CheckStatus.INFO, Check.LONG_SEGMENTS, Check.LONG_SEGMENTS), true, false);
+        assertEquals(CheckStatus.WARNING, marked.severity);
+        assertEquals(CheckBadges.Glyph.OVERLAP, marked.glyph);
+        CheckBadges.Badge minusOne = CheckBadges.badgeOf(findings(CheckStatus.INFO, Check.LONG_SEGMENTS, Check.LONG_SEGMENTS), false, true);
+        assertEquals(CheckStatus.WARNING, minusOne.severity);
+        assertEquals(CheckBadges.Glyph.HEIGHTS, minusOne.glyph);
+        CheckBadges.Badge error = CheckBadges.badgeOf(findings(CheckStatus.ERROR, Check.BOUNDS, Check.BOUNDS), true, true);
+        assertEquals(CheckBadges.Glyph.OUT_OF_MAP, error.glyph);
+        assertEquals(CheckStatus.ERROR, error.severity);
+    }
+
+    @Test
+    public void theDiscSitsAtTheUpperRightOfTheNodeWithoutCoveringIt() {
+        for (double r : new double[]{1, 3, 5.5, 12, 30}) {
+            Point2D c = CheckBadges.centre(100, 200, r);
+            assertTrue("right of the node", c.getX() > 100);
+            assertTrue("above the node", c.getY() < 200);
+            assertEquals("diagonal", c.getX() - 100, 200 - c.getY(), 1e-9);
+            double d = c.distance(100, 200);
+            assertTrue("does not cover the node at radius " + r, d >= r + CheckBadges.DISC / 2.0);
+            assertTrue("stays attached to the node at radius " + r, d <= r + CheckBadges.DISC / 2.0 + 2);
+        }
+    }
+
+    @Test
+    public void theBadgeImageIsTheDiscInTheSeverityColour() {
+        BufferedImage img = CheckBadges.image(new CheckBadges.Badge(CheckBadges.Glyph.DEAD_END, CheckStatus.ERROR, 1), false);
+        assertEquals(CheckBadges.IMAGE, img.getWidth());
+        assertEquals(CheckBadges.IMAGE, img.getHeight());
+        int m = CheckBadges.IMAGE / 2;
+        // inside the disc, left of the glyph's stem, below its bar
+        assertTrue(near(CheckBadges.ERROR, img.getRGB(m - 6, m + 4), 12));
+        // the disc's own size: transparent just outside its 18 px
+        assertEquals(0, new Color(img.getRGB(m - CheckBadges.DISC / 2 - 2, m), true).getAlpha());
+        // one finding: no count pip
+        assertEquals(0, new Color(img.getRGB(CheckBadges.IMAGE - 2, 2), true).getAlpha());
+    }
+
+    @Test
+    public void severalFindingsAddAWhiteCountPip() {
+        BufferedImage img = CheckBadges.image(new CheckBadges.Badge(CheckBadges.Glyph.UNREACHABLE, CheckStatus.ERROR, 2), false);
+        Point pip = CheckBadges.pipCentre();
+        // the pip's rim is white (its middle holds the digit)
+        assertTrue(near(Color.WHITE, img.getRGB(pip.x - 4, pip.y), 30));
+    }
+
+    @Test
+    public void theWarningGlyphIsDarkSoItReadsOnTheYellowDisc() {
+        assertEquals(Color.WHITE, CheckBadges.inkOn(CheckStatus.ERROR));
+        assertEquals(Color.WHITE, CheckBadges.inkOn(CheckStatus.INFO));
+        Color ink = CheckBadges.inkOn(CheckStatus.WARNING);
+        double l = (0.299 * ink.getRed() + 0.587 * ink.getGreen() + 0.114 * ink.getBlue()) / 255;
+        assertTrue(l < 0.2);
     }
 
     @Test
@@ -52,5 +156,15 @@ public class CheckBadgesTest {
         assertEquals(c.getGreen(), c.getBlue());
         assertEquals(Math.round(255 * CheckBadges.STALE_ALPHA), c.getAlpha());
         assertEquals(0, stale.getRGB(1, 0));
+    }
+
+    @Test
+    public void aStaleBadgeImageIsGrey() {
+        BufferedImage img = CheckBadges.image(new CheckBadges.Badge(CheckBadges.Glyph.DEAD_END, CheckStatus.ERROR, 1), true);
+        int m = CheckBadges.IMAGE / 2;
+        Color c = new Color(img.getRGB(m - 6, m + 4), true);
+        assertEquals(c.getRed(), c.getGreen());
+        assertEquals(c.getGreen(), c.getBlue());
+        assertTrue(c.getAlpha() < 255);
     }
 }

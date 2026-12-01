@@ -102,4 +102,35 @@ public class CheckFindingsTest {
         assertFalse(r.get(ChecksRunner.Check.REVERSE_LINKS).nodes.isEmpty());
         for (NodeFindings f : CheckFindings.build(r).values()) assertFalse(keys(f).contains("finding_reverse"));
     }
+
+    private static ChecksRunner.Report handMade(Map<ChecksRunner.Check, CheckResult> found) {
+        List<CheckResult> results = new ArrayList<>();
+        for (ChecksRunner.Check c : ChecksRunner.Check.values())
+            results.add(found.getOrDefault(c, new CheckResult(CheckStatus.OK, "checks_ok", null)));
+        return new ChecksRunner.Report(results, 1);
+    }
+
+    @Test
+    public void theMapWideHeightmapChecksNeverReachANode() {
+        MapNode a = new MapNode(1, 0, GROUND, 0, 0, false);
+        Map<ChecksRunner.Check, CheckResult> found = new EnumMap<>(ChecksRunner.Check.class);
+        found.put(ChecksRunner.Check.HEIGHTMAP, new CheckResult(CheckStatus.ERROR, "checks_heightmap_missing", Collections.singletonList(a)));
+        found.put(ChecksRunner.Check.SCALE, new CheckResult(CheckStatus.WARNING, "checks_scale_legacy", Collections.singletonList(a)));
+        assertTrue(CheckFindings.build(handMade(found)).isEmpty());
+    }
+
+    @Test
+    public void eachFindingKnowsItsCheckAndTheWorstCheckIsKept() {
+        MapNode a = new MapNode(1, 0, GROUND, 0, 0, false);
+        Map<ChecksRunner.Check, CheckResult> found = new EnumMap<>(ChecksRunner.Check.class);
+        found.put(ChecksRunner.Check.DEAD_ENDS, new CheckResult(CheckStatus.WARNING, "checks_deadends_found", Collections.singletonList(a)));
+        found.put(ChecksRunner.Check.UNREACHABLE, new CheckResult(CheckStatus.ERROR, "checks_unreachable_found", Collections.singletonList(a)));
+        found.put(ChecksRunner.Check.OVERLAPS, new CheckResult(CheckStatus.ERROR, "checks_overlaps_found", Collections.singletonList(a)));
+        found.put(ChecksRunner.Check.SLOW_TURNS, new CheckResult(CheckStatus.INFO, "checks_turns_found", Collections.singletonList(a)));
+        NodeFindings f = CheckFindings.build(handMade(found)).get(a);
+        assertEquals(Arrays.asList(ChecksRunner.Check.DEAD_ENDS, ChecksRunner.Check.UNREACHABLE, ChecksRunner.Check.OVERLAPS, ChecksRunner.Check.SLOW_TURNS), f.checks);
+        assertEquals(CheckStatus.ERROR, f.severity);
+        // two errors: the first in check order wins
+        assertEquals(ChecksRunner.Check.UNREACHABLE, f.worst);
+    }
 }

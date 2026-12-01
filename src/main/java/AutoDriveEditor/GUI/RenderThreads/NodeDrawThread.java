@@ -27,9 +27,7 @@ import static AutoDriveEditor.GUI.Menus.DebugMenu.ShowRenderProfileInfo.bDebugSh
 import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_REGULAR;
 import static AutoDriveEditor.RoadNetwork.MapNode.NodeWarning.NODE_WARNING_OVERLAP;
 import static AutoDriveEditor.XMLConfig.EditorXML.bShowCheckBadges;
-import static AutoDriveEditor.GUI.MapPanel.getCheckBadgeImage;
 import AutoDriveEditor.GUI.Checks.CheckBadges;
-import AutoDriveEditor.GUI.Checks.CheckStatus;
 import AutoDriveEditor.GUI.Checks.ChecksRunner;
 import AutoDriveEditor.GUI.Checks.NodeFindings;
 import static AutoDriveEditor.XMLConfig.EditorXML.*;
@@ -127,14 +125,16 @@ public class NodeDrawThread implements Runnable {
                             textDrawArray.add(TextDisplayStore.centred(newPoint, Segment.strong(String.valueOf(mapNode.y))));
                         }
 
-                        // one badge per node: the worst of the checks' findings (once nodes are drawn), the
-                        // overlap mark of a scan and the old Y = -1 badge
+                        // one badge per node, at its upper right so the node stays visible: the glyph of the
+                        // worst of the checks' findings (once nodes are drawn) with their count; the overlap
+                        // mark of a scan and the old Y = -1 badge raise it to a warning
                         NodeFindings findings = bShowCheckBadges && nodeSizeScaled >= 2.0 ? ChecksRunner.findingsOf(mapNode) : null;
                         boolean overlapMarked = mapNode.hasWarning() && mapNode.getWarningType() == NODE_WARNING_OVERLAP;
                         boolean minusOne = !mapNode.hasWarning() && mapNode.y == -1;
                         if (findings != null) {
-                            CheckStatus badge = CheckBadges.severity(findings, overlapMarked, minusOne);
-                            imageDrawArray.add(new ImageDisplayList(getCheckBadgeImage(badge, ChecksRunner.isStale(mapNode)), (int) nodePos.getX(), (int) nodePos.getY()));
+                            CheckBadges.Badge badge = CheckBadges.badgeOf(findings, overlapMarked, minusOne);
+                            Point2D disc = CheckBadges.centre(nodePos.getX(), nodePos.getY(), nodeSizeScaledHalf);
+                            imageDrawArray.add(new ImageDisplayList(CheckBadges.image(badge, ChecksRunner.isStale(mapNode)), (int) Math.round(disc.getX()), (int) Math.round(disc.getY())));
                         } else if (overlapMarked) {
                             imageDrawArray.add(new ImageDisplayList(getOverlapWarningImage(), (int) nodePos.getX(), (int) nodePos.getY()));
                         } else if (minusOne) {
