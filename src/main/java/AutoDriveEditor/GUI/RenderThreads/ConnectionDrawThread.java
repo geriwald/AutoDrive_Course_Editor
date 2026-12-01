@@ -42,8 +42,15 @@ public class ConnectionDrawThread implements Runnable{
         final boolean isDual;
         final boolean isHidden;
         final boolean endSelected;
+        // a hovered or selected node marks its links with a thin white edge
+        final boolean marked;
 
         public ConnectionDrawList(Point2D start, Point2D end, Color colour, boolean dual, boolean hidden, boolean endSelected) {
+            this(start, end, colour, dual, hidden, endSelected, false);
+        }
+
+        public ConnectionDrawList(Point2D start, Point2D end, Color colour, boolean dual, boolean hidden, boolean endSelected, boolean marked) {
+            this.marked = marked;
             this.endSelected = endSelected;
             this.startPos = start;
             this.endPos = end;
@@ -67,6 +74,19 @@ public class ConnectionDrawThread implements Runnable{
 
     public static Color reverseColour(int targetFlag) {
         return isSubprio(targetFlag) ? colourConnectReverseSubprio : colourConnectReverse;
+    }
+
+    /**
+     * A link is marked when it touches the hovered node, or joins two selected nodes.
+     */
+    public static boolean isMarked(MapNode start, MapNode target, MapNode hovered, boolean startSelected, boolean targetSelected) {
+        return (hovered != null && (start == hovered || target == hovered)) || (startSelected && targetSelected);
+    }
+
+    /** The marked version of an entry, or the entry itself when it is not marked. */
+    static ConnectionDrawList marked(ConnectionDrawList entry, boolean marked) {
+        if (entry == null || !marked) return entry;
+        return new ConnectionDrawList(entry.startPos, entry.endPos, entry.colour, entry.isDual, entry.isHidden, entry.endSelected, true);
     }
 
     /**
@@ -124,6 +144,7 @@ public class ConnectionDrawThread implements Runnable{
                 }
 
                 if (renderGraphics != null && pdaImage != null) {
+                    MapNode hovered = AutoDriveEditor.AutoDriveEditor.editorSplitPane != null ? AutoDriveEditor.AutoDriveEditor.getMapPanel().hoveredNode : null;
                     for (MapNode mapNode : visibleNodes) {
                         if (!mapNode.outgoing.isEmpty()) {
                             Point2D nodePos = worldPosToScreenPos(mapNode.x, mapNode.z);
@@ -134,7 +155,9 @@ public class ConnectionDrawThread implements Runnable{
                                 boolean hidden = mapNode.getPreviewConnectionHiddenList().contains(outgoing) != mapNode.isConnectionHidden(outgoing);
                                 boolean endSelected = SelectionHighlight.isShownSelected(outgoing.isSelected(), outgoing.getPreviewNodeSelectionChange());
                                 if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
-                                    ConnectionDrawList entry = linkEntry(mapNode, outgoing, nodePos, outPos, mapNodeFlag, outFlag, hidden, endSelected);
+                                    boolean startSelected = SelectionHighlight.isShownSelected(mapNode.isSelected(), mapNode.getPreviewNodeSelectionChange());
+                                    ConnectionDrawList entry = marked(linkEntry(mapNode, outgoing, nodePos, outPos, mapNodeFlag, outFlag, hidden, endSelected),
+                                            isMarked(mapNode, outgoing, hovered, startSelected, endSelected));
                                     if (entry != null) drawList.add(entry);
                                 }
                             }
@@ -213,8 +236,21 @@ public class ConnectionDrawThread implements Runnable{
             }
             double ox = half * (sx - ex) / distance, oy = half * (sy - ey) / distance;
             gTrans.setComposite(AlphaComposite.SrcOver.derive(link.isHidden ? hiddenAlpha : 1f));
-            gTrans.setColor(link.colour);
-            gTrans.drawLine((int) (sx - ox), (int) (sy - oy), (int) (ex + ox), (int) (ey + oy));
+            if (link.marked) {
+                // a thin white edge on each side, the link in its own colour inside, the arrow on top
+                float width = markedWidth(nodeSize);
+                Stroke plain = gTrans.getStroke();
+                gTrans.setStroke(new BasicStroke(width + 3f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
+                gTrans.setColor(MARK_EDGE);
+                gTrans.drawLine((int) (sx - ox), (int) (sy - oy), (int) (ex + ox), (int) (ey + oy));
+                gTrans.setStroke(new BasicStroke(width, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
+                gTrans.setColor(link.colour);
+                gTrans.drawLine((int) (sx - ox), (int) (sy - oy), (int) (ex + ox), (int) (ey + oy));
+                gTrans.setStroke(plain);
+            } else {
+                gTrans.setColor(link.colour);
+                gTrans.drawLine((int) (sx - ox), (int) (sy - oy), (int) (ex + ox), (int) (ey + oy));
+            }
             if (!ArrowHead.arrowVisible(nodeSize)) continue;
             double[] arrow;
             if (centred) {
@@ -237,6 +273,13 @@ public class ConnectionDrawThread implements Runnable{
         }
         gTrans.dispose();
         return skipped;
+    }
+
+    private static final Color MARK_EDGE = new Color(255, 255, 255, 235);
+
+    // the line width of a marked link, growing with the (capped) node size
+    static float markedWidth(double nodeSize) {
+        return Math.max(1.5f, (float) nodeSize * 0.18f);
     }
 
     private int drawArrowList(Graphics g, ArrayList<ConnectionDrawThread.ConnectionDrawList> nodeList) {
