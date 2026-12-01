@@ -12,12 +12,15 @@ import java.util.List;
  * a curve turn by less each, so the spacing is tightened where the path bends and kept long where
  * it is straight:
  * <ol>
- *   <li>the nodes are first spread at equal distances along the path, no further apart than the
- *       maximum spacing (the Tool panel slider);</li>
- *   <li>every node whose turn reaches {@link #MAX_TURN_DEGREES} marks its two links; each run of
- *       marked links is respaced on the curve, more densely where the measured curvature is
- *       higher, and the same is done again on the new nodes until no turn reaches the limit or a
- *       link would get shorter than {@link #MIN_SPACING}.</li>
+ *   <li>the path's local radius gives a target spacing at every point, the length of a link that
+ *       turns a little under the limit there, kept between {@link #MIN_SPACING} and the maximum
+ *       spacing (the Tool panel slider), and graded so that a link is at most about
+ *       {@code 1 + GRADING} times its neighbour; the nodes are placed along the path at that
+ *       spacing, so only the bends are dense;</li>
+ *   <li>as a safety net, every node whose turn still reaches {@link #MAX_TURN_DEGREES} marks its
+ *       two links; each run of marked links is respaced on the curve, more densely where the
+ *       measured curvature is higher, until no turn reaches the limit or a link would get shorter
+ *       than {@link #MIN_SPACING}.</li>
  * </ol>
  * The nodes are placed by arc length and always evaluated on the path itself (its parameter, not
  * a chord). Pure geometry in world coordinates (x, z), so it can be unit tested.
@@ -33,6 +36,10 @@ public final class AdaptiveSpacing {
     private static final double TARGET_TURN_RADIANS = Math.toRadians(MAX_TURN_DEGREES * 0.9);
     /** Straight pieces used to measure the path's length, unless the caller asks for more. */
     public static final int DEFAULT_SAMPLES = 1024;
+    // the target spacing grows by at most this many metres per metre of path: neighbour links
+    // differ by about 50 % at most, no jump from a dense bend to a long straight link
+    private static final double GRADING = 0.5;
+    private static final double CURVED_MAX_MARGIN = 0.999;
     private static final double EPS = 1e-9;
 
     /** A path from t = 0 (its start node) to t = 1 (its end node). */
@@ -57,9 +64,7 @@ public final class AdaptiveSpacing {
      */
     public static List<Point2D> intermediates(Path path, double maxSpacing, int minSegments, int samples) {
         ArcLength arc = new ArcLength(path, Math.max(1, samples));
-        int segments = Math.max(minSegments, (int) Math.ceil(arc.length / maxSpacing - EPS));
-        double[] pos = new double[segments + 1];
-        for (int i = 0; i <= segments; i++) pos[i] = arc.length * i / segments;
+        double[] pos = arc.placeByCurvature(maxSpacing, minSegments);
 
         Point2D[] points = arc.pointsAt(pos);
         while (true) {
@@ -152,20 +157,104 @@ public final class AdaptiveSpacing {
         final Path path;
         final int samples;
         final double[] s;
+        final Point2D[] points;
         final double length;
 
         ArcLength(Path path, int samples) {
             this.path = path;
             this.samples = samples;
             this.s = new double[samples + 1];
-            Point2D previous = path.at(0);
+            this.points = new Point2D[samples + 1];
+            points[0] = path.at(0);
             for (int i = 1; i <= samples; i++) {
-                Point2D p = path.at(i / (double) samples);
-                s[i] = s[i - 1] + p.distance(previous);
-                previous = p;
+                points[i] = path.at(i / (double) samples);
+                s[i] = s[i - 1] + points[i].distance(points[i - 1]);
             }
             length = s[samples];
         }
+        /**
+         * The node positions (distances from the start, both ends included), at the spacing the
+         * local curvature asks for: dense in bends, up to the maximum on straight parts.
+         */
+        double[] placeByCurvature(double maxSpacing, int minSegments) {
+            // curvature at every sample, in radians per metre
+            double[] curvature = new double[samples + 1];
+            for (int i = 1; i < samples; i++) {
+                double around = (s[i + 1] - s[i - 1]) / 2;
+                curvature[i] = around <= EPS ? 0 : Math.toRadians(turnDegrees(points[i - 1], points[i], points[i + 1])) / around;
+            }
+            curvature[0] = curvature[1];
+            curvature[samples] = curvature[samples - 1];
+            curvature = averagedOverALink(curvature, maxSpacing);
+
+            // the shortest target is raised just enough that the even fit below keeps every link at the minimum or more
+            double lowest = MIN_SPACING;
+            double[] density = null;
+            int links = 0;
+            for (int attempt = 0; attempt < 4; attempt++) {
+                double[] spacing = targetSpacing(curvature, lowest, maxSpacing);
+                density = new double[samples + 1]; // links needed from the start to each sample
+                for (int i = 1; i <= samples; i++) density[i] = density[i - 1] + (s[i] - s[i - 1]) * (1 / spacing[i - 1] + 1 / spacing[i]) / 2;
+                double total = density[samples];
+                links = Math.max(minSegments, Math.max(1, (int) Math.ceil(total - EPS)));
+                double fit = total / links; // every link is the target spacing times this, at most 1
+                double shortest = Double.MAX_VALUE;
+                for (double v : spacing) shortest = Math.min(shortest, v);
+                if (shortest > lowest + EPS || lowest * fit >= MIN_SPACING - EPS || total <= EPS) break;
+                lowest = MIN_SPACING / fit;
+            }
+
+            double[] pos = new double[links + 1];
+            double total = density[samples];
+            int i = 1;
+            for (int k = 1; k < links; k++) {
+                double target = total * k / links;
+                while (i < samples && density[i] < target) i++;
+                double piece = density[i] - density[i - 1];
+                double f = piece <= 0 ? 0 : (target - density[i - 1]) / piece;
+                pos[k] = s[i - 1] + f * (s[i] - s[i - 1]);
+            }
+            pos[links] = length;
+            if (total <= EPS) for (int k = 1; k < links; k++) pos[k] = length * k / links;
+            return pos;
+        }
+
+        // A link turns by the bend along its own length, not by the curvature at one point: each
+        // sample gets the mean curvature over a link of the spacing it asks for, centred on it.
+        // On a spline through sparse nodes, whose curvature peaks at the nodes, this keeps a second
+        // pass over the result close to the first.
+        private double[] averagedOverALink(double[] curvature, double maxSpacing) {
+            double[] turned = new double[samples + 1]; // radians turned from the start to each sample
+            for (int i = 1; i <= samples; i++) turned[i] = turned[i - 1] + (s[i] - s[i - 1]) * (curvature[i - 1] + curvature[i]) / 2;
+            double[] mean = new double[samples + 1];
+            int lo = 0, hi = 0;
+            for (int i = 0; i <= samples; i++) {
+                double link = curvature[i] <= EPS ? maxSpacing : Math.max(MIN_SPACING, Math.min(maxSpacing, TARGET_TURN_RADIANS / curvature[i]));
+                double from = Math.max(0, s[i] - link / 2), to = Math.min(length, s[i] + link / 2);
+                lo = Math.min(lo, i);
+                while (lo > 0 && s[lo] > from) lo--;
+                while (lo < i && s[lo + 1] <= from) lo++;
+                hi = Math.max(hi, i);
+                while (hi < samples && s[hi] < to) hi++;
+                mean[i] = to - from <= EPS ? curvature[i] : (turned[hi] - turned[lo]) / (s[hi] - s[lo]);
+            }
+            return mean;
+        }
+
+        // the spacing that turns a little under the limit at each sample, clamped and graded
+        private double[] targetSpacing(double[] curvature, double lowest, double maxSpacing) {
+            double[] spacing = new double[samples + 1];
+            for (int i = 0; i <= samples; i++) {
+                // on a bend the arc table's small error could make a link a hair longer than the maximum
+                double longest = curvature[i] <= EPS ? maxSpacing : maxSpacing * CURVED_MAX_MARGIN;
+                double wanted = curvature[i] <= EPS ? maxSpacing : TARGET_TURN_RADIANS / curvature[i];
+                spacing[i] = Math.max(Math.min(lowest, longest), Math.min(longest, wanted));
+            }
+            for (int i = 1; i <= samples; i++) spacing[i] = Math.min(spacing[i], spacing[i - 1] + GRADING * (s[i] - s[i - 1]));
+            for (int i = samples - 1; i >= 0; i--) spacing[i] = Math.min(spacing[i], spacing[i + 1] + GRADING * (s[i + 1] - s[i]));
+            return spacing;
+        }
+
 
         Point2D[] pointsAt(double[] distances) {
             Point2D[] points = new Point2D[distances.length];
