@@ -98,10 +98,31 @@ public class ToolPanelTest {
             JComponent bar = panel.getGesturesBar();
             assertFalse(id + " a separator line above", all(bar, JSeparator.class, new ArrayList<>()).isEmpty());
             for (JLabel l : all(bar, JLabel.class, new ArrayList<>())) {
-                assertTrue(id + " no text: " + l.getText(), l.getText() == null || l.getText().isEmpty());
+                assertTrue(id + " no text but the title: " + l.getText(), l.getText() == null || l.getText().isEmpty() || l.getText().equals("Available commands"));
             }
             for (WrappedText t : all(bar, WrappedText.class, new ArrayList<>())) fail(id + " no text in the bar");
         }
+    }
+
+    @Test
+    public void theCommandsHaveATitleAndLightDividers() {
+        ToolPanel panel = panelFor("NodeButton");
+        JComponent bar = panel.getGesturesBar();
+        List<JLabel> labels = all(bar, JLabel.class, new ArrayList<>());
+        boolean titled = false;
+        for (JLabel l : labels) if ("Available commands".equals(l.getText())) titled = true;
+        assertTrue("the list has its title", titled);
+        int glyphs = all(bar, GestureGlyph.class, new ArrayList<>()).size();
+        List<ToolPanel.CommandDivider> dividers = all(bar, ToolPanel.CommandDivider.class, new ArrayList<>());
+        assertEquals("a divider between two commands", glyphs - 1, dividers.size());
+        Color bg = UIManager.getColor("Panel.background"), rule = all(bar, JSeparator.class, new ArrayList<>()).get(0).getForeground();
+        Color line = dividers.get(0).getForeground();
+        assertTrue("lighter than the rule above the list: " + line + " vs " + rule, distance(line, bg) < distance(rule, bg));
+        assertNotEquals(bg, line);
+    }
+
+    private static int distance(Color a, Color b) {
+        return Math.abs(a.getRed() - b.getRed()) + Math.abs(a.getGreen() - b.getGreen()) + Math.abs(a.getBlue() - b.getBlue());
     }
 
     @Test

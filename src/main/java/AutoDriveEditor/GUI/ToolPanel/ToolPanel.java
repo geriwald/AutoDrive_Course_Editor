@@ -93,12 +93,26 @@ public class ToolPanel extends JPanel implements Scrollable {
         shownGestures = sig.toString();
         gesturesBar.removeAll();
         gesturesBar.setVisible(!rows.isEmpty());
-        gesturesBar.add(new JSeparator());
-        JPanel icons = new JPanel(new MigLayout("insets 0, gap 6 4", "", "[center]"));
+        JSeparator rule = new JSeparator();
+        gesturesBar.add(rule);
+        JLabel title = new JLabel(getLocaleString("toolpanel_commands_title"));
+        title.setFont(title.getFont().deriveFont(Font.BOLD, title.getFont().getSize2D() * 0.9f));
+        title.setForeground(UIManager.getColor("Label.disabledForeground"));
+        gesturesBar.add(title, "gaptop 2");
+        JPanel icons = new JPanel(new MigLayout("insets 0, gap 3 4", "", "[center]"));
         icons.setOpaque(false);
         // a glyph shows once: the first row with it (e.g. Rotate's handle drag before Select's area drag)
         java.util.Set<String> shown = new java.util.HashSet<>();
-        for (GestureRow r : rows) if (shown.add(r.mouse + " " + r.keys)) icons.add(clickable(new GestureGlyph(r)));
+        Color divider = dividerColour(rule.getForeground());
+        for (GestureRow r : rows) {
+            if (!shown.add(r.mouse + " " + r.keys)) continue;
+            if (icons.getComponentCount() > 0) {
+                CommandDivider line = new CommandDivider();
+                line.setForeground(divider);
+                icons.add(line, "growy");
+            }
+            icons.add(clickable(new GestureGlyph(r)));
+        }
         gesturesBar.add(icons);
         revalidate();
         repaint();
@@ -125,6 +139,25 @@ public class ToolPanel extends JPanel implements Scrollable {
             }
         });
         return cell;
+    }
+
+    /** A thin, very light line between two commands. */
+    public static final class CommandDivider extends JComponent {
+        @Override public Dimension getPreferredSize() { return new Dimension(1, 18); }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            g.setColor(getForeground());
+            g.fillRect(0, 3, 1, getHeight() - 6);
+        }
+    }
+
+    // halfway from the rule above the list to the background: present, lighter than that rule
+    private static Color dividerColour(Color rule) {
+        Color bg = UIManager.getColor("Panel.background");
+        if (rule == null) rule = UIManager.getColor("Separator.foreground");
+        if (rule == null || bg == null) return new Color(0xE0E0E0);
+        return new Color((rule.getRed() + bg.getRed()) / 2, (rule.getGreen() + bg.getGreen()) / 2, (rule.getBlue() + bg.getBlue()) / 2);
     }
 
     // a tooltip would take the mouse events of its component, and the bar has no text at all
