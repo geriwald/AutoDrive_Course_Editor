@@ -248,9 +248,10 @@ public class LinkToolTest {
         JComponent page = tool.createToolOptions();
         java.util.List<JRadioButton> radios = new ArrayList<>();
         collect(page, JRadioButton.class, radios);
-        // four link types, then Main / Secondary
-        assertEquals(6, radios.size());
-        radios.get(3).doClick();
+        JRadioButton rpow = null;
+        for (JRadioButton r : radios) if (r.getText().equals("Reverse + one-way")) rpow = r;
+        assertNotNull(rpow);
+        rpow.doClick();
         assertEquals(LinkType.REVERSE_PLUS_ONE_WAY, ToolSettings.getLinkType());
         assertNotNull(page.getClientProperty("pendingLabel"));
     }

@@ -150,6 +150,9 @@ public class IconManager {
     public static final String BUTTON_MERGE_NODES_ICON = "Merge_Nodes_Icon";
     public static final String BUTTON_DELETE_ICON = "Delete_Icon";
     public static final String BUTTON_BEZIER_CURVE_ICON = "Bezier_Curve_Icon";
+    public static final String BUTTON_ADD_REGULAR_CURVE_ICON = "Add_Regular_Curve_Icon";
+    public static final String BUTTON_ADD_DUAL_CURVE_ICON = "Add_Dual_Curve_Icon";
+    public static final String BUTTON_ADD_REVERSE_CURVE_ICON = "Add_Reverse_Curve_Icon";
     public static final String BUTTON_ARC_SPLINE_ICON = "Arc_Spline_Icon";
     public static final String BUTTON_ADD_MARKER_ICON = "Add_Marker_Icon";
     public static final String BUTTON_EDIT_MARKER_ICON = "Edit_Marker_Icon";
@@ -339,6 +342,9 @@ public class IconManager {
         iconList.add(new EditorIcon(BUTTON_MERGE_NODES_ICON, "editor/toolbar/buttons/merge_nodes_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_DELETE_ICON, "editor/toolbar/buttons/delete_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_BEZIER_CURVE_ICON, "editor/toolbar/buttons/bezier_curve_icon.svg", 20, 20));
+        iconList.add(new EditorIcon(BUTTON_ADD_REGULAR_CURVE_ICON, "editor/toolbar/buttons/curve_connection_regular_icon.svg", 20, 20));
+        iconList.add(new EditorIcon(BUTTON_ADD_DUAL_CURVE_ICON, "editor/toolbar/buttons/curve_connection_dual_icon.svg", 20, 20));
+        iconList.add(new EditorIcon(BUTTON_ADD_REVERSE_CURVE_ICON, "editor/toolbar/buttons/curve_connection_reverse_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_ARC_SPLINE_ICON, "editor/toolbar/buttons/arc_spline_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_ADD_MARKER_ICON, "editor/toolbar/buttons/marker_add_icon.svg", 20, 20));
         iconList.add(new EditorIcon(BUTTON_EDIT_MARKER_ICON, "editor/toolbar/buttons/marker_edit_icon.svg", 20, 20));

@@ -1,0 +1,278 @@
+package AutoDriveEditor.GUI;
+
+import AutoDriveEditor.AutoDriveEditor;
+import AutoDriveEditor.Classes.Links.PendingLink;
+import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
+import AutoDriveEditor.Listeners.MouseListener;
+import AutoDriveEditor.Managers.GameControlsManager;
+import AutoDriveEditor.Managers.MultiSelectManager;
+import AutoDriveEditor.Managers.ShortcutManager.ShortcutID;
+import AutoDriveEditor.RoadNetwork.Connection;
+import AutoDriveEditor.RoadNetwork.LinkKinds;
+import AutoDriveEditor.RoadNetwork.LinkType;
+import AutoDriveEditor.RoadNetwork.MapNode;
+import AutoDriveEditor.RoadNetwork.RoadMap;
+import AutoDriveEditor.XMLConfig.EditorXML;
+import AutoDriveEditor.XMLConfig.ToolSettings;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.InputEvent;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.Arrays;
+
+import static org.junit.Assert.*;
+
+/** Pending links share one edit mode, straight and curved alike (spec 3.5, AC6, AC7). */
+public class PendingLinksTest {
+
+    private RoadMap savedMap;
+    private boolean savedGrid, savedNodeSnap, savedContinuous;
+    private LinkType savedType;
+    private ToolSettings.Shape savedShape;
+    private int savedControlPoints;
+    private double savedSpacing;
+    private LinkButton tool;
+    private MouseListener mouse;
+    private MapNode a, b;
+
+    @Before
+    public void setUp() {
+        SharedToolbar.get();
+        savedMap = MapPanel.roadMap;
+        savedGrid = EditorXML.bGridSnapEnabled;
+        savedNodeSnap = EditorXML.bNodeSnapEnabled;
+        savedContinuous = EditorXML.bContinuousConnections;
+        savedType = ToolSettings.getLinkType();
+        savedShape = ToolSettings.getShape();
+        savedControlPoints = EditorXML.curveControlPointDefault;
+        ToolSettings.setShape(ToolSettings.Shape.STRAIGHT);
+        savedSpacing = ToolSettings.getSpacing();
+        EditorXML.bGridSnapEnabled = false;
+        EditorXML.bNodeSnapEnabled = false;
+        EditorXML.bContinuousConnections = false;
+        ToolSettings.setSpacing(50);
+        MapImage.pdaImage = new BufferedImage(2048, 2048, BufferedImage.TYPE_INT_RGB);
+        MapPanel.roadMap = new RoadMap();
+        MapPanel.zoomLevel = 4;
+        MapPanel.nodeSizeScaledHalf = 4;
+        MapPanel.stale = true;
+        AutoDriveEditor.changeManager.clear();
+        MultiSelectManager.clearMultiSelection();
+        if (AutoDriveEditor.gameControlsManager == null) AutoDriveEditor.gameControlsManager = new GameControlsManager();
+        mouse = new MouseListener();
+        a = node(1, -20, 0);
+        b = node(2, 20, 0);
+        tool = (LinkButton) SharedToolbar.byId("LinkButton");
+        tool.getButton().setEnabled(true);
+        AutoDriveEditor.buttonManager.makeCurrent(tool.buttonNode);
+    }
+
+    @After
+    public void tearDown() {
+        LinkButton.cancelPending();
+        AutoDriveEditor.buttonManager.deSelectAll();
+        SharedToolbar.reset();
+        MapPanel.roadMap = savedMap;
+        MapImage.pdaImage = null;
+        MapPanel.zoomLevel = 1;
+        EditorXML.bGridSnapEnabled = savedGrid;
+        EditorXML.bNodeSnapEnabled = savedNodeSnap;
+        EditorXML.bContinuousConnections = savedContinuous;
+        ToolSettings.setLinkType(savedType);
+        ToolSettings.setShape(savedShape);
+        EditorXML.curveControlPointDefault = savedControlPoints;
+        ToolSettings.setSpacing(savedSpacing);
+        ConnectionSelectBaseButton.connectionsList.clear();
+    }
+
+    private static MapNode node(int id, double x, double z) {
+        MapNode n = new MapNode(id, x, 0, z, MapNode.NODE_FLAG_REGULAR, false);
+        RoadMap.networkNodesList.add(n);
+        return n;
+    }
+
+    private void click(Point p, int button, int mask) {
+        Component c = AutoDriveEditor.getMapPanel();
+        mouse.mouseMoved(new MouseEvent(c, MouseEvent.MOUSE_MOVED, 0, 0, p.x, p.y, 0, false, MouseEvent.NOBUTTON));
+        mouse.mousePressed(new MouseEvent(c, MouseEvent.MOUSE_PRESSED, 0, mask, p.x, p.y, 1, false, button));
+        mouse.mouseReleased(new MouseEvent(c, MouseEvent.MOUSE_RELEASED, 0, 0, p.x, p.y, 1, false, button));
+        mouse.mouseClicked(new MouseEvent(c, MouseEvent.MOUSE_CLICKED, 0, 0, p.x, p.y, 1, false, button));
+    }
+
+    private void leftClick(MapNode n) { leftClickAt(n.x, n.z); }
+
+    private void leftClickAt(double x, double z) {
+        click(MapPanel.worldPosToScreenPos(x, z), MouseEvent.BUTTON1, InputEvent.BUTTON1_DOWN_MASK);
+    }
+
+    private void rightClickAt(double x, double z) {
+        click(MapPanel.worldPosToScreenPos(x, z), MouseEvent.BUTTON3, InputEvent.BUTTON3_DOWN_MASK);
+    }
+
+    private MapNode c() { return node(3, 0, 40); }
+
+    @Test
+    public void switchingTheShapeTurnsEveryPendingLinkIntoACurveAndBack() {
+        leftClick(a);
+        leftClick(b);
+        assertFalse(LinkButton.pendingLinks().get(0).isCurve());
+        ToolSettings.setShape(ToolSettings.Shape.CURVE);
+        assertTrue(LinkButton.pendingLinks().get(0).isCurve());
+        ToolSettings.setShape(ToolSettings.Shape.STRAIGHT);
+        assertFalse(LinkButton.pendingLinks().get(0).isCurve());
+    }
+
+    @Test
+    public void startingALinkAsACurveTurnsThePendingStraightOnesIntoCurves() {
+        MapNode c = c();
+        leftClick(a);
+        leftClick(b);
+        Action bKey = AutoDriveEditor.getMapPanel().getActionMap().get(ShortcutID.BEZIER_CURVE_SHORTCUT);
+        bKey.actionPerformed(null);
+        assertEquals(ToolSettings.Shape.CURVE, ToolSettings.getShape());
+        leftClick(b);
+        leftClick(c);
+        assertEquals(2, LinkButton.pendingCount());
+        for (PendingLink l : LinkButton.pendingLinks()) assertTrue(l.isCurve());
+    }
+
+    @Test
+    public void movedHandlesComeBackWhenTheLinkIsACurveAgain() {
+        ToolSettings.setShape(ToolSettings.Shape.CURVE);
+        leftClick(a);
+        leftClick(b);
+        PendingLink link = LinkButton.pendingLinks().get(0);
+        MapNode handle = link.getCurve().getActiveControlPoints().get(0);
+        Point grab = MapPanel.worldPosToScreenPos(handle.x, handle.z);
+        Point drop = new Point(grab.x + 20, grab.y + 30);
+        drag(grab, drop);
+        double movedX = handle.x, movedZ = handle.z;
+        assertNotEquals(MapPanel.screenPosToWorldPos(grab.x, grab.y).getX(), movedX, 0.5);
+        assertEquals("a handle drag starts no link", 1, LinkButton.pendingCount());
+        assertFalse(LinkButton.isDrawing());
+        ToolSettings.setShape(ToolSettings.Shape.STRAIGHT);
+        ToolSettings.setShape(ToolSettings.Shape.CURVE);
+        MapNode back = link.getCurve().getActiveControlPoints().get(0);
+        assertEquals(movedX, back.x, 1e-6);
+        assertEquals(movedZ, back.z, 1e-6);
+    }
+
+    private void drag(Point from, Point to) {
+        Component comp = AutoDriveEditor.getMapPanel();
+        mouse.mouseMoved(new MouseEvent(comp, MouseEvent.MOUSE_MOVED, 0, 0, from.x, from.y, 0, false, MouseEvent.NOBUTTON));
+        mouse.mousePressed(new MouseEvent(comp, MouseEvent.MOUSE_PRESSED, 0, InputEvent.BUTTON1_DOWN_MASK, from.x, from.y, 1, false, MouseEvent.BUTTON1));
+        mouse.mouseDragged(new MouseEvent(comp, MouseEvent.MOUSE_DRAGGED, 0, InputEvent.BUTTON1_DOWN_MASK, (from.x + to.x) / 2, (from.y + to.y) / 2, 0, false, MouseEvent.NOBUTTON));
+        mouse.mouseDragged(new MouseEvent(comp, MouseEvent.MOUSE_DRAGGED, 0, InputEvent.BUTTON1_DOWN_MASK, to.x, to.y, 0, false, MouseEvent.NOBUTTON));
+        mouse.mouseReleased(new MouseEvent(comp, MouseEvent.MOUSE_RELEASED, 0, 0, to.x, to.y, 1, false, MouseEvent.BUTTON1));
+    }
+
+    @Test
+    public void aCurveIsAppliedAlongItsCurveAsOneUndoStepTogetherWithAStraightLink() {
+        MapNode c = c();
+        ToolSettings.setSpacing(5);
+        leftClick(a);
+        leftClick(b);
+        ToolSettings.setShape(ToolSettings.Shape.CURVE);
+        leftClick(b);
+        leftClick(c);
+        // the straight link between a and b became a curve too
+        int expected = 0;
+        for (PendingLink l : LinkButton.pendingLinks()) {
+            assertTrue(l.isCurve());
+            expected += l.intermediates(5).size();
+        }
+        assertTrue(expected > 0);
+        LinkButton.applyPending();
+        assertEquals(3 + expected, RoadMap.networkNodesList.size());
+        AutoDriveEditor.changeManager.undo();
+        assertEquals(3, RoadMap.networkNodesList.size());
+        assertTrue(a.outgoing.isEmpty() && b.outgoing.isEmpty());
+    }
+
+    @Test
+    public void theControlPointCountChangesEveryPendingCurve() {
+        ToolSettings.setShape(ToolSettings.Shape.CURVE);
+        leftClick(a);
+        leftClick(b);
+        LinkButton.setControlPoints(3);
+        assertEquals(3, LinkButton.pendingLinks().get(0).getCurve().getActiveControlPoints().size());
+        assertEquals(3, EditorXML.curveControlPointDefault);
+    }
+
+    @Test
+    public void reverseDirectionReversesEveryPendingLink() {
+        MapNode c = c();
+        leftClick(a);
+        leftClick(b);
+        leftClick(b);
+        leftClick(c);
+        LinkButton.reversePending();
+        LinkButton.applyPending();
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(b, a));
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(c, b));
+    }
+
+    @Test
+    public void undoDoesNothingWhileLinksArePending() {
+        LinkKinds.set(a, b, LinkType.TWO_WAY);
+        leftClickAt(15, 0);
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(a, b));
+        MapNode c = c();
+        leftClick(a);
+        leftClick(c);
+        AutoDriveEditor.changeManager.undo();
+        assertEquals("the retype is not undone", LinkType.ONE_WAY, LinkKinds.kindOf(a, b));
+        assertEquals(1, LinkButton.pendingCount());
+        assertTrue(TextPanel.getMessage(), TextPanel.getMessage().contains("pending"));
+        LinkButton.cancelPending();
+        AutoDriveEditor.changeManager.undo();
+        assertEquals(LinkType.TWO_WAY, LinkKinds.kindOf(a, b));
+    }
+
+    @Test
+    public void theBKeyPutsTheToolInCurveShapeAndThenCyclesTheTypeAndLGoesBackToStraight() {
+        AutoDriveEditor.buttonManager.deSelectAll();
+        ToolSettings.setLinkType(LinkType.ONE_WAY);
+        Action bKey = AutoDriveEditor.getMapPanel().getActionMap().get(ShortcutID.BEZIER_CURVE_SHORTCUT);
+        Action lKey = AutoDriveEditor.getMapPanel().getActionMap().get(ShortcutID.NEW_LINEAR_LINE_SHORTCUT);
+        bKey.actionPerformed(null);
+        assertSame(tool, AutoDriveEditor.buttonManager.getCurrentButton());
+        assertEquals(ToolSettings.Shape.CURVE, ToolSettings.getShape());
+        assertEquals(LinkType.ONE_WAY, ToolSettings.getLinkType());
+        bKey.actionPerformed(null);
+        assertEquals(LinkType.TWO_WAY, ToolSettings.getLinkType());
+        lKey.actionPerformed(null);
+        assertEquals(ToolSettings.Shape.STRAIGHT, ToolSettings.getShape());
+        assertEquals(LinkType.TWO_WAY, ToolSettings.getLinkType());
+    }
+
+    @Test
+    public void thePageShowsTheShapeAndTheCurveSectionOnlyForCurves() {
+        JComponent page = tool.createToolOptions();
+        JComponent curveSection = (JComponent) page.getClientProperty("curveSection");
+        assertNotNull(curveSection);
+        ToolSettings.setShape(ToolSettings.Shape.STRAIGHT);
+        assertFalse(curveSection.isVisible());
+        ToolSettings.setShape(ToolSettings.Shape.CURVE);
+        assertTrue(curveSection.isVisible());
+        assertNotNull(page.getClientProperty("reverseButton"));
+    }
+
+    @Test
+    public void aCurveEndsOnANewNodeAtThePointerWithAPlainClick() {
+        ToolSettings.setShape(ToolSettings.Shape.CURVE);
+        leftClick(a);
+        leftClickAt(-20, 30);
+        assertTrue(LinkButton.pendingLinks().get(0).isCurve());
+        assertTrue(LinkButton.pendingLinks().get(0).getEnd().isNew());
+        LinkButton.cancelPending();
+        assertEquals("a cancelled curve leaves no node", 2, RoadMap.networkNodesList.size());
+    }
+}

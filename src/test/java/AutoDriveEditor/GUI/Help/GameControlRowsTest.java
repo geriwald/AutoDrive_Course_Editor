@@ -77,7 +77,6 @@ public class GameControlRowsTest {
         assertEquals("the Select guide keeps to selecting, moving and starting a chain", GameControlRows.selectRows().toString(), ToolGuides.gameRows("MultiSelectButton").toString());
         assertTrue("no plain click connects any more", ToolGuides.gameRows("LinkButton").isEmpty());
         assertNotNull(find(ToolGuides.gameRows("DeleteMarkerButton"), RIGHT_CLICK, "L-Alt"));
-        assertTrue(ToolGuides.gameRows("BezierCurveButton").isEmpty());
         for (ToolGuides.Guide g : ToolGuides.all()) {
             for (GestureRow r : ToolGuides.gameRows(g.buttonId)) assertTrue(r.meaningKey, EN.containsKey(r.meaningKey));
         }

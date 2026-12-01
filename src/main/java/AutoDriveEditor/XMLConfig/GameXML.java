@@ -116,6 +116,8 @@ public class GameXML {
             LOG.info("Starting Backup...");
         } else {
             LOG.info("Starting config save...");
+            // links still pending in the Link tool are written before the file
+            AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton.applyPending();
         }
 
         try

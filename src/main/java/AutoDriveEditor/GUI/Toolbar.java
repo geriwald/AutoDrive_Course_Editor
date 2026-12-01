@@ -9,7 +9,6 @@ import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.HorizontalAlignButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.LineAlignButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.VerticalAlignButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Experimental.*;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Curves.BezierCurveButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Display.*;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.AddMarkerButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.DeleteMarkerButton;
@@ -88,7 +87,6 @@ public class Toolbar extends JPanel {
         addToolbarButton(new LinkButton(linksPanel));
         addToolbarButton(new FlipDirectionButton(linksPanel));
         addToolbarButton(new CutLinkButton(linksPanel));
-        addToolbarButton(new BezierCurveButton(linksPanel));
         if (EXPERIMENTAL) addToolbarButton(new ArcSplineButton(linksPanel));
 
         //

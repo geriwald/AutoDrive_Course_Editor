@@ -34,6 +34,7 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.Managers.MultiSelectManager.releaseEndedAreaSelection;
 import static AutoDriveEditor.Managers.ScanManager.checkAreaForNodeOverlap;
+import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.BEZIER_CURVE_SHORTCUT;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.NEW_LINEAR_LINE_SHORTCUT;
 import static AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID;
 import static AutoDriveEditor.Managers.ShortcutManager.registerShortcut;
@@ -57,6 +58,10 @@ public class LinkButton extends ConnectionSelectBaseButton {
     // where the end of the link being drawn would go now, for the preview
     private static LinkEnd pointerEnd;
     private static boolean keysInstalled;
+    // the handle of a pending curve being dragged, and its link
+    private static MapNode grabbedHandle;
+    private static PendingLink grabbedLink;
+    private static double grabOffsetX, grabOffsetZ;
 
     private final ScaleAnimIcon icon;
 
@@ -66,16 +71,51 @@ public class LinkButton extends ConnectionSelectBaseButton {
         instance = this;
         // the icon shows the type a link gets, whichever panel or key changed it
         ToolSettings.addListener(() -> SwingUtilities.invokeLater(this::showType));
+        // the shape is shared by every pending link
+        ToolSettings.addListener(LinkButton::followShape);
+        followShape();
+        // while links are pending, undo would change the network under them: Apply or Cancel first
+        AutoDriveEditor.Managers.ChangeManager.setUndoBlocker(() -> pending.isEmpty() ? null
+                : getLocaleString("toolbar_link_pending_hint").replace("{n}", String.valueOf(pending.size())));
         installKeys();
     }
 
+    private static void followShape() {
+        boolean curved = ToolSettings.getShape() == ToolSettings.Shape.CURVE;
+        int before = curvedCount();
+        pending.setCurves(curved, curveControlPointDefault);
+        if (before != curvedCount()) pendingChanged();
+    }
+
+    private static int curvedCount() {
+        int n = 0;
+        for (PendingLink link : pending.getLinks()) if (link.isCurve()) n++;
+        return n;
+    }
+
+    /** The number of handles of every pending curve, remembered for the next curves. */
+    public static void setControlPoints(int count) {
+        curveControlPointDefault = count;
+        pending.setControlPoints(count);
+        pendingChanged();
+    }
+
+    /** Reverses every pending link (Reverse direction of the Tool panel). */
+    public static void reversePending() {
+        pending.reverseAll();
+        pendingChanged();
+    }
+
+    public static List<PendingLink> pendingLinks() { return pending.getLinks(); }
+
     private void showType() {
         String name;
+        boolean curve = ToolSettings.getShape() == ToolSettings.Shape.CURVE;
         switch (ToolSettings.getLinkType()) {
-            case TWO_WAY: name = BUTTON_ADD_DUAL_CONNECTION_ICON; break;
+            case TWO_WAY: name = curve ? BUTTON_ADD_DUAL_CURVE_ICON : BUTTON_ADD_DUAL_CONNECTION_ICON; break;
             case REVERSE:
-            case REVERSE_PLUS_ONE_WAY: name = BUTTON_ADD_REVERSE_CONNECTION_ICON; break;
-            default: name = BUTTON_ADD_NORMAL_CONNECTION_ICON;
+            case REVERSE_PLUS_ONE_WAY: name = curve ? BUTTON_ADD_REVERSE_CURVE_ICON : BUTTON_ADD_REVERSE_CONNECTION_ICON; break;
+            default: name = curve ? BUTTON_ADD_REGULAR_CURVE_ICON : BUTTON_ADD_NORMAL_CONNECTION_ICON;
         }
         com.formdev.flatlaf.extras.FlatSVGIcon svg = getSVGIcon(name);
         if (svg != null) icon.setIcon(svg);
@@ -92,29 +132,51 @@ public class LinkButton extends ConnectionSelectBaseButton {
     @Override
     public String getButtonPanel() { return "Links"; }
 
-    // an area selects links only while no link is being drawn
+    // an area selects links only while no link is being drawn, and not from a curve handle
     @Override
-    public Boolean useMultiSelection() { return drawStart == null; }
+    public Boolean useMultiSelection() {
+        return drawStart == null && grabbedHandle == null
+                && handleAt(AutoDriveEditor.Listeners.MouseListener.currentMouseX, AutoDriveEditor.Listeners.MouseListener.currentMouseY) == null;
+    }
+
+    // the handle of a pending curve under the pointer, or null; its link is in grabbedLink's place
+    private static Object[] handleAt(int x, int y) {
+        List<PendingLink> links = pending.getLinks();
+        for (int i = links.size() - 1; i >= 0; i--) {
+            PendingLink link = links.get(i);
+            if (!link.isCurve()) continue;
+            MapNode node = link.getCurve().getControlPointAtScreenPosition(x, y);
+            if (node != null) return new Object[]{link, node};
+        }
+        return null;
+    }
 
     @Override
     public void onButtonCreation() {
-        Shortcut l = getUserShortcutByID(NEW_LINEAR_LINE_SHORTCUT);
-        if (l == null) return;
+        shapeKey(NEW_LINEAR_LINE_SHORTCUT, ToolSettings.Shape.STRAIGHT);
+        shapeKey(BEZIER_CURVE_SHORTCUT, ToolSettings.Shape.CURVE);
+    }
+
+    // L (straight) and B (curve) turn the tool on in their shape; the key of the current shape cycles the link types
+    private void shapeKey(AutoDriveEditor.Managers.ShortcutManager.ShortcutID id, ToolSettings.Shape shape) {
+        Shortcut key = getUserShortcutByID(id);
+        if (key == null) return;
         Action action = new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 if (!button.isEnabled()) return;
-                // L turns the tool on; again, it cycles the four link types
-                if (buttonManager.getCurrentButton() == LinkButton.this) {
+                boolean on = buttonManager.getCurrentButton() == LinkButton.this;
+                if (on && ToolSettings.getShape() == shape) {
                     LinkType[] types = LinkType.values();
                     ToolSettings.setLinkType(types[(ToolSettings.getLinkType().ordinal() + 1) % types.length]);
-                    showInTextArea(getInfoText(), true, false);
                 } else {
-                    buttonManager.makeCurrent(buttonNode);
+                    ToolSettings.setShape(shape);
+                    if (!on) buttonManager.makeCurrent(buttonNode);
                 }
+                showInTextArea(getInfoText(), true, false);
             }
         };
-        registerShortcut(this, l, action, getMapPanel());
+        registerShortcut(this, key, action, getMapPanel());
     }
 
     // Enter applies and Esc cancels, while this tool is on and the key is not typed in a text field
@@ -233,12 +295,29 @@ public class LinkButton extends ConnectionSelectBaseButton {
 
     @Override
     public void mouseDragged(MouseEvent e) {
+        if (grabbedHandle != null) {
+            Point2D world = screenPosToWorldPos(e.getX(), e.getY());
+            grabbedLink.getCurve().dragControlPoint(grabbedHandle, world.getX() + grabOffsetX - grabbedHandle.x,
+                    world.getY() + grabOffsetZ - grabbedHandle.z, e.getX(), e.getY());
+            if (editorSplitPane != null) getMapPanel().repaint();
+            return;
+        }
         if (drawStart == null) super.mouseDragged(e);
     }
 
     @Override
     public void mousePressed(MouseEvent e) {
         if (e.getButton() == MouseEvent.BUTTON3) rightClick();
+        if (e.getButton() == MouseEvent.BUTTON1 && drawStart == null) {
+            Object[] hit = handleAt(e.getX(), e.getY());
+            if (hit != null) {
+                grabbedLink = (PendingLink) hit[0];
+                grabbedHandle = (MapNode) hit[1];
+                Point2D world = screenPosToWorldPos(e.getX(), e.getY());
+                grabOffsetX = grabbedHandle.x - world.getX();
+                grabOffsetZ = grabbedHandle.z - world.getY();
+            }
+        }
     }
 
     private void rightClick() {
@@ -252,6 +331,13 @@ public class LinkButton extends ConnectionSelectBaseButton {
     @Override
     public void mouseReleased(MouseEvent e) {
         if (e.getButton() != MouseEvent.BUTTON1 || buttonManager.getCurrentButton() != this) return;
+        if (grabbedHandle != null) {
+            // a handle was pressed: a drag moved it, a click does nothing else
+            grabbedHandle = null;
+            grabbedLink = null;
+            pendingChanged();
+            return;
+        }
         Point2D world = screenPosToWorldPos(e.getX(), e.getY());
         if (drawStart == null) {
             if (releaseEndedAreaSelection()) {
@@ -390,6 +476,12 @@ public class LinkButton extends ConnectionSelectBaseButton {
         for (int i = 1; i + 1 < chain.size(); i++) drawDot(g2, chain.get(i), flag);
         if (link.getStart().isNew()) drawNewNode(g2, link.getStart());
         if (link.getEnd().isNew()) drawNewNode(g2, link.getEnd());
+        if (link.isCurve()) {
+            Graphics2D aids = (Graphics2D) g2.create();
+            aids.setComposite(AlphaComposite.SrcOver);
+            link.getCurve().drawEditAids(aids);
+            aids.dispose();
+        }
     }
 
     private static Color forwardColour(LinkType type, int flag) {

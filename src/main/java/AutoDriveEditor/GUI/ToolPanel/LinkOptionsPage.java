@@ -25,6 +25,11 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 public class LinkOptionsPage extends JPanel {
 
     private final Map<LinkType, JRadioButton> typeButtons = new EnumMap<>(LinkType.class);
+    private final JRadioButton straight = new JRadioButton(getLocaleString("toolpanel_shape_straight"));
+    private final JRadioButton curve = new JRadioButton(getLocaleString("toolpanel_shape_curve"));
+    private final JPanel curveSection = new JPanel(new MigLayout("insets 0, gap 6 0"));
+    private final JRadioButton[] controlPointButtons = new JRadioButton[4];
+    private final JLabel slowest = new JLabel();
     private final JCheckBox continuous = new JCheckBox(getLocaleString("toolpanel_continuous"));
     private final JPanel pendingSection = new JPanel(new MigLayout("insets 6 0 0 0, gap 6 4", "[grow, fill][][]"));
     private final JLabel pendingLabel = new JLabel();
@@ -33,7 +38,37 @@ public class LinkOptionsPage extends JPanel {
         super(new MigLayout("wrap 1, insets 0, gap 0 6, hidemode 3", "[grow, fill]"));
         setOpaque(false);
 
-        add(new JLabel(getLocaleString("toolpanel_link_type_label")));
+        JPanel shape = new JPanel(new MigLayout("insets 0, gap 8 0"));
+        shape.setOpaque(false);
+        shape.add(new JLabel(getLocaleString("toolpanel_shape_label")));
+        ButtonGroup shapes = new ButtonGroup();
+        for (JRadioButton b : new JRadioButton[]{straight, curve}) {
+            b.setOpaque(false);
+            b.setFocusable(false);
+            shapes.add(b);
+            shape.add(b);
+        }
+        straight.addActionListener(e -> ToolSettings.setShape(ToolSettings.Shape.STRAIGHT));
+        curve.addActionListener(e -> ToolSettings.setShape(ToolSettings.Shape.CURVE));
+        add(shape);
+
+        curveSection.setOpaque(false);
+        curveSection.add(new JLabel(getLocaleString("panel_curve_label_control_points")));
+        ButtonGroup counts = new ButtonGroup();
+        for (int i = 0; i < 4; i++) {
+            int count = i + 1;
+            JRadioButton b = new JRadioButton(String.valueOf(count));
+            b.setOpaque(false);
+            b.setFocusable(false);
+            b.addActionListener(e -> LinkButton.setControlPoints(count));
+            counts.add(b);
+            controlPointButtons[i] = b;
+            curveSection.add(b);
+        }
+        add(curveSection);
+        putClientProperty("curveSection", curveSection);
+
+        add(new JLabel(getLocaleString("toolpanel_link_type_label")), "gaptop 4");
         JPanel types = new JPanel(new MigLayout("wrap 2, insets 0 8 0 0, gap 8 2", "[][]"));
         types.setOpaque(false);
         ButtonGroup group = new ButtonGroup();
@@ -65,19 +100,27 @@ public class LinkOptionsPage extends JPanel {
         add(continuous);
 
         pendingSection.setOpaque(false);
-        pendingSection.add(pendingLabel);
+        pendingSection.add(pendingLabel, "span, wrap");
+        JButton reverse = new JButton(getLocaleString("toolpanel_pending_reverse"));
+        reverse.setFocusable(false);
+        reverse.addActionListener(e -> LinkButton.reversePending());
+        pendingSection.add(reverse, "span, split 1, wrap");
+        putClientProperty("reverseButton", reverse);
+        pendingSection.add(slowest, "span, wrap");
         JButton cancel = new JButton(getLocaleString("toolpanel_pending_cancel"));
         cancel.setFocusable(false);
         cancel.addActionListener(e -> LinkButton.cancelPending());
         JButton apply = new JButton(getLocaleString("toolpanel_pending_apply"));
         apply.setFocusable(false);
         apply.addActionListener(e -> LinkButton.applyPending());
-        pendingSection.add(cancel);
+        pendingSection.add(cancel, "skip 1");
         pendingSection.add(apply);
         add(pendingSection, "gaptop 4");
         putClientProperty("pendingLabel", pendingLabel);
 
         Runnable follow = this::showState;
+        ToolSettings.addListener(follow);
+        LinkButton.addPendingListener(follow);
         addHierarchyListener(e -> {
             ToolSettings.removeListener(follow);
             LinkButton.removePendingListener(follow);
@@ -89,10 +132,38 @@ public class LinkOptionsPage extends JPanel {
         showState();
     }
 
+    // the slowest corner over every pending curve, as AutoDrive will drive it
+    private void showSlowest() {
+        double speed = Double.MAX_VALUE, turn = 0;
+        for (AutoDriveEditor.Classes.Links.PendingLink link : LinkButton.pendingLinks()) {
+            if (!link.isCurve()) continue;
+            link.getCurve().refreshPreview();
+            double[] turns = link.getCurve().getTurnDegrees();
+            int i = AutoDriveEditor.GUI.Checks.CurveTurns.slowestIndex(turns);
+            if (i < 0) continue;
+            double s = AutoDriveEditor.GUI.Checks.CurveTurns.speeds(new double[]{turns[i]})[0];
+            if (s < speed) {
+                speed = s;
+                turn = turns[i];
+            }
+        }
+        slowest.setVisible(curveSectionVisible());
+        slowest.setText(speed == Double.MAX_VALUE ? getLocaleString("panel_curve_slowest_none")
+                : String.format(Locale.ROOT, getLocaleString("panel_curve_slowest"), speed, turn));
+    }
+
+    private boolean curveSectionVisible() { return ToolSettings.getShape() == ToolSettings.Shape.CURVE; }
+
     private void showState() {
         JRadioButton type = typeButtons.get(ToolSettings.getLinkType());
         if (type != null) type.setSelected(true);
         continuous.setSelected(EditorXML.bContinuousConnections);
+        boolean curved = ToolSettings.getShape() == ToolSettings.Shape.CURVE;
+        (curved ? curve : straight).setSelected(true);
+        curveSection.setVisible(curved);
+        int points = Math.max(1, Math.min(4, EditorXML.curveControlPointDefault));
+        controlPointButtons[points - 1].setSelected(true);
+        showSlowest();
         int n = LinkButton.pendingCount();
         pendingLabel.setText(getLocaleString(n == 1 ? "toolpanel_pending_one" : "toolpanel_pending_many").replace("{n}", String.valueOf(n)));
         pendingSection.setVisible(n > 0);

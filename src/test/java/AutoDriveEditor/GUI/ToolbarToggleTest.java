@@ -61,7 +61,7 @@ public class ToolbarToggleTest {
     public void pressingTheShortcutOfTheActiveToolTurnsItOff() {
         for (Object[] tool : new Object[][]{
                 {FLIP_CONNECTION_SHORTCUT, "FlipDirectionButton"}, {CUT_LINK_SHORTCUT, "CutLinkButton"},
-                {ROTATE_NODES_SHORTCUT, "RotateButton"}, {BEZIER_CURVE_SHORTCUT, "BezierCurveButton"},
+                {ROTATE_NODES_SHORTCUT, "RotateButton"},
                 {ALIGN_NODES_HORIZONTALLY_SHORTCUT, "HorizontalAlignButton"}, {ALIGN_NODES_VERTICALLY_SHORTCUT, "VerticalAlignButton"},
                 {ALIGN_NODES_ON_LINE_SHORTCUT, "LineAlignButton"}, {DISTRIBUTE_NODES_EVENLY_SHORTCUT, "DistributeEvenlyButton"}}) {
             press((ShortcutID) tool[0]);

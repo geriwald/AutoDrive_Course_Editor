@@ -24,7 +24,7 @@ public final class ToolGuides {
     private static final Map<String, Guide> GUIDES = new LinkedHashMap<>();
     static {
         for (String id : new String[]{"MoveNodeButton", "LinkButton", "NodeButton",
-                "FlipDirectionButton", "CutLinkButton", "RotateButton", "MergeNodesButton", "DeleteNodeButton", "BezierCurveButton", "AddMarkerButton",
+                "FlipDirectionButton", "CutLinkButton", "RotateButton", "MergeNodesButton", "DeleteNodeButton", "AddMarkerButton",
                 "EditMarkerButton", "DeleteMarkerButton", "HorizontalAlignButton", "VerticalAlignButton",
                 "DepthAlignButton", "FixHeightButton", "EditLocationButton", "MultiSelectButton", "LineAlignButton", "DistributeEvenlyButton"}) {
             GUIDES.put(id, new Guide(id));

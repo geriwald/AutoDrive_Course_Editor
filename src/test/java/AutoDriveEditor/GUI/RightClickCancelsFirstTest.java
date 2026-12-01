@@ -125,18 +125,6 @@ public class RightClickCancelsFirstTest {
     }
 
     @Test
-    public void curveStartNodeIsCancelledBeforeReturningToSelect() {
-        for (boolean middle : new boolean[]{false, true}) {
-            use("BezierCurveButton", true, middle);
-            leftClick(a);
-            rightClickOffNodes();
-            assertEquals("the first right click cancels the curve's start node", "BezierCurveButton", currentTool());
-            rightClickOffNodes();
-            assertEquals("MultiSelectButton", currentTool());
-        }
-    }
-
-    @Test
     public void aToolWhoseSelectionIsItsInputClearsItFirst() {
         for (boolean middle : new boolean[]{false, true}) {
             use("HorizontalAlignButton", true, middle);
