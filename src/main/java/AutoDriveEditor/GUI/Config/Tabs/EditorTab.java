@@ -205,6 +205,15 @@ public class EditorTab extends JPanel {
         displayPanel.add(nodeSizeLabel);
         displayPanel.add(nodeSizeSlider, "w 260!");
         displayPanel.add(nodeSizeValue, "w 30!, wrap");
+        // Why the slider matters less than it seems when zoomed out: NodeScreenSize caps the on-screen size
+        JTextArea nodeSizeHint = new JTextArea(getLocaleString("panel_config_tab_editor_node_size_hint"));
+        nodeSizeHint.setEditable(false);
+        nodeSizeHint.setFocusable(false);
+        nodeSizeHint.setOpaque(false);
+        nodeSizeHint.setLineWrap(true);
+        nodeSizeHint.setWrapStyleWord(true);
+        nodeSizeHint.putClientProperty("FlatLaf.style", "font: -1; foreground: $Label.disabledForeground; border: 0,0,0,0");
+        displayPanel.add(nodeSizeHint, "span 3, growx, w 10:10:n, wrap");
         add(displayLabel, "center, wrap");
         add(displayPanel, "center, grow, wrap");
     }
