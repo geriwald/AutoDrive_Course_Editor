@@ -15,12 +15,12 @@ import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_REGULAR;
 import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_SUBPRIO;
 import static org.junit.Assert.*;
 
-/** Pending links: nothing is written until Apply, which writes them all as one undo step. */
-public class PendingLinkSetTest {
+/** Pending paths: nothing is written until Apply, which writes them all as one undo step. */
+public class PendingPathSetTest {
 
     private MapNode a, b, c;
-    private PendingLinkSet set;
-    private static final PendingLinkSet.Terrain FLAT = (x, z) -> 7.0;
+    private PendingPathSet set;
+    private static final PendingPathSet.Terrain FLAT = (x, z) -> 7.0;
 
     @Before
     public void setUp() {
@@ -30,16 +30,16 @@ public class PendingLinkSetTest {
         b = new MapNode(2, 30, 5, 0, NODE_FLAG_REGULAR, false);
         c = new MapNode(3, 0, 0, 40, NODE_FLAG_REGULAR, false);
         RoadMap.networkNodesList = new LinkedList<>(Arrays.asList(a, b, c));
-        set = new PendingLinkSet();
+        set = new PendingPathSet();
     }
 
-    private static PendingLinkSet.Settings settings(LinkType type, int flag, double spacing) {
-        return new PendingLinkSet.Settings(type, flag, spacing);
+    private static PendingPathSet.Settings settings(LinkType type, int flag, double spacing) {
+        return new PendingPathSet.Settings(type, flag, spacing);
     }
 
     @Test
     public void theStraightPreviewSpreadsIntermediateNodesAtTheSpacing() {
-        PendingLink link = new PendingLink(LinkEnd.at(a), LinkEnd.at(b));
+        PendingPath link = new PendingPath(LinkEnd.at(a), LinkEnd.at(b));
         assertEquals(2, link.intermediates(10).size());
         assertEquals(10, link.intermediates(10).get(0).getX(), 1e-9);
         assertEquals(0, link.intermediates(40).size());
@@ -47,7 +47,7 @@ public class PendingLinkSetTest {
 
     @Test
     public void nothingIsWrittenUntilApplyThenAllOfItAsOneUndoStep() {
-        set.add(new PendingLink(LinkEnd.at(a), LinkEnd.at(b)));
+        set.add(new PendingPath(LinkEnd.at(a), LinkEnd.at(b)));
         assertTrue(a.outgoing.isEmpty());
         assertEquals(3, RoadMap.networkNodesList.size());
 
@@ -72,17 +72,17 @@ public class PendingLinkSetTest {
     @Test
     public void anExistingLinkBetweenTheTwoNodesIsReplacedNeverRemoved() {
         LinkKinds.set(a, b, LinkType.ONE_WAY);
-        set.add(new PendingLink(LinkEnd.at(a), LinkEnd.at(b)));
+        set.add(new PendingPath(LinkEnd.at(a), LinkEnd.at(b)));
         set.apply(settings(LinkType.ONE_WAY, NODE_FLAG_REGULAR, 50), FLAT);
         assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(a, b));
-        set.add(new PendingLink(LinkEnd.at(b), LinkEnd.at(a)));
+        set.add(new PendingPath(LinkEnd.at(b), LinkEnd.at(a)));
         set.apply(settings(LinkType.TWO_WAY, NODE_FLAG_REGULAR, 50), FLAT);
         assertEquals(LinkType.TWO_WAY, LinkKinds.kindOf(a, b));
     }
 
     @Test
     public void aNewEndNodeIsCreatedOnApplyWithTheTerrainHeight() {
-        set.add(new PendingLink(LinkEnd.at(a), LinkEnd.newAt(0, -5)));
+        set.add(new PendingPath(LinkEnd.at(a), LinkEnd.newAt(0, -5)));
         set.apply(settings(LinkType.ONE_WAY, NODE_FLAG_REGULAR, 50), FLAT);
         MapNode end = RoadMap.networkNodesList.getLast();
         assertEquals(-5, end.z, 1e-9);
@@ -92,7 +92,7 @@ public class PendingLinkSetTest {
 
     @Test
     public void aCancelLeavesTheNetworkUnchangedAndCreatesNoNode() {
-        set.add(new PendingLink(LinkEnd.newAt(-50, -50), LinkEnd.newAt(-20, -50)));
+        set.add(new PendingPath(LinkEnd.newAt(-50, -50), LinkEnd.newAt(-20, -50)));
         set.cancel();
         assertTrue(set.isEmpty());
         assertEquals(3, RoadMap.networkNodesList.size());
@@ -101,8 +101,8 @@ public class PendingLinkSetTest {
     @Test
     public void aLinkStartedOnAPendingNewEndSharesItOneNodeAfterApply() {
         LinkEnd shared = LinkEnd.newAt(0, -20);
-        set.add(new PendingLink(LinkEnd.at(a), shared));
-        set.add(new PendingLink(shared, LinkEnd.at(b)));
+        set.add(new PendingPath(LinkEnd.at(a), shared));
+        set.add(new PendingPath(shared, LinkEnd.at(b)));
         set.apply(settings(LinkType.ONE_WAY, NODE_FLAG_REGULAR, 100), FLAT);
         assertEquals(4, RoadMap.networkNodesList.size());
         MapNode n = RoadMap.networkNodesList.getLast();
@@ -111,9 +111,9 @@ public class PendingLinkSetTest {
     }
 
     @Test
-    public void twoPendingLinksBetweenTheSameNodesKeepOnlyTheLaterOne() {
-        set.add(new PendingLink(LinkEnd.at(a), LinkEnd.at(b)));
-        set.add(new PendingLink(LinkEnd.at(b), LinkEnd.at(a)));
+    public void twoPendingPathsBetweenTheSameNodesKeepOnlyTheLaterOne() {
+        set.add(new PendingPath(LinkEnd.at(a), LinkEnd.at(b)));
+        set.add(new PendingPath(LinkEnd.at(b), LinkEnd.at(a)));
         assertEquals(1, set.size());
         set.apply(settings(LinkType.ONE_WAY, NODE_FLAG_REGULAR, 100), FLAT);
         assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(b, a));
@@ -125,7 +125,7 @@ public class PendingLinkSetTest {
         LinkKinds.set(b, c, LinkType.TWO_WAY);
         ConnectionSplitter.Hit hit = ConnectionSplitter.findClosest(RoadMap.networkNodesList, 15, 20, 1);
         assertNotNull(hit);
-        set.add(new PendingLink(LinkEnd.at(a), LinkEnd.onLink(hit)));
+        set.add(new PendingPath(LinkEnd.at(a), LinkEnd.onLink(hit)));
         set.apply(settings(LinkType.ONE_WAY, NODE_FLAG_REGULAR, 100), FLAT);
         MapNode j = RoadMap.networkNodesList.getLast();
         assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(a, j));

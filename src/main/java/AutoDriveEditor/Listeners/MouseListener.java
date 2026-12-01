@@ -233,7 +233,7 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
     private boolean adjustNodeSpacing(MouseWheelEvent e) {
         // while drawing to the end node the wheel zooms; once links are pending it sets their spacing
         NodeSpacing.Target target = NodeSpacing.decide(e.isControlDown(),
-                LinkButton.hasPendingLinks(), curveManager.isCurvePreviewCreated());
+                LinkButton.hasPendingPaths(), curveManager.isCurvePreviewCreated());
         int rotation = e.getWheelRotation();
         if (target == NodeSpacing.Target.NONE || rotation == 0) return false;
         if (target == NodeSpacing.Target.CURVE && curveManager.getCurrentCurve() == null) return false;

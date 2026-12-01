@@ -212,21 +212,21 @@ public class LinkToolTest {
     }
 
     @Test
-    public void rightClickLadderDropsTheLinkBeingDrawnThenKeepsThePendingLinks() {
+    public void rightClickLadderDropsTheLinkBeingDrawnThenKeepsThePendingPaths() {
         leftClick(a);
         leftClick(b);
         assertTrue(LinkButton.isDrawing());
         rightClickAt(0, 40);
-        assertFalse("the link being drawn is dropped", LinkButton.isDrawing());
+        assertFalse("the path being drawn is dropped", LinkButton.isDrawing());
         assertEquals(1, LinkButton.pendingCount());
         rightClickAt(0, 40);
-        assertEquals("a right click never loses pending links", 1, LinkButton.pendingCount());
+        assertEquals("a right click never loses pending paths", 1, LinkButton.pendingCount());
         assertSame(tool, AutoDriveEditor.buttonManager.getCurrentButton());
         assertTrue(TextPanel.getMessage(), TextPanel.getMessage().contains("pending"));
     }
 
     @Test
-    public void thePendingLinksHintIsTheToolPanelStateLine() {
+    public void thePendingPathsHintIsTheToolPanelStateLine() {
         ToolPanel panel = new ToolPanel();
         leftClick(a);
         leftClick(b);
@@ -238,7 +238,7 @@ public class LinkToolTest {
     }
 
     @Test
-    public void escDropsTheLinkBeingDrawnThenCancelsThePendingLinks() {
+    public void escDropsTheLinkBeingDrawnThenCancelsThePendingPaths() {
         leftClick(a);
         leftClick(b);
         assertTrue(LinkButton.escape());
@@ -250,7 +250,7 @@ public class LinkToolTest {
     }
 
     @Test
-    public void pickingAnotherToolAppliesThePendingLinks() {
+    public void pickingAnotherToolAppliesThePendingPaths() {
         leftClick(a);
         leftClick(b);
         AutoDriveEditor.buttonManager.makeCurrent(SharedToolbar.byId("CutLinkButton").buttonNode);
@@ -272,7 +272,7 @@ public class LinkToolTest {
     }
 
     @Test
-    public void theToolPanelPageChoosesTheTypeAndShowsThePendingLinks() {
+    public void theToolPanelPageChoosesTheTypeAndShowsThePendingPaths() {
         JComponent page = tool.createToolOptions();
         java.util.List<JRadioButton> radios = new ArrayList<>();
         collect(page, JRadioButton.class, radios);

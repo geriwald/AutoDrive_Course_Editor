@@ -20,7 +20,7 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
  * The Link tool's page of the Tool panel: link type (with its legend symbol), node type of the new
- * nodes, node spacing, and the pending links with Apply and Cancel.
+ * nodes, node spacing, and the pending paths with Apply and Cancel.
  */
 public class LinkOptionsPage extends JPanel {
 
@@ -126,7 +126,7 @@ public class LinkOptionsPage extends JPanel {
     // the slowest corner over every pending curve, as AutoDrive will drive it
     private void showSlowest() {
         double speed = Double.MAX_VALUE, turn = 0;
-        for (AutoDriveEditor.Classes.Links.PendingLink link : LinkButton.pendingLinks()) {
+        for (AutoDriveEditor.Classes.Links.PendingPath link : LinkButton.pendingPaths()) {
             if (!link.isCurve()) continue;
             link.getCurve().refreshPreview();
             double[] turns = link.getCurve().getTurnDegrees();

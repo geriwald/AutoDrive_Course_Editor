@@ -1,7 +1,7 @@
 package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.AutoDriveEditor;
-import AutoDriveEditor.Classes.Links.PendingLink;
+import AutoDriveEditor.Classes.Links.PendingPath;
 import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.Listeners.MouseListener;
@@ -29,8 +29,8 @@ import java.util.Arrays;
 
 import static org.junit.Assert.*;
 
-/** Pending links share one edit mode, straight and curved alike (spec 3.5, AC6, AC7). */
-public class PendingLinksTest {
+/** Pending paths share one edit mode, straight and curved alike (spec 3.5, AC6, AC7). */
+public class PendingPathsTest {
 
     private RoadMap savedMap;
     private boolean savedGrid, savedNodeSnap;
@@ -116,14 +116,14 @@ public class PendingLinksTest {
     private MapNode c() { return node(3, 0, 40); }
 
     @Test
-    public void switchingTheShapeTurnsEveryPendingLinkIntoACurveAndBack() {
+    public void switchingTheShapeTurnsEveryPendingPathIntoACurveAndBack() {
         leftClick(a);
         leftClick(b);
-        assertFalse(LinkButton.pendingLinks().get(0).isCurve());
+        assertFalse(LinkButton.pendingPaths().get(0).isCurve());
         ToolSettings.setShape(ToolSettings.Shape.CURVE);
-        assertTrue(LinkButton.pendingLinks().get(0).isCurve());
+        assertTrue(LinkButton.pendingPaths().get(0).isCurve());
         ToolSettings.setShape(ToolSettings.Shape.STRAIGHT);
-        assertFalse(LinkButton.pendingLinks().get(0).isCurve());
+        assertFalse(LinkButton.pendingPaths().get(0).isCurve());
     }
 
     @Test
@@ -137,7 +137,7 @@ public class PendingLinksTest {
         // links are continuous: the second one already starts at b
         leftClick(c);
         assertEquals(2, LinkButton.pendingCount());
-        for (PendingLink l : LinkButton.pendingLinks()) assertTrue(l.isCurve());
+        for (PendingPath l : LinkButton.pendingPaths()) assertTrue(l.isCurve());
     }
 
     @Test
@@ -147,7 +147,7 @@ public class PendingLinksTest {
         leftClick(b);
         // drop the next link, started at b, to shape the pending one
         assertTrue(LinkButton.escape());
-        PendingLink link = LinkButton.pendingLinks().get(0);
+        PendingPath link = LinkButton.pendingPaths().get(0);
         MapNode handle = link.getCurve().getActiveControlPoints().get(0);
         Point grab = MapPanel.worldPosToScreenPos(handle.x, handle.z);
         Point drop = new Point(grab.x + 20, grab.y + 30);
@@ -182,7 +182,7 @@ public class PendingLinksTest {
         leftClick(c);
         // the straight link between a and b became a curve too
         int expected = 0;
-        for (PendingLink l : LinkButton.pendingLinks()) {
+        for (PendingPath l : LinkButton.pendingPaths()) {
             assertTrue(l.isCurve());
             expected += l.intermediates(5).size();
         }
@@ -200,12 +200,12 @@ public class PendingLinksTest {
         leftClick(a);
         leftClick(b);
         LinkButton.setControlPoints(3);
-        assertEquals(3, LinkButton.pendingLinks().get(0).getCurve().getActiveControlPoints().size());
+        assertEquals(3, LinkButton.pendingPaths().get(0).getCurve().getActiveControlPoints().size());
         assertEquals(3, EditorXML.curveControlPointDefault);
     }
 
     @Test
-    public void reverseDirectionReversesEveryPendingLink() {
+    public void reverseDirectionReversesEveryPendingPath() {
         MapNode c = c();
         leftClick(a);
         leftClick(b);
@@ -267,8 +267,8 @@ public class PendingLinksTest {
         ToolSettings.setShape(ToolSettings.Shape.CURVE);
         leftClick(a);
         leftClickAt(-20, 30);
-        assertTrue(LinkButton.pendingLinks().get(0).isCurve());
-        assertTrue(LinkButton.pendingLinks().get(0).getEnd().isNew());
+        assertTrue(LinkButton.pendingPaths().get(0).isCurve());
+        assertTrue(LinkButton.pendingPaths().get(0).getEnd().isNew());
         LinkButton.cancelPending();
         assertEquals("a cancelled curve leaves no node", 2, RoadMap.networkNodesList.size());
     }
@@ -278,7 +278,7 @@ public class PendingLinksTest {
         ToolSettings.setShape(ToolSettings.Shape.CURVE);
         leftClick(a);
         leftClick(b);
-        MapNode handle = LinkButton.pendingLinks().get(0).getCurve().getActiveControlPoints().get(0);
+        MapNode handle = LinkButton.pendingPaths().get(0).getCurve().getActiveControlPoints().get(0);
         double x = handle.x;
         Point grab = MapPanel.worldPosToScreenPos(handle.x, handle.z);
         Component comp = AutoDriveEditor.getMapPanel();
