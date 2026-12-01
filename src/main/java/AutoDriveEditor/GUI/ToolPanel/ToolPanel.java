@@ -96,7 +96,9 @@ public class ToolPanel extends JPanel implements Scrollable {
         gesturesBar.add(new JSeparator());
         JPanel icons = new JPanel(new MigLayout("insets 0, gap 6 4", "", "[center]"));
         icons.setOpaque(false);
-        for (GestureRow r : rows) icons.add(clickable(new GestureGlyph(r)));
+        // a glyph shows once: the first row with it (e.g. Rotate's handle drag before Select's area drag)
+        java.util.Set<String> shown = new java.util.HashSet<>();
+        for (GestureRow r : rows) if (shown.add(r.mouse + " " + r.keys)) icons.add(clickable(new GestureGlyph(r)));
         gesturesBar.add(icons);
         revalidate();
         repaint();

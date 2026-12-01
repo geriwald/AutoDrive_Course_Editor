@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Alignment;
 
+import AutoDriveEditor.GUI.Help.GestureRow;
 import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
@@ -59,7 +60,7 @@ public class LineAlignButton extends AlignBaseButton {
     }
 
     @Override
-    public ToolControls controls() { return ToolControls.simple("controls_line_align_click", "help_mouse_left_drag_select", true); }
+    public ToolControls controls() { return ToolControls.onSelection(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "controls_line_align_click")); }
 
     @Override
     public String getButtonID() { return "LineAlignButton"; }

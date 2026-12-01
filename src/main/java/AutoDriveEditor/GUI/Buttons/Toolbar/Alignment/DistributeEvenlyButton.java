@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Alignment;
 
+import AutoDriveEditor.GUI.Help.GestureRow;
 import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
@@ -60,7 +61,7 @@ public class DistributeEvenlyButton extends AlignBaseButton {
     }
 
     @Override
-    public ToolControls controls() { return ToolControls.simple("controls_spread_click", "help_mouse_left_drag_select", true); }
+    public ToolControls controls() { return ToolControls.onSelection(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "controls_spread_click")); }
 
     @Override
     public String getButtonID() { return "DistributeEvenlyButton"; }

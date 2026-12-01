@@ -111,6 +111,43 @@ public final class ToolControls {
         return new GestureRow(RIGHT_DRAG, middlePans ? "help_mouse_right_drag_node_middle" : "help_mouse_right_drag_node");
     }
 
+    // ---- the selection, built with Select's gestures ----
+
+    public static final String STATE_EMPTY = "empty", STATE_SELECTED = "selected";
+    public static final String SELECT_AREA = "help_mouse_left_drag_select";
+
+    /**
+     * Select's selection gestures: the area, and the right click and Esc that clear the selection.
+     * The Select tool and every tool that works on a selection built inside it share these rows.
+     */
+    public static List<GestureRow> selectionRows() {
+        return Arrays.asList(new GestureRow(LEFT_DRAG, SELECT_AREA),
+                new GestureRow(RIGHT_CLICK, SELECTION_RIGHT_CLICK),
+                GestureRow.keys(SELECTION_ESC, "Esc"));
+    }
+
+    /** "empty" or "selected", from the current selection. */
+    public static String selectionState() {
+        return AutoDriveEditor.Managers.MultiSelectManager.multiSelectList.isEmpty() ? STATE_EMPTY : STATE_SELECTED;
+    }
+
+    /**
+     * A tool that acts on a selection it builds with Select's gestures (Rotate, the Align tools,
+     * Spread): its action, then Select's selection rows and the right drag that moves nodes. With
+     * nothing selected only the selection gestures apply.
+     */
+    public static ToolControls onSelection(GestureRow action) {
+        List<GestureRow> selection = selectionRows();
+        GestureRow move = moveRow();
+        Builder b = builder().row(action).row(selection.get(0)).row(move).row(selection.get(1)).row(selection.get(2));
+        String area = selection.get(0).meaningKey, clear = selection.get(1).meaningKey, esc = selection.get(2).meaningKey;
+        return b.state(STATE_EMPTY, area, move.meaningKey, clear, esc)
+                .state(STATE_SELECTED, action.meaningKey, area, move.meaningKey, clear, esc)
+                .stateFrom(ToolControls::selectionState)
+                .build();
+    }
+
+
     public static final String BACK_RIGHT_CLICK = "controls_right_click_back", BACK_ESC = "controls_esc_back";
     public static final String SELECTION_RIGHT_CLICK = "controls_right_click_selection", SELECTION_ESC = "controls_esc_selection";
 

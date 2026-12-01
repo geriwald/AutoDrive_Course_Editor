@@ -16,7 +16,9 @@ import org.junit.Test;
 import javax.swing.*;
 import java.awt.*;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.Assert.*;
 
@@ -99,6 +101,25 @@ public class ToolPanelTest {
                 assertTrue(id + " no text: " + l.getText(), l.getText() == null || l.getText().isEmpty());
             }
             for (WrappedText t : all(bar, WrappedText.class, new ArrayList<>())) fail(id + " no text in the bar");
+        }
+    }
+
+    @Test
+    public void theGesturesBarNeverShowsTheSameGlyphTwice() {
+        for (BaseButton tool : SharedToolbar.get().getToolbarButtons()) {
+            if (!(tool.getButton() instanceof JToggleButton)) continue;
+            ToolPanel panel = panelFor(tool.getButtonID());
+            MapNode node = new MapNode(1, 0, 0, 0, MapNode.NODE_FLAG_REGULAR, false);
+            MultiSelectManager.addToMultiSelectList(node);
+            try {
+                panel.refresh(false);
+                Set<String> glyphs = new HashSet<>();
+                for (GestureGlyph g : all(panel.getGesturesBar(), GestureGlyph.class, new ArrayList<>())) {
+                    assertTrue(tool.getButtonID() + " " + g.getRow(), glyphs.add(g.getRow().mouse + " " + g.getRow().keys));
+                }
+            } finally {
+                MultiSelectManager.clearMultiSelection();
+            }
         }
     }
 

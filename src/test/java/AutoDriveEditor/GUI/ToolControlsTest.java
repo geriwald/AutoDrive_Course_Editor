@@ -38,10 +38,10 @@ public class ToolControlsTest {
             ToolControls controls = b.controls();
             String id = b.getButtonID();
             assertFalse(id + " has rows", controls.rows().isEmpty());
-            Set<String> glyphs = new HashSet<>();
+            Set<String> meanings = new HashSet<>();
             for (GestureRow r : controls.rows()) {
                 assertTrue(id + " text of " + r.meaningKey, EN.containsKey(r.meaningKey));
-                assertTrue(id + " shows " + r.mouse + r.keys + " twice", glyphs.add(r.mouse + " " + r.keys));
+                assertTrue(id + " has " + r.meaningKey + " twice", meanings.add(r.meaningKey));
             }
             assertFalse(id + " has states", controls.states().isEmpty());
             for (String state : controls.states()) {
@@ -71,6 +71,7 @@ public class ToolControlsTest {
         assertNotNull("move a node", row(empty, RIGHT_DRAG));
         assertNull(row(empty, null, "Delete"));
         assertNull(row(empty, RIGHT_CLICK));
+        for (GestureRow shared : ToolControls.selectionRows()) assertTrue(shared.meaningKey, keys(c.rows()).contains(shared.meaningKey));
         assertNotNull(row(selected, null, "Delete"));
         assertNotNull(row(selected, RIGHT_CLICK));
         assertNotNull(row(selected, null, "Esc"));
@@ -100,6 +101,30 @@ public class ToolControlsTest {
         assertEquals(LinkButton.STATE_DRAWING, LinkButton.controlState(true, false));
         assertEquals(LinkButton.STATE_DRAWING, LinkButton.controlState(true, true));
         assertEquals(LinkButton.STATE_PENDING, LinkButton.controlState(false, true));
+    }
+
+    /** The tools that build a selection with Select's gestures before they act on it. */
+    static final String[] SELECTION_TOOLS = {"RotateButton", "HorizontalAlignButton", "VerticalAlignButton", "DepthAlignButton",
+            "LineAlignButton", "DistributeEvenlyButton"};
+
+    @Test
+    public void selectionToolsShareSelectsSelectionRows() {
+        List<GestureRow> shared = ToolControls.selectionRows();
+        assertEquals(3, shared.size());
+        for (String id : SELECTION_TOOLS) {
+            ToolControls c = SharedToolbar.byId(id).controls();
+            for (GestureRow r : shared) {
+                GestureRow mine = c.row(r.meaningKey);
+                assertNotNull(id + " lacks " + r.meaningKey, mine);
+                assertEquals(id, r.mouse, mine.mouse);
+                assertEquals(id, r.keys, mine.keys);
+            }
+            assertEquals(id, new HashSet<>(Arrays.asList(MultiSelectButton.STATE_EMPTY, MultiSelectButton.STATE_SELECTED)), c.states());
+            assertTrue(id + " selects an area with nothing selected", keys(c.availableIn(MultiSelectButton.STATE_EMPTY)).contains("help_mouse_left_drag_select"));
+        }
+        ToolControls rotate = SharedToolbar.byId("RotateButton").controls();
+        assertTrue(keys(rotate.availableIn(MultiSelectButton.STATE_SELECTED)).contains("controls_rotate_handle"));
+        assertFalse(keys(rotate.availableIn(MultiSelectButton.STATE_EMPTY)).contains("controls_rotate_handle"));
     }
 
     @Test

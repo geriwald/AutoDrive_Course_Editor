@@ -630,6 +630,12 @@ gestures.
   bar (section 5.1) shows the rows of the current state, and clicking one opens the Help panel
   and highlights its row. Every key cap is an SVG icon (`GUI/Help/KeyIcon`,
   `editor/keys/key_cap.svg`).
+  Tools that build a selection with Select's gestures before acting on it (Rotate, Align H / V /
+  Z, Align on line, Spread) include Select's selection rows (area, right click and Esc that clear
+  it) by reference (`ToolControls.selectionRows()`, `ToolControls.onSelection`), with the states
+  "empty" and "selected". Delete (its area deletes at once), Flip and Cut (their areas pick
+  links), Node (its area gives a type), Edit location and the marker tools (a click on one node)
+  do not build a selection.
 - `help_tool_*` keys of removed tools (`SwapNodePriorityButton`, `CycleConnectionTypeButton`,
   `BezierCurveButton`, the three connection buttons, `MoveNodeButton`) are deleted; new keys
   `help_tool_NodeButton_*` and `help_tool_LinkButton_*` are added. `HelpLocaleKeysTest` guards it.
