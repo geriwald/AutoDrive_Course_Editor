@@ -91,7 +91,6 @@ public class EditorXML {
 
     public static boolean bUseOnlineMapImages = true;
     public static boolean bMiddleMouseMove = false;
-    public static boolean bInterpolateZoom = true;
     public static int maxZoomLevel = 30;
 
     //
@@ -304,7 +303,6 @@ public class EditorXML {
             bShowParkingIcons = getBooleanValue(rootElement, "ShowParkingIcons", bShowParkingIcons);
             bShowJunctionNodes = getBooleanValue(rootElement, "ShowJunctionNodes", bShowJunctionNodes);
             bCentredArrows = getBooleanValue(rootElement, "CentredArrows", DEFAULT_CENTRED_ARROWS);
-            bInterpolateZoom = getBooleanValue(rootElement, "InterpolateZoom", bInterpolateZoom);
 
             colourNodeRegular = getColorValue(rootElement, "Colour_Node_Regular", Color.RED);
             colourNodeSubprio = getColorValue(rootElement, "Colour_Node_Subprio", Color.ORANGE);
@@ -608,7 +606,6 @@ public class EditorXML {
         setBooleanValue(doc, rootElement, "ShowParkingIcons", bShowParkingIcons);
         setBooleanValue(doc, rootElement, "ShowJunctionNodes", bShowJunctionNodes);
         setBooleanValue(doc, rootElement, "CentredArrows", bCentredArrows);
-        setBooleanValue(doc, rootElement, "InterpolateZoom", bInterpolateZoom);
         setBooleanValue(doc, rootElement, "ToolbarLabels", bToolbarLabels);
         setBooleanValue(doc, rootElement, "LegacyAlignmentTools", bLegacyAlignmentTools);
         doc.appendChild(rootElement);

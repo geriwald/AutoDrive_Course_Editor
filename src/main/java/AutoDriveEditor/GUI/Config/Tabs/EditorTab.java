@@ -91,15 +91,6 @@ public class EditorTab extends JPanel {
 //            }
 //        });
 
-        // Zoom interpolation checkbox
-
-        JLabel smoothZoomLabel = new JLabel(getLocaleString("panel_config_tab_editor_interpolate_zoom"), JLabel.TRAILING);
-        JCheckBox cbSmoothZoom = makeCheckBox(middleMouseMoveLabel, getLocaleString("panel_config_tab_editor_interpolate_zoom"), null, true, bInterpolateZoom);
-        cbSmoothZoom.addItemListener(e -> bInterpolateZoom = e.getStateChange() == ItemEvent.SELECTED);
-        smoothZoomLabel.setLabelFor(cbSmoothZoom);
-        mapPanel.add(smoothZoomLabel);
-        mapPanel.add(cbSmoothZoom, "wrap");
-
         // Maximum zoom level text field and buttons
 
 //        JPanel zoomPanel = new JPanel();
