@@ -170,7 +170,8 @@ public class ConnectionDrawThread implements Runnable{
                                 int outFlag = (outgoing.getPreviewNodeFlagChange())? toggleSubprio(outgoing.flag) : outgoing.flag;
                                 boolean hidden = mapNode.getPreviewConnectionHiddenList().contains(outgoing) != mapNode.isConnectionHidden(outgoing);
                                 boolean endSelected = SelectionHighlight.isShownSelected(outgoing.isSelected(), outgoing.getPreviewNodeSelectionChange());
-                                if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
+                                if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)
+                                        && !AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview.hidesLink(mapNode, outgoing)) {
                                     boolean startSelected = SelectionHighlight.isShownSelected(mapNode.isSelected(), mapNode.getPreviewNodeSelectionChange());
                                     ConnectionDrawList entry = marked(linkEntry(mapNode, outgoing, nodePos, outPos, mapNodeFlag, outFlag, hidden, endSelected),
                                             isMarked(mapNode, outgoing, hovered, hoveredLink, startSelected, endSelected));

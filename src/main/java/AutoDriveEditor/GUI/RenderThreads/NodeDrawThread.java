@@ -110,6 +110,8 @@ public class NodeDrawThread implements Runnable {
 
                     for (MapNode mapNode : visibleNodes) {
                         Point nodePos = worldPosToScreenPos(mapNode.x, mapNode.z);
+                        // an old node the resample preview replaces: the preview draws it dimmed
+                        if (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview.hidesNode(mapNode)) continue;
                         if (nodeSizeScaled >= 2.0) {
                             if (mapNode != getMapPanel().hoveredNode || !mapNode.isSpecialNode()) {
                                 vis = mapNode.isNodeHidden() == mapNode.getPreviewNodeHiddenChange();

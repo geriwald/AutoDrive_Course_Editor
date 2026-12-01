@@ -37,6 +37,8 @@ public final class SelectionHighlight {
 
     /** A selection preview (area selection in progress) flips the stored state. */
     public static boolean isShownSelected(boolean selected, boolean previewToggled) {
+        // the resample preview shows the old and the new nodes itself: no ring over them
+        if (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview.hidesSelection()) return false;
         return selected != previewToggled;
     }
 
