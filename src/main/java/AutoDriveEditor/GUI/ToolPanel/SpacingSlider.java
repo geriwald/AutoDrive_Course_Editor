@@ -25,7 +25,7 @@ public class SpacingSlider extends JPanel {
     private boolean updating;
 
     public SpacingSlider() {
-        super(new MigLayout("insets 0, gap 6 2", "[" + OptionRow.labelWidth() + "!][grow, fill][]"));
+        super(new MigLayout("insets 0, gap 6 2", "[" + OptionRow.labelWidth() + ":pref][grow, fill][]"));
         setOpaque(false);
         add(new JLabel(getLocaleString("toolpanel_spacing_label")));
         slider.setOpaque(false);

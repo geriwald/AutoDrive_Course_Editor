@@ -21,9 +21,10 @@ public class OptionRow extends JPanel {
 
     /** The opacity of a row that does not apply to the tool. */
     public static final float GREYED_ALPHA = 0.38f;
-    // every row label of the Tool panel, so all rows share one label column
+    // every card row label, so all card rows share one label column; the spacing slider's longer
+    // label is left out, so it never narrows the cards
     private static final String[] LABEL_KEYS = {"toolpanel_node_type_label", "toolpanel_link_type_label", "toolpanel_shape_label",
-            "panel_curve_label_control_points", "toolpanel_spacing_label", "toolpanel_selection_shape", "toolpanel_rotate_label"};
+            "panel_curve_label_control_points", "toolpanel_selection_shape", "toolpanel_rotate_label"};
 
     private final String labelKey;
     private final JLabel label;
