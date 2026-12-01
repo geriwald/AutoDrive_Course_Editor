@@ -22,8 +22,8 @@ public class Connection {
         DUAL("Two-way"),
         REVERSE("Reverse"),
         CROSSED("Crossed"),
-        CROSSED_REGULAR("Crossed one-way"),
-        CROSSED_REVERSE("Crossed Reverse");
+        CROSSED_REGULAR("Reverse + one-way (forward)"),
+        CROSSED_REVERSE("Reverse + one-way (reverse)");
 
         private final String description;
 
