@@ -378,6 +378,9 @@ public class ButtonManager implements MultiSelectManager.MultiSelectEventListene
                 }
 
             }
+            // last, after every deselect message: the new tool's instructions, or nothing, never the previous tool's line
+            String infoText = currentNode.buttonInterface.getInfoText();
+            AutoDriveEditor.GUI.TextPanel.showToolState(infoText == null ? "" : infoText);
         }
     }
 

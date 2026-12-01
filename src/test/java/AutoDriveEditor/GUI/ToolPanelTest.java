@@ -29,8 +29,8 @@ public class ToolPanelTest {
     private static ToolPanel panelFor(String id) {
         SharedToolbar.get();
         BaseButton tool = SharedToolbar.byId(id);
-        AutoDriveEditor.buttonManager.makeCurrent(tool.buttonNode);
         ToolPanel panel = new ToolPanel();
+        AutoDriveEditor.buttonManager.makeCurrent(tool.buttonNode);
         panel.refresh(true);
         return panel;
     }
@@ -71,7 +71,6 @@ public class ToolPanelTest {
     public void theStateLineShowsTheInstructionsOfTheToolJustSelected() {
         ToolPanel panel = panelFor("CutLinkButton");
         BaseButton tool = SharedToolbar.byId("CutLinkButton");
-        tool.setSelected(true);
         assertFalse(tool.getInfoText().isEmpty());
         assertEquals(tool.getInfoText(), panel.getStateText());
     }
@@ -80,11 +79,23 @@ public class ToolPanelTest {
     public void globalMessagesStayInTheTextPanelAndLeaveTheStateLineAlone() {
         ToolPanel panel = panelFor("CutLinkButton");
         BaseButton tool = SharedToolbar.byId("CutLinkButton");
-        tool.setSelected(true);
         String scan = "Network scan completed, Checked 14012 Roadmap nodes --- Found 51 nodes overlapping --- Time Taken 38.67ms";
         TextPanel.showInTextArea(scan, true, true);
         assertEquals("the text panel shows the scan result", scan, TextPanel.getMessage());
         assertEquals("the Tool panel keeps the tool's own state", tool.getInfoText(), panel.getStateText());
+    }
+
+    @Test
+    public void selectingAnyToolResetsTheStateLineToItsInstructionsOrEmpty() {
+        SharedToolbar.get();
+        ToolPanel panel = new ToolPanel();
+        for (BaseButton tool : SharedToolbar.get().getToolbarButtons()) {
+            TextPanel.showToolState("stale line of the previous tool");
+            AutoDriveEditor.buttonManager.makeCurrent(tool.buttonNode);
+            if (AutoDriveEditor.buttonManager.getCurrentButton() != tool) continue;
+            String expected = tool.getInfoText() == null ? "" : tool.getInfoText();
+            assertEquals(tool.getButtonID(), expected, panel.getStateText());
+        }
     }
 
     @Test
