@@ -54,6 +54,11 @@ public final class ViewState {
             default: bCopyPasteVisible = shown;
         }
         apply(item);
+        fireChanged();
+    }
+
+    /** Tells the listeners the view changed: an item, or the map colours (see MapColours). */
+    public static void fireChanged() {
         for (Runnable r : new ArrayList<>(listeners)) r.run();
     }
 

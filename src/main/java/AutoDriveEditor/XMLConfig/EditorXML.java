@@ -314,6 +314,7 @@ public class EditorXML {
             bShowCheckBadges = getBooleanValue(rootElement, "ShowCheckBadges", DEFAULT_SHOW_CHECK_BADGES);
             bShowWhatsNew = readShowWhatsNew(rootElement);
             readSpeedView(rootElement);
+            AutoDriveEditor.GUI.Speed.MapColours.setLinks(AutoDriveEditor.GUI.Speed.MapColours.readLinks(rootElement));
             AutoDriveEditor.GUI.Labels.MapTooltips.set(AutoDriveEditor.GUI.Labels.MapTooltips.read(rootElement));
 //            public static boolean bCopyPasteVisible = true;
             bUseOnlineMapImages = getBooleanValue(rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
@@ -495,6 +496,7 @@ public class EditorXML {
         setBooleanValue(doc, rootElement, "ShowCheckBadges", bShowCheckBadges);
         setBooleanValue(doc, rootElement, "StartPageWhatsNew", bShowWhatsNew);
         setBooleanValue(doc, rootElement, "SpeedView", bSpeedView);
+        setTextValue(doc, rootElement, AutoDriveEditor.GUI.Speed.MapColours.LINKS_XML_KEY, AutoDriveEditor.GUI.Speed.MapColours.links().name());
         setTextValue(doc, rootElement, AutoDriveEditor.GUI.Labels.MapTooltips.XML_KEY, AutoDriveEditor.GUI.Labels.MapTooltips.current().name());
 //            bCopyPasteVisible
         setBooleanValue(doc, rootElement, "Check_Online_MapImages", bUseOnlineMapImages);

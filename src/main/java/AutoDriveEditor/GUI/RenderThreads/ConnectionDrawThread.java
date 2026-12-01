@@ -2,13 +2,17 @@ package AutoDriveEditor.GUI.RenderThreads;
 
 import AutoDriveEditor.Classes.Util_Classes.ProfileUtil;
 import AutoDriveEditor.GUI.ArrowHead;
+import AutoDriveEditor.GUI.Checks.ChecksRunner;
+import AutoDriveEditor.GUI.Checks.NodeSpeed;
 import AutoDriveEditor.GUI.NodeScreenSize;
+import AutoDriveEditor.GUI.Speed.MapColours;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 
 import java.awt.*;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
+import java.util.function.Function;
 
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.MapImage.pdaImage;
@@ -106,6 +110,34 @@ public class ConnectionDrawThread implements Runnable{
      * the colour of its direction, judged by the node it leads into.
      */
     static ConnectionDrawList linkEntry(MapNode start, MapNode target, Point2D startPos, Point2D targetPos, int startFlag, int targetFlag, boolean hidden, boolean endSelected) {
+        return linkEntry(start, target, startPos, targetPos, startFlag, targetFlag, hidden, endSelected, MapColours.links(), ChecksRunner::speedOf);
+    }
+
+    /**
+     * The same, in a Links mode of the Map colours menu. Priority: blue or orange by the rule of
+     * the direction colours (the node a link leads into; either node for a two-way link and for
+     * the shared line of a Reverse + one-way pair). Speed: the colour of the slower end, line and
+     * arrows alike; the direction colours until both ends are measured.
+     */
+    static ConnectionDrawList linkEntry(MapNode start, MapNode target, Point2D startPos, Point2D targetPos, int startFlag, int targetFlag,
+                                        boolean hidden, boolean endSelected, MapColours.Links mode, Function<MapNode, NodeSpeed> speeds) {
+        ConnectionDrawList entry = directionEntry(start, target, startPos, targetPos, startFlag, targetFlag, hidden, endSelected);
+        if (entry == null || mode == MapColours.Links.DIRECTION) return entry;
+        Color colour, line;
+        if (mode == MapColours.Links.PRIORITY) {
+            boolean either = isSubprio(startFlag) || isSubprio(targetFlag);
+            colour = MapColours.priorityColour(entry.isDual ? either : isSubprio(targetFlag));
+            boolean pair = RoadMap.isCrossedRegular(start, target) || RoadMap.isCrossedReverse(start, target);
+            line = pair ? MapColours.priorityColour(either) : colour;
+        } else {
+            colour = MapColours.speedColour(speeds.apply(start), speeds.apply(target));
+            if (colour == null) return entry;
+            line = colour;
+        }
+        return new ConnectionDrawList(entry.startPos, entry.endPos, colour, line, entry.isDual, entry.isHidden, entry.endSelected, entry.marked);
+    }
+
+    private static ConnectionDrawList directionEntry(MapNode start, MapNode target, Point2D startPos, Point2D targetPos, int startFlag, int targetFlag, boolean hidden, boolean endSelected) {
         if (RoadMap.isCrossedRegular(start, target)) {
             return new ConnectionDrawList(startPos, targetPos, regularColour(targetFlag), colourConnectReverseOneWay, false, hidden, endSelected, false);
         } else if (RoadMap.isCrossedReverse(start, target)) {
