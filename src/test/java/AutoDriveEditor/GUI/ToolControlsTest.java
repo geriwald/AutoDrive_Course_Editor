@@ -134,6 +134,9 @@ public class ToolControlsTest {
         assertNotNull(row(now, LEFT_CLICK));
         assertNotNull(row(now, LEFT_CLICK, "Alt"));
         assertNotNull(row(now, null, "N"));
+        GestureRow remove = row(now, LEFT_CLICK, "Ctrl");
+        assertNotNull("Ctrl + click removes a node from its path", remove);
+        assertEquals("On a node: remove it from its path, linking its two neighbours", EN.getString(remove.meaningKey));
         assertTrue(keys(now).size() >= 5);
     }
 }

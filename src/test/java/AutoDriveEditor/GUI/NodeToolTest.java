@@ -7,6 +7,8 @@ import AutoDriveEditor.Managers.NodeDragMover;
 import AutoDriveEditor.Managers.MultiSelectManager;
 import AutoDriveEditor.Managers.ShortcutManager.ShortcutID;
 import AutoDriveEditor.RoadNetwork.Connection;
+import AutoDriveEditor.RoadNetwork.LinkKinds;
+import AutoDriveEditor.RoadNetwork.LinkType;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 import AutoDriveEditor.XMLConfig.EditorXML;
@@ -86,6 +88,15 @@ public class NodeToolTest {
         mouse.mousePressed(new MouseEvent(c, MouseEvent.MOUSE_PRESSED, 0, InputEvent.BUTTON1_DOWN_MASK, p.x, p.y, 1, false, MouseEvent.BUTTON1));
         mouse.mouseReleased(new MouseEvent(c, MouseEvent.MOUSE_RELEASED, 0, 0, p.x, p.y, 1, false, MouseEvent.BUTTON1));
         mouse.mouseClicked(new MouseEvent(c, MouseEvent.MOUSE_CLICKED, 0, 0, p.x, p.y, 1, false, MouseEvent.BUTTON1));
+    }
+
+    private void ctrlClickAt(Point p) {
+        Component c = AutoDriveEditor.getMapPanel();
+        int ctrl = InputEvent.CTRL_DOWN_MASK;
+        mouse.mouseMoved(new MouseEvent(c, MouseEvent.MOUSE_MOVED, 0, ctrl, p.x, p.y, 0, false, MouseEvent.NOBUTTON));
+        mouse.mousePressed(new MouseEvent(c, MouseEvent.MOUSE_PRESSED, 0, ctrl | InputEvent.BUTTON1_DOWN_MASK, p.x, p.y, 1, false, MouseEvent.BUTTON1));
+        mouse.mouseReleased(new MouseEvent(c, MouseEvent.MOUSE_RELEASED, 0, ctrl, p.x, p.y, 1, false, MouseEvent.BUTTON1));
+        mouse.mouseClicked(new MouseEvent(c, MouseEvent.MOUSE_CLICKED, 0, ctrl, p.x, p.y, 1, false, MouseEvent.BUTTON1));
     }
 
     private static Point screen(MapNode n) { return MapPanel.worldPosToScreenPos(n.x, n.z); }
@@ -257,5 +268,76 @@ public class NodeToolTest {
             if (ch instanceof JRadioButton) into.add((JRadioButton) ch);
             if (ch instanceof Container) collect((Container) ch, into);
         }
+    }
+
+    // --- Ctrl + click on a node: remove it from its path (A-N-B becomes A-B) ---
+
+    private MapNode[] path(LinkType first, LinkType second) {
+        MapNode a = node(1, -60, MapNode.NODE_FLAG_REGULAR), n = node(2, 0, MapNode.NODE_FLAG_REGULAR), b = node(3, 60, MapNode.NODE_FLAG_SUBPRIO);
+        LinkKinds.set(a, n, first);
+        LinkKinds.set(n, b, second);
+        return new MapNode[]{a, n, b};
+    }
+
+    @Test
+    public void ctrlClickOnANodeRemovesItFromItsPathAsOneUndoStep() {
+        MapNode[] p = path(LinkType.ONE_WAY, LinkType.ONE_WAY);
+        ToolSettings.setNodeType(SECONDARY);
+        ctrlClickAt(screen(p[1]));
+        assertEquals(2, RoadMap.networkNodesList.size());
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(p[0], p[2]));
+        assertFalse("node types unchanged", MapNode.isSubprio(p[0].flag));
+        assertTrue(MapNode.isSubprio(p[2].flag));
+        AutoDriveEditor.changeManager.undo();
+        assertEquals(3, RoadMap.networkNodesList.size());
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(p[0], p[1]));
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(p[1], p[2]));
+        assertNull(LinkKinds.kindOf(p[0], p[2]));
+        assertFalse("one step", AutoDriveEditor.changeManager.canUndo());
+        AutoDriveEditor.changeManager.redo();
+        assertEquals(2, RoadMap.networkNodesList.size());
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(p[0], p[2]));
+    }
+
+    @Test
+    public void ctrlClickOnANodeWhoseLinksDifferIsRefusedWithAMessage() {
+        MapNode[] p = path(LinkType.ONE_WAY, LinkType.TWO_WAY);
+        ctrlClickAt(screen(p[1]));
+        assertEquals(3, RoadMap.networkNodesList.size());
+        assertFalse(AutoDriveEditor.changeManager.canUndo());
+        assertEquals("Can't remove this node: its two links are not the same type", TextPanel.getMessage().trim());
+    }
+
+    @Test
+    public void ctrlClickOnAJunctionOrADestinationIsRefusedWithAMessage() {
+        MapNode[] p = path(LinkType.ONE_WAY, LinkType.ONE_WAY);
+        MapNode d = node(4, 0, MapNode.NODE_FLAG_REGULAR);
+        d.z = 60;
+        LinkKinds.set(p[1], d, LinkType.ONE_WAY);
+        ctrlClickAt(screen(p[1]));
+        assertEquals(4, RoadMap.networkNodesList.size());
+        assertTrue(TextPanel.getMessage(), TextPanel.getMessage().contains("it is a junction (3 links)"));
+        // back to a simple path, now carrying a destination
+        p[1].outgoing.remove(d);
+        d.incoming.remove(p[1]);
+        p[1].createMapMarker("Farm", "All");
+        ctrlClickAt(screen(p[1]));
+        assertEquals(4, RoadMap.networkNodesList.size());
+        assertTrue(TextPanel.getMessage(), TextPanel.getMessage().contains("it has a destination"));
+    }
+
+    @Test
+    public void ctrlClickOffTheNodesMakesNothing() {
+        ctrlClickAt(new Point(100, 100));
+        assertTrue(RoadMap.networkNodesList.isEmpty());
+    }
+
+    @Test
+    public void aPlainClickOnAPathNodeStillOnlyRetypesIt() {
+        MapNode[] p = path(LinkType.ONE_WAY, LinkType.ONE_WAY);
+        ToolSettings.setNodeType(SECONDARY);
+        clickAt(screen(p[1]));
+        assertEquals(3, RoadMap.networkNodesList.size());
+        assertTrue(MapNode.isSubprio(p[1].flag));
     }
 }

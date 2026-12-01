@@ -8,13 +8,16 @@ import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton;
 import AutoDriveEditor.GUI.ToolPanel.NodeTypeChooser;
 import AutoDriveEditor.Managers.ChangeManager;
 import AutoDriveEditor.Managers.ShortcutManager;
+import AutoDriveEditor.Classes.Util_Classes.ExceptionUtils;
 import AutoDriveEditor.RoadNetwork.MapNode;
+import AutoDriveEditor.RoadNetwork.PathNodeRemover;
 import AutoDriveEditor.XMLConfig.ToolSettings;
 import AutoDriveEditor.XMLConfig.ToolSettings.NodeType;
 
 import javax.swing.*;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -28,6 +31,7 @@ import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.NEW_NODE_SHORTCUT;
 import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_CONTROL_NODE;
+import static AutoDriveEditor.RoadNetwork.RoadMap.showMismatchedIDError;
 import static AutoDriveEditor.XMLConfig.AutoSave.resumeAutoSaving;
 import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
 
@@ -35,7 +39,8 @@ import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
  * The Node tool (replaces Add node and Toggle priority). The Tool panel's node type T, shared
  * with the Link tool, is what it works with: a click on the map makes a node of type T, a click
  * on a link inserts one, a click on a node gives it type T, an area gives every node in it type T.
- * N turns the tool on, and switches T while it is on.
+ * N turns the tool on, and switches T while it is on. Ctrl + click on a node removes it from its
+ * path, linking its two neighbours ({@link PathNodeRemover}).
  */
 public class NodeButton extends AddNodeBaseButton {
 
@@ -52,6 +57,7 @@ public class NodeButton extends AddNodeBaseButton {
         return ToolControls.builder()
                 .row(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "controls_node_click"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "controls_node_alt_click", "Alt"))
+                .row(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "controls_node_ctrl_click", "Ctrl"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_node_drag"))
                 .row(GestureRow.keys("controls_node_key", "N"))
                 .row(ToolControls.moveRow())
@@ -105,6 +111,44 @@ public class NodeButton extends AddNodeBaseButton {
         return true;
     }
 
+    /** Ctrl + click on a node removes it from its path; off the nodes it does nothing. */
+    @Override
+    protected boolean ctrlClicked(MapNode node) {
+        if (node == null || !node.isMapNode() || !node.isSelectable()) return true;
+        PathNodeRemover.Check check = PathNodeRemover.check(node, LinkButton.pendingNodes());
+        if (check.refusal != null) {
+            showToolState(refusalText(check));
+            return true;
+        }
+        suspendAutoSaving();
+        PathNodeRemover.Removal removal = PathNodeRemover.remove(node, LinkButton.pendingNodes());
+        changeManager.addChangeable(new RemoveFromPathChanger(removal));
+        if (node == getMapPanel().hoveredNode) getMapPanel().hoveredNode = null;
+        targetNode = null;
+        setStale(true);
+        resumeAutoSaving();
+        showToolState(getLocaleString("toolbar_nodes_node_removed_infotext"));
+        getMapPanel().repaint();
+        return true;
+    }
+
+    private static String refusalText(PathNodeRemover.Check check) {
+        String reason;
+        switch (check.refusal) {
+            case NOT_TWO_NEIGHBOURS:
+                reason = check.neighbours == 0 ? getLocaleString("toolbar_nodes_node_remove_no_links")
+                        : check.neighbours == 1 ? getLocaleString("toolbar_nodes_node_remove_path_end")
+                        : getLocaleString("toolbar_nodes_node_remove_junction").replace("{n}", String.valueOf(check.neighbours));
+                break;
+            case DIFFERENT_TYPES: reason = getLocaleString("toolbar_nodes_node_remove_different_types"); break;
+            case OPPOSITE_DIRECTIONS: reason = getLocaleString("toolbar_nodes_node_remove_opposite_directions"); break;
+            case NEIGHBOURS_LINKED: reason = getLocaleString("toolbar_nodes_node_remove_neighbours_linked"); break;
+            case DESTINATION: reason = getLocaleString("toolbar_nodes_node_remove_destination"); break;
+            default: reason = getLocaleString("toolbar_nodes_node_remove_pending"); break;
+        }
+        return getLocaleString("toolbar_nodes_node_remove_refused").replace("{reason}", reason);
+    }
+
     @Override
     public void onMultiSelectOneTime(ArrayList<MapNode> nodeList) {
         List<MapNode> changed = retype(nodeList);
@@ -151,6 +195,44 @@ public class NodeButton extends AddNodeBaseButton {
         String tooltip = getLocaleString("toolbar_nodes_node_tooltip").replace("{type}", typeName());
         Shortcut s = ShortcutManager.getUserShortcutByID(NEW_NODE_SHORTCUT);
         return s != null ? tooltip + "\n\n( Shortcut: " + s.getShortcutString() + " )" : tooltip;
+    }
+
+    /** Removes a node from its path (A-N-B becomes A-B); undo puts the node and both links back. */
+    public static class RemoveFromPathChanger implements ChangeManager.Changeable {
+
+        private final PathNodeRemover.Removal removal;
+        private final boolean isStale;
+
+        public RemoveFromPathChanger(PathNodeRemover.Removal removal) {
+            this.removal = removal;
+            this.isStale = isStale();
+        }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() { return Collections.singletonList(removal.getNode()); }
+
+        @Override
+        public Collection<MapNode> getNeighbourNodes() { return removal.getNeighbours(); }
+
+        public void undo() {
+            suspendAutoSaving();
+            try {
+                removal.undo();
+            } catch (ExceptionUtils.MismatchedIdException e) {
+                showMismatchedIDError("RemoveFromPathChanger.undo()", e);
+            }
+            setStale(this.isStale);
+            resumeAutoSaving();
+            getMapPanel().repaint();
+        }
+
+        public void redo() {
+            suspendAutoSaving();
+            removal.redo();
+            setStale(true);
+            resumeAutoSaving();
+            getMapPanel().repaint();
+        }
     }
 
     /** Swaps the main / secondary bit of the nodes; undo and redo swap it back and forth. */

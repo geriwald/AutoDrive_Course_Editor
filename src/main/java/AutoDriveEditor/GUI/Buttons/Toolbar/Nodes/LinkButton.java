@@ -213,6 +213,17 @@ public class LinkButton extends ConnectionSelectBaseButton {
 
     public static boolean hasPendingPaths() { return !pending.isEmpty(); }
 
+    /** The existing nodes the path being drawn and the pending paths start or end on. */
+    public static java.util.Set<MapNode> pendingNodes() {
+        java.util.Set<MapNode> nodes = new java.util.HashSet<>();
+        if (drawStart != null && drawStart.getNode() != null) nodes.add(drawStart.getNode());
+        for (PendingPath p : pending.getLinks()) {
+            if (p.getStart().getNode() != null) nodes.add(p.getStart().getNode());
+            if (p.getEnd().getNode() != null) nodes.add(p.getEnd().getNode());
+        }
+        return nodes;
+    }
+
     /** A path being drawn or paths pending: a right click has something to keep the tool for. */
     public static boolean hasWorkInProgress() { return isDrawing() || hasPendingPaths(); }
 

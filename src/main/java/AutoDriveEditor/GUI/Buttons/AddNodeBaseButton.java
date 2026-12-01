@@ -66,6 +66,12 @@ public abstract class AddNodeBaseButton extends BaseButton {
      */
     protected boolean nodeClicked(MapNode node) { return false; }
 
+    /**
+     * A Ctrl + click, on the node under the pointer or off the nodes (node null).
+     * @return true when the tool used it; false lets it act as a plain click
+     */
+    protected boolean ctrlClicked(MapNode node) { return false; }
+
     /** True when a click on a node acts on it ({@link #nodeClicked}); such tools never create a node on or beside one. */
     protected boolean actsOnNodes() { return false; }
 
@@ -145,6 +151,7 @@ public abstract class AddNodeBaseButton extends BaseButton {
             if (isActive && !AutoDriveEditor.Managers.MultiSelectManager.releaseEndedAreaSelection()) {
                 // the preview may be stale if the mouse did not move since the last click
                 calcPosition(e.getX(), e.getY(), e.isAltDown(), e.isShiftDown());
+                if (e.isControlDown() && ctrlClicked(targetNode)) return;
                 if (targetNode != null && nodeClicked(targetNode)) return;
                 if (previewHit != null) {
                     insertNodeOnConnection(previewHit, newNodeFlag());
