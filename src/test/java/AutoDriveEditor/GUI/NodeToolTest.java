@@ -1,5 +1,9 @@
 package AutoDriveEditor.GUI;
 
+import AutoDriveEditor.GUI.ToolPanel.NodeTypeChooser;
+import AutoDriveEditor.GUI.ToolPanel.OptionCard;
+import AutoDriveEditor.GUI.ToolPanel.OptionRow;
+import AutoDriveEditor.GUI.ToolPanel.ToolPanel;
 import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.NodeButton;
 import AutoDriveEditor.Listeners.MouseListener;
@@ -251,9 +255,11 @@ public class NodeToolTest {
 
     @Test
     public void theToolPanelPageChoosesTheSharedNodeType() {
-        JComponent page = tool.createToolOptions();
-        List<JRadioButton> radios = new ArrayList<>();
-        collect(page, radios);
+        ToolPanel page = new ToolPanel();
+        AutoDriveEditor.buttonManager.makeCurrent(tool.buttonNode);
+        page.refresh(true);
+        assertNull("no options of its own: Node type is the panel's first row", tool.createToolOptions());
+        List<OptionCard> radios = new ArrayList<>(((OptionRow) find(page, NodeTypeChooser.class)).getCards());
         assertEquals(2, radios.size());
         ToolSettings.setNodeType(MAIN);
         assertTrue(radios.get(0).isSelected());
@@ -263,11 +269,15 @@ public class NodeToolTest {
         assertTrue("follows a change made elsewhere (N)", radios.get(0).isSelected());
     }
 
-    private static void collect(Container c, List<JRadioButton> into) {
+    private static Component find(Container c, Class<?> type) {
         for (Component ch : c.getComponents()) {
-            if (ch instanceof JRadioButton) into.add((JRadioButton) ch);
-            if (ch instanceof Container) collect((Container) ch, into);
+            if (type.isInstance(ch)) return ch;
+            if (ch instanceof Container) {
+                Component f = find((Container) ch, type);
+                if (f != null) return f;
+            }
         }
+        return null;
     }
 
     // --- Ctrl + click on a node: remove it from its path (A-N-B becomes A-B) ---

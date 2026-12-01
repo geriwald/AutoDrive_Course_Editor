@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI;
 
+import AutoDriveEditor.GUI.ToolPanel.OptionCard;
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 import AutoDriveEditor.GUI.ToolPanel.ToolPanel;
 import AutoDriveEditor.AutoDriveEditor;
@@ -322,11 +323,14 @@ public class LinkToolTest {
 
     @Test
     public void theToolPanelPageChoosesTheTypeAndShowsThePendingPaths() {
-        JComponent page = tool.createToolOptions();
-        java.util.List<JRadioButton> radios = new ArrayList<>();
-        collect(page, JRadioButton.class, radios);
-        JRadioButton rpow = null;
-        for (JRadioButton r : radios) if (r.getText().equals("Reverse + one-way")) rpow = r;
+        ToolPanel panel = new ToolPanel();
+        AutoDriveEditor.buttonManager.makeCurrent(tool.buttonNode);
+        panel.refresh(true);
+        JComponent page = panel.getOptionsPage();
+        java.util.List<OptionCard> radios = new ArrayList<>();
+        collect(panel, OptionCard.class, radios);
+        OptionCard rpow = null;
+        for (OptionCard r : radios) if (r.getText().equals("Reverse +\none-way")) rpow = r;
         assertNotNull(rpow);
         rpow.doClick();
         assertEquals(LinkType.REVERSE_PLUS_ONE_WAY, ToolSettings.getLinkType());

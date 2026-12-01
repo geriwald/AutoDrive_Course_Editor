@@ -2,6 +2,7 @@ package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.GUI.ToolPanel.MapRefresh;
+import AutoDriveEditor.GUI.ToolPanel.OptionCard;
 import AutoDriveEditor.GUI.ToolPanel.RotateOptionsPage;
 import AutoDriveEditor.GUI.ToolPanel.SelectOptionsPage;
 import AutoDriveEditor.Managers.MultiSelectManager;
@@ -54,9 +55,9 @@ public class ToolSettingsRepaintTest {
             assertRepaints("control points", () -> LinkButton.setControlPoints(points == 2 ? 3 : 2));
             assertRepaints("flip direction", LinkButton::reversePending);
             SelectOptionsPage select = new SelectOptionsPage(() -> {});
-            for (JRadioButton r : all(select, JRadioButton.class)) if (!r.isSelected()) assertRepaints("selection shape", r::doClick);
+            for (OptionCard r : all(select, OptionCard.class)) if (!r.isSelected()) assertRepaints("selection shape", r::doClick);
             RotateOptionsPage rotate = new RotateOptionsPage();
-            assertRepaints("rotate snap", () -> all(rotate, JCheckBox.class).get(0).doClick());
+            assertRepaints("rotate snap", () -> all(rotate, OptionCard.class).get(0).doClick());
             assertRepaints("rotate step", () -> {
                 JSpinner s = all(rotate, JSpinner.class).get(0);
                 s.setValue((Integer) s.getValue() == 10 ? 15 : 10);

@@ -24,7 +24,7 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
  * The Tool panel, docked on top of the right column: the current tool's icon, name and shortcut,
- * its options page ({@link BaseButton#createToolOptions()}), its live state line, and under a line
+ * the Node type and Link type rows (always shown, greyed out where they do not apply), its options page ({@link BaseButton#createToolOptions()}), its live state line, and under a line
  * the gestures available in the tool's current state ({@link AutoDriveEditor.GUI.Help.ToolControls}), as icons only. A click
  * on a gesture shows its row in the Help panel's Controls table.
  */
@@ -73,6 +73,7 @@ public class ToolPanel extends JPanel implements Scrollable {
         String id = tool == null ? "" : tool.getButtonID();
         if (!force && id.equals(shownToolID)) {
             refreshGestures(tool, false);
+            syncRows(this);
             return;
         }
         shownToolID = id;
@@ -81,6 +82,14 @@ public class ToolPanel extends JPanel implements Scrollable {
         if (tool != null) build(tool);
         revalidate();
         repaint();
+    }
+
+    // settings changed elsewhere (the action bar, a shortcut) show on the cards
+    private static void syncRows(Container c) {
+        for (Component ch : c.getComponents()) {
+            if (ch instanceof OptionRow) ((OptionRow) ch).sync();
+            else if (ch instanceof Container) syncRows((Container) ch);
+        }
     }
 
     /** What a click on a gesture of the bar does; the Help panel by default. */
@@ -253,8 +262,15 @@ public class ToolPanel extends JPanel implements Scrollable {
         header.setBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, accent != null ? accent : new Color(38, 117, 191)));
         add(header);
 
-        if (tool instanceof BaseButton) optionsPage = ((BaseButton) tool).createToolOptions();
-        if (optionsPage != null) add(optionsPage, "gaptop 4");
+        // the same two rows first on every tool, greyed out where they do not apply, then the tool's own options
+        BaseButton button = tool instanceof BaseButton ? (BaseButton) tool : null;
+        add(new NodeTypeChooser(button != null && button.usesNodeType()), "gaptop 4");
+        add(new LinkTypeChooser(button != null && button.usesLinkType()));
+        if (button != null) optionsPage = button.createToolOptions();
+        if (optionsPage != null) {
+            add(new JSeparator(), "gaptop 2");
+            add(optionsPage, "gaptop 2");
+        }
         add(stateLine, "gaptop 4, wmin 0");
         add(gesturesBar, "gaptop 6");
         refreshGestures(tool, true);

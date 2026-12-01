@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI;
 
+import AutoDriveEditor.GUI.ToolPanel.OptionCard;
 import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.Managers.MultiSelectManager;
@@ -69,7 +70,7 @@ public class ToolPanelPagesTest {
     @Test
     public void theSelectPageChoosesTheSelectionShapeAndCountsTheSelection() {
         JComponent page = SharedToolbar.byId("MultiSelectButton").createToolOptions();
-        List<JRadioButton> radios = all(page, JRadioButton.class);
+        List<OptionCard> radios = all(page, OptionCard.class);
         assertEquals(2, radios.size());
         radios.get(1).doClick();
         assertTrue(MultiSelectManager.useFreeformSelection);
@@ -85,7 +86,7 @@ public class ToolPanelPagesTest {
     @Test
     public void theRotatePageSetsTheSnapAndItsStep() {
         JComponent page = SharedToolbar.byId("RotateButton").createToolOptions();
-        JCheckBox snapBox = all(page, JCheckBox.class).get(0);
+        OptionCard snapBox = all(page, OptionCard.class).get(0);
         JSpinner stepSpinner = all(page, JSpinner.class).get(0);
         EditorXML.bRotationSnapEnabled = true;
         snapBox.doClick();

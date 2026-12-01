@@ -543,5 +543,11 @@ public class LinkButton extends ConnectionSelectBaseButton {
     public JComponent createToolOptions() { return new LinkOptionsPage(); }
 
     @Override
+    public boolean usesNodeType() { return true; }
+
+    @Override
+    public boolean usesLinkType() { return true; }
+
+    @Override
     protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.NEW_LINEAR_LINE_SHORTCUT; }
 }

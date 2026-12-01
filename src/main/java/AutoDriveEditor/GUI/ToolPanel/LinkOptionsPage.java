@@ -2,120 +2,94 @@ package AutoDriveEditor.GUI.ToolPanel;
 
 import AutoDriveEditor.GUI.Buttons.ToolToolTip;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
-import AutoDriveEditor.GUI.Help.LegendColours;
-import AutoDriveEditor.GUI.Help.LegendModel;
-import AutoDriveEditor.GUI.Help.LegendSymbols;
-import AutoDriveEditor.RoadNetwork.LinkType;
 import AutoDriveEditor.XMLConfig.EditorXML;
 import AutoDriveEditor.XMLConfig.ToolSettings;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.EnumMap;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
- * The Link tool's page of the Tool panel: link type (with its legend symbol), node type of the new
- * nodes, node spacing, and the pending paths with Apply and Cancel.
+ * The Link tool's own options, under the Node type and Link type rows of the Tool panel: the
+ * shape (Straight / Curve cards), the control points of a curve (number cards), the node spacing,
+ * and the pending paths with Flip direction, Cancel and Apply (Apply is the primary button).
  */
 public class LinkOptionsPage extends JPanel {
 
-    private final Map<LinkType, JRadioButton> typeButtons = new EnumMap<>(LinkType.class);
-    private final JRadioButton straight = new JRadioButton(getLocaleString("toolpanel_shape_straight"));
-    private final JRadioButton curve = new JRadioButton(getLocaleString("toolpanel_shape_curve"));
-    private final JPanel curveSection = new JPanel(new MigLayout("insets 0, gap 6 0"));
-    private final JRadioButton[] controlPointButtons = new JRadioButton[4];
+    private final OptionRow shapeRow;
+    private final OptionRow curveSection;
     private final JLabel slowest = new JLabel();
-    private final JPanel pendingSection = new JPanel(new MigLayout("insets 6 0 0 0, gap 6 4", "[grow, fill][][]"));
+    private final JPanel pendingSection = new JPanel(new MigLayout("wrap 1, insets 4 0 0 0, gap 0 4, hidemode 3", "[grow, fill]"));
     private final JLabel pendingLabel = new JLabel();
 
     public LinkOptionsPage() {
         super(new MigLayout("wrap 1, insets 0, gap 0 6, hidemode 3", "[grow, fill]"));
         setOpaque(false);
 
-        JPanel shape = new JPanel(new MigLayout("insets 0, gap 8 0"));
-        shape.setOpaque(false);
-        shape.add(new JLabel(getLocaleString("toolpanel_shape_label")));
-        ButtonGroup shapes = new ButtonGroup();
-        for (JRadioButton b : new JRadioButton[]{straight, curve}) {
-            b.setOpaque(false);
-            b.setFocusable(false);
-            shapes.add(b);
-            shape.add(b);
-        }
-        straight.addActionListener(e -> ToolSettings.setShape(ToolSettings.Shape.STRAIGHT));
-        curve.addActionListener(e -> ToolSettings.setShape(ToolSettings.Shape.CURVE));
-        add(shape);
+        shapeRow = new OptionRow("toolpanel_shape_label", () -> ToolSettings.getShape().ordinal(),
+                new OptionCard(getLocaleString("toolpanel_shape_straight"), CardGlyphs.STRAIGHT,
+                        () -> ToolSettings.setShape(ToolSettings.Shape.STRAIGHT)).describe("help_option_shape_straight_what"),
+                new OptionCard(getLocaleString("toolpanel_shape_curve"), CardGlyphs.CURVE,
+                        () -> ToolSettings.setShape(ToolSettings.Shape.CURVE)).describe("help_option_shape_curve_what"));
+        add(shapeRow);
 
-        curveSection.setOpaque(false);
-        curveSection.add(new JLabel(getLocaleString("panel_curve_label_control_points")));
-        ButtonGroup counts = new ButtonGroup();
-        for (int i = 0; i < 4; i++) {
+        OptionCard[] counts = new OptionCard[4];
+        for (int i = 0; i < counts.length; i++) {
             int count = i + 1;
-            JRadioButton b = new JRadioButton(String.valueOf(count));
-            b.setOpaque(false);
-            b.setFocusable(false);
-            b.addActionListener(e -> LinkButton.setControlPoints(count));
-            counts.add(b);
-            controlPointButtons[i] = b;
-            curveSection.add(b);
+            counts[i] = new OptionCard(String.valueOf(count), null, () -> LinkButton.setControlPoints(count))
+                    .describe("help_option_control_points_what");
         }
+        curveSection = new OptionRow("panel_curve_label_control_points",
+                () -> Math.max(1, Math.min(4, EditorXML.curveControlPointDefault)) - 1, counts);
         add(curveSection);
         putClientProperty("curveSection", curveSection);
 
-        add(new JLabel(getLocaleString("toolpanel_link_type_label")), "gaptop 4");
-        JPanel types = new JPanel(new MigLayout("wrap 2, insets 0 8 0 0, gap 8 2", "[][]"));
-        types.setOpaque(false);
-        ButtonGroup group = new ButtonGroup();
-        List<LegendModel.ConnectionRow> rows = LegendModel.connectionRows(LegendColours.fromEditorSettings());
-        LinkType[] order = {LinkType.ONE_WAY, LinkType.TWO_WAY, LinkType.REVERSE, LinkType.REVERSE_PLUS_ONE_WAY};
-        for (int i = 0; i < order.length; i++) {
-            LinkType type = order[i];
-            JRadioButton radio = new JRadioButton(getLocaleString("toolpanel_link_type_" + type.name().toLowerCase(Locale.ROOT)));
-            radio.setOpaque(false);
-            radio.setFocusable(false);
-            radio.addActionListener(e -> ToolSettings.setLinkType(type));
-            group.add(radio);
-            typeButtons.put(type, radio);
-            types.add(radio);
-            types.add(new JLabel(LegendSymbols.connection(rows.get(i).main)));
-        }
-        add(types);
-
-        add(new NodeTypeChooser("toolpanel_new_nodes_label"), "gaptop 4");
-        add(new SpacingSlider(), "gaptop 4");
-
+        add(new SpacingSlider());
 
         pendingSection.setOpaque(false);
-        pendingSection.add(pendingLabel, "span, wrap");
+        JPanel head = new JPanel(new MigLayout("insets 0, gap 6 0", "[][grow, fill]", "[center]"));
+        head.setOpaque(false);
+        pendingLabel.setFont(pendingLabel.getFont().deriveFont(Font.BOLD));
+        head.add(pendingLabel);
+        head.add(new JSeparator());
+        pendingSection.add(head);
         // the same word and icon as the Flip tool
         JButton reverse = new ToolToolTip.Button(getLocaleString("toolpanel_pending_reverse"),
                 AutoDriveEditor.Managers.IconManager.getSVGIcon(AutoDriveEditor.Managers.IconManager.BUTTON_FLIP_CONNECTION_ICON, 16, 16));
-        reverse.setFocusable(false);
         // one description per action, the same as the Help's where it has one
         ToolToolTip.install(reverse, getLocaleString("toolpanel_name_PendingFlip"), getLocaleString("help_action_PendingFlip_what"), "", null);
         reverse.addActionListener(e -> LinkButton.reversePending());
-        pendingSection.add(reverse, "span, split 1, wrap");
         putClientProperty("reverseButton", reverse);
-        pendingSection.add(slowest, "span, wrap");
+        JPanel flipRow = new JPanel(new MigLayout("insets 0, gap 6 0", "[][grow]", "[center]"));
+        flipRow.setOpaque(false);
+        flipRow.add(reverse);
+        slowest.setForeground(UIManager.getColor("Label.disabledForeground"));
+        flipRow.add(slowest, "gapleft 4, wmin 0");
+        pendingSection.add(flipRow);
         JButton cancel = new ToolToolTip.Button(getLocaleString("toolpanel_pending_cancel"), null);
-        cancel.setFocusable(false);
         ToolToolTip.install(cancel, getLocaleString("toolpanel_name_PendingCancel"), getLocaleString("help_action_PendingCancel_what"),
                 shortcutOf(AutoDriveEditor.Managers.ShortcutManager.ShortcutID.CANCEL_SHORTCUT), null);
         cancel.addActionListener(e -> LinkButton.cancelPending());
         JButton apply = new ToolToolTip.Button(getLocaleString("toolpanel_pending_apply"), null);
-        apply.setFocusable(false);
+        // the primary action, filled with the accent like a default button
+        apply.putClientProperty("FlatLaf.style", "background: $Component.accentColor; foreground: #fff; "
+                + "borderColor: $Component.accentColor; focusedBorderColor: $Component.focusColor; hoverBackground: darken($Component.accentColor,6%); "
+                + "pressedBackground: darken($Component.accentColor,12%); font: bold");
         ToolToolTip.install(apply, getLocaleString("toolpanel_name_PendingApply"), getLocaleString("controls_link_enter"),
                 shortcutOf(AutoDriveEditor.Managers.ShortcutManager.ShortcutID.APPLY_CURVE_SHORTCUT), null);
         apply.addActionListener(e -> LinkButton.applyPending());
-        pendingSection.add(cancel, "skip 1");
-        pendingSection.add(apply);
-        add(pendingSection, "gaptop 4");
+        for (JButton b : new JButton[]{reverse, cancel, apply}) b.setRequestFocusEnabled(false);
+        putClientProperty("cancelButton", cancel);
+        putClientProperty("applyButton", apply);
+        JPanel actions = new JPanel(new MigLayout("insets 0, gap 6 0", "push[][]"));
+        actions.setOpaque(false);
+        actions.add(cancel);
+        actions.add(apply);
+        pendingSection.add(actions);
+        add(pendingSection, "gaptop 2");
         // a right click that keeps the pending paths flashes this section
         Runnable flash = this::flashPending;
         LinkButton.addPendingFlashListener(flash);
@@ -126,15 +100,11 @@ public class LinkOptionsPage extends JPanel {
         putClientProperty("pendingLabel", pendingLabel);
 
         Runnable follow = this::showState;
-        ToolSettings.addListener(follow);
+        ToolPanelListeners.followToolSettings(this, follow);
         LinkButton.addPendingListener(follow);
         addHierarchyListener(e -> {
-            ToolSettings.removeListener(follow);
             LinkButton.removePendingListener(follow);
-            if (getParent() != null) {
-                ToolSettings.addListener(follow);
-                LinkButton.addPendingListener(follow);
-            }
+            if (getParent() != null) LinkButton.addPendingListener(follow);
         });
         showState();
     }
@@ -162,13 +132,9 @@ public class LinkOptionsPage extends JPanel {
     private boolean curveSectionVisible() { return ToolSettings.getShape() == ToolSettings.Shape.CURVE; }
 
     private void showState() {
-        JRadioButton type = typeButtons.get(ToolSettings.getLinkType());
-        if (type != null) type.setSelected(true);
-        boolean curved = ToolSettings.getShape() == ToolSettings.Shape.CURVE;
-        (curved ? curve : straight).setSelected(true);
-        curveSection.setVisible(curved);
-        int points = Math.max(1, Math.min(4, EditorXML.curveControlPointDefault));
-        controlPointButtons[points - 1].setSelected(true);
+        shapeRow.sync();
+        curveSection.sync();
+        curveSection.setVisible(curveSectionVisible());
         showSlowest();
         int n = LinkButton.pendingCount();
         pendingLabel.setText(getLocaleString(n == 1 ? "toolpanel_pending_one" : "toolpanel_pending_many").replace("{n}", String.valueOf(n)));

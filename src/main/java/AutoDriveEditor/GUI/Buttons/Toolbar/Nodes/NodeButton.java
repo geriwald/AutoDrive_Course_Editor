@@ -5,7 +5,6 @@ import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton;
-import AutoDriveEditor.GUI.ToolPanel.NodeTypeChooser;
 import AutoDriveEditor.Managers.ChangeManager;
 import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.Classes.Util_Classes.ExceptionUtils;
@@ -186,7 +185,7 @@ public class NodeButton extends AddNodeBaseButton {
     }
 
     @Override
-    public JComponent createToolOptions() { return new NodeTypeChooser("toolpanel_node_type_label"); }
+    public boolean usesNodeType() { return true; }
 
     @Override
     protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.NEW_NODE_SHORTCUT; }

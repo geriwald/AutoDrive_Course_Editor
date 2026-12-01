@@ -8,28 +8,32 @@ import javax.swing.*;
 
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
-/** The Rotate tool's page: snap to angle (RotationSnapEnabled) and its step in degrees (RotationStep), shared with the action bar. */
+/**
+ * The Rotate tool's page, row Rotation: a Snap to angle toggle card (RotationSnapEnabled) next to
+ * its step in degrees (RotationStep), both shared with the action bar.
+ */
 public class RotateOptionsPage extends JPanel {
 
     public RotateOptionsPage() {
-        super(new MigLayout("insets 0, gap 8 0"));
+        super(new MigLayout("wrap 1, insets 0", "[grow, fill]"));
         setOpaque(false);
-        JCheckBox snap = new JCheckBox(getLocaleString("toolpanel_rotate_snap"), EditorXML.bRotationSnapEnabled);
-        snap.setOpaque(false);
-        snap.setFocusable(false);
-        JSpinner step = new JSpinner(new SpinnerNumberModel(Math.max(1, Math.min(90, EditorXML.rotationStep)), 1, 90, 1));
-        snap.addActionListener(e -> {
-            EditorXML.bRotationSnapEnabled = snap.isSelected();
+        OptionCard[] card = new OptionCard[1];
+        OptionCard snap = card[0] = new OptionCard(getLocaleString("toolpanel_rotate_snap"), CardGlyphs.SNAP, () -> {
+            EditorXML.bRotationSnapEnabled = card[0].isSelected();
             ActionBar.refreshAllStates();
-            MapRefresh.request();
-        });
+        }).describe("help_action_RotationSnapButton_what");
+        JSpinner step = new JSpinner(new SpinnerNumberModel(Math.max(1, Math.min(90, EditorXML.rotationStep)), 1, 90, 1));
+        ((JSpinner.DefaultEditor) step.getEditor()).getTextField().setColumns(3);
         step.addChangeListener(e -> {
             EditorXML.rotationStep = (Integer) step.getValue();
             ActionBar.refreshAllStates();
             MapRefresh.request();
         });
-        add(snap);
-        add(step, "w 60!");
-        add(new JLabel("°"));
+        JPanel content = new JPanel(new MigLayout("insets 0, gap 6 0", "[grow, fill]12[][]", "[center]"));
+        content.setOpaque(false);
+        content.add(snap);
+        content.add(step);
+        content.add(new JLabel("°"));
+        add(new OptionRow("toolpanel_rotate_label", () -> EditorXML.bRotationSnapEnabled ? 1 : 0, content, snap));
     }
 }

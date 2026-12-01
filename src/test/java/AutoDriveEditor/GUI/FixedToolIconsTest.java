@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI;
 
+import AutoDriveEditor.GUI.ToolPanel.OptionCard;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.Managers.MultiSelectManager;
@@ -51,7 +52,7 @@ public class FixedToolIconsTest {
         ToolSettings.setNodeType(ToolSettings.NodeType.MAIN);
         ToolSettings.setLinkType(LinkType.ONE_WAY);
         ToolSettings.setShape(ToolSettings.Shape.STRAIGHT);
-        List<JRadioButton> shapes = radios(SharedToolbar.byId("MultiSelectButton").createToolOptions());
+        List<OptionCard> shapes = radios(SharedToolbar.byId("MultiSelectButton").createToolOptions());
         shapes.get(0).doClick();
         flushEdt();
         Map<String, Icon> before = icons();
@@ -84,10 +85,10 @@ public class FixedToolIconsTest {
         return map;
     }
 
-    private static List<JRadioButton> radios(Container c) {
-        List<JRadioButton> into = new ArrayList<>();
+    private static List<OptionCard> radios(Container c) {
+        List<OptionCard> into = new ArrayList<>();
         for (Component ch : c.getComponents()) {
-            if (ch instanceof JRadioButton) into.add((JRadioButton) ch);
+            if (ch instanceof OptionCard) into.add((OptionCard) ch);
             if (ch instanceof Container) into.addAll(radios((Container) ch));
         }
         return into;
