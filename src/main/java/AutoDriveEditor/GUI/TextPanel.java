@@ -32,6 +32,8 @@ public class TextPanel extends JPanel {
         textArea.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, true);
         JScrollPane scrollPane = new JScrollPane(textArea);
         scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_NEVER);
+        // a flat edge with a small inset instead of the theme's rounded field border
+        scrollPane.setBorder(BorderFactory.createEmptyBorder(3, 6, 3, 6));
         textArea.setEditable(false);
         textArea.setFont(new Font("Monospaced", Font.PLAIN, 11));
         scrollPane.setPreferredSize(new Dimension((int) getPreferredSize().getWidth(), 60));
