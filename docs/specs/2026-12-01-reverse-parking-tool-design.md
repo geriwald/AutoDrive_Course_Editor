@@ -188,6 +188,9 @@ reverse is not a road for this tool (validation).
   manoeuvre is driven slowly anyway.
 - **Heights.** New points take the heightmap height; intermediate nodes are interpolated between
   their path's ends, as `PendingPathSet.apply` does today.
+- **No node on the road.** The reverse line has a node 3 m before and 3 m after the crossing, so
+  one link spans the road and no node of the line lands on it (amended 2026-12-01 during step 2:
+  with even spacing a node fell exactly on the road and looked like a junction).
 - **Close nodes.** Apply's existing rule drops an intermediate node within the overlap distance of
   another node, so the reverse line passing over the road leaves no node on top of a road node.
 

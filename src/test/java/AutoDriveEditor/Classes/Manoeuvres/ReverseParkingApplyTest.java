@@ -1,0 +1,207 @@
+package AutoDriveEditor.Classes.Manoeuvres;
+
+import AutoDriveEditor.Classes.Links.LinkEdit;
+import AutoDriveEditor.Classes.Links.LinkEnd;
+import AutoDriveEditor.Classes.Links.PendingPathSet;
+import AutoDriveEditor.RoadNetwork.LinkKinds;
+import AutoDriveEditor.RoadNetwork.LinkType;
+import AutoDriveEditor.RoadNetwork.MapNode;
+import AutoDriveEditor.RoadNetwork.PathWalk;
+import AutoDriveEditor.RoadNetwork.RoadMap;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.awt.geom.Point2D;
+import java.util.*;
+
+import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_REGULAR;
+import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_SUBPRIO;
+import static org.junit.Assert.*;
+
+/** Writing a reverse parking: link types and directions, joints, destination, undo, and the routes AutoDrive would take (spec AC1 to AC3, AC10 to AC13). */
+public class ReverseParkingApplyTest {
+
+    private static final PendingPathSet.Terrain FLAT = (x, z) -> 0.0;
+    private static final PendingPathSet.Settings SETTINGS = new PendingPathSet.Settings(LinkType.TWO_WAY, NODE_FLAG_SUBPRIO, 12, 0.10);
+
+    private List<MapNode> road;
+    private int nextId;
+
+    @Before
+    public void setUp() {
+        AutoDriveEditor.GUI.TestEditor.setUp();
+        AutoDriveEditor.GUI.MapPanel.stale = true;
+        RoadMap.networkNodesList = new LinkedList<>();
+        nextId = 1;
+        road = new ArrayList<>();
+        for (double z = -55; z <= 55.1; z += 10) road.add(node(30, z, NODE_FLAG_REGULAR));
+        for (int i = 0; i + 1 < road.size(); i++) LinkKinds.set(road.get(i), road.get(i + 1), LinkType.TWO_WAY);
+    }
+
+    private MapNode node(double x, double z, int flag) {
+        MapNode n = new MapNode(nextId++, x, 0, z, flag, false);
+        RoadMap.networkNodesList.add(n);
+        return n;
+    }
+
+    private ReverseParkingPlan plan(MapNode garage) {
+        ReverseParkingPlanner.Input in = new ReverseParkingPlanner.Input();
+        in.garage = garage == null ? new Point2D.Double(0, 0) : new Point2D.Double(garage.x, garage.z);
+        in.garageNode = garage;
+        in.turnaround = new Point2D.Double(50, 0);
+        in.radius = 8;
+        in.overlap = 0.10;
+        in.network = RoadMap.networkNodesList;
+        return ReverseParkingPlanner.plan(in);
+    }
+
+    private static final class Written {
+        LinkEdit edit;
+        LinkEnd g, t, m;
+    }
+
+    private Written write(MapNode garageNode, String marker) {
+        ReverseParkingPlan plan = plan(garageNode);
+        assertTrue(plan.problems.toString(), plan.isValid());
+        Written w = new Written();
+        w.g = garageNode == null ? LinkEnd.newAt(0, 0) : LinkEnd.at(garageNode);
+        w.t = LinkEnd.newAt(50, 0);
+        w.m = LinkEnd.newAt(plan.door.getX(), plan.door.getY());
+        w.edit = ReverseParkingWriter.paths(plan, w.g, w.t, w.m, marker).apply(SETTINGS, FLAT);
+        return w;
+    }
+
+    private static MapNode nodeAt(double x, double z) {
+        for (MapNode n : RoadMap.networkNodesList) if (Math.abs(n.x - x) < 1e-6 && Math.abs(n.z - z) < 1e-6) return n;
+        return null;
+    }
+
+    // the chain of links of one type from a node, following outgoing links of that type
+    private static List<MapNode> follow(MapNode from, LinkType type, MapNode until) {
+        List<MapNode> chain = new ArrayList<>();
+        chain.add(from);
+        MapNode cur = from;
+        while (cur != until) {
+            MapNode next = null;
+            for (MapNode o : cur.outgoing) if (LinkKinds.kindOf(cur, o) == type && !chain.contains(o)) next = o;
+            if (next == null) return null;
+            chain.add(next);
+            cur = next;
+        }
+        return chain;
+    }
+
+    @Test
+    public void everyPartHasItsTypeAndDirection() {
+        write(null, "Garage");
+        MapNode g = nodeAt(0, 0), t = nodeAt(50, 0), m = nodeAt(10, 0);
+        assertNotNull(g);
+        assertNotNull(t);
+        assertNotNull(m);
+        assertNotNull("T -> M reverse", follow(t, LinkType.REVERSE, m));
+        assertNotNull("G -> M Reverse + one-way", follow(g, LinkType.REVERSE_PLUS_ONE_WAY, m));
+        int entries = 0, exits = 0;
+        for (MapNode joint : RoadMap.networkNodesList) {
+            if (Math.abs(joint.x - 30) > 1e-6 || road.contains(joint)) continue;
+            // a joint node inserted on the road: the road stays two-way on both sides of it
+            int roadLinks = 0;
+            for (MapNode o : joint.outgoing) if (o.x == 30 && LinkKinds.kindOf(joint, o) == LinkType.TWO_WAY) roadLinks++;
+            assertEquals(2, roadLinks);
+            if (follow(joint, LinkType.ONE_WAY, t) != null) entries++;
+        }
+        for (MapNode o : m.outgoing) if (LinkKinds.kindOf(m, o) == LinkType.ONE_WAY) exits++;
+        assertEquals(2, entries);
+        assertEquals(2, exits);
+    }
+
+    @Test
+    public void onlyTheJointsAreLinkedToTheRoad() {
+        write(null, "Garage");
+        Set<MapNode> joints = new HashSet<>();
+        for (MapNode n : RoadMap.networkNodesList) if (n.x == 30 && !road.contains(n)) joints.add(n);
+        assertEquals(2, joints.size());
+        for (MapNode j : joints) assertEquals(NODE_FLAG_REGULAR, j.flag); // the road's flag, not the tool's Secondary
+        for (MapNode n : RoadMap.networkNodesList) {
+            if (n.x == 30) continue;
+            List<MapNode> around = new ArrayList<>(n.outgoing);
+            around.addAll(n.incoming);
+            for (MapNode o : around) assertFalse("manoeuvre node linked to a road node", road.contains(o));
+            if (Math.abs(n.z) < 1e-9) for (MapNode o : around) assertNotEquals("axis node linked to a joint", 30, o.x, 1e-6);
+        }
+    }
+
+    @Test
+    public void manoeuvreNodesTakeTheToolNodeType() {
+        write(null, "Garage");
+        for (MapNode n : RoadMap.networkNodesList) {
+            if (n.x != 30 && !road.contains(n)) assertEquals("node at " + n.x + "," + n.z, NODE_FLAG_SUBPRIO, n.flag);
+        }
+    }
+
+    @Test
+    public void autoDriveBacksIntoTheGarageAndLeavesForward() {
+        write(null, "Garage");
+        MapNode g = nodeAt(0, 0), t = nodeAt(50, 0), m = nodeAt(10, 0);
+        for (MapNode from : new MapNode[]{road.get(0), road.get(road.size() - 1)}) {
+            List<MapNode> in = AutoDriveRouteRules.route(from, g);
+            assertNotNull(in);
+            int ti = in.indexOf(t), mi = in.indexOf(m);
+            assertTrue("reaches T then M then G: " + in.size(), ti > 0 && mi > ti && in.get(in.size() - 1) == g);
+            for (int i = ti; i + 1 < in.size(); i++) assertTrue("reversing after T", AutoDriveRouteRules.isReverse(in.get(i), in.get(i + 1)));
+            for (int i = 0; i < ti; i++) assertFalse("forward before T", AutoDriveRouteRules.isReverse(in.get(i), in.get(i + 1)));
+        }
+        for (MapNode to : new MapNode[]{road.get(0), road.get(road.size() - 1)}) {
+            List<MapNode> out = AutoDriveRouteRules.route(g, to);
+            assertNotNull(out);
+            assertEquals(m, out.get(1));
+            assertFalse(out.contains(t));
+            for (int i = 0; i + 1 < out.size(); i++) assertFalse(AutoDriveRouteRules.isReverse(out.get(i), out.get(i + 1)));
+        }
+        // through traffic stays on the road
+        assertFalse(AutoDriveRouteRules.route(road.get(0), road.get(road.size() - 1)).contains(t));
+    }
+
+    @Test
+    public void newGarageGetsAUniqueDestination() {
+        MapNode other = node(-100, -100, NODE_FLAG_REGULAR);
+        other.createMapMarker("Garage", "All");
+        String name = ReverseParkingWriter.uniqueMarkerName("Garage", RoadMap.networkNodesList);
+        assertEquals("Garage 2", name);
+        write(null, name);
+        MapNode g = nodeAt(0, 0);
+        assertTrue(g.hasMapMarker());
+        assertEquals("Garage 2", g.getMarkerName());
+        assertEquals("All", g.getMarkerGroup());
+    }
+
+    @Test
+    public void existingDestinationIsKept() {
+        MapNode g = node(0, 0, NODE_FLAG_REGULAR);
+        g.createMapMarker("Garage Maison", "Farm", 3, new ArrayList<>(Collections.singletonList("7")));
+        write(g, "Garage");
+        assertEquals("Garage Maison", g.getMarkerName());
+        assertEquals("Farm", g.getMarkerGroup());
+        assertEquals(Collections.singletonList("7"), g.getParkedVehiclesList());
+    }
+
+    @Test
+    public void undoRestoresTheNetworkAndRedoTheManoeuvre() {
+        List<MapNode> before = new ArrayList<>(RoadMap.networkNodesList);
+        Map<MapNode, List<List<MapNode>>> lists = new HashMap<>();
+        for (MapNode n : before) lists.put(n, Arrays.asList(new ArrayList<>(n.incoming), new ArrayList<>(n.outgoing)));
+        Written w = write(null, "Garage");
+        List<MapNode> after = new ArrayList<>(RoadMap.networkNodesList);
+        MapNode g = nodeAt(0, 0);
+        w.edit.undo();
+        assertEquals(before, new ArrayList<>(RoadMap.networkNodesList));
+        for (MapNode n : before) {
+            assertEquals(lists.get(n).get(0), n.incoming);
+            assertEquals(lists.get(n).get(1), n.outgoing);
+        }
+        assertFalse(g.hasMapMarker());
+        w.edit.redo();
+        assertEquals(after, new ArrayList<>(RoadMap.networkNodesList));
+        assertTrue(g.hasMapMarker());
+        assertTrue(w.edit.getChangedNodes().contains(g));
+    }
+}
