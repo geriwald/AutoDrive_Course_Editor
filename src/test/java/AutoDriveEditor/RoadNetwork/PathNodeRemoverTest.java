@@ -166,6 +166,17 @@ public class PathNodeRemoverTest {
     }
 
     @Test
+    public void aParkDestinationIsRefused() {
+        LinkKinds.set(a, n, ONE_WAY);
+        LinkKinds.set(n, b, ONE_WAY);
+        n.createMapMarker("Shed", "All", 1, new ArrayList<>(Collections.singletonList("12")));
+        assertTrue(n.isParkDestination());
+        assertEquals(Refusal.DESTINATION, check(n));
+        assertNull(PathNodeRemover.remove(n, Collections.emptySet()));
+        assertTrue(RoadMap.networkNodesList.contains(n));
+    }
+
+    @Test
     public void aNodeOfAPendingPathIsRefused() {
         LinkKinds.set(a, n, ONE_WAY);
         LinkKinds.set(n, b, ONE_WAY);

@@ -268,6 +268,9 @@ public class ButtonManager implements MultiSelectManager.MultiSelectEventListene
          */
         void drawToScreen(Graphics g);
 
+        /** True while the node hover box must not show, so the tool's own preview reads alone. */
+        default boolean hidesHoverBox() { return false; }
+
         AbstractButton getButton();
     }
 

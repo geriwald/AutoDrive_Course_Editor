@@ -147,7 +147,7 @@ public class NodeDrawThread implements Runnable {
 
                         boolean hasName = mapNode.hasMapMarker() && mapNode.getMarkerName() != null;
                         // the hover box shows the name of the hovered destination, so its own label goes
-                        boolean inHoverBox = getMapPanel().hoveredNode == mapNode && nodeSizeScaled >= MIN_VISIBLE_NODE_SIZE;
+                        boolean inHoverBox = getMapPanel().hoveredNode == mapNode && nodeSizeScaled >= MIN_VISIBLE_NODE_SIZE && !AutoDriveEditor.GUI.MapPanel.hoverBoxHidden();
                         boolean showLabel = hasName && bShowMarkerNames && !inHoverBox && !NodeDragLabelHider.hidesLabelOf(mapNode);
                         boolean showParking = mapNode.isParkDestination() && bShowParkingIcons;
 

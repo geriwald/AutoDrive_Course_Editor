@@ -439,9 +439,18 @@ public class MapPanel extends JLayeredPane {
         g2.dispose();
     }
 
+    /**
+     * True while the hover box must not show: a node is being dragged (it would hide the snapping
+     * guides), or the current tool previews an action on the node (the Node tool's Ctrl removal).
+     */
+    public static boolean hoverBoxHidden() {
+        if (NodeDragLabelHider.hidesHoverBox()) return true;
+        ButtonManager.ButtonInterface current = buttonManager == null ? null : buttonManager.getCurrentButton();
+        return current != null && current.hidesHoverBox();
+    }
+
     private void drawNodeInfo(Graphics2D g2) {
-        // the box would hide the snapping guides while a node is dragged
-        if (NodeDragLabelHider.hidesHoverBox()) return;
+        if (hoverBoxHidden()) return;
         ArrayList<NodeHoverTextList> infoList = new ArrayList<>();
         java.util.List<HoverRow> findingRows = java.util.Collections.emptyList();
         int findingsAt = 0;

@@ -47,6 +47,8 @@ public abstract class AddNodeBaseButton extends BaseButton {
     protected static ConnectionSplitter.Hit previewHit;
     // the existing node a click acts on (tools that act on nodes), null when it creates one
     protected static MapNode targetNode;
+    // Ctrl is held: on a node, a click acts as Ctrl + click (see ctrlClicked)
+    protected static boolean ctrlDown;
 
     /** How far around a node, in screen pixels beyond its drawn size, the pointer still counts as on it. */
     public static final int NODE_HIT_MARGIN_PIXELS = 4;
@@ -71,6 +73,13 @@ public abstract class AddNodeBaseButton extends BaseButton {
      * @return true when the tool used it; false lets it act as a plain click
      */
     protected boolean ctrlClicked(MapNode node) { return false; }
+
+    /**
+     * Draws the tool's own preview for the node a click acts on, instead of the ring in the colour
+     * of the type it gets.
+     * @return true when it drew it (or chose to draw nothing); false keeps the ring
+     */
+    protected boolean drawTargetPreview(Graphics g, MapNode target) { return false; }
 
     /** True when a click on a node acts on it ({@link #nodeClicked}); such tools never create a node on or beside one. */
     protected boolean actsOnNodes() { return false; }
@@ -134,6 +143,7 @@ public abstract class AddNodeBaseButton extends BaseButton {
     @Override
     public void onButtonDeselect() {
         isActive = false;
+        ctrlDown = false;
         previewSnap = null;
         previewHit = null;
         MapNodeSnapping.endGesture();
@@ -141,6 +151,7 @@ public abstract class AddNodeBaseButton extends BaseButton {
 
     @Override
     public void mouseMoved(MouseEvent e) {
+        ctrlDown = e.isControlDown();
         if (isActive) calcPosition(e.getX(), e.getY(), e.isAltDown(), e.isShiftDown());
     }
 
@@ -150,6 +161,7 @@ public abstract class AddNodeBaseButton extends BaseButton {
             // a release that ends an area drag is not a click
             if (isActive && !AutoDriveEditor.Managers.MultiSelectManager.releaseEndedAreaSelection()) {
                 // the preview may be stale if the mouse did not move since the last click
+                ctrlDown = e.isControlDown();
                 calcPosition(e.getX(), e.getY(), e.isAltDown(), e.isShiftDown());
                 if (e.isControlDown() && ctrlClicked(targetNode)) return;
                 if (targetNode != null && nodeClicked(targetNode)) return;
@@ -317,18 +329,34 @@ public abstract class AddNodeBaseButton extends BaseButton {
         g2d.setColor(new Color(255, 255, 255, 70));
         g2d.drawLine(start.x, start.y, end.x, end.y);
 
-        Point at = worldPosToScreenPos(hit.x, hit.z);
+        drawBadge(g2d, worldPosToScreenPos(hit.x, hit.z), true);
+        g2d.dispose();
+    }
+
+    /**
+     * Shows that a click would remove the node from its path: a small "-" at the top right of the
+     * node, the same badge as the "+" of an insertion, without its upright arm.
+     */
+    public static void drawRemoveIndicator(Graphics g, MapNode node) {
+        if (node == null) return;
+        Graphics2D g2d = (Graphics2D) g.create();
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        drawBadge(g2d, worldPosToScreenPos(node.x, node.z), false);
+        g2d.dispose();
+    }
+
+    /** The "+" or "-" badge beside a node position: white on a dark outline, so it reads on any map. */
+    private static void drawBadge(Graphics2D g2d, Point at, boolean plus) {
         int offset = Math.max(4, (int) nodeSizeScaledHalf) + 5;
         int cx = at.x + offset, cy = at.y - offset, arm = 4;
         g2d.setStroke(new BasicStroke(4.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g2d.setColor(new Color(0, 0, 0, 170));
         g2d.drawLine(cx - arm, cy, cx + arm, cy);
-        g2d.drawLine(cx, cy - arm, cx, cy + arm);
+        if (plus) g2d.drawLine(cx, cy - arm, cx, cy + arm);
         g2d.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g2d.setColor(Color.WHITE);
         g2d.drawLine(cx - arm, cy, cx + arm, cy);
-        g2d.drawLine(cx, cy - arm, cx, cy + arm);
-        g2d.dispose();
+        if (plus) g2d.drawLine(cx, cy - arm, cx, cy + arm);
     }
 
     private static Point2D gridSnapped(Point2D p) {
@@ -379,7 +407,9 @@ public abstract class AddNodeBaseButton extends BaseButton {
         if (isActive) {
             Graphics2D g2d = (Graphics2D) g.create();
             g2d.setComposite(AlphaComposite.SrcOver.derive(0.5f));
-            if (targetNode != null) {
+            if (targetNode != null && drawTargetPreview(g, targetNode)) {
+                g2d.dispose();
+            } else if (targetNode != null) {
                 // the click acts on this node: a ring in the colour of the type it gets
                 Point2D at = worldPosToScreenPos(targetNode.x, targetNode.z);
                 int r = (int) nodeSizeScaledHalf + 3;

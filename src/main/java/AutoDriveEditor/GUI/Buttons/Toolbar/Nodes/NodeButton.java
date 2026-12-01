@@ -14,12 +14,15 @@ import AutoDriveEditor.XMLConfig.ToolSettings;
 import AutoDriveEditor.XMLConfig.ToolSettings.NodeType;
 
 import javax.swing.*;
+import java.awt.*;
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 
+import static AutoDriveEditor.AutoDriveEditor.buttonManager;
 import static AutoDriveEditor.AutoDriveEditor.changeManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.GUI.MapPanel.isStale;
@@ -48,6 +51,7 @@ public class NodeButton extends AddNodeBaseButton {
         button = createAnimToggleButton(icon, panel, null, null, false, false, this);
         // the tooltip names the type a click makes, whichever panel or key changed it
         ToolSettings.addListener(() -> SwingUtilities.invokeLater(this::updateTooltip));
+        KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(this::ctrlKey);
     }
 
     @Override
@@ -128,6 +132,40 @@ public class NodeButton extends AddNodeBaseButton {
         showToolState(getLocaleString("toolbar_nodes_node_removed_infotext"));
         getMapPanel().repaint();
         return true;
+    }
+
+    /** True while Ctrl is held over a node: the click would remove it, so the tool previews that. */
+    public boolean isRemovalPreview() {
+        return ctrlDown && targetNode != null && buttonManager.getCurrentButton() == this;
+    }
+
+    /** The hover box would cover the "-" badge and hide what Ctrl + click does. */
+    @Override
+    public boolean hidesHoverBox() { return isRemovalPreview(); }
+
+    /** With Ctrl held, a "-" beside a node that can be removed, and nothing beside one that cannot. */
+    @Override
+    protected boolean drawTargetPreview(Graphics g, MapNode target) {
+        if (!isRemovalPreview()) return false;
+        if (target.isMapNode() && target.isSelectable() && PathNodeRemover.check(target, LinkButton.pendingNodes()).refusal == null) {
+            drawRemoveIndicator(g, target);
+        }
+        return true;
+    }
+
+    /**
+     * Follows Ctrl pressed or released without a mouse move, so the preview starts and ends with
+     * the key. Never consumes the event.
+     */
+    public boolean ctrlKey(KeyEvent e) {
+        if (e.getKeyCode() != KeyEvent.VK_CONTROL || buttonManager.getCurrentButton() != this) return false;
+        if (e.getID() != KeyEvent.KEY_PRESSED && e.getID() != KeyEvent.KEY_RELEASED) return false;
+        boolean down = e.getID() == KeyEvent.KEY_PRESSED;
+        if (down != ctrlDown) {
+            ctrlDown = down;
+            getMapPanel().repaint();
+        }
+        return false;
     }
 
     private static String refusalText(PathNodeRemover.Check check) {

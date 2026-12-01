@@ -24,6 +24,7 @@ import org.junit.Test;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -349,5 +350,129 @@ public class NodeToolTest {
         clickAt(screen(p[1]));
         assertEquals(3, RoadMap.networkNodesList.size());
         assertTrue(MapNode.isSubprio(p[1].flag));
+    }
+
+    // --- Ctrl held over a node: the removal preview (a "-" badge, no hover box, no ring) ---
+
+    private void moveAt(Point p, int modifiers) {
+        Component c = AutoDriveEditor.getMapPanel();
+        mouse.mouseMoved(new MouseEvent(c, MouseEvent.MOUSE_MOVED, 0, modifiers, p.x, p.y, 0, false, MouseEvent.NOBUTTON));
+    }
+
+    private void ctrlKey(int id) {
+        tool.ctrlKey(new KeyEvent(AutoDriveEditor.getMapPanel(), id, 0, id == KeyEvent.KEY_PRESSED ? InputEvent.CTRL_DOWN_MASK : 0, KeyEvent.VK_CONTROL, KeyEvent.CHAR_UNDEFINED));
+    }
+
+    private static final int C = 100;
+
+    /** The tool's drawing with the node at (C, C). */
+    private BufferedImage render(MapNode n) {
+        BufferedImage img = new BufferedImage(2 * C, 2 * C, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        Point p = screen(n);
+        g.translate(C - p.x, C - p.y);
+        tool.drawToScreen(g);
+        g.dispose();
+        return img;
+    }
+
+    private static int alpha(BufferedImage img, int x, int y) { return img.getRGB(x, y) >>> 24; }
+
+    private static boolean white(BufferedImage img, int x, int y) {
+        int rgb = img.getRGB(x, y);
+        return (rgb >>> 24) > 200 && ((rgb >> 16) & 0xff) > 200 && ((rgb >> 8) & 0xff) > 200 && (rgb & 0xff) > 200;
+    }
+
+    /** The badge's centre: the same place as the "+" of an insertion, at the node's upper right. */
+    private static int badgeOffset() { return Math.max(4, (int) MapPanel.nodeSizeScaledHalf) + 5; }
+
+    private static int ringRadius() { return (int) MapPanel.nodeSizeScaledHalf + 3; }
+
+    @Test
+    public void withoutCtrlANodeShowsTheTypeRingAndItsHoverBox() {
+        MapNode[] p = path(LinkType.ONE_WAY, LinkType.ONE_WAY);
+        moveAt(screen(p[1]), 0);
+        assertFalse(MapPanel.hoverBoxHidden());
+        BufferedImage img = render(p[1]);
+        assertTrue("the ring is drawn", alpha(img, C - ringRadius(), C) > 100);
+        assertFalse("no badge", white(img, C + badgeOffset(), C - badgeOffset()));
+    }
+
+    @Test
+    public void ctrlOverARemovableNodeShowsAMinusBadgeNoRingAndNoHoverBox() {
+        MapNode[] p = path(LinkType.ONE_WAY, LinkType.ONE_WAY);
+        moveAt(screen(p[1]), InputEvent.CTRL_DOWN_MASK);
+        assertTrue("no hover box", MapPanel.hoverBoxHidden());
+        BufferedImage img = render(p[1]);
+        assertEquals("no ring in the type's colour", 0, alpha(img, C - ringRadius(), C));
+        int cx = C + badgeOffset(), cy = C - badgeOffset();
+        assertTrue("the badge's bar", white(img, cx, cy) && white(img, cx - 3, cy) && white(img, cx + 3, cy));
+        assertFalse("a minus: no upright arm", white(img, cx, cy - 4) || white(img, cx, cy + 4));
+    }
+
+    private void assertNoBadge(MapNode n) {
+        moveAt(screen(n), InputEvent.CTRL_DOWN_MASK);
+        BufferedImage img = render(n);
+        assertFalse("no minus badge", white(img, C + badgeOffset(), C - badgeOffset()));
+        assertEquals("no ring either", 0, alpha(img, C - ringRadius(), C));
+    }
+
+    @Test
+    public void ctrlOverANodeThatCannotBeRemovedShowsNoBadge() {
+        MapNode[] p = path(LinkType.ONE_WAY, LinkType.TWO_WAY);
+        assertNoBadge(p[1]);
+        assertTrue("no hover box either", MapPanel.hoverBoxHidden());
+        // the click still says why
+        ctrlClickAt(screen(p[1]));
+        assertTrue(TextPanel.getMessage(), TextPanel.getMessage().contains("not the same type"));
+    }
+
+    @Test
+    public void ctrlOverADestinationShowsNoBadgeAndTheClickKeepsIt() {
+        MapNode[] p = path(LinkType.ONE_WAY, LinkType.ONE_WAY);
+        p[1].createMapMarker("Farm", "All");
+        assertNoBadge(p[1]);
+        ctrlClickAt(screen(p[1]));
+        assertEquals(3, RoadMap.networkNodesList.size());
+        assertTrue(TextPanel.getMessage(), TextPanel.getMessage().contains("it has a destination"));
+    }
+
+    @Test
+    public void ctrlOverAParkDestinationShowsNoBadgeAndTheClickKeepsIt() {
+        MapNode[] p = path(LinkType.ONE_WAY, LinkType.ONE_WAY);
+        p[1].createMapMarker("Shed", "All", 1, new ArrayList<>(Arrays.asList("12")));
+        assertTrue(p[1].isParkDestination());
+        assertNoBadge(p[1]);
+        ctrlClickAt(screen(p[1]));
+        assertEquals(3, RoadMap.networkNodesList.size());
+        assertFalse(AutoDriveEditor.changeManager.canUndo());
+        assertTrue(TextPanel.getMessage(), TextPanel.getMessage().contains("it has a destination"));
+    }
+
+    @Test
+    public void releasingCtrlWithoutMovingBringsTheHoverBoxAndTheRingBack() {
+        MapNode[] p = path(LinkType.ONE_WAY, LinkType.ONE_WAY);
+        moveAt(screen(p[1]), 0);
+        ctrlKey(KeyEvent.KEY_PRESSED);
+        assertTrue("pressing Ctrl alone starts the preview", MapPanel.hoverBoxHidden());
+        ctrlKey(KeyEvent.KEY_RELEASED);
+        assertFalse(MapPanel.hoverBoxHidden());
+        BufferedImage img = render(p[1]);
+        assertTrue("the ring is back", alpha(img, C - ringRadius(), C) > 100);
+        assertFalse("the badge is gone", white(img, C + badgeOffset(), C - badgeOffset()));
+    }
+
+    @Test
+    public void ctrlOffTheNodesHidesNoHoverBox() {
+        moveAt(new Point(100, 100), InputEvent.CTRL_DOWN_MASK);
+        assertFalse(MapPanel.hoverBoxHidden());
+    }
+
+    @Test
+    public void ctrlInAnotherToolHidesNoHoverBox() {
+        MapNode[] p = path(LinkType.ONE_WAY, LinkType.ONE_WAY);
+        moveAt(screen(p[1]), InputEvent.CTRL_DOWN_MASK);
+        AutoDriveEditor.buttonManager.deSelectAll();
+        assertFalse(MapPanel.hoverBoxHidden());
     }
 }
