@@ -26,7 +26,9 @@ public class ChecksPanel extends JPanel implements Scrollable {
     private final EnumMap<CheckGroup, Row> rows = new EnumMap<>(CheckGroup.class);
     private final WrappedText footer = dimText("");
     private final ChecksRunner runner = new ChecksRunner(this::show, this::setStale);
-    private final JButton fix, deleteIsolated, fixLinks, delete, scan, merge;
+    private final JButton fix, deleteIsolated, fixLinks, delete, scan, merge, loadHeightmap, loadHeightmapScale, subdivide;
+    // the buttons of each action, to show on the line of their check
+    private final Map<CheckLineActions.Action, List<JComponent>> actionButtons = new EnumMap<>(CheckLineActions.Action.class);
     private ChecksRunner.Report last;
     private String reportFooter = "";
     private final JSpinner distance;
@@ -40,6 +42,9 @@ public class ChecksPanel extends JPanel implements Scrollable {
         fixLinks = actionButton("checks_fix_links", "checks_fix_links_tooltip", this::fixLinks);
         scan = actionButton("checks_scan", "checks_scan_tooltip", this::scan);
         merge = actionButton("checks_merge", "checks_merge_tooltip", this::merge);
+        loadHeightmap = actionButton("checks_load_heightmap", "checks_load_heightmap_tooltip", ChecksPanel::loadHeightmap);
+        loadHeightmapScale = actionButton("checks_load_heightmap", "checks_load_heightmap_tooltip", ChecksPanel::loadHeightmap);
+        subdivide = actionButton("checks_subdivide", "checks_subdivide_tooltip", this::subdivide);
 
         distance = distanceSpinner(overlapScanDistance);
         distance.setToolTipText(getLocaleString("checks_distance_tooltip"));
@@ -50,11 +55,29 @@ public class ChecksPanel extends JPanel implements Scrollable {
         distanceBox.add(distance);
         distanceBox.add(new JLabel("m"));
 
-        addRow(CheckGroup.NODE_HEIGHTS, "checks_title_heights", "checks_explain_heights", fix);
-        addRow(CheckGroup.CONNECTIVITY, "checks_title_connectivity", "checks_explain_connectivity", deleteIsolated, fixLinks);
-        addRow(CheckGroup.GEOMETRY, "checks_title_geometry", "checks_explain_geometry", distanceBox, scan, merge);
-        addRow(CheckGroup.SPEED, "checks_title_speed", "checks_explain_speed");
-        addRow(CheckGroup.OUTSIDE_MAP, "checks_title_outside", "checks_explain_outside", delete);
+        Map<ChecksRunner.Check, List<JComponent>> lineActions = new EnumMap<>(ChecksRunner.Check.class);
+        lineActions.put(ChecksRunner.Check.HEIGHTMAP, Collections.singletonList(loadHeightmap));
+        lineActions.put(ChecksRunner.Check.SCALE, Collections.singletonList(loadHeightmapScale));
+        lineActions.put(ChecksRunner.Check.HEIGHTS, Collections.singletonList(fix));
+        lineActions.put(ChecksRunner.Check.ISOLATED, Collections.singletonList(deleteIsolated));
+        lineActions.put(ChecksRunner.Check.LINKS, Collections.singletonList(fixLinks));
+        lineActions.put(ChecksRunner.Check.OVERLAPS, Arrays.asList(distanceBox, scan, merge));
+        lineActions.put(ChecksRunner.Check.LONG_SEGMENTS, Collections.singletonList(subdivide));
+        lineActions.put(ChecksRunner.Check.BOUNDS, Collections.singletonList(delete));
+        actionButtons.put(CheckLineActions.Action.LOAD_HEIGHTMAP, Arrays.asList(loadHeightmap, loadHeightmapScale));
+        actionButtons.put(CheckLineActions.Action.FIX_HEIGHTS, Collections.singletonList(fix));
+        actionButtons.put(CheckLineActions.Action.DELETE_ISOLATED, Collections.singletonList(deleteIsolated));
+        actionButtons.put(CheckLineActions.Action.FIX_LINKS, Collections.singletonList(fixLinks));
+        actionButtons.put(CheckLineActions.Action.SCAN, Arrays.asList(distanceBox, scan));
+        actionButtons.put(CheckLineActions.Action.MERGE, Collections.singletonList(merge));
+        actionButtons.put(CheckLineActions.Action.SUBDIVIDE, Collections.singletonList(subdivide));
+        actionButtons.put(CheckLineActions.Action.DELETE_OUTSIDE, Collections.singletonList(delete));
+
+        addRow(CheckGroup.NODE_HEIGHTS, "checks_title_heights", "checks_explain_heights", lineActions);
+        addRow(CheckGroup.CONNECTIVITY, "checks_title_connectivity", "checks_explain_connectivity", lineActions);
+        addRow(CheckGroup.GEOMETRY, "checks_title_geometry", "checks_explain_geometry", lineActions);
+        addRow(CheckGroup.SPEED, "checks_title_speed", "checks_explain_speed", lineActions);
+        addRow(CheckGroup.OUTSIDE_MAP, "checks_title_outside", "checks_explain_outside", lineActions);
         add(footer, "gaptop 2");
         showWaiting();
     }
@@ -76,7 +99,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
         return spinner;
     }
 
-    private void addRow(CheckGroup group, String titleKey, String explainKey, JComponent... actions) {
+    private void addRow(CheckGroup group, String titleKey, String explainKey, Map<ChecksRunner.Check, List<JComponent>> actions) {
         Row row = new Row(group, titleKey, explainKey, actions);
         rows.put(group, row);
         add(row);
@@ -86,7 +109,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
     public final void showWaiting() {
         for (Row row : rows.values()) row.showWaiting();
         footer.setText("");
-        for (JButton b : new JButton[]{fix, deleteIsolated, fixLinks, delete, merge}) b.setEnabled(false);
+        for (JButton b : new JButton[]{fix, deleteIsolated, fixLinks, delete, merge, subdivide, loadHeightmap, loadHeightmapScale}) b.setVisible(false);
         rows.get(CheckGroup.OUTSIDE_MAP).explain(1024, 1024);
         revalidate();
         repaint();
@@ -97,11 +120,16 @@ public class ChecksPanel extends JPanel implements Scrollable {
         for (Row row : rows.values()) row.show(report);
         CheckResult bounds = report.get(ChecksRunner.Check.BOUNDS);
         rows.get(CheckGroup.OUTSIDE_MAP).explain(bounds.args[bounds.args.length - 2], bounds.args[bounds.args.length - 1]);
-        fix.setEnabled(!report.get(ChecksRunner.Check.HEIGHTS).nodes.isEmpty());
-        delete.setEnabled(!bounds.nodes.isEmpty());
-        deleteIsolated.setEnabled(!report.get(ChecksRunner.Check.ISOLATED).nodes.isEmpty());
-        fixLinks.setEnabled(!report.get(ChecksRunner.Check.LINKS).nodes.isEmpty());
-        merge.setEnabled(!report.get(ChecksRunner.Check.OVERLAPS).nodes.isEmpty());
+        // each action shows on its line when it has something to act on
+        for (ChecksRunner.Check check : ChecksRunner.Check.values()) {
+            CheckResult r = report.get(check);
+            for (CheckLineActions.Action a : CheckLineActions.of(check)) {
+                boolean shown = CheckLineActions.shown(a, r.status, r.nodes.size());
+                List<JComponent> buttons = actionButtons.get(a);
+                if (a == CheckLineActions.Action.LOAD_HEIGHTMAP) buttons = Collections.singletonList(check == ChecksRunner.Check.HEIGHTMAP ? loadHeightmap : loadHeightmapScale);
+                for (JComponent b : buttons) b.setVisible(shown);
+            }
+        }
         if (((Number) distance.getValue()).doubleValue() != overlapScanDistance) distance.setValue(overlapScanDistance);
         reportFooter = String.format(Locale.ROOT, getLocaleString("checks_footer"), report.nodeCount,
                 String.format(Locale.ROOT, "%.0f", report.totalMillis + report.snapshotMillis));
@@ -125,6 +153,33 @@ public class ChecksPanel extends JPanel implements Scrollable {
         if (fix.isEmpty()) return;
         fix.applyAsAction();
         AutoDriveEditor.AutoDriveEditor.changeManager.addChangeable(fix);
+        getMapPanel().repaint();
+        runner.recheck();
+    }
+
+    /** The line of a check, with its verdict, Select link and actions; for the tests. */
+    public JComponent lineOf(ChecksRunner.Check check) {
+        for (Row row : rows.values()) {
+            int i = row.group.checks.indexOf(check);
+            if (i >= 0) return row.subs.get(i);
+        }
+        return null;
+    }
+
+    // the Import › Heightmap menu action
+    private static void loadHeightmap() {
+        if (AutoDriveEditor.GUI.Menus.ImportMenu.ImportHeightMapMenu.menu_ImportHeightMap != null) {
+            AutoDriveEditor.GUI.Menus.ImportMenu.ImportHeightMapMenu.menu_ImportHeightMap.doClick();
+        }
+    }
+
+    // nodes along every long link, at the Tool panel's spacing, as one undo step
+    private void subdivide() {
+        AutoDriveEditor.Classes.Links.LinkEdit edit = LongLinkSubdivider.subdivide(RoadMap.networkNodesList,
+                ChecksRunner.LONG_SEGMENT_METRES, AutoDriveEditor.XMLConfig.ToolSettings.getSpacing());
+        if (edit.isEmpty()) return;
+        AutoDriveEditor.AutoDriveEditor.changeManager.addChangeable(edit);
+        AutoDriveEditor.GUI.MapPanel.setStale(true);
         getMapPanel().repaint();
         runner.recheck();
     }
@@ -175,8 +230,9 @@ public class ChecksPanel extends JPanel implements Scrollable {
         private final List<List<MapNode>> lineNodes = new ArrayList<>();
         private final WrappedText explanation;
         private final String explainKey;
+        private final List<JPanel> subs = new ArrayList<>();
 
-        Row(CheckGroup group, String titleKey, String explainKey, JComponent... actions) {
+        Row(CheckGroup group, String titleKey, String explainKey, Map<ChecksRunner.Check, List<JComponent>> actions) {
             super(new MigLayout("insets 0, gap 6 3, fillx, hidemode 3", "[]" + "[grow, fill]"));
             setOpaque(false);
             this.group = group;
@@ -196,20 +252,23 @@ public class ChecksPanel extends JPanel implements Scrollable {
                 lineIcons.add(small);
                 lines.add(line);
                 selects.add(select);
-                JPanel sub = new JPanel(new MigLayout("insets 0, gap 5 0, fillx, hidemode 3", "[][grow, fill][]"));
+                JPanel sub = new JPanel(new MigLayout("insets 0, gap 5 2, fillx, hidemode 3", "[][grow, fill][]"));
                 sub.setOpaque(false);
                 sub.add(new JLabel(small), "top, gaptop 4");
                 sub.add(line);
-                sub.add(select, "top");
+                sub.add(select, "top, wrap");
+                List<JComponent> lineActions = actions.getOrDefault(group.checks.get(i), Collections.emptyList());
+                if (!lineActions.isEmpty()) {
+                    // the line's own actions, under its verdict
+                    JPanel bar = new JPanel(new MigLayout("insets 0, gap 6, hidemode 3"));
+                    bar.setOpaque(false);
+                    for (JComponent a : lineActions) bar.add(a);
+                    sub.add(bar, "skip 1, span 2");
+                }
+                subs.add(sub);
                 add(sub, "skip 1, wrap");
             }
             add(explanation, "skip 1, wrap");
-            if (actions.length > 0) {
-                JPanel bar = new JPanel(new MigLayout("insets 0, gap 6, hidemode 3"));
-                bar.setOpaque(false);
-                for (JComponent a : actions) bar.add(a);
-                add(bar, "skip 1, gaptop 2");
-            }
         }
 
         private static JButton selectLink() {
