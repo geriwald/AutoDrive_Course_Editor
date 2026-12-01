@@ -101,7 +101,10 @@ public class ToolPanel extends JPanel implements Scrollable {
     public JComponent getGesturesBar() { return gesturesBar; }
 
     private void refreshGestures(ButtonManager.ButtonInterface tool, boolean force) {
-        List<GestureRow> rows = tool instanceof BaseButton ? ((BaseButton) tool).controls().available() : java.util.Collections.emptyList();
+        List<GestureRow> rows = new java.util.ArrayList<>();
+        // Enter and Esc stay in the Help table and in the Cancel/Apply tooltips, not in the strip
+        if (tool instanceof BaseButton)
+            for (GestureRow r : ((BaseButton) tool).controls().available()) if (!isEnterOrEsc(r)) rows.add(r);
         StringBuilder sig = new StringBuilder();
         for (GestureRow r : rows) sig.append(r.meaningKey).append(';');
         if (!force && sig.toString().equals(shownGestures)) return;
@@ -139,6 +142,10 @@ public class ToolPanel extends JPanel implements Scrollable {
         gesturesBar.add(icons);
         revalidate();
         repaint();
+    }
+
+    private static boolean isEnterOrEsc(GestureRow r) {
+        return r.isKeysOnly() && (r.keys.contains("Enter") || r.keys.contains("Esc"));
     }
 
     // a gesture of the bar: a hand cursor, a soft background under the pointer, a click shows its Help row

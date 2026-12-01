@@ -5,6 +5,7 @@ import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.GUI.Checks.ChecksPanel;
 import AutoDriveEditor.GUI.Checks.NodeSpeed;
+import AutoDriveEditor.GUI.Help.GestureGlyph;
 import AutoDriveEditor.GUI.Help.GuidePanel;
 import AutoDriveEditor.GUI.Help.KeyIcon;
 import AutoDriveEditor.GUI.Help.LegendSymbols;
@@ -291,6 +292,9 @@ public class ToolPanelV3Test {
         assertEquals("Cancel", cancel.getText());
         assertEquals("Apply", apply.getText());
         assertFalse("no hint line under the row: " + p.getStateText(), p.getStateLine().isVisible());
+        for (GestureGlyph g : all(p.getGesturesBar(), GestureGlyph.class))
+            assertFalse("no Enter or Esc in the commands strip: " + g.getRow(),
+                    g.getRow().isKeysOnly() && (g.getRow().keys.contains("Enter") || g.getRow().keys.contains("Esc")));
     }
 
     private static void layoutAll(Container c) {

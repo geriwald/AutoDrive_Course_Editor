@@ -123,7 +123,7 @@ public class ToolPanelTest {
             ToolPanel panel = panelFor(id);
             BaseButton tool = SharedToolbar.byId(id);
             List<String> expected = new ArrayList<>();
-            for (GestureRow r : tool.controls().available()) expected.add(r.meaningKey);
+            for (GestureRow r : tool.controls().available()) if (!isEnterOrEsc(r)) expected.add(r.meaningKey);
             assertEquals(id, expected, barKeys(panel));
             JComponent bar = panel.getGesturesBar();
             assertFalse(id + " a separator line above", all(bar, JSeparator.class, new ArrayList<>()).isEmpty());
@@ -132,6 +132,31 @@ public class ToolPanelTest {
             }
             for (WrappedText t : all(bar, WrappedText.class, new ArrayList<>())) fail(id + " no text in the bar");
         }
+    }
+
+    private static boolean isEnterOrEsc(GestureRow r) {
+        return r.isKeysOnly() && (r.keys.contains("Enter") || r.keys.contains("Esc"));
+    }
+
+    @Test
+    public void theGesturesBarNeverShowsEnterOrEscButTheHelpKeepsThem() {
+        for (BaseButton tool : SharedToolbar.get().getToolbarButtons()) {
+            if (!(tool.getButton() instanceof JToggleButton)) continue;
+            ToolPanel panel = panelFor(tool.getButtonID());
+            MapNode node = new MapNode(1, 0, 0, 0, MapNode.NODE_FLAG_REGULAR, false);
+            MultiSelectManager.addToMultiSelectList(node);
+            try {
+                panel.refresh(false);
+                for (GestureGlyph g : all(panel.getGesturesBar(), GestureGlyph.class, new ArrayList<>()))
+                    assertFalse(tool.getButtonID() + " " + g.getRow(), isEnterOrEsc(g.getRow()));
+            } finally {
+                MultiSelectManager.clearMultiSelection();
+            }
+        }
+        List<String> linkRows = new ArrayList<>();
+        for (GestureRow r : SharedToolbar.byId("LinkButton").controls().rows()) linkRows.add(r.meaningKey);
+        assertTrue("the Help still lists Enter: " + linkRows, linkRows.contains("controls_link_enter"));
+        assertTrue("the Help still lists Esc: " + linkRows, linkRows.contains("controls_link_esc"));
     }
 
     @Test
