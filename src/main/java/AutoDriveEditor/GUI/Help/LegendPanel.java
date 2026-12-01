@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Help;
 
+import AutoDriveEditor.GUI.Speed.MapColours;
 import AutoDriveEditor.GUI.View.ViewState;
 import net.miginfocom.swing.MigLayout;
 
@@ -9,7 +10,6 @@ import java.awt.*;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.XMLConfig.EditorXML.bCentredArrows;
 import static AutoDriveEditor.XMLConfig.EditorXML.bFilledArrows;
-import static AutoDriveEditor.XMLConfig.EditorXML.bSpeedView;
 
 /** The map symbols: nodes and connections, drawn with the map's own icons, arrows and current colours. */
 public class LegendPanel extends JPanel implements Scrollable {
@@ -27,7 +27,7 @@ public class LegendPanel extends JPanel implements Scrollable {
 
     public void refresh() {
         LegendColours colours = LegendColours.fromEditorSettings();
-        String now = colours.hashCode() + ":" + bFilledArrows + ":" + bCentredArrows + ":" + bSpeedView;
+        String now = colours.hashCode() + ":" + bFilledArrows + ":" + bCentredArrows + ":" + MapColours.nodes() + ":" + MapColours.links();
         if (now.equals(shownSignature)) return;
         shownSignature = now;
         removeAll();
@@ -59,16 +59,34 @@ public class LegendPanel extends JPanel implements Scrollable {
         WrappedText rule = new WrappedText(getLocaleString("help_legend_secondary_rule"));
         rule.setForeground(UIManager.getColor("Label.disabledForeground"));
         add(rule, "gaptop 4, growx, wmin 0");
-        if (bSpeedView) addSpeedView();
+        if (MapColours.links() == MapColours.Links.PRIORITY) addLinkPriority(colours);
+        if (MapColours.showsSpeeds()) addSpeedView();
         revalidate();
         repaint();
     }
 
-    // only while the speed view is on: the node colours by km/h, then the rule behind them
+    // only while nodes or links show the speeds: the colours by km/h, then the rule behind them
     private void addSpeedView() {
         add(GuidePanel.title(getLocaleString("help_section_speed_view")), "gaptop 8");
         add(new JLabel(new SpeedRampIcon()));
-        WrappedText rule = new WrappedText(getLocaleString("help_legend_speed_rule"));
+        addRule("help_legend_speed_rule");
+        if (MapColours.links() == MapColours.Links.SPEED) addRule("help_legend_link_speed_rule");
+    }
+
+    // only while Links is on Priority: the two link colours
+    private void addLinkPriority(LegendColours colours) {
+        add(GuidePanel.title(getLocaleString("help_section_link_priority")), "gaptop 8");
+        JPanel rows = new JPanel(new MigLayout("wrap 2, insets 0, gap 8 3"));
+        rows.setOpaque(false);
+        for (LegendModel.ConnectionEntry e : LegendModel.priorityEntries(colours)) {
+            rows.add(new JLabel(LegendSymbols.connection(e)));
+            rows.add(new JLabel(getLocaleString(e.labelKey)));
+        }
+        add(rows);
+    }
+
+    private void addRule(String key) {
+        WrappedText rule = new WrappedText(getLocaleString(key));
         rule.setForeground(UIManager.getColor("Label.disabledForeground"));
         add(rule, "gaptop 4, growx, wmin 0");
     }

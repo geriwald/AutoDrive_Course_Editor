@@ -3,6 +3,7 @@ package AutoDriveEditor.GUI.Help;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -73,6 +74,13 @@ public final class LegendModel {
     }
 
     private LegendModel() {}
+
+    /** Links › Priority of the Map colours menu: a one-way link into a main node, one into a secondary node. */
+    public static List<ConnectionEntry> priorityEntries(LegendColours c) {
+        return Arrays.asList(
+                new ConnectionEntry(ConnectionKind.REGULAR, "help_legend_link_priority_main", AutoDriveEditor.GUI.Speed.MapColours.PRIORITY_MAIN, false, c.nodeRegular, c.nodeRegular),
+                new ConnectionEntry(ConnectionKind.SUBPRIO, "help_legend_link_priority_secondary", AutoDriveEditor.GUI.Speed.MapColours.PRIORITY_SECONDARY, false, c.nodeSubprio, c.nodeSubprio));
+    }
 
     /** @return One-way, Two-way, Reverse and Reverse + one-way, each with its main and its secondary look */
     public static List<ConnectionRow> connectionRows(LegendColours c) {
