@@ -432,132 +432,7 @@ public class EditorXML {
                 LOG.info("----> No <RecentFiles> key found");
             }
 
-            NodeList knownMapsList;
-
-            LOG.info("  Checking for depreciated <mapzoomfactors> key in EditorConfig.xml");
-
-            if (doc.getElementsByTagName("mapzoomfactor").getLength() != 0 ) {
-                LOG.info("    detected old <mapzoomfactors> key, old format will be replaced with new format on next config save");
-                knownMapsList = doc.getElementsByTagName("mapzoomfactor");
-                for (int temp = 0; temp < knownMapsList.getLength(); temp++) {
-                    Node knownMapsNode = knownMapsList.item(temp);
-                    if (knownMapsNode.getNodeType() == Node.ELEMENT_NODE) {
-
-                        Element eElement = (Element) knownMapsNode;
-
-                        NodeList mapNameElement = eElement.getElementsByTagName("name");
-                        NodeList mapZoomFactorElement = eElement.getElementsByTagName("zoomfactor");
-
-                        String mapName;
-                        String mapZoomInt;
-
-                        for (int mapNameIndex = 0; mapNameIndex<mapNameElement.getLength(); mapNameIndex++ ) {
-                            Node node = mapNameElement.item(mapNameIndex).getChildNodes().item(0);
-                            mapName = node.getNodeValue();
-
-                            node = mapZoomFactorElement.item(mapNameIndex).getChildNodes().item(0);
-                            mapZoomInt = node.getNodeValue();
-
-                            // Work around for old configs to avoid fatal NPE, if the <NodeSize> or <Grid...> keys are
-                            // not found, set NodeSize/GridX/GridY to default (2.0) + GridSubDivisions to default (1),
-                            //
-                            // All the entries will be updated to the new format on the next config save.
-
-                            knownMapList.add(new MapInfoStore(mapName, Integer.parseInt(mapZoomInt), 2f, GRID_TYPE.GRID_CUSTOM, 2f, 2f, 1, 30));
-                        }
-                    }
-                }
-            } else if (doc.getElementsByTagName("KnownMapSettings").getLength() != 0 ) {
-                LOG.info("    <mapzoomfactors> not found");
-                LOG.info("  Parsing {} known maps for editor use", doc.getElementsByTagName("Map").getLength());
-
-                NodeList mapList = doc.getElementsByTagName("KnownMapSettings");
-
-                for (int listNum = 0; listNum < mapList.getLength(); listNum++) {
-                    Node mapListNode = mapList.item(listNum);
-                    if (mapListNode.getNodeType() == Node.ELEMENT_NODE) {
-                        knownMapsList = doc.getElementsByTagName("Map");
-                        for (int keyNum = 0; keyNum < knownMapsList.getLength(); keyNum++) {
-                            Node knownMapsNode = knownMapsList.item(keyNum);
-                            Element eElement = (Element) knownMapsNode;
-                            String mapName = eElement.getAttribute("Name");
-                            LOG.info("    Checking <{}> entry", mapName);
-
-                            // get maps scale
-                            int mapScale = getIntegerValue(eElement, "MapScale", 1);
-
-                            // get node size
-                            float nodeSize = getFloatValue(eElement, "NodeSize", 2f);
-
-                            // get grid settings
-                            GRID_TYPE mapGridType = getEnumValue(GRID_TYPE.class, eElement, "GridType", GRID_TYPE.GRID_1x1);
-                            if (mapGridType != null) {
-                                switch (mapGridType) {
-                                    case GRID_1x1:
-                                    case GRID_2x2:
-                                    case GRID_4x4:
-                                        gridType = mapGridType;
-                                        break;
-                                    case GRID_CUSTOM:
-                                        gridType = GRID_TYPE.GRID_CUSTOM;
-                                        float customGridX = getFloatValue(eElement, "CustomGridX");
-                                        float customGridY = getFloatValue(eElement, "CustomGridY");
-                                        int customGridSub = getIntegerValue(eElement, "CustomSubDivisions");
-                                        if (customGridX != 0) {
-                                            gridCustomX = customGridX;
-                                        } else {
-                                            LOG.info("      <GridX> key is missing, setting to default ( {} )", gridCustomX);
-                                        }
-                                        if (customGridY != 0) {
-                                            gridCustomY = customGridY;
-                                        } else {
-                                            LOG.info("      <GridY> key is missing, setting to default ( {} )", gridCustomY);
-                                        }
-                                        if (customGridSub != 0) {
-                                            gridCustomSubDivisions = customGridSub;
-                                        } else {
-                                            LOG.info("      <GridSubDivisions> key is missing, setting to default ( {} )", gridCustomSubDivisions);
-                                        }
-                                        break;
-                                }
-
-                            } else {
-                                LOG.info("--------> <GridType> key is missing, checking other settings");
-                                float mapGridX = getFloatValue(eElement, "GridX");
-                                float mapGridY = getFloatValue(eElement, "GridY");
-                                int mapGridSub = getIntegerValue(eElement, "GridSubDivisions");
-                                if (mapGridX == 1 && mapGridY == 1 && mapGridSub ==1) {
-                                    gridType = GRID_TYPE.GRID_1x1;
-                                    LOG.info("--------> Stored grid settings match GRID_1x1x1, converting to new format");
-                                } else if (mapGridX == 2 && mapGridY == 2 && mapGridSub ==1) {
-                                    gridType = GRID_TYPE.GRID_2x2;
-                                    LOG.info("--------> Stored grid settings match GRID_2x2x1, converting to new format");
-                                } else if (mapGridX == 4 && mapGridY == 4 && mapGridSub ==1) {
-                                    gridType = GRID_TYPE.GRID_4x4;
-                                    LOG.info("--------> Stored grid settings match GRID_4x4x1, converting to new format");
-                                } else {
-                                    gridType = GRID_TYPE.GRID_CUSTOM;
-                                    gridCustomX = (mapGridX != 0) ? mapGridX: 1;
-                                    gridCustomY = (mapGridY != 0) ? mapGridY: 1;
-                                    gridCustomSubDivisions = (mapGridSub != 0) ? mapGridSub: 1;
-                                    LOG.info("--------> Stored grid settings do not match any default, converting to GRID_CUSTOM");
-                                    LOG.info("--------> GridX = {}, GridY = {}, GridSubDivisions = {}", gridCustomX, gridCustomY, gridCustomSubDivisions);
-                                }
-                            }
-
-                            // get max zoom level
-                            int mapMaxZoomLevel = getIntegerValue(eElement, "MaxZoomLevel", 30);
-
-                            MapInfoStore mapInfo = new MapInfoStore(mapName, mapScale, nodeSize, gridType, gridCustomX, gridCustomY, gridCustomSubDivisions, mapMaxZoomLevel);
-
-                            // get the 16-bit heightmap height scale
-                            mapInfo.setHeightScale(getFloatValue(eElement, "HeightScale", (float) DEFAULT_HEIGHTMAP_HEIGHT_SCALE));
-
-                            knownMapList.add(mapInfo);
-                        }
-                    }
-                }
-            }
+            readKnownMapSettings(doc);
             //setGridSpacing();
         } catch (ParserConfigurationException | SAXException pce) {
             LOG.error("## Exception in loading Editor config ## SAX/Parser Exception");
@@ -710,7 +585,6 @@ public class EditorXML {
                 setTextValue(doc, mapElement, "CustomGridY", String.valueOf(mapInfo.getGridY()));
                 setTextValue(doc, mapElement, "CustomSubDivisions", String.valueOf(mapInfo.getGridSubDiv()));
             }
-            setTextValue(doc, mapElement, "MaxZoomLevel", String.valueOf(mapInfo.getMaxZoomLevel()));
             // store the 16-bit heightmap height scale
             setFloatValue(doc, mapElement, "HeightScale", mapInfo.getHeightScale());
 
@@ -758,10 +632,9 @@ public class EditorXML {
         private float gridX;
         private float gridY;
         private int gridSubDiv;
-        private int maxZoomLevel;
         private float heightScale = (float) DEFAULT_HEIGHTMAP_HEIGHT_SCALE;
 
-        public MapInfoStore(String mapName, int mapScale, float nodeSize, GRID_TYPE gridType, float gridX, float gridY, int subDiv, int maxZoomLevel) {
+        public MapInfoStore(String mapName, int mapScale, float nodeSize, GRID_TYPE gridType, float gridX, float gridY, int subDiv) {
             this.mapName = mapName;
             this.mapScale = mapScale;
             this.nodeSize = nodeSize;
@@ -769,7 +642,6 @@ public class EditorXML {
             this.gridX = gridX;
             this.gridY = gridY;
             this.gridSubDiv = subDiv;
-            this.maxZoomLevel = maxZoomLevel;
         }
 
         // getters
@@ -781,7 +653,6 @@ public class EditorXML {
         public float getGridX() { return this.gridX; }
         public float getGridY() { return this.gridY; }
         public int getGridSubDiv() { return this.gridSubDiv; }
-        public int getMaxZoomLevel() { return this.maxZoomLevel; }
         public float getHeightScale() { return this.heightScale; }
 
         // setters
@@ -794,7 +665,6 @@ public class EditorXML {
             this.gridY = limitFloatToDecimalPlaces(newGridY, 1, RoundingMode.HALF_UP);
             this.gridSubDiv = newGridSubDiv;
         }
-        public void setMaxZoomLevel(int maxZoomLevel) { this.maxZoomLevel = maxZoomLevel; }
         public void setHeightScale(float heightScale) { this.heightScale = heightScale; }
     }
 
@@ -826,8 +696,6 @@ public class EditorXML {
                     LOG.info("  --> updated node size to {}x", nodeSize);
                     setNewGridValues(store.gridType, store.getGridX(), store.getGridY(), store.getGridSubDiv());
                     LOG.info("  --> updated grid settings to Type = {} , X = {} , Y = {}, SubDiv = {}", store.getGridType(), store.getGridX(), store.getGridY(), store.getGridSubDiv());
-                    setNewMaxZoomLevel(store.getMaxZoomLevel());
-                    LOG.info("  --> updated max zoom level to {}x", maxZoomLevel);
                     isKnown = true;
                     break;
                 }
@@ -840,7 +708,7 @@ public class EditorXML {
 
         if (!isKnown && mapName != null) {
             LOG.info("No previous settings found for Map ( {} ), storing new map with initial settings of 1x map scale / node size of 2.0", mapName);
-            knownMapList.add(new MapInfoStore(mapName, 1, 2f, GRID_TYPE.GRID_2x2, 2f,2f,1, 30));
+            knownMapList.add(new MapInfoStore(mapName, 1, 2f, GRID_TYPE.GRID_2x2, 2f,2f,1));
             setCurrentMapScaleLabel("2km");
             nodeSize = 2f;
         }
@@ -906,17 +774,132 @@ public class EditorXML {
 
     }
 
-    public static void setNewMaxZoomLevel(int newMaxZoomLevel) {
-        maxZoomLevel = newMaxZoomLevel;
-        zoomLevel = 1;
-        if (roadMap != null) {
-            for (MapInfoStore store : knownMapList) {
-                if (store.getMapName().equals(RoadMap.mapName)) {
-                    store.setMaxZoomLevel(newMaxZoomLevel);
-                    break;
+
+    /** The per-map settings of the <KnownMapSettings> block (or the older <mapzoomfactor> keys) into knownMapList. */
+    static void readKnownMapSettings(Document doc) {
+        NodeList knownMapsList;
+
+        LOG.info("  Checking for depreciated <mapzoomfactors> key in EditorConfig.xml");
+
+        if (doc.getElementsByTagName("mapzoomfactor").getLength() != 0 ) {
+            LOG.info("    detected old <mapzoomfactors> key, old format will be replaced with new format on next config save");
+            knownMapsList = doc.getElementsByTagName("mapzoomfactor");
+            for (int temp = 0; temp < knownMapsList.getLength(); temp++) {
+                Node knownMapsNode = knownMapsList.item(temp);
+                if (knownMapsNode.getNodeType() == Node.ELEMENT_NODE) {
+
+                    Element eElement = (Element) knownMapsNode;
+
+                    NodeList mapNameElement = eElement.getElementsByTagName("name");
+                    NodeList mapZoomFactorElement = eElement.getElementsByTagName("zoomfactor");
+
+                    String mapName;
+                    String mapZoomInt;
+
+                    for (int mapNameIndex = 0; mapNameIndex<mapNameElement.getLength(); mapNameIndex++ ) {
+                        Node node = mapNameElement.item(mapNameIndex).getChildNodes().item(0);
+                        mapName = node.getNodeValue();
+
+                        node = mapZoomFactorElement.item(mapNameIndex).getChildNodes().item(0);
+                        mapZoomInt = node.getNodeValue();
+
+                        // Work around for old configs to avoid fatal NPE, if the <NodeSize> or <Grid...> keys are
+                        // not found, set NodeSize/GridX/GridY to default (2.0) + GridSubDivisions to default (1),
+                        //
+                        // All the entries will be updated to the new format on the next config save.
+
+                        knownMapList.add(new MapInfoStore(mapName, Integer.parseInt(mapZoomInt), 2f, GRID_TYPE.GRID_CUSTOM, 2f, 2f, 1));
+                    }
                 }
             }
-            getMapPanel().repaint();
+        } else if (doc.getElementsByTagName("KnownMapSettings").getLength() != 0 ) {
+            LOG.info("    <mapzoomfactors> not found");
+            LOG.info("  Parsing {} known maps for editor use", doc.getElementsByTagName("Map").getLength());
+
+            NodeList mapList = doc.getElementsByTagName("KnownMapSettings");
+
+            for (int listNum = 0; listNum < mapList.getLength(); listNum++) {
+                Node mapListNode = mapList.item(listNum);
+                if (mapListNode.getNodeType() == Node.ELEMENT_NODE) {
+                    knownMapsList = doc.getElementsByTagName("Map");
+                    for (int keyNum = 0; keyNum < knownMapsList.getLength(); keyNum++) {
+                        Node knownMapsNode = knownMapsList.item(keyNum);
+                        Element eElement = (Element) knownMapsNode;
+                        String mapName = eElement.getAttribute("Name");
+                        LOG.info("    Checking <{}> entry", mapName);
+
+                        // get maps scale
+                        int mapScale = getIntegerValue(eElement, "MapScale", 1);
+
+                        // get node size
+                        float nodeSize = getFloatValue(eElement, "NodeSize", 2f);
+
+                        // get grid settings
+                        GRID_TYPE mapGridType = getEnumValue(GRID_TYPE.class, eElement, "GridType", GRID_TYPE.GRID_1x1);
+                        if (mapGridType != null) {
+                            switch (mapGridType) {
+                                case GRID_1x1:
+                                case GRID_2x2:
+                                case GRID_4x4:
+                                    gridType = mapGridType;
+                                    break;
+                                case GRID_CUSTOM:
+                                    gridType = GRID_TYPE.GRID_CUSTOM;
+                                    float customGridX = getFloatValue(eElement, "CustomGridX");
+                                    float customGridY = getFloatValue(eElement, "CustomGridY");
+                                    int customGridSub = getIntegerValue(eElement, "CustomSubDivisions");
+                                    if (customGridX != 0) {
+                                        gridCustomX = customGridX;
+                                    } else {
+                                        LOG.info("      <GridX> key is missing, setting to default ( {} )", gridCustomX);
+                                    }
+                                    if (customGridY != 0) {
+                                        gridCustomY = customGridY;
+                                    } else {
+                                        LOG.info("      <GridY> key is missing, setting to default ( {} )", gridCustomY);
+                                    }
+                                    if (customGridSub != 0) {
+                                        gridCustomSubDivisions = customGridSub;
+                                    } else {
+                                        LOG.info("      <GridSubDivisions> key is missing, setting to default ( {} )", gridCustomSubDivisions);
+                                    }
+                                    break;
+                            }
+
+                        } else {
+                            LOG.info("--------> <GridType> key is missing, checking other settings");
+                            float mapGridX = getFloatValue(eElement, "GridX");
+                            float mapGridY = getFloatValue(eElement, "GridY");
+                            int mapGridSub = getIntegerValue(eElement, "GridSubDivisions");
+                            if (mapGridX == 1 && mapGridY == 1 && mapGridSub ==1) {
+                                gridType = GRID_TYPE.GRID_1x1;
+                                LOG.info("--------> Stored grid settings match GRID_1x1x1, converting to new format");
+                            } else if (mapGridX == 2 && mapGridY == 2 && mapGridSub ==1) {
+                                gridType = GRID_TYPE.GRID_2x2;
+                                LOG.info("--------> Stored grid settings match GRID_2x2x1, converting to new format");
+                            } else if (mapGridX == 4 && mapGridY == 4 && mapGridSub ==1) {
+                                gridType = GRID_TYPE.GRID_4x4;
+                                LOG.info("--------> Stored grid settings match GRID_4x4x1, converting to new format");
+                            } else {
+                                gridType = GRID_TYPE.GRID_CUSTOM;
+                                gridCustomX = (mapGridX != 0) ? mapGridX: 1;
+                                gridCustomY = (mapGridY != 0) ? mapGridY: 1;
+                                gridCustomSubDivisions = (mapGridSub != 0) ? mapGridSub: 1;
+                                LOG.info("--------> Stored grid settings do not match any default, converting to GRID_CUSTOM");
+                                LOG.info("--------> GridX = {}, GridY = {}, GridSubDivisions = {}", gridCustomX, gridCustomY, gridCustomSubDivisions);
+                            }
+                        }
+
+                        // a <MaxZoomLevel> left in the map block by older versions is ignored: the maximum zoom is one editor setting
+                        MapInfoStore mapInfo = new MapInfoStore(mapName, mapScale, nodeSize, gridType, gridCustomX, gridCustomY, gridCustomSubDivisions);
+
+                        // get the 16-bit heightmap height scale
+                        mapInfo.setHeightScale(getFloatValue(eElement, "HeightScale", (float) DEFAULT_HEIGHTMAP_HEIGHT_SCALE));
+
+                        knownMapList.add(mapInfo);
+                    }
+                }
+            }
         }
     }
 

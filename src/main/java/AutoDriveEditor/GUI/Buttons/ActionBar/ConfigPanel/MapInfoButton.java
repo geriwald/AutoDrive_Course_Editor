@@ -128,7 +128,7 @@ public class MapInfoButton extends OptionsBaseButton{
     }
 
     public static void setCurrentMapNameLabel(String mapName) {
-        mapNameLabel.setText("<html>Name : <b>" + mapName + "</b></html>");
+        if (mapNameLabel != null) mapNameLabel.setText("<html>Name : <b>" + mapName + "</b></html>");
     }
 
     public static void setIcon(MapInfoLabel.LabelStatus status) {

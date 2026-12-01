@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<EditorConfig>
+    <MaxZoomLevel>250</MaxZoomLevel>
+    <NodeSizeScale>2.0</NodeSizeScale>
+    <KnownMapSettings>
+        <Map Name="MaxZoomTestMap">
+            <MapScale>1</MapScale>
+            <NodeSize>2.0</NodeSize>
+            <GridType>GRID_2x2</GridType>
+            <MaxZoomLevel>30</MaxZoomLevel>
+            <HeightScale>255.0</HeightScale>
+        </Map>
+    </KnownMapSettings>
+</EditorConfig>

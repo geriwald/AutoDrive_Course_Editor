@@ -76,7 +76,7 @@ public class GridSizeTest {
         int[] heard = {0};
         GridSize.addListener(() -> heard[0]++);
         RoadMap.mapName = "GridSizeTestMap";
-        MapInfoStore store = new MapInfoStore("GridSizeTestMap", 1, 2, GRID_1x1, 1, 1, 1, 30);
+        MapInfoStore store = new MapInfoStore("GridSizeTestMap", 1, 2, GRID_1x1, 1, 1, 1);
         EditorXML.knownMapList.add(store);
         GridSize.applySize(10f);
         assertEquals(10f, store.getGridX(), 0);
