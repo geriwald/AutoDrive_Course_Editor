@@ -132,6 +132,9 @@ public final class BezierCurveButton extends BaseButton {
         }
     }
 
+    /** True while the curve has its start node picked and waits for the end node. */
+    public boolean isStartNodePicked() { return curveStartNode != null; }
+
     private void cancelSelection() {
         curveStartNode = null;
         showConnectingLine = false;

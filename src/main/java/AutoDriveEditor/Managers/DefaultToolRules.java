@@ -34,7 +34,7 @@ public final class DefaultToolRules {
     /**
      * What a plain right click cancels before it may return to the Select tool.
      *
-     * @param lineInProgress a line tool has its start node picked
+     * @param lineInProgress a line or curve tool has its start node picked
      * @param curvePreview a curve is being edited
      * @param chainPending a game-controls chain is under way
      * @param areaDragging an area selection is being drawn

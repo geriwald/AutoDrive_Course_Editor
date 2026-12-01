@@ -6,6 +6,7 @@ import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
 import AutoDriveEditor.Classes.Snapping.NodeSnapper;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton;
 import AutoDriveEditor.GUI.Buttons.LinerLineBaseButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Curves.BezierCurveButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MoveNodeButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 import AutoDriveEditor.GameControls.AdeGameGraph;
@@ -141,7 +142,8 @@ public class GameControlsManager extends RenderManager.Drawable {
         // have nothing to cancel: their right click goes straight back to Select
         boolean rightClickClearsSelection = tool != null && tool.useMultiSelection() && !tool.ignoreDeselect();
         boolean somethingToCancel = DefaultToolRules.somethingToCancel(
-                LinerLineBaseButton.isLineInProgress(),
+                LinerLineBaseButton.isLineInProgress()
+                        || (tool instanceof BezierCurveButton && ((BezierCurveButton) tool).isStartNodePicked()),
                 curveManager != null && curveManager.isCurvePreviewCreated(),
                 controller.getSelected() != null,
                 MultiSelectManager.isMultiSelectDragging,
