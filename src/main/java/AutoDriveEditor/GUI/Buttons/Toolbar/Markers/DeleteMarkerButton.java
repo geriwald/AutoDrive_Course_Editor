@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Markers;
 
+import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.MarkerBaseButton;
@@ -44,6 +45,9 @@ public class DeleteMarkerButton extends MarkerBaseButton {
             registerShortcut(this, deleteMarkerShortcut, deleteMarkerButtonAction, getMapPanel());
         }
     }
+
+    @Override
+    public ToolControls controls() { return ToolControls.simple("controls_marker_delete_click", null, false); }
 
     @Override
     public String getButtonID() { return "DeleteMarkerButton"; }

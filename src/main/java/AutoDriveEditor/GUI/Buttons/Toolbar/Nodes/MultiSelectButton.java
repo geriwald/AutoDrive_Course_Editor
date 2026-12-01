@@ -1,5 +1,7 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
+import AutoDriveEditor.GUI.Help.GestureRow;
+import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.RoadNetwork.MapNode;
@@ -14,6 +16,27 @@ import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.Managers.MultiSelectManager.*;
 
 public class MultiSelectButton extends BaseButton {
+
+    public static final String STATE_EMPTY = "empty", STATE_SELECTED = "selected";
+
+    @Override
+    public ToolControls controls() {
+        ToolControls.Builder b = ToolControls.builder()
+                .row(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "controls_select_click"))
+                .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "help_mouse_left_drag_select"))
+                .row(ToolControls.moveRow());
+        boolean middlePans = AutoDriveEditor.GUI.Help.MouseControls.middlePans(AutoDriveEditor.XMLConfig.EditorXML.bMiddleMouseMove);
+        if (middlePans) b.row(new GestureRow(GestureRow.Mouse.MIDDLE_DRAG, "help_mouse_pan"));
+        return b.row(new GestureRow(GestureRow.Mouse.WHEEL, "help_mouse_wheel_zoom"))
+                .row(new GestureRow(GestureRow.Mouse.RIGHT_CLICK, "controls_select_right_click"))
+                .row(GestureRow.keys("controls_select_esc", "Esc"))
+                .row(GestureRow.keys("controls_delete_key", "Delete"))
+                .state(STATE_EMPTY, "controls_select_click", "help_mouse_left_drag_select", ToolControls.moveRow().meaningKey)
+                .state(STATE_SELECTED, "controls_select_click", "help_mouse_left_drag_select", ToolControls.moveRow().meaningKey,
+                        "controls_select_right_click", "controls_select_esc", "controls_delete_key")
+                .stateFrom(() -> AutoDriveEditor.Managers.MultiSelectManager.multiSelectList.isEmpty() ? STATE_EMPTY : STATE_SELECTED)
+                .build();
+    }
 
     @Override
     public String getButtonID() { return "MultiSelectButton"; }

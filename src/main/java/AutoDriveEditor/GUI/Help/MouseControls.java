@@ -29,7 +29,7 @@ public final class MouseControls {
      * @param middleMouseMove the "Pan the map with the middle button" setting
      */
     public static List<GestureRow> rows(boolean middleMouseMove) {
-        boolean middlePans = MouseGestures.panButton(middleMouseMove) == MouseGestures.MouseButton.MIDDLE;
+        boolean middlePans = middlePans(middleMouseMove);
         List<GestureRow> rows = new ArrayList<>();
         rows.add(new GestureRow(LEFT_CLICK, "help_mouse_left_click"));
         rows.add(new GestureRow(LEFT_DRAG, "help_mouse_left_drag_select"));
@@ -39,6 +39,11 @@ public final class MouseControls {
         rows.add(new GestureRow(WHEEL, "help_mouse_wheel_zoom"));
         rows.add(new GestureRow(WHEEL, "help_mouse_ctrl_wheel_spacing", "Ctrl"));
         return rows;
+    }
+
+    /** @return true when the middle button pans, so a right drag off the nodes selects */
+    public static boolean middlePans(boolean middleMouseMove) {
+        return MouseGestures.panButton(middleMouseMove) == MouseGestures.MouseButton.MIDDLE;
     }
 
     /** @return the locale key of the phrase that tells how to area-select, used by the tool steps */

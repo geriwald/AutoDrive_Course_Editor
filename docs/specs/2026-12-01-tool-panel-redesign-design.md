@@ -608,6 +608,14 @@ gestures.
 - **No tool / Select**: the mouse summary of 6.2 (`MouseControls.rows`, one variant per
   "Pan with the middle button" value instead of four).
 - **Shortcuts view**: unchanged, minus the game list.
+- **Amended 2026-12-01 (Géraud, gestures round).** The tool's icon and name come back at the top
+  of its help. Then two sections: **Steps** (the "what" sentence and the steps prose) and
+  **Controls**, a table (glyph, meaning) with light grey grid lines that follow the theme. The
+  table's rows are data each tool provides (`BaseButton.controls()`, `GUI/Help/ToolControls`):
+  the rows, and for each state of the tool the rows that apply in it. The Tool panel's gestures
+  bar (section 5.1) shows the rows of the current state, and clicking one opens the Help panel
+  and highlights its row. Every key cap is an SVG icon (`GUI/Help/KeyIcon`,
+  `editor/keys/key_cap.svg`).
 - `help_tool_*` keys of removed tools (`SwapNodePriorityButton`, `CycleConnectionTypeButton`,
   `BezierCurveButton`, the three connection buttons, `MoveNodeButton`) are deleted; new keys
   `help_tool_NodeButton_*` and `help_tool_LinkButton_*` are added. `HelpLocaleKeysTest` guards it.

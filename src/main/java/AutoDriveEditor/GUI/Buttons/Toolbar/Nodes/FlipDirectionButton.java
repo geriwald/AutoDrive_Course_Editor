@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
+import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
@@ -55,6 +56,9 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
             registerShortcut(this, moveShortcut, moveButtonAction, getMapPanel());
         }
     }
+
+    @Override
+    public ToolControls controls() { return ToolControls.simple(null, "controls_flip_drag", true); }
 
     @Override
     public String getButtonID() {

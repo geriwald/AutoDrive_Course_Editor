@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Alignment;
 
+import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.AlignBaseButton;
 import AutoDriveEditor.RoadNetwork.MapNode;
@@ -24,6 +25,9 @@ public class DepthAlignButton extends AlignBaseButton {
         direction = ALIGN_NONE; // Set direction to depth alignment
 
     }
+
+    @Override
+    public ToolControls controls() { return ToolControls.simple("controls_align_height_click", "help_mouse_left_drag_select", true); }
 
     @Override
     public String getButtonID() { return "DepthAlignButton"; }

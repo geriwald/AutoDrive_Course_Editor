@@ -1,6 +1,5 @@
 package AutoDriveEditor.GUI.Help;
 
-import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaledIcon;
@@ -26,6 +25,9 @@ public class GuidePanel extends JPanel implements Scrollable {
 
     private boolean showShortcuts;
     private String shownSignature = "";
+    private final JLabel headerLabel = new JLabel();
+    private JToggleButton shortcutsToggle;
+    private ControlsTable controlsTable;
 
     public GuidePanel() {
         super(new MigLayout("wrap 1, insets 6 8 8 8, gap 0 5", "[grow, fill]"));
@@ -42,12 +44,37 @@ public class GuidePanel extends JPanel implements Scrollable {
         toggle.setMargin(new Insets(0, 5, 0, 5));
         toggle.setFocusable(false);
         toggle.addActionListener(e -> setShowShortcuts(toggle.isSelected()));
+        shortcutsToggle = toggle;
         return toggle;
     }
 
     public void setShowShortcuts(boolean show) {
         showShortcuts = show;
+        if (shortcutsToggle != null && shortcutsToggle.isSelected() != show) shortcutsToggle.setSelected(show);
         refresh(true);
+    }
+
+    /** The tool's icon and name, at the top of the tool's help. */
+    public JLabel getHeaderLabel() { return headerLabel; }
+
+    /**
+     * Shows the Controls row of this gesture: back from the Shortcuts view if needed, the row
+     * highlighted and scrolled into view.
+     */
+    public void showControl(String meaningKey) {
+        if (showShortcuts) setShowShortcuts(false);
+        else refresh(false);
+        if (controlsTable == null) return;
+        JComponent row = controlsTable.highlight(meaningKey);
+        if (row == null) return;
+        revalidate();
+        SwingUtilities.invokeLater(() -> {
+            // lay the whole panel out first (it may have just left the Shortcuts view), then scroll
+            Container root = this;
+            while (root.getParent() != null && !(root instanceof JComponent && ((JComponent) root).isValidateRoot())) root = root.getParent();
+            root.validate();
+            row.scrollRectToVisible(new Rectangle(0, 0, row.getWidth(), row.getHeight()));
+        });
     }
 
     String signature(ButtonManager.ButtonInterface tool) {
@@ -66,6 +93,7 @@ public class GuidePanel extends JPanel implements Scrollable {
         if (!force && now.equals(shownSignature)) return;
         shownSignature = now;
         removeAll();
+        controlsTable = null;
         if (showShortcuts) {
             buildShortcuts();
         } else if (tool != null) {
@@ -96,24 +124,29 @@ public class GuidePanel extends JPanel implements Scrollable {
             what.removeIf(line -> line.contains("Shortcut"));
             steps = ToolGuides.lines(tool.getInfoText(), select);
         }
+        headerLabel.setIcon(toolIcon(tool, 24));
+        headerLabel.setText(AutoDriveEditor.GUI.ToolPanel.ToolPanel.toolName(tool));
+        headerLabel.setIconTextGap(8);
+        headerLabel.setFont(UIManager.getFont("Label.font").deriveFont(Font.BOLD, UIManager.getFont("Label.font").getSize2D() * 1.2f));
+        add(headerLabel);
         boolean first = true;
         for (String s : what) {
-            add(wrapped(s), first ? "" : "gaptop 2");
+            add(wrapped(s), first ? "gaptop 6" : "gaptop 2");
             first = false;
         }
         add(title(getLocaleString("help_steps")), "gaptop 14");
         for (String s : steps) add(wrapped(s));
-        // the Select tool is the default tool: it carries the mouse summary
-        if (tool instanceof MultiSelectButton) {
-            add(title(getLocaleString("help_section_mouse")), "gaptop 14");
-            add(gestureRows(MouseControls.currentRows()));
-        }
+        add(title(getLocaleString("help_section_controls")), "gaptop 14");
+        List<GestureRow> rows = tool instanceof BaseButton ? ((BaseButton) tool).controls().rows() : MouseControls.currentRows();
+        controlsTable = new ControlsTable(rows);
+        add(controlsTable, "gaptop 2");
     }
 
     private void buildNoTool() {
         add(dim(wrapped(getLocaleString("help_textpanel_no_tool_hint"))));
-        add(title(getLocaleString("help_section_mouse")), "gaptop 12");
-        add(gestureRows(MouseControls.currentRows()));
+        add(title(getLocaleString("help_section_controls")), "gaptop 12");
+        controlsTable = new ControlsTable(MouseControls.currentRows());
+        add(controlsTable, "gaptop 2");
     }
 
     private void buildShortcuts() {

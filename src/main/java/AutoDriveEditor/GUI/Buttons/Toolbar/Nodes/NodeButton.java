@@ -1,5 +1,7 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
+import AutoDriveEditor.GUI.Help.GestureRow;
+import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton;
@@ -43,6 +45,19 @@ public class NodeButton extends AddNodeBaseButton {
         button = createAnimToggleButton(icon, panel, null, null, false, false, this);
         // the tooltip names the type a click makes, whichever panel or key changed it
         ToolSettings.addListener(() -> SwingUtilities.invokeLater(this::updateTooltip));
+    }
+
+    @Override
+    public ToolControls controls() {
+        return ToolControls.builder()
+                .row(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "controls_node_click"))
+                .row(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "controls_node_alt_click", "Alt"))
+                .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_node_drag"))
+                .row(GestureRow.keys("controls_node_key", "N"))
+                .row(ToolControls.moveRow())
+                .row(new GestureRow(GestureRow.Mouse.RIGHT_CLICK, ToolControls.BACK_RIGHT_CLICK))
+                .row(GestureRow.keys(ToolControls.BACK_ESC, "Esc"))
+                .build();
     }
 
     @Override
