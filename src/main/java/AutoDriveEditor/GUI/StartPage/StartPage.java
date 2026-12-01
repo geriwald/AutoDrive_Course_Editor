@@ -3,6 +3,7 @@ package AutoDriveEditor.GUI.StartPage;
 import AutoDriveEditor.GUI.Menus.FileMenu.OpenConfigMenu;
 import AutoDriveEditor.GUI.Menus.FileMenu.RecentFilesMenu;
 import AutoDriveEditor.GUI.Menus.FileMenu.RecentFilesMenu.RecentEntry;
+import AutoDriveEditor.XMLConfig.EditorXML;
 
 import javax.swing.*;
 import java.awt.*;
@@ -65,10 +66,17 @@ public class StartPage extends JPanel implements Scrollable {
     private final JLabel subtitleLabel = new JLabel();
     private static Supplier<JComponent> footerFactory;
     private JComponent footer;
+    private WhatsNewBanner banner;
 
     /** Optional component shown under the cards, as wide as the grid. Built again on each refresh. */
     public static void setFooterFactory(Supplier<JComponent> factory) {
         footerFactory = factory;
+        if (startPage != null) SwingUtilities.invokeLater(startPage::refresh);
+    }
+
+    /** Shows or hides the What's new banner, remembered in the editor settings. */
+    public static void setShowWhatsNew(boolean show) {
+        EditorXML.bShowWhatsNew = show;
         if (startPage != null) SwingUtilities.invokeLater(startPage::refresh);
     }
 
@@ -135,6 +143,11 @@ public class StartPage extends JPanel implements Scrollable {
             loadThumbnail(card);
         }
         add(new OpenCard());
+        banner = EditorXML.bShowWhatsNew ? new WhatsNewBanner(() -> {
+            EditorXML.bShowWhatsNew = false;
+            refresh();
+        }) : null;
+        if (banner != null) add(banner);
         footer = footerFactory != null ? footerFactory.get() : null;
         if (footer != null) add(footer);
         revalidate();
@@ -172,7 +185,11 @@ public class StartPage extends JPanel implements Scrollable {
         return getParent() instanceof JViewport && getParent().getHeight() > getPreferredSize().height;
     }
 
-    /** Centres the title and a grid of fixed size cards, at most four per row. */
+    /**
+     * Centres the title and a grid of fixed size cards, at most four per row, with the What's new
+     * banner under them, wider than the grid when the page allows; the title and the grid start
+     * at the banner's left edge.
+     */
     private class StartPageLayout implements LayoutManager {
 
         private int columns(int width, int cards) {
@@ -186,24 +203,37 @@ public class StartPage extends JPanel implements Scrollable {
         }
 
         private int cardCount(Container parent) {
-            return parent.getComponentCount() - 2 - (footer != null ? 1 : 0);
+            return parent.getComponentCount() - 2 - (footer != null ? 1 : 0) - (banner != null ? 1 : 0);
+        }
+
+        private int gridWidth(int cols) {
+            return cols * (CARD_WIDTH + GAP) - GAP;
+        }
+
+        private int bannerWidth(int width) {
+            return banner != null ? Math.max(CARD_WIDTH, Math.min(WhatsNewBanner.MAX_WIDTH, width - 2 * PAGE_PADDING)) : 0;
+        }
+
+        private int bannerHeight(int width) {
+            return banner != null ? GAP + 8 + banner.preferredHeight(bannerWidth(width)) : 0;
         }
 
         private int footerHeight() {
             return footer != null ? GAP + 8 + footer.getPreferredSize().height : 0;
         }
 
-        private int contentHeight(Container parent, int cols) {
+        private int contentHeight(Container parent, int cols, int width) {
             int cards = cardCount(parent);
             int rows = (cards + cols - 1) / cols;
-            return headerHeight(parent) + rows * CARD_HEIGHT + (rows - 1) * GAP + footerHeight();
+            return headerHeight(parent) + rows * CARD_HEIGHT + (rows - 1) * GAP + bannerHeight(width) + footerHeight();
         }
 
         @Override
         public Dimension preferredLayoutSize(Container parent) {
             int width = parent.getWidth() > 0 ? parent.getWidth() : MAX_COLUMNS * (CARD_WIDTH + GAP) + 2 * PAGE_PADDING;
             int cols = columns(width, cardCount(parent));
-            return new Dimension(cols * (CARD_WIDTH + GAP) - GAP + 2 * PAGE_PADDING, contentHeight(parent, cols) + 2 * PAGE_PADDING);
+            int content = Math.max(gridWidth(cols), bannerWidth(width));
+            return new Dimension(content + 2 * PAGE_PADDING, contentHeight(parent, cols, width) + 2 * PAGE_PADDING);
         }
 
         @Override
@@ -215,10 +245,11 @@ public class StartPage extends JPanel implements Scrollable {
         public void layoutContainer(Container parent) {
             int cards = cardCount(parent);
             int cols = columns(parent.getWidth(), cards);
-            int gridWidth = cols * (CARD_WIDTH + GAP) - GAP;
-            int x0 = Math.max(PAGE_PADDING, (parent.getWidth() - gridWidth) / 2);
+            int width = parent.getWidth();
+            int gridWidth = Math.max(gridWidth(cols), bannerWidth(width));
+            int x0 = Math.max(PAGE_PADDING, (width - gridWidth) / 2);
             // sit slightly above the true centre, which reads as centred
-            int y0 = Math.max(PAGE_PADDING, (parent.getHeight() - contentHeight(parent, cols)) * 2 / 5);
+            int y0 = Math.max(PAGE_PADDING, (parent.getHeight() - contentHeight(parent, cols, width)) * 2 / 5);
 
             Component title = parent.getComponent(0);
             Component subtitle = parent.getComponent(1);
@@ -233,10 +264,15 @@ public class StartPage extends JPanel implements Scrollable {
                 int row = i / cols;
                 parent.getComponent(i + 2).setBounds(x0 + col * (CARD_WIDTH + GAP), top + row * (CARD_HEIGHT + GAP), CARD_WIDTH, CARD_HEIGHT);
             }
+            int rows = (cards + cols - 1) / cols;
+            int below = top + rows * CARD_HEIGHT + (rows - 1) * GAP;
+            if (banner != null) {
+                int bw = bannerWidth(width);
+                banner.setBounds(x0, below + GAP + 8, bw, banner.preferredHeight(bw));
+                below += bannerHeight(width);
+            }
             if (footer != null) {
-                int rows = (cards + cols - 1) / cols;
-                int footerTop = top + rows * CARD_HEIGHT + (rows - 1) * GAP + GAP + 8;
-                footer.setBounds(x0, footerTop, gridWidth, footer.getPreferredSize().height);
+                footer.setBounds(x0, below + GAP + 8, gridWidth, footer.getPreferredSize().height);
             }
         }
 

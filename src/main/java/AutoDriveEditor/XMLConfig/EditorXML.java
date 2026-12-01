@@ -74,6 +74,8 @@ public class EditorXML {
     public static final PanelState checksPanelState = new PanelState("ChecksPanel", DEFAULT_CHECKS_PANEL_VISIBLE);
     public static final boolean DEFAULT_SHOW_CHECK_BADGES = true;
     public static boolean bShowCheckBadges = DEFAULT_SHOW_CHECK_BADGES;
+    // the start page banner that presents what this edition adds, until its Hide button is used
+    public static boolean bShowWhatsNew = true;
 
 
     //public static boolean bNoSavedWindowPosition;
@@ -253,6 +255,11 @@ public class EditorXML {
         setColorValue(doc, colours, "Colour_Node_Control", colour);
     }
 
+    /** Whether the start page shows its What's new banner: yes for a config saved before the key existed. */
+    public static boolean readShowWhatsNew(Element root) {
+        return getBooleanValue(root, "StartPageWhatsNew", true);
+    }
+
     public static void loadEditorXMLConfig() {
 
         DocumentBuilderFactory docFactory = DocumentBuilderFactory.newInstance();
@@ -299,6 +306,7 @@ public class EditorXML {
             curvePanelState.read(rootElement);
             checksPanelState.read(rootElement);
             bShowCheckBadges = getBooleanValue(rootElement, "ShowCheckBadges", DEFAULT_SHOW_CHECK_BADGES);
+            bShowWhatsNew = readShowWhatsNew(rootElement);
 //            public static boolean bCopyPasteVisible = true;
             bUseOnlineMapImages = getBooleanValue(rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
             bMiddleMouseMove = getBooleanValue(rootElement, "MiddleMouseMove", bMiddleMouseMove);
@@ -478,6 +486,7 @@ public class EditorXML {
         curvePanelState.write(doc, rootElement);
         checksPanelState.write(doc, rootElement);
         setBooleanValue(doc, rootElement, "ShowCheckBadges", bShowCheckBadges);
+        setBooleanValue(doc, rootElement, "StartPageWhatsNew", bShowWhatsNew);
 //            bCopyPasteVisible
         setBooleanValue(doc, rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
         setBooleanValue(doc, rootElement, "MiddleMouseMove", bMiddleMouseMove);

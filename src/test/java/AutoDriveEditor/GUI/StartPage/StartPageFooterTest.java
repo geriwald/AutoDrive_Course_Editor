@@ -55,6 +55,6 @@ public class StartPageFooterTest {
         StartPage page = new StartPage("/nowhere/");
         page.setSize(1280, 800);
         page.doLayout();
-        for (Component c : page.getComponents()) assertTrue(c instanceof JLabel || c.getHeight() == 234);
+        for (Component c : page.getComponents()) assertTrue(c instanceof JLabel || c instanceof WhatsNewBanner || c.getHeight() == 234);
     }
 }
