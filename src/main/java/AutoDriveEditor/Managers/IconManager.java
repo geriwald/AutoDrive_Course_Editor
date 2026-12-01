@@ -124,6 +124,8 @@ public class IconManager {
     public static final String ALIGNMENT_PANEL_ICON = "Alignment_Panel_Icon";
     public static final String VISIBILITY_PANEL_ICON = "Visibility_Panel_Icon";
     public static final String EXPERIMENTAL_PANEL_ICON = "Experimental_Panel_Icon";
+    public static final String PANEL_PIN_ICON = "Panel_Pin";
+    public static final String PANEL_UNPIN_ICON = "Panel_Unpin";
 
     public static final String BUTTON_MOVE_NODE_ICON = "Move_Node_Icon";
     public static final String BUTTON_ADD_NODE_REGULAR_ICON = "Add_Regular_Node_Icon";
@@ -287,6 +289,9 @@ public class IconManager {
         iconList.add(new EditorIcon(GLOBE_MAP_ICON,"editor/actionbar/globe_map_icon.svg", 20, 20));
         iconList.add(new EditorIcon(GLOBE_MANUAL_ICON,"editor/actionbar/globe_map_manual_icon.svg", 20, 20));
         iconList.add(new EditorIcon(GLOBE_IMPORT_ICON,"editor/actionbar/globe_map_imported_icon.svg", 20, 20));
+        // Dockable panel title bars: pinned in the column, or floating
+        iconList.add(new EditorIcon(PANEL_PIN_ICON,"editor/panel/pin_icon.svg", 14, 14));
+        iconList.add(new EditorIcon(PANEL_UNPIN_ICON,"editor/panel/unpin_icon.svg", 14, 14));
         iconList.add(new EditorIcon(GLOBE_ERROR_ICON,"editor/actionbar/globe_map_error_icon.svg", 20, 20));
         iconList.add(new EditorIcon(SELECT_HIDDEN_ON_ICON,"editor/actionbar/select_hidden_on_icon.svg", 20, 20));
         iconList.add(new EditorIcon(SELECT_HIDDEN_OFF_ICON,"editor/actionbar/select_hidden_off_icon.svg", 20, 20));

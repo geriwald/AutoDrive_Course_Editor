@@ -9,6 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.editor;
+import static AutoDriveEditor.Managers.IconManager.PANEL_PIN_ICON;
+import static AutoDriveEditor.Managers.IconManager.PANEL_UNPIN_ICON;
+import static AutoDriveEditor.Managers.IconManager.getSVGIcon;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
@@ -27,7 +30,7 @@ public class DockablePanel {
     private final PanelState state;
     private final JPanel frame;
     private final JLabel moveGrip;
-    private final JButton floatButton;
+    private final JButton pin;
     private JDialog window;
 
     /**
@@ -42,8 +45,8 @@ public class DockablePanel {
         moveGrip.setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
         JLabel title = new JLabel(getLocaleString(titleKey));
         title.setFont(title.getFont().deriveFont(Font.BOLD));
-        floatButton = headerButton("", null);
-        floatButton.addActionListener(e -> setFloating(!state.floating));
+        pin = pinButton();
+        pin.addActionListener(e -> setFloating(!state.floating));
         JButton close = headerButton("×", getLocaleString("panel_close_tooltip"));
         close.addActionListener(e -> ViewState.setShown(item, false));
 
@@ -51,7 +54,7 @@ public class DockablePanel {
         header.add(moveGrip);
         header.add(title, "pushx");
         for (JComponent extra : headerExtras) header.add(extra);
-        header.add(floatButton);
+        header.add(pin);
         header.add(close);
         WindowDragger mover = new WindowDragger(false);
         for (Component c : new Component[]{header, title, moveGrip}) {
@@ -90,6 +93,19 @@ public class DockablePanel {
         for (DockablePanel p : panels) p.place();
     }
 
+    /** The title bar's pin: it floats a docked panel and docks a floating one; see {@link #showPinned}. */
+    public static JButton pinButton() {
+        JButton b = headerButton("", null);
+        b.setMargin(new Insets(2, 3, 2, 3));
+        return b;
+    }
+
+    /** Shows the pin pinned while the panel is docked, and unpinned while it floats. */
+    public static void showPinned(JButton pin, boolean floating) {
+        pin.setIcon(getSVGIcon(floating ? PANEL_UNPIN_ICON : PANEL_PIN_ICON));
+        pin.setToolTipText(getLocaleString(floating ? "panel_dock" : "panel_float"));
+    }
+
     private static JButton headerButton(String text, String tooltip) {
         JButton b = new JButton(text);
         b.setToolTipText(tooltip);
@@ -101,8 +117,7 @@ public class DockablePanel {
     }
 
     private void updateHeader() {
-        floatButton.setText(getLocaleString(state.floating ? "panel_dock" : "panel_float"));
-        floatButton.setToolTipText(getLocaleString(state.floating ? "panel_dock_tooltip" : "panel_float_tooltip"));
+        showPinned(pin, state.floating);
         moveGrip.setVisible(state.floating);
     }
 

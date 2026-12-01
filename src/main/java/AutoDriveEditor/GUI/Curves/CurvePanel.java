@@ -92,7 +92,7 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
         curveOptionsPanel.setAnchorPositionY(-25);
         getMapPanel().add(curveOptionsPanel, POPUP_LAYER);
 
-        // header: move grip (while floating), the curve kind, and Float / Dock, like the Help panel
+        // header: move grip (while floating), the curve kind, and the pin that floats or docks it, like the Help panel
         JPanel header = new JPanel(new MigLayout("insets 0 0 2 0, gap 4, hidemode 3, aligny center"));
         header.setOpaque(false);
         moveGrip = new JLabel(new DockablePanel.Grip(false));
@@ -101,10 +101,7 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
         panelTitle = new JLabel(getLocaleString("panel_curve_title_bezier"));
         panelTitle.setFont(panelTitle.getFont().deriveFont(Font.BOLD, panelTitle.getFont().getSize2D() + 1f));
         header.add(panelTitle, "pushx, growx");
-        floatButton = new JButton();
-        floatButton.putClientProperty("JButton.buttonType", "toolBarButton");
-        floatButton.setMargin(new Insets(0, 5, 0, 5));
-        floatButton.setFocusable(false);
+        floatButton = DockablePanel.pinButton();
         floatButton.addActionListener(e -> setFloating(!curvePanelState.floating));
         header.add(floatButton);
         // the floating state read from the config decides the header before it is first laid out
@@ -197,8 +194,7 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
     }
 
     private void updateHeader() {
-        floatButton.setText(getLocaleString(curvePanelState.floating ? "panel_dock" : "panel_float"));
-        floatButton.setToolTipText(getLocaleString(curvePanelState.floating ? "panel_curve_dock_tooltip" : "panel_float_tooltip"));
+        DockablePanel.showPinned(floatButton, curvePanelState.floating);
         moveGrip.setVisible(curvePanelState.floating);
         floatButton.revalidate();
     }
