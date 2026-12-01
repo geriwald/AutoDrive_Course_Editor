@@ -7,8 +7,11 @@ import AutoDriveEditor.Classes.Links.LinkRetype;
 import AutoDriveEditor.Classes.Links.PendingLink;
 import AutoDriveEditor.Classes.Links.PendingLinkSet;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
+import AutoDriveEditor.GUI.ArrowHead;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton;
 import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
+import AutoDriveEditor.GUI.NodeScreenSize;
+import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
 import AutoDriveEditor.GUI.ToolPanel.LinkOptionsPage;
 import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.RoadNetwork.Connection;
@@ -432,8 +435,15 @@ public class LinkButton extends ConnectionSelectBaseButton {
         chain.add(worldPosToScreenPos(link.getEnd().getX(), link.getEnd().getZ()));
         Color forward = forwardColour(type, flag);
         for (int i = 0; i + 1 < chain.size(); i++) {
-            drawArrowBetween(g2, chain.get(i), chain.get(i + 1), type == LinkType.TWO_WAY, forward);
-            if (type == LinkType.REVERSE_PLUS_ONE_WAY) drawArrowBetween(g2, chain.get(i + 1), chain.get(i), false, Connection.ConnectionType.REVERSE.getColor(flag));
+            if (type == LinkType.REVERSE_PLUS_ONE_WAY) {
+                // one line in the Reverse + one-way colour under both arrows, as the map will draw it
+                Point2D s = chain.get(i), t = chain.get(i + 1);
+                ConnectionDrawThread.drawReverseOneWayPair(g2, new Polygon(), (int) s.getX(), (int) s.getY(), (int) t.getX(), (int) t.getY(),
+                        nodeSizeScaled, NodeScreenSize.arrowBase(nodeSize, zoomLevel), bFilledArrows, ArrowHead.arrowVisible(nodeSizeScaled),
+                        colourConnectReverseOneWay, forward, Connection.ConnectionType.REVERSE.getColor(flag));
+            } else {
+                drawArrowBetween(g2, chain.get(i), chain.get(i + 1), type == LinkType.TWO_WAY, forward);
+            }
         }
         for (int i = 1; i + 1 < chain.size(); i++) drawDot(g2, chain.get(i), flag);
         if (link.getStart().isNew()) drawNewNode(g2, link.getStart());
