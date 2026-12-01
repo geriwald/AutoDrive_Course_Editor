@@ -2,7 +2,7 @@
 
 Date: 2026-12-01
 Branch: `docs/reverse-parking-spec` (from `local/all-height-fixes` at `fca320d`)
-Status: draft, waiting for Géraud's validation (open questions in section 15)
+Status: validated by Géraud on 2026-12-01, with every open question decided as recommended (section 15)
 Source: "QOL tool: Reverse parking" in `docs/notes/2026-12-01-backlog-after-tool-panel.md`.
 Depends on: pending paths (`PendingPathSet`, `PendingPath`, `LinkEnd`), `TangentJunction`,
 `HandleConstraint`, `AdaptiveSpacing` with Target speed, `LinkKinds` / `LinkType` (Reverse +
@@ -123,8 +123,9 @@ reverse is not a road for this tool (validation).
 
 ### 4.2 Invocation: a new Manoeuvre tool (Q1)
 
-- A new toolbar tool, **Manoeuvre** (`ManoeuvreButton`), in the Links group after Cut:
-  `Link  Flip  Cut  Manoeuvre  [Arc, experimental]`. No default key; it is bindable in the
+- A new toolbar tool, **Manoeuvre** (`ManoeuvreButton`), in the Links group after Cut (the
+  group becomes Paths and the Link tool Path with `feat/tool-panel-v3`; the tool goes in that
+  group either way): `Link  Flip  Cut  Manoeuvre  [Arc, experimental]`. No default key; it is bindable in the
   Keybinds tab (Q2).
 - It is not a mode of the Link tool. The Link tool's settings are shared by every pending path
   (tool panel spec, section 3.5), while a manoeuvre fixes a different link type on each of its
@@ -431,31 +432,54 @@ option names.
 `ManoeuvreTurnRadius` (6, 8, 10, 12; default 8), `ManoeuvreNodeType` (`MAIN`, `SECONDARY`; default
 `SECONDARY`), keybind action `MANOEUVRE` (no default key).
 
-## 15. Open questions for Géraud
+## 15. Open questions for Géraud (all decided)
 
 1. **How is the tool invoked?** Recommendation: a new Manoeuvre tool in the Links group, with a
    Manoeuvre row holding one "Reverse parking" card. A Link tool mode would break the shared
    settings of pending paths, and the Markers group is about destinations.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 2. **Default key?** Recommendation: none, bindable in the Keybinds tab, as for Resample. P is
    free if Géraud wants one.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 3. **Where do the entry curves end?** Recommendation: at T itself, so the cusp is at T and the
    tractor is aligned when it stops. An axis stretch before T would let AutoDrive reverse early.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 4. **Does the reverse line cross the road with a node?** Recommendation: no node. A junction at
    the crossing would let vehicles reverse straight from the road.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 5. **Node type of the manoeuvre's nodes?** Recommendation: its own setting, default Secondary, so
    through traffic does not use the manoeuvre as a U-turn. Road joints keep the road's flag.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 6. **How is a merge "proposed" on drop?** Recommendation: the merge ring and a "Merge" label
    while hovering, the merge on release, a Detach button in the Pending section, and Alt to never
    merge. A confirmation after every drop would slow every adjustment.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 7. **One-way road?** Recommendation: build only the upstream entry and the downstream exit, and
    say so in the Pending section.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 8. **Turning radius?** Recommendation: a setting with 6 / 8 / 10 / 12 m cards, default 8 m.
    Target speed keeps its role (node spacing) and does not set the radius.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 9. **Destination on G?** Recommendation: keep an existing one; otherwise create "Garage" (made
    unique) with an editable name field, in the same undo step.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 10. **Tool switch or save with an invalid manoeuvre?** Recommendation: a valid one is applied (as
     pending paths); an invalid one is dropped with a message, since it cannot be written.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 11. **Can the user move the curve handles?** Recommendation: not in this version. The curves stay
     derived from the points and the radius, which keeps all four consistent.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
+
 12. **Default door distance?** Recommendation: 10 m from G, clamped to 3 m from G and from the
     crossing. M is draggable anyway.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
