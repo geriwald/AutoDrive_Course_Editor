@@ -54,8 +54,22 @@ public final class PendingPath {
             curve.setHandlePositions(savedHandles);
             return;
         }
-        Point2D junction = TangentJunction.controlPoint(position(start), linksOf(start), position(end), linksOf(end));
+        Point2D junction = junction();
         if (junction != null) curve.setTangentControlPoint(junction);
+    }
+
+    // where the roads at both ends cross in front of them, or null
+    private Point2D junction() {
+        return TangentJunction.controlPoint(position(start), linksOf(start), position(end), linksOf(end));
+    }
+
+    /**
+     * Forgets the handles the user moved: a curve gets its default handles again (see
+     * {@link #makeCurve}), and a straight link becomes a curve with them.
+     */
+    public void resetHandles() {
+        savedHandles = null;
+        if (curve != null) curve.resetHandles(junction());
     }
 
     private static Point2D position(LinkEnd e) { return new Point2D.Double(e.getX(), e.getZ()); }

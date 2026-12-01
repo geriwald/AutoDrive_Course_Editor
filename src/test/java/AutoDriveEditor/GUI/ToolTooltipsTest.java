@@ -89,6 +89,7 @@ public class ToolTooltipsTest {
         JComponent page = SharedToolbar.byId("LinkButton").createToolOptions();
         Map<String, String> expected = new HashMap<>();
         expected.put(EN.getString("toolpanel_pending_reverse"), EN.getString("help_action_PendingFlip_what"));
+        expected.put(EN.getString("toolpanel_pending_reset"), EN.getString("help_action_PendingReset_what"));
         expected.put(EN.getString("toolpanel_pending_cancel"), EN.getString("help_action_PendingCancel_what"));
         expected.put(EN.getString("toolpanel_pending_apply"), EN.getString("controls_link_enter"));
         int seen = 0;
@@ -102,7 +103,7 @@ public class ToolTooltipsTest {
             for (AutoDriveEditor.GUI.Help.WrappedText t : all(tip, AutoDriveEditor.GUI.Help.WrappedText.class)) texts.add(t.getText());
             assertTrue(button.getText() + " " + texts, texts.contains(description));
         }
-        assertEquals(3, seen);
+        assertEquals(4, seen);
     }
 
     @Test

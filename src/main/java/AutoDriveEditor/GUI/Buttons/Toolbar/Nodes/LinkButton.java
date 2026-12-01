@@ -110,6 +110,12 @@ public class LinkButton extends ConnectionSelectBaseButton {
         pendingChanged();
     }
 
+    /** Puts the handles of every pending curve back to their default layout (Reset curve of the Tool panel). */
+    public static void resetPending() {
+        pending.resetHandles();
+        pendingChanged();
+    }
+
     public static List<PendingPath> pendingPaths() { return pending.getLinks(); }
 
     public static final String STATE_IDLE = "idle", STATE_DRAWING = "drawing", STATE_PENDING = "pending",

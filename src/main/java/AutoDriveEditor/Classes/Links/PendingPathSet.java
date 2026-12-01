@@ -80,6 +80,11 @@ public final class PendingPathSet {
         for (PendingPath link : links) link.setControlPoints(count);
     }
 
+    /** Puts the handles of every pending path back to their default layout. */
+    public void resetHandles() {
+        for (PendingPath link : links) link.resetHandles();
+    }
+
     /** Reverses every pending path. */
     public void reverseAll() {
         for (PendingPath link : links) link.reverse();

@@ -145,6 +145,18 @@ public class BezierCurve extends CurveBase {
     }
 
     /**
+     * Puts the handles back to the default layout for the current number of control points, as
+     * if the user had never moved them: along the roads at both ends when {@code tangentPoint}
+     * is where they cross, else spread along the chord.
+     */
+    public void resetHandles(Point2D tangentPoint) {
+        this.tangentPoint = tangentPoint;
+        handlesMovedByUser = false;
+        layoutDefaultHandles(getNumCurrentControlPoints());
+        refreshPreview();
+    }
+
+    /**
      * Initialize all the control points set using the Min and Max settings
      * @see #getMinControlPoints()
      * @see #getMaxControlPoints()

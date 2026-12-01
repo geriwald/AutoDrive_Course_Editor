@@ -198,6 +198,34 @@ public class PendingPathsTest {
         }
     }
 
+    @Test
+    public void resetCurvePutsEveryPendingCurveBackAsOneChange() {
+        ToolSettings.setShape(ToolSettings.Shape.CURVE);
+        leftClick(a);
+        leftClick(b);
+        leftClick(c());
+        assertTrue(LinkButton.escape());
+        java.util.List<java.util.List<Point2D>> defaults = new ArrayList<>();
+        for (PendingPath l : LinkButton.pendingPaths()) defaults.add(l.getCurve().getHandlePositions());
+        for (PendingPath l : LinkButton.pendingPaths()) {
+            MapNode h = l.getCurve().getActiveControlPoints().get(0);
+            Point grab = MapPanel.worldPosToScreenPos(h.x, h.z);
+            drag(grab, new Point(grab.x + 60, grab.y - 40));
+        }
+        int[] changes = {0};
+        Runnable count = () -> changes[0]++;
+        LinkButton.addPendingListener(count);
+        try {
+            LinkButton.resetPending();
+        } finally {
+            LinkButton.removePendingListener(count);
+        }
+        assertEquals("one change for every pending curve", 1, changes[0]);
+        for (int i = 0; i < defaults.size(); i++) {
+            assertEquals(defaults.get(i), LinkButton.pendingPaths().get(i).getCurve().getHandlePositions());
+        }
+    }
+
     private void drag(Point from, Point to) {
         Component comp = AutoDriveEditor.getMapPanel();
         mouse.mouseMoved(new MouseEvent(comp, MouseEvent.MOUSE_MOVED, 0, 0, from.x, from.y, 0, false, MouseEvent.NOBUTTON));
@@ -311,6 +339,29 @@ public class PendingPathsTest {
         ToolSettings.setShape(ToolSettings.Shape.CURVE);
         assertTrue(curveSection.isVisible());
         assertNotNull(page.getClientProperty("reverseButton"));
+    }
+
+    @Test
+    public void resetCurveSitsNextToFlipDirectionForCurvesOnly() {
+        JComponent page = tool.createToolOptions();
+        JButton reset = (JButton) page.getClientProperty("resetButton");
+        assertEquals("Reset curve", reset.getText());
+        JButton flip = (JButton) page.getClientProperty("reverseButton");
+        assertSame("next to Flip direction", flip.getParent(), reset.getParent());
+        ToolSettings.setShape(ToolSettings.Shape.STRAIGHT);
+        assertFalse(reset.isVisible());
+        ToolSettings.setShape(ToolSettings.Shape.CURVE);
+        assertTrue(reset.isVisible());
+        leftClick(a);
+        leftClick(b);
+        assertTrue(LinkButton.escape());
+        MapNode h = LinkButton.pendingPaths().get(0).getCurve().getActiveControlPoints().get(0);
+        java.util.List<Point2D> defaults = LinkButton.pendingPaths().get(0).getCurve().getHandlePositions();
+        Point grab = MapPanel.worldPosToScreenPos(h.x, h.z);
+        drag(grab, new Point(grab.x + 50, grab.y + 50));
+        assertNotEquals(defaults, LinkButton.pendingPaths().get(0).getCurve().getHandlePositions());
+        reset.doClick();
+        assertEquals(defaults, LinkButton.pendingPaths().get(0).getCurve().getHandlePositions());
     }
 
     @Test

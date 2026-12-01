@@ -15,7 +15,7 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 /**
  * The Link tool's own options, under the Node type and Link type rows of the Tool panel: the
  * shape (Straight / Curve cards), the control points of a curve (number cards), the node spacing,
- * and the pending paths with Flip direction, Cancel and Apply (Apply is the primary button).
+ * and the pending paths with Flip direction, Reset curve, Cancel and Apply (Apply is the primary button).
  */
 public class LinkOptionsPage extends JPanel {
 
@@ -24,6 +24,7 @@ public class LinkOptionsPage extends JPanel {
     private final JLabel slowest = new JLabel();
     private final JPanel pendingSection = new JPanel(new MigLayout("wrap 1, insets 4 0 0 0, gap 0 4, hidemode 3", "[grow, fill]"));
     private final JLabel pendingLabel = new JLabel();
+    private final JButton reset;
 
     public LinkOptionsPage() {
         super(new MigLayout("wrap 1, insets 0, gap 0 6, hidemode 3", "[grow, fill]"));
@@ -62,9 +63,15 @@ public class LinkOptionsPage extends JPanel {
         ToolToolTip.install(reverse, getLocaleString("toolpanel_name_PendingFlip"), getLocaleString("help_action_PendingFlip_what"), "", null);
         reverse.addActionListener(e -> LinkButton.reversePending());
         putClientProperty("reverseButton", reverse);
-        JPanel flipRow = new JPanel(new MigLayout("insets 0, gap 6 0", "[][grow]", "[center]"));
+        reset = new ToolToolTip.Button(getLocaleString("toolpanel_pending_reset"),
+                AutoDriveEditor.Managers.IconManager.getSVGIcon(AutoDriveEditor.Managers.IconManager.RESET_ICON, 16, 16));
+        ToolToolTip.install(reset, getLocaleString("toolpanel_name_PendingReset"), getLocaleString("help_action_PendingReset_what"), "", null);
+        reset.addActionListener(e -> LinkButton.resetPending());
+        putClientProperty("resetButton", reset);
+        JPanel flipRow = new JPanel(new MigLayout("insets 0, gap 6 0, hidemode 3", "[][][grow]", "[center]"));
         flipRow.setOpaque(false);
         flipRow.add(reverse);
+        flipRow.add(reset);
         slowest.setForeground(UIManager.getColor("Label.disabledForeground"));
         slowest.setFont(ToolPanel.textFont());
         flipRow.add(slowest, "gapleft 4, wmin 0");
@@ -81,7 +88,7 @@ public class LinkOptionsPage extends JPanel {
         ToolToolTip.install(apply, getLocaleString("toolpanel_name_PendingApply"), getLocaleString("controls_link_enter"),
                 shortcutOf(AutoDriveEditor.Managers.ShortcutManager.ShortcutID.APPLY_CURVE_SHORTCUT), null);
         apply.addActionListener(e -> LinkButton.applyPending());
-        for (JButton b : new JButton[]{reverse, cancel, apply}) {
+        for (JButton b : new JButton[]{reverse, reset, cancel, apply}) {
             b.setRequestFocusEnabled(false);
             b.setFont(ToolPanel.textFont());
         }
@@ -139,6 +146,7 @@ public class LinkOptionsPage extends JPanel {
         shapeRow.sync();
         curveSection.sync();
         curveSection.setVisible(curveSectionVisible());
+        reset.setVisible(curveSectionVisible());
         showSlowest();
         int n = LinkButton.pendingCount();
         pendingLabel.setText(getLocaleString(n == 1 ? "toolpanel_pending_one" : "toolpanel_pending_many").replace("{n}", String.valueOf(n)));

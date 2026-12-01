@@ -449,6 +449,7 @@ Cancel (Q17).
 | The settings change while a link is being drawn (start picked, no end yet) | They apply to it too; its preview updates. |
 | Flip direction button (amended 2026-12-01: was "Reverse direction"; same word and icon as the Flip tool) | Acts on every pending path, like every other panel setting (Q18). |
 | Dragging a curve handle (amended 2026-12-01, Q13) | The handle is the Bézier control point the curve uses; nothing hidden is kept. It moves exactly with the pointer and keeps the offset at which it was grabbed. The curve is always the Bézier of start, the handles as shown and end, whatever path the drag took. The move widget and the experimental Arc tool move their points by the same absolute distance. |
+| Reset curve button (amended 2026-12-01) | Next to Flip direction, shown with the Curve shape. Puts the handles of every pending curve back to the default layout for the current number of control points: along the roads at both ends when the curve continues them (`TangentJunction`), else spread along the chord (`CurveHandleLayout`). One click is one change for all pending curves; the handles then follow the ends again when an end moves. A straight path forgets the handles it kept, so it comes back as a default curve. |
 | Right click / Esc with paths pending | The ladder of section 6.1: the path being drawn is dropped; the pending paths stay pending on a right click and are cancelled by Esc. |
 | The user picks another tool while links are pending | The pending paths are applied first, as one undo step (Q19). |
 | Save while links are pending | They are applied first, then the file is saved. |
@@ -559,7 +560,7 @@ drawable but not creatable combination; the Link tool overwrites it like any oth
 | Node | Node type: Main / Secondary, with the node dots in the theme colours. |
 | Link, Straight | Shape: Straight / Curve. Link type: One-way, Two-way, Reverse, Reverse + one-way, each with its legend symbol. New nodes: Main / Secondary. Node spacing: no control on the page (amended 2026-12-01, Géraud); the maximum is **Max node spacing** in Settings › Connections (1 to 12 m as `NodeSpacing.clamp`, AutoDrive's recorder maximum; a saved value above 12 m is read as 12 m; default 12 m). Spacing is automatic (amended 2026-12-01, `AdaptiveSpacing`): the nodes of every pending path are first spread evenly at no more than Max node spacing; then, where a node's turn between its two links reaches 5° (AutoDrive's no-slowdown limit, `DrivePathModule`), the links around it are respaced on the curve, more densely where it bends more, again and again until every turn is under 5° or a link would be shorter than 0.25 m (AutoDrive's recorder minimum in sharp turns). Straight paths keep the even spacing. The slowest-turn line and the speed marks measure these refined nodes. Continuous checkbox (mirror of the action bar toggle, `;`). |
 | Link, Curve | As Straight, plus a Curve section: Control points 1–4 (`CurvePanelRules.controlPointChoices`). |
-| Link, paths pending (either shape) | A Pending section under the settings: "N pending paths", Flip direction (today's "Curve reverse", with the Flip tool's icon), the slowest-speed line over all pending paths (`CurvePanel.refreshSlowest`), Cancel (Esc) / Apply (Enter). Every setting above applies to all pending paths at once (section 3.5). |
+| Link, paths pending (either shape) | A Pending section under the settings: "N pending paths", Flip direction (today's "Curve reverse", with the Flip tool's icon), Reset curve next to it (Curve shape only, amended 2026-12-01: handles back to the default layout, section 3.5), the slowest-speed line over all pending paths (`CurvePanel.refreshSlowest`), Cancel (Esc) / Apply (Enter). Every setting above applies to all pending paths at once (section 3.5). |
 | Arc (experimental) | The Curve section only. |
 | Rotate | Snap to angle checkbox (`RotationSnapEnabled`) and step in degrees (`RotationStep`). |
 | Delete, Flip, Cut, Add / Edit / Delete destination, Align, Spread, Edit location, Align H / V / Z | Header, live state line and footer only. |
@@ -929,7 +930,8 @@ the Tool panel and can start at once; 12 must follow 7 (the right drag is the on
     **Amended 2026-12-01 (Géraud):** dragging a handle felt wrong, because the curve followed a
     hidden point moved 3 times as far as the handle. The scaler is removed: a dragged handle stays
     under the pointer (with the offset at which it was grabbed), and the curve is always the
-    Bézier of the handles shown, whatever the drag history (section 3.5).
+    Bézier of the handles shown, whatever the drag history. A "Reset curve" button puts the
+    handles back to their default layout (sections 3.5 and 5.2).
 14. **Interpolate zoom: remove the checkbox and keep a fixed smooth zoom, or rename it "Smooth
     zoom"?** Recommendation: remove the checkbox and fix the animation (section 2.7 describes two
     suspected bugs: the zoom jumps without animating, and fast wheel steps can be lost).

@@ -254,7 +254,7 @@ public class OptionCardsTest {
         JComponent page = p.getOptionsPage();
         assertEquals("row label", body, row(p, "toolpanel_node_type_label").getLabel().getFont().getSize2D(), 0.01f);
         assertEquals("pending header", body, ((JLabel) page.getClientProperty("pendingLabel")).getFont().getSize2D(), 0.01f);
-        for (String key : new String[]{"reverseButton", "cancelButton", "applyButton"})
+        for (String key : new String[]{"reverseButton", "resetButton", "cancelButton", "applyButton"})
             assertEquals(key, body, ((JComponent) page.getClientProperty(key)).getFont().getSize2D(), 0.01f);
         assertTrue("state line", p.getStateLine().getFont().getSize2D() <= body + 0.01f);
         assertTrue("commands title", p.getCommandsTitle().getFont().getSize2D() <= body + 0.01f);
