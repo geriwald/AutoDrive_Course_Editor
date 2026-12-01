@@ -128,10 +128,27 @@ public class ToolPanelTest {
             JComponent bar = panel.getGesturesBar();
             assertFalse(id + " a separator line above", all(bar, JSeparator.class, new ArrayList<>()).isEmpty());
             for (JLabel l : all(bar, JLabel.class, new ArrayList<>())) {
-                assertTrue(id + " no text but the title: " + l.getText(), l.getText() == null || l.getText().isEmpty() || l.getText().equals("Available commands"));
+                assertTrue(id + " no text but the title: " + l.getText(), l.getText() == null || l.getText().isEmpty() || l.getText().equals("Available commands") || l.getText().equals("(hover or click for details)"));
             }
             for (WrappedText t : all(bar, WrappedText.class, new ArrayList<>())) fail(id + " no text in the bar");
         }
+    }
+
+    @Test
+    public void theCommandsTitleHasADimHint() {
+        ToolPanel panel = panelFor("NodeButton");
+        JLabel title = null, hint = null;
+        for (JLabel l : all(panel.getGesturesBar(), JLabel.class, new ArrayList<>())) {
+            if ("Available commands".equals(l.getText())) title = l;
+            if ("(hover or click for details)".equals(l.getText())) hint = l;
+        }
+        assertNotNull(title);
+        assertNotNull("the hint follows the title", hint);
+        assertSame("on the title's line", title.getParent(), hint.getParent());
+        java.util.List<Component> line = java.util.Arrays.asList(title.getParent().getComponents());
+        assertEquals(line.indexOf(title) + 1, line.indexOf(hint));
+        assertEquals(UIManager.getColor("Label.disabledForeground"), hint.getForeground());
+        assertNotEquals("the hint is dimmer than the title", title.getForeground(), hint.getForeground());
     }
 
     @Test
