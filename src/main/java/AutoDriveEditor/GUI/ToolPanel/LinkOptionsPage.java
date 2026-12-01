@@ -92,7 +92,9 @@ public class LinkOptionsPage extends JPanel {
 
         pendingSection.setOpaque(false);
         pendingSection.add(pendingLabel, "span, wrap");
-        JButton reverse = new JButton(getLocaleString("toolpanel_pending_reverse"));
+        // the same word and icon as the Flip tool
+        JButton reverse = new JButton(getLocaleString("toolpanel_pending_reverse"),
+                AutoDriveEditor.Managers.IconManager.getSVGIcon(AutoDriveEditor.Managers.IconManager.BUTTON_FLIP_CONNECTION_ICON, 16, 16));
         reverse.setFocusable(false);
         reverse.addActionListener(e -> LinkButton.reversePending());
         pendingSection.add(reverse, "span, split 1, wrap");

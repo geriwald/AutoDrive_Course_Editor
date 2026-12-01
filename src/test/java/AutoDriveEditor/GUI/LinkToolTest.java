@@ -5,6 +5,7 @@ import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.Listeners.MouseListener;
+import AutoDriveEditor.Managers.IconManager;
 import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.Managers.NodeDragMover;
 import AutoDriveEditor.Managers.MultiSelectManager;
@@ -282,6 +283,16 @@ public class LinkToolTest {
         rpow.doClick();
         assertEquals(LinkType.REVERSE_PLUS_ONE_WAY, ToolSettings.getLinkType());
         assertNotNull(page.getClientProperty("pendingLabel"));
+    }
+
+    @Test
+    public void thePendingSectionFlipsDirectionWithTheFlipToolIcon() {
+        JComponent page = tool.createToolOptions();
+        JButton flip = (JButton) page.getClientProperty("reverseButton");
+        assertEquals("Flip direction", flip.getText());
+        assertNotNull(flip.getIcon());
+        assertEquals(IconManager.getSVGIcon(IconManager.BUTTON_FLIP_CONNECTION_ICON).getName(),
+                ((com.formdev.flatlaf.extras.FlatSVGIcon) flip.getIcon()).getName());
     }
 
     private static <T> void collect(Container c, Class<T> type, java.util.List<T> into) {

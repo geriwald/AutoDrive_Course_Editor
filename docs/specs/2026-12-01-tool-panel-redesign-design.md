@@ -428,7 +428,7 @@ Cancel (Q17).
 | Two pending paths between the same two nodes | The later one replaces the earlier one in the set. |
 | A pending path ends on another pending path's line (Q2) | The insertion is done on Apply, after that link is written, so the T junction lands on its final nodes. |
 | The settings change while a link is being drawn (start picked, no end yet) | They apply to it too; its preview updates. |
-| Reverse direction button | Acts on every pending path, like every other panel setting (Q18). |
+| Flip direction button (amended 2026-12-01: was "Reverse direction"; same word and icon as the Flip tool) | Acts on every pending path, like every other panel setting (Q18). |
 | Right click / Esc with paths pending | The ladder of section 6.1: the path being drawn is dropped; the pending paths stay pending on a right click and are cancelled by Esc. |
 | The user picks another tool while links are pending | The pending paths are applied first, as one undo step (Q19). |
 | Save while links are pending | They are applied first, then the file is saved. |
@@ -526,7 +526,7 @@ drawable but not creatable combination; the Link tool overwrites it like any oth
 | Node | Node type: Main / Secondary, with the node dots in the theme colours. |
 | Link, Straight | Shape: Straight / Curve. Link type: One-way, Two-way, Reverse, Reverse + one-way, each with its legend symbol. New nodes: Main / Secondary. Node spacing **slider** (1 to 50 m as `NodeSpacing.clamp`, 0.5 m steps under 5 m as `NodeSpacing.FINE_STEP`, value shown beside it, hint "Ctrl + wheel"). Continuous checkbox (mirror of the action bar toggle, `;`). |
 | Link, Curve | As Straight, plus a Curve section: Control points 1–4 (`CurvePanelRules.controlPointChoices`). |
-| Link, paths pending (either shape) | A Pending section under the settings: "N pending paths", Reverse direction (today's "Curve reverse"), the slowest-speed line over all pending paths (`CurvePanel.refreshSlowest`), Cancel (Esc) / Apply (Enter). Every setting above applies to all pending paths at once (section 3.5). |
+| Link, paths pending (either shape) | A Pending section under the settings: "N pending paths", Flip direction (today's "Curve reverse", with the Flip tool's icon), the slowest-speed line over all pending paths (`CurvePanel.refreshSlowest`), Cancel (Esc) / Apply (Enter). Every setting above applies to all pending paths at once (section 3.5). |
 | Arc (experimental) | The Curve section only. |
 | Rotate | Snap to angle checkbox (`RotationSnapEnabled`) and step in degrees (`RotationStep`). |
 | Delete, Flip, Cut, Add / Edit / Delete destination, Align, Spread, Edit location, Align H / V / Z | Header, live state line and footer only. |
