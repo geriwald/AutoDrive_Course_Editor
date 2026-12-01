@@ -121,8 +121,20 @@ public class ReverseParkingApplyTest {
         write(null, "Garage");
         Set<MapNode> joints = new HashSet<>();
         for (MapNode n : RoadMap.networkNodesList) if (n.x == 30 && !road.contains(n)) joints.add(n);
-        assertEquals(2, joints.size());
-        for (MapNode j : joints) assertEquals(NODE_FLAG_REGULAR, j.flag); // the road's flag, not the tool's Secondary
+        assertEquals(4, joints.size());
+        int ins = 0, outs = 0;
+        for (MapNode j : joints) {
+            assertEquals(NODE_FLAG_REGULAR, j.flag); // the road's flag, not the tool's Secondary
+            // an entry joint only starts a curve, an exit joint only ends one: never both (spec 16.7)
+            int start = 0, end = 0;
+            for (MapNode o : j.outgoing) if (o.x != 30) start++;
+            for (MapNode o : j.incoming) if (o.x != 30) end++;
+            assertEquals(1, start + end);
+            ins += start;
+            outs += end;
+        }
+        assertEquals(2, ins);
+        assertEquals(2, outs);
         for (MapNode n : RoadMap.networkNodesList) {
             if (n.x == 30) continue;
             List<MapNode> around = new ArrayList<>(n.outgoing);

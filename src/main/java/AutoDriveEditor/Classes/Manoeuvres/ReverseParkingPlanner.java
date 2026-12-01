@@ -14,6 +14,7 @@ import AutoDriveEditor.RoadNetwork.PathWalk;
 
 import java.awt.geom.Point2D;
 import java.util.*;
+import java.util.EnumMap;
 
 /**
  * Plans a reverse parking (spec docs/specs/2026-12-01-reverse-parking-tool-design.md, 4.4 to 4.6):
@@ -32,6 +33,8 @@ public final class ReverseParkingPlanner {
     public static final double JUNCTION_MARGIN = 1;
     /** Less road than this on a needed side of the crossing is not enough. */
     public static final double MIN_ROAD = 1;
+    /** The entry and the exit joint on one side of the crossing stay this far apart along the road (spec 16.7). */
+    public static final double JOINT_GAP = 2;
     /** Align stays this far past the crossing… */
     public static final double ALIGN_CLEARANCE = 3;
     /** …and this far before the turnaround. */
@@ -48,6 +51,8 @@ public final class ReverseParkingPlanner {
         public MapNode roadNode;
         /** Where the user put Align, or null for the default: the rig length before the turnaround. */
         public Point2D align;
+        /** Where the user slid road joints, as distances along the road from the crossing; a missing role is placed by the planner. */
+        public Map<Role, Double> joints;
         public double radius;
         /** The vehicle's length: Align's default distance from the turnaround, and the measure's reference. */
         public double rigLength;
@@ -61,32 +66,30 @@ public final class ReverseParkingPlanner {
     public static ReverseParkingPlan plan(Input in) {
         Context c = new Context(in);
         if (c.chain == null) {
-            return new ReverseParkingPlan(in.garage, c.door, c.align, in.turnaround, in.rigLength, null, null, null, false, 0,
-                    Collections.emptyList(), Collections.emptyList(), c.problems);
+            return new ReverseParkingPlan(in.garage, c.door, c.align, in.turnaround, in.rigLength, null, null, null, false,
+                    null, new EnumMap<>(Role.class), Collections.emptyList(), Collections.emptyList(), c.problems);
         }
-        double best = -1, bestRadius = -1;
-        for (double a = 0.5 * in.radius; a <= 4 * in.radius + 1e-9; a += JOINT_STEP) {
-            double r = c.tightest(a);
-            if (r >= in.radius * (1 - 1e-9)) {
-                best = a;
-                break;
-            }
-            if (r > bestRadius) {
-                bestRadius = r;
-                best = a;
-            }
+        Map<Role, Double> distances = new EnumMap<>(Role.class);
+        for (Role role : c.roles()) {
+            Double fixed = in.joints == null ? null : in.joints.get(role);
+            distances.put(role, fixed != null ? c.clampDistance(role, fixed) : c.search(role));
         }
+        c.separate(distances);
         List<Joint> joints = new ArrayList<>();
         List<Curve> curves = new ArrayList<>();
-        c.build(best, joints, curves, true);
+        for (Map.Entry<Role, Double> e : distances.entrySet()) {
+            Joint j = c.joint(e.getKey(), e.getValue(), true);
+            joints.add(j);
+            curves.add(c.curve(j));
+        }
         return new ReverseParkingPlan(in.garage, c.door, c.align, in.turnaround, in.rigLength, c.crossing, c.road, c.crossingLink,
-                c.oneWay, best, joints, curves, c.problems);
+                c.oneWay, c.roadLine(), distances, joints, curves, c.problems);
     }
 
-    /** The smallest curvature radius of the curves for one joint distance (tests). */
-    static double tightest(Input in, double jointDistance) {
+    /** The smallest curvature radius of one curve with its joint at a distance from the crossing (tests). */
+    static double tightest(Input in, Role role, double distance) {
         Context c = new Context(in);
-        return c.chain == null ? Double.POSITIVE_INFINITY : c.tightest(jointDistance);
+        return c.chain == null ? Double.POSITIVE_INFINITY : c.curve(c.joint(role, distance, false)).minRadius;
     }
 
     /** The smallest radius of curvature of the quadratic Bézier, sampled; infinity for a straight one. */
@@ -221,40 +224,79 @@ public final class ReverseParkingPlanner {
             return new double[]{s, t};
         }
 
-        double tightest(double a) {
-            List<Curve> curves = new ArrayList<>();
-            build(a, new ArrayList<>(), curves, false);
-            double r = Double.POSITIVE_INFINITY;
-            for (Curve c : curves) r = Math.min(r, c.minRadius);
-            return r;
+        ReverseParkingPlan.RoadLine roadLine() {
+            double lo = arc[0] + JUNCTION_MARGIN, hi = arc[arc.length - 1] - JUNCTION_MARGIN;
+            return new ReverseParkingPlan.RoadLine(chain, arc, crossingArc, crossingArc - lo, hi - crossingArc);
         }
 
-        void build(double a, List<Joint> joints, List<Curve> curves, boolean withEnds) {
-            double lo = arc[0] + JUNCTION_MARGIN, hi = arc[arc.length - 1] - JUNCTION_MARGIN;
-            Joint before = crossingArc - lo >= MIN_ROAD ? joint(Math.max(lo, crossingArc - a), true, withEnds) : null;
-            Joint after = hi - crossingArc >= MIN_ROAD ? joint(Math.min(hi, crossingArc + a), false, withEnds) : null;
-            Point2D t = align;
-            Point2D back = new Point2D.Double(-u.getX(), -u.getY());
-            for (Joint j : new Joint[]{before, after}) {
-                if (j == null) continue;
-                // on a one-way road the upstream joint takes the entry, the downstream one the exit
-                boolean upstream = j.before == flowsForward;
-                boolean entry = !oneWay || upstream, exit = !oneWay || !upstream;
-                if (!entry && !exit) continue;
-                joints.add(j);
-                if (entry) {
-                    Point2D ctl = TangentJunction.controlPoint(j.position, j.towardsCrossing, t, back);
-                    curves.add(new Curve(j.before ? Role.ENTRY_BEFORE : Role.ENTRY_AFTER, j, j.position, ctl == null ? crossing : ctl, t));
+        // the curves the road takes: both on each side of a two-way road; on a one-way road the
+        // entry upstream and the exit downstream
+        List<Role> roles() {
+            ReverseParkingPlan.RoadLine line = roadLine();
+            List<Role> roles = new ArrayList<>();
+            for (boolean before : new boolean[]{true, false}) {
+                if (line.limit(before) < MIN_ROAD) continue;
+                boolean upstream = before == flowsForward;
+                if (!oneWay || upstream) roles.add(before ? Role.ENTRY_BEFORE : Role.ENTRY_AFTER);
+                if (!oneWay || !upstream) roles.add(before ? Role.EXIT_BEFORE : Role.EXIT_AFTER);
+            }
+            return roles;
+        }
+
+        double clampDistance(Role role, double d) {
+            return Math.max(MIN_ROAD, Math.min(roadLine().limit(role.isBefore()), d));
+        }
+
+        // the smallest distance on the grid that keeps this curve's radius, else the one with the largest radius
+        double search(Role role) {
+            double best = 0.5 * in.radius, bestRadius = -1;
+            for (double a = 0.5 * in.radius; a <= 4 * in.radius + 1e-9; a += JOINT_STEP) {
+                double r = curve(joint(role, a, false)).minRadius;
+                if (r >= in.radius * (1 - 1e-9)) return clampDistance(role, a);
+                if (r > bestRadius) {
+                    bestRadius = r;
+                    best = a;
                 }
-                if (exit) {
-                    Point2D ctl = TangentJunction.controlPoint(door, u, j.position, j.towardsCrossing);
-                    curves.add(new Curve(j.before ? Role.EXIT_BEFORE : Role.EXIT_AFTER, j, door, ctl == null ? crossing : ctl, j.position));
-                }
+            }
+            return clampDistance(role, best);
+        }
+
+        // keeps the entry and the exit joint of a side JOINT_GAP apart: the one the user did not
+        // place moves (the exit first, further from the crossing when there is road for it)
+        void separate(Map<Role, Double> d) {
+            for (Role[] side : new Role[][]{{Role.ENTRY_BEFORE, Role.EXIT_BEFORE}, {Role.ENTRY_AFTER, Role.EXIT_AFTER}}) {
+                Double in = d.get(side[0]), out = d.get(side[1]);
+                if (in == null || out == null || Math.abs(in - out) >= JOINT_GAP - 1e-9) continue;
+                boolean outFixed = this.in.joints != null && this.in.joints.containsKey(side[1]);
+                boolean inFixed = this.in.joints != null && this.in.joints.containsKey(side[0]);
+                Role moving = !outFixed || inFixed ? side[1] : side[0];
+                double other = moving == side[1] ? in : out;
+                double limit = roadLine().limit(side[0].isBefore());
+                double away = other + JOINT_GAP <= limit ? other + JOINT_GAP : other - JOINT_GAP;
+                if (away >= MIN_ROAD) d.put(moving, away);
             }
         }
 
+        Curve curve(Joint j) {
+            Point2D back = new Point2D.Double(-u.getX(), -u.getY());
+            if (j.role.isEntry()) {
+                Point2D ctl = TangentJunction.controlPoint(j.position, j.towardsCrossing, align, back);
+                return new Curve(j.role, j, j.position, ctl == null ? crossing : ctl, align);
+            }
+            Point2D ctl = TangentJunction.controlPoint(door, u, j.position, j.towardsCrossing);
+            return new Curve(j.role, j, door, ctl == null ? crossing : ctl, j.position);
+        }
+
+        Joint joint(Role role, double distance, boolean withEnd) {
+            boolean before = role.isBefore();
+            double lo = arc[0] + JUNCTION_MARGIN, hi = arc[arc.length - 1] - JUNCTION_MARGIN;
+            double s = before ? Math.max(lo, crossingArc - distance) : Math.min(hi, crossingArc + distance);
+            return joint(s, role, withEnd);
+        }
+
         // the joint at an arc length along the road's chain
-        private Joint joint(double s, boolean before, boolean withEnd) {
+        private Joint joint(double s, Role role, boolean withEnd) {
+            boolean before = role.isBefore();
             int k = 0;
             while (k + 2 < arc.length && arc[k + 1] < s) k++;
             MapNode p = chain.get(k), q = chain.get(k + 1);
@@ -282,7 +324,7 @@ public final class ReverseParkingPlanner {
                     end = LinkEnd.onLink(ConnectionSplitter.hitAt(a, b, ta));
                 }
             }
-            return new Joint(end, pos, towards, flag, before);
+            return new Joint(role, end, pos, towards, flag);
         }
     }
 }
