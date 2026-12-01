@@ -1,8 +1,9 @@
 # Merge parallel one-way lanes into one two-way path — design
 
 Date: 2026-12-01
-Branch: `docs/merge-parallel-spec` (from `local/all-height-fixes` at `fca320d`)
-Status: draft, waiting for Géraud's validation (open questions in section 14)
+Branch: `feat/merge-parallel-one-ways` (spec first written on `docs/merge-parallel-spec`)
+Status: validated by Géraud on 2026-12-01, with every open question decided as recommended
+(section 14)
 Depends on: `PathWalk`, `CatmullRom`, `AdaptiveSpacing`, `PathResampler`, `NetworkEdit` and
 `ResamplePreview` (resample spec `2026-12-01-resample-path-design.md`, all merged into
 `local/all-height-fixes`).
@@ -345,35 +346,44 @@ and 5.
 - **Refactor of the preview.** Generalising `ResamplePreview` can break Resample. Mitigation: the
   existing `ResamplePreviewTest` and `ResamplePreviewDrawingTest` must pass unchanged in step 6.
 
-## 14. Open questions for Géraud
+## 14. Open questions for Géraud (all decided)
 
 1. **Maximum gap between the lanes: a fixed 8 m, or a setting?** Recommendation: a fixed 8 m in v1.
    The refusal message gives the measured gap, so a wider road shows up at once, and a setting can be
    added if real maps need it.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 2. **Lanes that end at two different nodes: what joins them?** Recommendation: end at one of them
    when the network already joins both (nothing moves), otherwise merge the two end nodes with the
    Merge rule. A short link between them would make AutoDrive crawl through a 90° turn.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 3. **Junctions and destinations inside the lanes: move them onto the merged path, or insert a new
    node there and transfer the side links?** Recommendation: move them (same node object). Markers,
    parking and undo keep working, and side roads change by at most half the gap.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 4. **A recording that turns around (both lanes are one path): detect the turn, or ask the user to
    deselect it?** Recommendation: ask, with the refusal message, in v1. The end rule then makes the
    turn a closed turnaround loop. Automatic detection is a later step once real cases are seen.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 5. **Node type when one lane is Main and the other Secondary?** Recommendation: Secondary wins, as for
    long-link subdivision. Different traffic-system or field bits are refused, because guessing them
    would change AutoDrive's behaviour silently.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 6. **A lane that runs much further than the other (tail over 16 m)?** Recommendation: refuse in v1 and
    ask the user to deselect the extra nodes; the tail then stays a one-way road. Keeping it
    automatically is a later option.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 7. **Selection after Apply?** Recommendation: clear it, as Resample and Merge do.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 8. **Default key?** Recommendation: none, bindable in the Keybinds tab, as Resample.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 9. **Button label?** Recommendation: "Merge into two-way". "Merge" alone would be confused with the
    Merge nodes action.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
