@@ -2,6 +2,7 @@ package AutoDriveEditor.XMLConfig;
 
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 import AutoDriveEditor.Classes.Util_Classes.TargetSpeed;
+import AutoDriveEditor.Classes.Manoeuvres.ManoeuvreVehicle;
 import AutoDriveEditor.RoadNetwork.LinkType;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import org.w3c.dom.Document;
@@ -37,6 +38,9 @@ public final class ToolSettings {
     private static LinkType linkType = LinkType.ONE_WAY;
     private static Shape shape = Shape.STRAIGHT;
     private static int targetSpeed = TargetSpeed.DEFAULT;
+    // the Manoeuvre tool's own node type (default Secondary, spec 4.8) and vehicle (spec 16.2)
+    private static NodeType manoeuvreNodeType = NodeType.SECONDARY;
+    private static ManoeuvreVehicle manoeuvreVehicle = ManoeuvreVehicle.TRACTOR;
     private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
 
     private ToolSettings() {}
@@ -63,6 +67,14 @@ public final class ToolSettings {
 
     public static void setShape(Shape s) { shape = s; changed(); }
 
+    public static NodeType getManoeuvreNodeType() { return manoeuvreNodeType; }
+
+    public static void setManoeuvreNodeType(NodeType type) { manoeuvreNodeType = type; changed(); }
+
+    public static ManoeuvreVehicle getManoeuvreVehicle() { return manoeuvreVehicle; }
+
+    public static void setManoeuvreVehicle(ManoeuvreVehicle vehicle) { manoeuvreVehicle = vehicle; changed(); }
+
     /** Sets the node spacing, clamped to the allowed range; the slider and Ctrl + wheel both come here. */
     public static void setSpacing(double spacing) {
         EditorXML.linearLineNodeDistance = NodeSpacing.clamp(spacing);
@@ -88,6 +100,8 @@ public final class ToolSettings {
         linkType = getEnumValue(LinkType.class, root, "ToolLinkType", seededLinkType(getStringValue(root, "CurveDefaultConnection", "")));
         shape = getEnumValue(Shape.class, root, "ToolLinkShape", Shape.STRAIGHT);
         targetSpeed = TargetSpeed.snap(getIntegerValue(root, "TargetSpeed", TargetSpeed.DEFAULT));
+        manoeuvreNodeType = getEnumValue(NodeType.class, root, "ManoeuvreNodeType", NodeType.SECONDARY);
+        manoeuvreVehicle = getEnumValue(ManoeuvreVehicle.class, root, "ManoeuvreVehicle", ManoeuvreVehicle.TRACTOR);
         changed();
     }
 
@@ -104,5 +118,7 @@ public final class ToolSettings {
         setEnumValue(doc, root, "ToolLinkType", linkType);
         setEnumValue(doc, root, "ToolLinkShape", shape);
         setIntegerValue(doc, root, "TargetSpeed", targetSpeed);
+        setEnumValue(doc, root, "ManoeuvreNodeType", manoeuvreNodeType);
+        setEnumValue(doc, root, "ManoeuvreVehicle", manoeuvreVehicle);
     }
 }

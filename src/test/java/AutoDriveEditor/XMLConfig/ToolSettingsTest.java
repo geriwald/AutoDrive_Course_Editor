@@ -179,4 +179,28 @@ public class ToolSettingsTest {
         assertEquals(AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_REGULAR, MAIN.flag());
         assertEquals(AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_SUBPRIO, SECONDARY.flag());
     }
+
+    @Test
+    public void theManoeuvreSettingsDefaultAndRoundTrip() throws Exception {
+        ToolSettings.NodeType savedType = ToolSettings.getManoeuvreNodeType();
+        AutoDriveEditor.Classes.Manoeuvres.ManoeuvreVehicle savedVehicle = ToolSettings.getManoeuvreVehicle();
+        try {
+            ToolSettings.read(root(""));
+            assertEquals(SECONDARY, ToolSettings.getManoeuvreNodeType());
+            assertEquals(AutoDriveEditor.Classes.Manoeuvres.ManoeuvreVehicle.TRACTOR, ToolSettings.getManoeuvreVehicle());
+            ToolSettings.setManoeuvreNodeType(MAIN);
+            ToolSettings.setManoeuvreVehicle(AutoDriveEditor.Classes.Manoeuvres.ManoeuvreVehicle.TRUCK_TRAILER);
+            Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+            Element r = doc.createElement("EditorConfig");
+            doc.appendChild(r);
+            ToolSettings.write(doc, r);
+            ToolSettings.read(root(""));
+            ToolSettings.read(r);
+            assertEquals(MAIN, ToolSettings.getManoeuvreNodeType());
+            assertEquals(AutoDriveEditor.Classes.Manoeuvres.ManoeuvreVehicle.TRUCK_TRAILER, ToolSettings.getManoeuvreVehicle());
+        } finally {
+            ToolSettings.setManoeuvreNodeType(savedType);
+            ToolSettings.setManoeuvreVehicle(savedVehicle);
+        }
+    }
 }
