@@ -436,7 +436,7 @@ abstract class CurveBase implements CurveInterface {
     /** Draws the control polygon as the handle line: thin white on a dark edge. */
     protected void drawControlPolygon(Graphics2D g) {
         List<Point2D> screen = new ArrayList<>();
-        for (Point2D p : getControlPolygon()) screen.add(worldPosToScreenPos(p.getX(), p.getY()));
+        for (Point2D p : getControlPolygon()) screen.add(AutoDriveEditor.GUI.MapPanel.worldPosToScreenPos2D(p));
         CurveHandleDisplay.drawHandleLine(g, screen);
     }
 
