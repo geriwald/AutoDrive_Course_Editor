@@ -441,6 +441,20 @@ public final class NetworkChecks {
      * angleBetween() on X and Z; reverse links are manoeuvres, not turns, and are left out.
      */
     static double[] turnAngles(NetworkSnapshot s) {
+        return turns(s, false);
+    }
+
+    /**
+     * The sharpest turn AutoDrive can drive through each node, in degrees: the largest turn over
+     * every arrival and every way on (the speed view: a junction is as slow as its slowest way
+     * through). Same measure and same exclusions as {@link #turnAngles}.
+     */
+    static double[] sharpestTurnAngles(NetworkSnapshot s) {
+        return turns(s, true);
+    }
+
+    // for each arrival a into b: the gentlest way on, or with sharpest the sharpest; the node keeps the worst
+    private static double[] turns(NetworkSnapshot s, boolean sharpest) {
         Set<Long> links = edges(s);
         double[] turn = new double[s.size()];
         for (int b = 0; b < s.size(); b++) {
@@ -448,14 +462,15 @@ public final class NetworkChecks {
                 if (a == b || !links.contains(edge(a, b))) continue;
                 double ax = s.x[b] - s.x[a], az = s.z[b] - s.z[a];
                 if (ax == 0 && az == 0) continue;
-                double gentlest = Double.POSITIVE_INFINITY;
+                double chosen = Double.NaN;
                 for (int c : s.out[b]) {
                     if (c == a || c == b || !contains(s.in[c], b)) continue;
                     double cx = s.x[c] - s.x[b], cz = s.z[c] - s.z[b];
                     if (cx == 0 && cz == 0) continue;
-                    gentlest = Math.min(gentlest, Math.toDegrees(Math.abs(Math.atan2(ax * cz - az * cx, ax * cx + az * cz))));
+                    double t = Math.toDegrees(Math.abs(Math.atan2(ax * cz - az * cx, ax * cx + az * cz)));
+                    if (Double.isNaN(chosen) || (sharpest ? t > chosen : t < chosen)) chosen = t;
                 }
-                if (gentlest != Double.POSITIVE_INFINITY) turn[b] = Math.max(turn[b], gentlest);
+                if (!Double.isNaN(chosen)) turn[b] = Math.max(turn[b], chosen);
             }
         }
         return turn;

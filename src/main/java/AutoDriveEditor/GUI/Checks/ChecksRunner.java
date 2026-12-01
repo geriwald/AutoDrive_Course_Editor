@@ -57,6 +57,14 @@ public final class ChecksRunner {
         return stale && staleNodes.isStale(node);
     }
 
+    // the speed view's figures, from the same background pass
+    private static volatile Map<AutoDriveEditor.RoadNetwork.MapNode, NodeSpeed> latestSpeeds = Collections.emptyMap();
+
+    /** AutoDrive's corner speed at this node from the latest pass, or null for a node it has not seen yet. */
+    public static NodeSpeed speedOf(AutoDriveEditor.RoadNetwork.MapNode node) {
+        return latestSpeeds.get(node);
+    }
+
     /** What the latest checks found on this node, or null. */
     public static NodeFindings findingsOf(AutoDriveEditor.RoadNetwork.MapNode node) {
         return latestFindings.get(node);
@@ -130,8 +138,9 @@ public final class ChecksRunner {
             report.snapshotMillis = snapshotMillis;
             StringBuilder times = new StringBuilder();
             for (Check c : Check.values()) times.append(", ").append(c.name().toLowerCase(Locale.ROOT)).append(' ').append(fmt(report.get(c).millis));
-            LOG.info("Checks: {} nodes, snapshot {} ms on the EDT; off the EDT (ms){}, total {}", report.nodeCount, fmt(snapshotMillis), times, fmt(report.totalMillis));
+            LOG.info("Checks: {} nodes, snapshot {} ms on the EDT; off the EDT (ms){}, speeds {}, total {}", report.nodeCount, fmt(snapshotMillis), times, fmt(report.speedMillis), fmt(report.totalMillis));
             latestFindings = report.findings;
+            latestSpeeds = report.speeds;
             staleNodes.setBaseline(report.links);
             onReport.accept(report);
             if (staleTracker.reported()) staleChanged();
@@ -168,6 +177,9 @@ public final class ChecksRunner {
         Report report = new Report(results, in.snapshot.size());
         report.findings = CheckFindings.build(report);
         report.links = StaleNodes.linksOf(in.snapshot);
+        long speeds = System.nanoTime();
+        report.speeds = NodeSpeeds.of(in.snapshot);
+        report.speedMillis = (System.nanoTime() - speeds) / 1e6;
         report.totalMillis = (System.nanoTime() - all) / 1e6;
         return report;
     }
@@ -209,7 +221,9 @@ public final class ChecksRunner {
     public static final class Report {
         public final List<CheckResult> results;
         public final int nodeCount;
-        public double totalMillis, snapshotMillis;
+        public double totalMillis, snapshotMillis, speedMillis;
+        /** every node's corner speed, for the speed view, built on the worker */
+        public Map<AutoDriveEditor.RoadNetwork.MapNode, NodeSpeed> speeds = Collections.emptyMap();
         /** each flagged node with what the checks say about it, built on the worker */
         public Map<AutoDriveEditor.RoadNetwork.MapNode, NodeFindings> findings = Collections.emptyMap();
         /** every node's linked nodes, to know the former neighbours of a node changed later */
