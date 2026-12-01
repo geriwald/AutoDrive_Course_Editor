@@ -130,7 +130,8 @@ public class ChangeManager {
     private static boolean blocked() {
         String why = undoBlocker.get();
         if (why == null) return false;
-        AutoDriveEditor.GUI.TextPanel.showToolState(why);
+        // a message, not the tool's state: the text panel only
+        AutoDriveEditor.GUI.TextPanel.showInTextArea(why, true, false);
         return true;
     }
 

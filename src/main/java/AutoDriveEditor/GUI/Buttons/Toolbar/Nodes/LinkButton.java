@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
+import AutoDriveEditor.GUI.TextPanel;
 import AutoDriveEditor.GUI.Help.GestureRow;
 import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
@@ -77,7 +78,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
         followShape();
         // while links are pending, undo would change the network under them: Apply or Cancel first
         AutoDriveEditor.Managers.ChangeManager.setUndoBlocker(() -> pending.isEmpty() ? null
-                : getLocaleString("toolbar_link_pending_hint").replace("{n}", String.valueOf(pending.size())));
+                : pendingHint(pending.size()));
     }
 
     private static void followShape() {
@@ -227,6 +228,19 @@ public class LinkButton extends ConnectionSelectBaseButton {
     /** A path being drawn or paths pending: a right click has something to keep the tool for. */
     public static boolean hasWorkInProgress() { return isDrawing() || hasPendingPaths(); }
 
+    private static final List<Runnable> flashListeners = new CopyOnWriteArrayList<>();
+
+    /** Hears a right click that keeps the pending paths: the Pending section flashes. */
+    public static void addPendingFlashListener(Runnable listener) { flashListeners.add(listener); }
+
+    public static void removePendingFlashListener(Runnable listener) { flashListeners.remove(listener); }
+
+    /** "1 path pending: …" or "N paths pending: …". */
+    public static String pendingHint(int n) {
+        return n == 1 ? getLocaleString("toolbar_link_pending_hint_one")
+                : getLocaleString("toolbar_link_pending_hint").replace("{n}", String.valueOf(n));
+    }
+
     public static void addPendingListener(Runnable listener) { pendingListeners.add(listener); }
 
     public static void removePendingListener(Runnable listener) { pendingListeners.remove(listener); }
@@ -329,7 +343,9 @@ public class LinkButton extends ConnectionSelectBaseButton {
         if (drawStart != null) {
             dropDrawing();
         } else if (!pending.isEmpty()) {
-            showToolState(getLocaleString("toolbar_link_pending_hint").replace("{n}", String.valueOf(pending.size())));
+            // the text panel says why nothing happened; the Tool panel's Pending section flashes
+            TextPanel.showInTextArea(pendingHint(pending.size()), true, false);
+            for (Runnable r : flashListeners) r.run();
         }
     }
 

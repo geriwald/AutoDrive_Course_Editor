@@ -116,6 +116,13 @@ public class LinkOptionsPage extends JPanel {
         pendingSection.add(cancel, "skip 1");
         pendingSection.add(apply);
         add(pendingSection, "gaptop 4");
+        // a right click that keeps the pending paths flashes this section
+        Runnable flash = this::flashPending;
+        LinkButton.addPendingFlashListener(flash);
+        addHierarchyListener(e -> {
+            LinkButton.removePendingFlashListener(flash);
+            if (getParent() != null) LinkButton.addPendingFlashListener(flash);
+        });
         putClientProperty("pendingLabel", pendingLabel);
 
         Runnable follow = this::showState;
@@ -173,5 +180,22 @@ public class LinkOptionsPage extends JPanel {
     private static String shortcutOf(AutoDriveEditor.Managers.ShortcutManager.ShortcutID id) {
         AutoDriveEditor.Classes.KeyBinds.Shortcut s = AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID(id);
         return s == null ? "" : s.getShortcutString();
+    }
+
+    // the Pending section lights up in the accent colour for a moment
+    private void flashPending() {
+        Color accent = UIManager.getColor("Component.accentColor");
+        Color bg = UIManager.getColor("Panel.background");
+        if (accent == null || bg == null) return;
+        pendingSection.setOpaque(true);
+        pendingSection.setBackground(new Color((accent.getRed() + 2 * bg.getRed()) / 3, (accent.getGreen() + 2 * bg.getGreen()) / 3,
+                (accent.getBlue() + 2 * bg.getBlue()) / 3));
+        pendingSection.repaint();
+        Timer off = new Timer(700, e -> {
+            pendingSection.setOpaque(false);
+            pendingSection.repaint();
+        });
+        off.setRepeats(false);
+        off.start();
     }
 }

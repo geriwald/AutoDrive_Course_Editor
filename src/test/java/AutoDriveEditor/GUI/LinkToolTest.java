@@ -22,6 +22,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import AutoDriveEditor.GUI.Help.WrappedText;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.InputEvent;
@@ -243,15 +244,46 @@ public class LinkToolTest {
     }
 
     @Test
-    public void thePendingPathsHintIsTheToolPanelStateLine() {
+    public void thePendingPathsHintGoesToTheTextPanelOnlyAndFlashesThePendingSection() {
         ToolPanel panel = new ToolPanel();
+        java.util.concurrent.atomic.AtomicInteger flashes = new java.util.concurrent.atomic.AtomicInteger();
+        Runnable flash = flashes::incrementAndGet;
+        LinkButton.addPendingFlashListener(flash);
+        try {
+            leftClick(a);
+            leftClick(b);
+            rightClickAt(0, 40);
+            rightClickAt(0, 40);
+            assertEquals("1 path pending: Apply (Enter) or Cancel (Esc)", TextPanel.getMessage());
+            assertFalse("not in the Tool panel: " + panel.getStateText(), panel.getStateText().contains("Apply (Enter)"));
+            assertEquals("the Pending section flashes", 1, flashes.get());
+        } finally {
+            LinkButton.removePendingFlashListener(flash);
+        }
+    }
+
+    @Test
+    public void countsUseTheRightPlural() {
+        assertEquals("1 path pending: Apply (Enter) or Cancel (Esc)", LinkButton.pendingHint(1));
+        assertEquals("2 paths pending: Apply (Enter) or Cancel (Esc)", LinkButton.pendingHint(2));
+        java.util.ResourceBundle en = java.util.ResourceBundle.getBundle("locale.AutoDriveEditor", new java.util.Locale("en", "US"));
+        for (String key : en.keySet()) {
+            String v = en.getString(key);
+            assertFalse(key + ": " + v, v.matches("(?s).*\\b1 \\w+s pending.*") || (v.contains("{n}") && key.endsWith("_one")));
+        }
+    }
+
+    @Test
+    public void thePendingSectionHasNoHintLineUnderItsButtons() {
         leftClick(a);
         leftClick(b);
-        rightClickAt(0, 40);
-        rightClickAt(0, 40);
-        assertTrue(panel.getStateText(), panel.getStateText().contains("pending"));
-        TextPanel.showInTextArea("Network scan completed", true, true);
-        assertTrue("a global message does not replace the tool state: " + panel.getStateText(), panel.getStateText().contains("pending"));
+        assertTrue(LinkButton.escape());
+        JComponent page = tool.createToolOptions();
+        java.util.List<Component> all = allComponents(page);
+        for (Component c : all) {
+            String text = c instanceof JLabel ? ((JLabel) c).getText() : c instanceof WrappedText ? ((WrappedText) c).getText() : null;
+            if (text != null) assertFalse(text, text.contains("Apply (Enter) or Cancel"));
+        }
     }
 
     @Test
