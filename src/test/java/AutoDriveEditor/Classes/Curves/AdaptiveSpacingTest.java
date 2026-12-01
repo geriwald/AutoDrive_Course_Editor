@@ -162,4 +162,21 @@ public class AdaptiveSpacingTest {
         double medianMs = times[times.length / 2] / 1e6;
         assertTrue("median " + medianMs + " ms", medianMs < 8);
     }
+
+    @Test
+    public void theDefaultSampleCountGivesTheSameNodesAsBefore() {
+        AdaptiveSpacing.Path path = bezier(p(0, 0), p(60, 80), p(-20, 40), p(50, 10));
+        assertEquals(AdaptiveSpacing.intermediates(path, 7.5, 2),
+                AdaptiveSpacing.intermediates(path, 7.5, 2, AdaptiveSpacing.DEFAULT_SAMPLES));
+    }
+
+    @Test
+    public void aLargeSampleCountKeepsTheRules() {
+        // a 1 km road with 40 gentle waves: measured with 64 samples per wave
+        AdaptiveSpacing.Path path = t -> p(1000 * t, 2 * Math.sin(t * 40 * 2 * Math.PI));
+        List<Point2D> all = chain(path, AdaptiveSpacing.intermediates(path, 12, 1, 64 * 40));
+        assertTrue(maxGap(all) <= 12 + 1e-6);
+        assertTrue(minGap(all) >= MIN - 1e-6);
+        assertTrue(maxInnerTurn(all) < LIMIT);
+    }
 }
