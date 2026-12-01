@@ -21,10 +21,12 @@ public class RotateOptionsPage extends JPanel {
         snap.addActionListener(e -> {
             EditorXML.bRotationSnapEnabled = snap.isSelected();
             ActionBar.refreshAllStates();
+            MapRefresh.request();
         });
         step.addChangeListener(e -> {
             EditorXML.rotationStep = (Integer) step.getValue();
             ActionBar.refreshAllStates();
+            MapRefresh.request();
         });
         add(snap);
         add(step, "w 60!");

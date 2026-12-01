@@ -41,6 +41,7 @@ public class SelectOptionsPage extends JPanel {
     private static void setRectangle(boolean on, Runnable shapeChanged) {
         MultiSelectManager.setUseRectangularSelection(on);
         EditorXML.bUseRectangularSelection = on;
+        MapRefresh.request();
         shapeChanged.run();
     }
 

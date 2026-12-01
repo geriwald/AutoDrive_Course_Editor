@@ -162,6 +162,10 @@ public class MapPanel extends JLayeredPane {
         addMouseMotionListener(dragLabelHider);
         addMouseWheelListener(mouseListener);
 
+        // every Tool panel setting change, pending paths included, repaints the map at once
+        AutoDriveEditor.XMLConfig.ToolSettings.addListener(AutoDriveEditor.GUI.ToolPanel.MapRefresh::request);
+        AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton.addPendingListener(AutoDriveEditor.GUI.ToolPanel.MapRefresh::request);
+
         // Add all keybindings
 
         InputMap iMap = this.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
