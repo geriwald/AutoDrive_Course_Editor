@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+  <circle cx="9" cy="9" r="8.4" fill="#ff00ff"/>
+  <circle cx="9" cy="9" r="8.4" fill="none" stroke="#101010" stroke-opacity="0.55" stroke-width="1.2"/>
+  <g transform="translate(9 9) scale(4.95)" fill="none" stroke="#ffffff" stroke-width="0.293" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="-0.8" y1="0.8" x2="0.8" y2="-0.8"/>
+    <line x1="-0.45" y1="0.45" x2="-0.676" y2="0.224"/>
+    <line x1="0" y1="0" x2="-0.368" y2="-0.368"/>
+    <line x1="0.45" y1="-0.45" x2="0.224" y2="-0.676"/>
+  </g>
+</svg>
