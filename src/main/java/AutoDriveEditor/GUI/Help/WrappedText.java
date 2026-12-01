@@ -86,8 +86,8 @@ public class WrappedText extends JComponent {
         }
     }
 
-    // a key cap is its text plus this padding on each side
-    private static final int CAP_PAD = 4;
+    // a key cap is the SVG cap of KeyIcon, as high as the line minus one pixel above and below
+    private KeyIcon keyIcon(String key) { return KeyIcon.of(key, lineHeight() - 2); }
 
     private Font boldFont() { return getFont().deriveFont(Font.BOLD); }
 
@@ -101,7 +101,7 @@ public class WrappedText extends JComponent {
     private int iconSize() { return lineHeight() - 3; }
 
     private int pieceWidth(Piece p, FontMetrics plain, FontMetrics bold) {
-        if (p.kind == ControlText.Kind.KEY) return bold.stringWidth(p.text) + CAP_PAD * 2;
+        if (p.kind == ControlText.Kind.KEY) return keyIcon(p.text).getIconWidth();
         if (p.kind == ControlText.Kind.MOUSE) return bold.stringWidth(p.text) + 2 + glyphWidth(p.text);
         if (p.kind == ControlText.Kind.ICON) return iconSize();
         return plain.stringWidth(p.text);
@@ -201,19 +201,11 @@ public class WrappedText extends JComponent {
         FontMetrics plain = g2.getFontMetrics(plainFont), bold = g2.getFontMetrics(boldFont);
         Insets in = getInsets();
         int lh = lineHeight();
-        Color border = UIManager.getColor("Component.borderColor");
         for (Piece p : placePieces()) {
             int x = in.left + p.x, top = in.top + p.line * lh;
             int baseline = top + (lh - plain.getHeight()) / 2 + plain.getAscent();
             if (p.kind == ControlText.Kind.KEY) {
-                int w = bold.stringWidth(p.text) + CAP_PAD * 2;
-                g2.setColor(ControlText.keyBackground());
-                g2.fillRoundRect(x, top + 1, w, lh - 2, 6, 6);
-                g2.setColor(border != null ? border : Color.GRAY);
-                g2.drawRoundRect(x, top + 1, w - 1, lh - 3, 6, 6);
-                g2.setFont(boldFont);
-                g2.setColor(getForeground());
-                g2.drawString(p.text, x + CAP_PAD, baseline);
+                keyIcon(p.text).paintIcon(this, g2, x, top + 1);
             } else if (p.kind == ControlText.Kind.MOUSE) {
                 g2.setFont(boldFont);
                 g2.setColor(ControlText.mouseColour());
