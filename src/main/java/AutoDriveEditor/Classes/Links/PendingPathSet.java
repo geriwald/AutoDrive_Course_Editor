@@ -155,11 +155,12 @@ public final class PendingPathSet {
         if (links.isEmpty()) return null;
         List<Plan> plans = plan(settings, terrain);
         LinkEdit.Builder edit = new LinkEdit.Builder();
+        Map<String, TreeMap<Double, MapNode>> inserted = new HashMap<>();
         for (int k = 0; k < links.size(); k++) {
             PendingPath link = links.get(k);
             Plan plan = plans.get(k);
-            MapNode start = resolve(link.getStart(), edit, settings, terrain);
-            MapNode end = resolve(link.getEnd(), edit, settings, terrain);
+            MapNode start = resolve(link.getStart(), edit, settings, terrain, inserted);
+            MapNode end = resolve(link.getEnd(), edit, settings, terrain, inserted);
             List<MapNode> chain = new ArrayList<>();
             chain.add(start);
             for (int i = 0; i < plan.points.size(); i++) {
@@ -178,7 +179,7 @@ public final class PendingPathSet {
             }
         }
         if (markerEnd != null) {
-            MapNode node = resolve(markerEnd, edit, settings, terrain);
+            MapNode node = resolve(markerEnd, edit, settings, terrain, inserted);
             if (!node.hasMapMarker()) edit.marker(node, markerName, markerGroup);
             markerEnd = null;
         }
@@ -272,15 +273,26 @@ public final class PendingPathSet {
         }
     }
 
-    // an existing node, or the node made for a new end (once, even when two links share the end)
-    private static MapNode resolve(LinkEnd end, LinkEdit.Builder edit, Settings settings, Terrain terrain) {
+    // an existing node, or the node made for a new end (once, even when two links share the end).
+    // Several new ends on one existing link are inserted in their order along it: each splits the
+    // piece of the link that is left between the nodes inserted before it (inserted: per link,
+    // the nodes put on it so far by their fraction from its lower-id node)
+    private static MapNode resolve(LinkEnd end, LinkEdit.Builder edit, Settings settings, Terrain terrain,
+                                   Map<String, TreeMap<Double, MapNode>> inserted) {
         if (!end.isNew()) return end.getNode();
         if (end.created != null) return end.created;
         ConnectionSplitter.Hit hit = end.getLink();
         if (hit != null) {
-            edit.touch(hit.start).touch(hit.end);
+            boolean startLow = hit.start.id <= hit.end.id;
+            MapNode low = startLow ? hit.start : hit.end, high = startLow ? hit.end : hit.start;
+            double t = startLow ? hit.t : 1 - hit.t;
+            TreeMap<Double, MapNode> onLink = inserted.computeIfAbsent(low.id + ":" + high.id, k -> new TreeMap<>());
+            Map.Entry<Double, MapNode> lower = onLink.lowerEntry(t), higher = onLink.higherEntry(t);
+            MapNode left = lower != null ? lower.getValue() : low, right = higher != null ? higher.getValue() : high;
+            edit.touch(left).touch(right);
             MapNode n = edit.newNode(hit.x, hit.y(), hit.z, end.flagOr(settings.nodeFlag));
-            ConnectionSplitter.split(hit.start, hit.end, n);
+            ConnectionSplitter.split(left, right, n);
+            onLink.put(t, n);
             end.created = n;
         } else {
             end.created = edit.newNode(end.getX(), terrain.heightAt(end.getX(), end.getZ()), end.getZ(), end.flagOr(settings.nodeFlag));

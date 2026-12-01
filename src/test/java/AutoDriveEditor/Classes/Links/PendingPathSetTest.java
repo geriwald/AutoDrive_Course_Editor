@@ -341,4 +341,22 @@ public class PendingPathSetTest {
         set.apply(settings(LinkType.ONE_WAY, NODE_FLAG_REGULAR, 50), FLAT);
         assertEquals("Home", a.getMarkerName());
     }
+
+    @Test
+    public void twoNewEndsOnOneLinkAreBothInsertedInTheirOrderAlongIt() {
+        for (boolean nearFirst : new boolean[]{true, false}) {
+            setUp();
+            LinkKinds.set(a, b, LinkType.ONE_WAY); // a (0,0) -> b (30,0)
+            LinkEnd near = LinkEnd.onLink(ConnectionSplitter.hitAt(a, b, 1 / 3.0)), far = LinkEnd.onLink(ConnectionSplitter.hitAt(b, a, 1 / 3.0));
+            PendingPath p1 = new PendingPath(LinkEnd.at(c), near), p2 = new PendingPath(LinkEnd.at(c), far);
+            set.add(nearFirst ? p1 : p2);
+            set.add(nearFirst ? p2 : p1);
+            set.apply(settings(LinkType.ONE_WAY, NODE_FLAG_REGULAR, 100), FLAT);
+            List<MapNode> road = chain(a, b, LinkType.ONE_WAY);
+            assertEquals(4, road.size());
+            assertEquals(10, road.get(1).x, 1e-9);
+            assertEquals(20, road.get(2).x, 1e-9);
+            assertFalse(a.outgoing.contains(b));
+        }
+    }
 }
