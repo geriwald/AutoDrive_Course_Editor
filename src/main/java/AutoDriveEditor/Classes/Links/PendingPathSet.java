@@ -12,14 +12,14 @@ import java.util.*;
  * The links the Link tool has drawn but not written yet. Apply writes them all, as one undo
  * step, with the Tool panel's settings of that moment; Cancel drops them and creates nothing.
  */
-public final class PendingLinkSet {
+public final class PendingPathSet {
 
     /** The terrain height at a world position, for new nodes off the network. */
     public interface Terrain {
         double heightAt(double x, double z);
     }
 
-    /** The shared settings every pending link is written with. */
+    /** The shared settings every pending path is written with. */
     public static final class Settings {
         public final LinkType type;
         public final int nodeFlag;
@@ -32,37 +32,37 @@ public final class PendingLinkSet {
         }
     }
 
-    private final List<PendingLink> links = new ArrayList<>();
+    private final List<PendingPath> links = new ArrayList<>();
     private boolean curves;
     private int controlPoints = 1;
 
-    /** Adds a link with the set's shape; a pending link between the same two nodes is replaced by it. */
-    public void add(PendingLink link) {
+    /** Adds a link with the set's shape; a pending path between the same two nodes is replaced by it. */
+    public void add(PendingPath link) {
         links.removeIf(link::samePair);
         if (curves) link.makeCurve(controlPoints);
         links.add(link);
     }
 
-    /** The shared shape: every pending link, and every link added later, is a curve or straight. */
+    /** The shared shape: every pending path, and every link added later, is a curve or straight. */
     public void setCurves(boolean curved, int controlPointCount) {
         curves = curved;
         controlPoints = controlPointCount;
-        for (PendingLink link : links) {
+        for (PendingPath link : links) {
             if (curved) link.makeCurve(controlPointCount); else link.makeStraight();
         }
     }
 
     public void setControlPoints(int count) {
         controlPoints = count;
-        for (PendingLink link : links) link.setControlPoints(count);
+        for (PendingPath link : links) link.setControlPoints(count);
     }
 
-    /** Reverses every pending link. */
+    /** Reverses every pending path. */
     public void reverseAll() {
-        for (PendingLink link : links) link.reverse();
+        for (PendingPath link : links) link.reverse();
     }
 
-    public List<PendingLink> getLinks() { return Collections.unmodifiableList(links); }
+    public List<PendingPath> getLinks() { return Collections.unmodifiableList(links); }
 
     public int size() { return links.size(); }
 
@@ -70,9 +70,9 @@ public final class PendingLinkSet {
 
     public void cancel() { links.clear(); }
 
-    /** The new end of a pending link within the distance of the world point, or null; a new link may start there. */
+    /** The new end of a pending path within the distance of the world point, or null; a new link may start there. */
     public LinkEnd newEndNear(double x, double z, double distance) {
-        for (PendingLink link : links) {
+        for (PendingPath link : links) {
             for (LinkEnd end : new LinkEnd[]{link.getStart(), link.getEnd()}) {
                 if (end.isNew() && Math.hypot(end.getX() - x, end.getZ() - z) <= distance) return end;
             }
@@ -81,13 +81,13 @@ public final class PendingLinkSet {
     }
 
     /**
-     * Writes every pending link and empties the set.
+     * Writes every pending path and empties the set.
      * @return the undo step, or null when nothing was pending
      */
     public LinkEdit apply(Settings settings, Terrain terrain) {
         if (links.isEmpty()) return null;
         LinkEdit.Builder edit = new LinkEdit.Builder();
-        for (PendingLink link : links) {
+        for (PendingPath link : links) {
             MapNode start = resolve(link.getStart(), edit, settings, terrain);
             MapNode end = resolve(link.getEnd(), edit, settings, terrain);
             List<Point2D> points = link.intermediates(settings.spacing);
@@ -103,7 +103,7 @@ public final class PendingLinkSet {
                 LinkKinds.set(chain.get(i), chain.get(i + 1), settings.type);
             }
         }
-        for (PendingLink link : links) {
+        for (PendingPath link : links) {
             link.getStart().created = null;
             link.getEnd().created = null;
         }

@@ -12,14 +12,14 @@ import java.util.List;
  * end, or a Bézier curve. Switching a curve back to straight keeps its handles, so switching to
  * curve again in the same edit puts them back.
  */
-public final class PendingLink {
+public final class PendingPath {
 
     private LinkEnd start;
     private LinkEnd end;
     private BezierCurve curve;
     private List<Point2D[]> savedHandles;
 
-    public PendingLink(LinkEnd start, LinkEnd end) {
+    public PendingPath(LinkEnd start, LinkEnd end) {
         this.start = start;
         this.end = end;
     }
@@ -34,7 +34,7 @@ public final class PendingLink {
     public BezierCurve getCurve() { return curve; }
 
     /** True when both links join the same two nodes, in either direction. */
-    public boolean samePair(PendingLink other) {
+    public boolean samePair(PendingPath other) {
         return (start.sameAs(other.start) && end.sameAs(other.end)) || (start.sameAs(other.end) && end.sameAs(other.start));
     }
 

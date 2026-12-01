@@ -6,8 +6,8 @@ import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.Links.LinkEdit;
 import AutoDriveEditor.Classes.Links.LinkEnd;
 import AutoDriveEditor.Classes.Links.LinkRetype;
-import AutoDriveEditor.Classes.Links.PendingLink;
-import AutoDriveEditor.Classes.Links.PendingLinkSet;
+import AutoDriveEditor.Classes.Links.PendingPath;
+import AutoDriveEditor.Classes.Links.PendingPathSet;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.ArrowHead;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton;
@@ -49,18 +49,18 @@ import static AutoDriveEditor.XMLConfig.EditorXML.*;
  * The Link tool (replaces One-way, Two-way, Reverse and Cycle type). Idle, a click on a node or
  * on the map starts a link, a click on a link or an area gives existing links the Tool panel's
  * type. Once its end is placed (a node, a new node at the pointer, or a new node on a link) a
- * link is pending: nothing is written until Apply (Enter), which writes every pending link as one
- * undo step; Cancel (Esc) drops them. Right click drops the link being drawn and never the
+ * link is pending: nothing is written until Apply (Enter), which writes every pending path as one
+ * undo step; Cancel (Esc) drops them. Right click drops the path being drawn and never the
  * pending ones.
  */
 public class LinkButton extends ConnectionSelectBaseButton {
 
     private static LinkButton instance;
-    private static final PendingLinkSet pending = new PendingLinkSet();
+    private static final PendingPathSet pending = new PendingPathSet();
     private static final List<Runnable> pendingListeners = new CopyOnWriteArrayList<>();
-    // the start of the link being drawn, null when none is
+    // the start of the path being drawn, null when none is
     private static LinkEnd drawStart;
-    // where the end of the link being drawn would go now, for the preview
+    // where the end of the path being drawn would go now, for the preview
     private static LinkEnd pointerEnd;
 
     private final ScaleAnimIcon icon;
@@ -72,7 +72,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
         // one fixed icon: a toolbar icon never follows the tool's settings (spec 3.1);
         // the tooltip names the type a link gets
         ToolSettings.addListener(() -> SwingUtilities.invokeLater(this::updateTooltip));
-        // the shape is shared by every pending link
+        // the shape is shared by every pending path
         ToolSettings.addListener(LinkButton::followShape);
         followShape();
         // while links are pending, undo would change the network under them: Apply or Cancel first
@@ -89,7 +89,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
 
     private static int curvedCount() {
         int n = 0;
-        for (PendingLink link : pending.getLinks()) if (link.isCurve()) n++;
+        for (PendingPath link : pending.getLinks()) if (link.isCurve()) n++;
         return n;
     }
 
@@ -100,17 +100,17 @@ public class LinkButton extends ConnectionSelectBaseButton {
         pendingChanged();
     }
 
-    /** Reverses every pending link (Reverse direction of the Tool panel). */
+    /** Reverses every pending path (Reverse direction of the Tool panel). */
     public static void reversePending() {
         pending.reverseAll();
         pendingChanged();
     }
 
-    public static List<PendingLink> pendingLinks() { return pending.getLinks(); }
+    public static List<PendingPath> pendingPaths() { return pending.getLinks(); }
 
     public static final String STATE_IDLE = "idle", STATE_DRAWING = "drawing", STATE_PENDING = "pending";
 
-    /** The Controls state: a link being drawn wins over pending links. */
+    /** The Controls state: a path being drawn wins over pending paths. */
     public static String controlState(boolean drawing, boolean pending) {
         return drawing ? STATE_DRAWING : pending ? STATE_PENDING : STATE_IDLE;
     }
@@ -134,7 +134,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
                         "controls_link_right_click", "controls_link_esc")
                 .state(STATE_PENDING, "controls_link_click", "controls_link_drag", "controls_link_ctrl_wheel",
                         "controls_link_key_l", "controls_link_key_b", "controls_link_enter", "controls_link_esc", move)
-                .stateFrom(() -> controlState(isDrawing(), hasPendingLinks()))
+                .stateFrom(() -> controlState(isDrawing(), hasPendingPaths()))
                 .build();
     }
 
@@ -156,9 +156,9 @@ public class LinkButton extends ConnectionSelectBaseButton {
      * point dragger moves it with either button, like any curve handle.
      */
     public static Object[] pendingHandleAt(int x, int y) {
-        List<PendingLink> links = pending.getLinks();
+        List<PendingPath> links = pending.getLinks();
         for (int i = links.size() - 1; i >= 0; i--) {
-            PendingLink link = links.get(i);
+            PendingPath link = links.get(i);
             if (!link.isCurve()) continue;
             MapNode node = link.getCurve().getControlPointAtScreenPosition(x, y);
             if (node != null) return new Object[]{link.getCurve(), node};
@@ -197,7 +197,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
         registerShortcut(this, key, action, getMapPanel());
     }
 
-    /** The Apply curve key: applies the pending links while this tool is on. */
+    /** The Apply curve key: applies the pending paths while this tool is on. */
     public static void applyKey() {
         if (instance == null || buttonManager == null || buttonManager.getCurrentButton() != instance) return;
         if (!pending.isEmpty()) applyPending();
@@ -211,10 +211,10 @@ public class LinkButton extends ConnectionSelectBaseButton {
 
     public static int pendingCount() { return pending.size(); }
 
-    public static boolean hasPendingLinks() { return !pending.isEmpty(); }
+    public static boolean hasPendingPaths() { return !pending.isEmpty(); }
 
-    /** A link being drawn or links pending: a right click has something to keep the tool for. */
-    public static boolean hasWorkInProgress() { return isDrawing() || hasPendingLinks(); }
+    /** A path being drawn or paths pending: a right click has something to keep the tool for. */
+    public static boolean hasWorkInProgress() { return isDrawing() || hasPendingPaths(); }
 
     public static void addPendingListener(Runnable listener) { pendingListeners.add(listener); }
 
@@ -225,10 +225,10 @@ public class LinkButton extends ConnectionSelectBaseButton {
         if (editorSplitPane != null) getMapPanel().repaint();
     }
 
-    /** Writes every pending link, with the Tool panel's settings, as one undo step. */
+    /** Writes every pending path, with the Tool panel's settings, as one undo step. */
     public static void applyPending() {
         if (pending.isEmpty()) return;
-        PendingLinkSet.Settings settings = new PendingLinkSet.Settings(ToolSettings.getLinkType(),
+        PendingPathSet.Settings settings = new PendingPathSet.Settings(ToolSettings.getLinkType(),
                 ToolSettings.getNodeType().flag(), ToolSettings.getSpacing());
         LinkEdit edit = pending.apply(settings, AutoDriveEditor.GUI.MapPanel::getYValueFromHeightMap);
         changeManager.addChangeable(edit);
@@ -238,7 +238,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
         pendingChanged();
     }
 
-    /** Drops the link being drawn and every pending link; nothing is written. */
+    /** Drops the path being drawn and every pending path; nothing is written. */
     public static void cancelPending() {
         drawStart = null;
         pointerEnd = null;
@@ -247,7 +247,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
     }
 
     /**
-     * Esc: drops the link being drawn, else cancels the pending links.
+     * Esc: drops the path being drawn, else cancels the pending paths.
      * @return true when it had something to do
      */
     public static boolean escape() {
@@ -266,7 +266,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
     private static void dropDrawing() {
         drawStart = null;
         pointerEnd = null;
-        showToolState(getLocaleString("toolbar_link_dropped_infotext"));
+        showToolState(getLocaleString(pending.isEmpty() ? "toolbar_link_dropped_infotext" : "toolbar_link_dropped_kept_infotext"));
         pendingChanged();
     }
 
@@ -352,7 +352,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
                 dropDrawing();
                 return;
             }
-            pending.add(new PendingLink(drawStart, end));
+            pending.add(new PendingPath(drawStart, end));
             // always continuous: the next link starts at this end at once
             drawStart = end;
             pointerEnd = null;
@@ -361,7 +361,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
         }
     }
 
-    // a node, or the new end of a pending link, under the pointer
+    // a node, or the new end of a pending path, under the pointer
     private static LinkEnd existingEndAt(MouseEvent e) {
         MapNode node = AddNodeBaseButton.nodeNear(e.getX(), e.getY());
         if (node != null && node.isMapNode() && node.isSelectable()) return LinkEnd.at(node);
@@ -434,20 +434,20 @@ public class LinkButton extends ConnectionSelectBaseButton {
         }
         g2.setComposite(AlphaComposite.SrcOver.derive(0.6f));
         double spacing = ToolSettings.getSpacing();
-        for (PendingLink link : pending.getLinks()) drawLink(g2, link, spacing);
+        for (PendingPath link : pending.getLinks()) drawLink(g2, link, spacing);
         if (drawStart != null) {
             LinkEnd end = pointerEnd;
             if (end == null) {
                 Point2D world = screenPosToWorldPos(AutoDriveEditor.Listeners.MouseListener.currentMouseX, AutoDriveEditor.Listeners.MouseListener.currentMouseY);
                 end = LinkEnd.newAt(world.getX(), world.getY());
             }
-            if (!end.sameAs(drawStart)) drawLink(g2, new PendingLink(drawStart, end), spacing);
+            if (!end.sameAs(drawStart)) drawLink(g2, new PendingPath(drawStart, end), spacing);
             else drawNewNode(g2, drawStart);
         }
         g2.dispose();
     }
 
-    private static void drawLink(Graphics2D g2, PendingLink link, double spacing) {
+    private static void drawLink(Graphics2D g2, PendingPath link, double spacing) {
         LinkType type = ToolSettings.getLinkType();
         int flag = ToolSettings.getNodeType().flag();
         List<Point2D> chain = new ArrayList<>();
