@@ -167,4 +167,17 @@ public class CheckBadgesTest {
         assertEquals(c.getGreen(), c.getBlue());
         assertTrue(c.getAlpha() < 255);
     }
+
+    @Test
+    public void drawPutsTheDiscAtTheUpperRightOfAnyNode() {
+        // for callers that draw straight away, like the Link tool's preview
+        BufferedImage img = new BufferedImage(80, 80, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        CheckBadges.draw(g, 30, 50, 5.5, CheckBadges.Glyph.SHARP_TURN, CheckStatus.INFO, 1, false);
+        g.dispose();
+        Point2D c = CheckBadges.centre(30, 50, 5.5);
+        // left part of the disc, clear of the V
+        assertTrue(near(CheckBadges.INFO, img.getRGB((int) Math.round(c.getX()) - 6, (int) Math.round(c.getY())), 12));
+        assertEquals("the node itself is not covered", 0, new Color(img.getRGB(30, 50), true).getAlpha());
+    }
 }

@@ -149,12 +149,22 @@ public final class CheckBadges {
     public static BufferedImage image(Badge badge, boolean stale) {
         int count = Math.min(badge.count, 10);
         return IMAGES.computeIfAbsent(badge.glyph + "/" + badge.severity + "/" + count + "/" + stale, k -> {
-            BufferedImage img = draw(badge.glyph, badge.severity, count);
+            BufferedImage img = render(badge.glyph, badge.severity, count);
             return stale ? stale(img) : img;
         });
     }
 
-    private static BufferedImage draw(Glyph glyph, CheckStatus severity, int count) {
+    /**
+     * Draws a badge now, its disc at the upper right of the node at (x, y) of this radius: for
+     * callers that paint straight away rather than through the node renderer's image list.
+     */
+    public static void draw(Graphics2D g, double x, double y, double nodeRadius, Glyph glyph, CheckStatus severity, int count, boolean stale) {
+        BufferedImage img = image(new Badge(glyph, severity, count), stale);
+        Point2D c = centre(x, y, nodeRadius);
+        g.drawImage(img, (int) Math.round(c.getX()) - IMAGE / 2, (int) Math.round(c.getY()) - IMAGE / 2, null);
+    }
+
+    private static BufferedImage render(Glyph glyph, CheckStatus severity, int count) {
         BufferedImage img = new BufferedImage(IMAGE, IMAGE, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
