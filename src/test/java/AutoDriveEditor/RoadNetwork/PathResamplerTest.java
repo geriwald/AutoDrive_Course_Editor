@@ -364,4 +364,28 @@ public class PathResamplerTest {
         assertEquals(before, network);
         for (int i = 0; i + 1 < n.length; i++) assertTrue(n[i].outgoing.contains(n[i + 1]));
     }
+
+    // ---- stability (AC14)
+
+    @Test
+    public void aSecondResampleBarelyMovesAnything() {
+        MapNode[] n = {node(0, 0), node(9, 3), node(15, 11), node(17, 23), node(25, 31), node(40, 33), node(60, 30)};
+        link(LinkType.ONE_WAY, n);
+        ResamplePlan.Span once = planAll().spans.get(0);
+        // the same road built from the first result's nodes
+        network.clear();
+        List<MapNode> again = new ArrayList<>();
+        for (Point2D q : once.chain()) again.add(node(q.getX(), q.getY()));
+        link(LinkType.ONE_WAY, again.toArray(new MapNode[0]));
+        ResamplePlan.Span twice = planAll().spans.get(0);
+        assertTrue(Math.abs(twice.created.size() - once.created.size()) <= 1);
+        List<Point2D> first = once.chain();
+        for (double[] q : twice.created) {
+            double best = Double.MAX_VALUE;
+            for (int i = 0; i + 1 < first.size(); i++) {
+                best = Math.min(best, new java.awt.geom.Line2D.Double(first.get(i), first.get(i + 1)).ptSegDist(q[0], q[2]));
+            }
+            assertTrue("moved " + best, best < 0.1);
+        }
+    }
 }
