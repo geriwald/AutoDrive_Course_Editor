@@ -32,6 +32,8 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
     private MouseEvent heldPanPress;
     private boolean heldPanPressDragged;
     private int swallowClickButton = MouseEvent.NOBUTTON;
+    // game-controls mode: decided on the right press, before the tools cancel their work on the press or release
+    private boolean rightClickBackToSelect;
 
     public MouseListener(MapPanel mapPanel) {
         this.multiSelectManager = new MultiSelectManager();
@@ -49,13 +51,13 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
     @Override
     public void mouseClicked(MouseEvent e) {
         // the click that ends a pan drag is not a click for the tools
+        boolean backToSelect = e.getButton() == MouseEvent.BUTTON3 && rightClickBackToSelect;
+        if (e.getButton() == MouseEvent.BUTTON3) rightClickBackToSelect = false;
         if (e.getButton() == swallowClickButton) {
             swallowClickButton = MouseEvent.NOBUTTON;
             return;
         }
         storeCurrentMousePos(e.getX(), e.getY());
-        // game-controls mode: a right click that has nothing to cancel returns to the Select tool
-        boolean backToSelect = gameControlsManager.rightClickReturnsToSelect(e);
         multiSelectManager.mouseClicked(e);
         widgetManager.mouseClicked(e);
         buttonManager.mouseClicked(e);
@@ -69,6 +71,11 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
     @Override
     public void mousePressed(MouseEvent e) {
         storeCurrentMousePos(e.getX(), e.getY());
+        // game-controls mode: a right click that has nothing to cancel returns to the Select tool.
+        // The tools cancel a line or a selection on the press or the release, so the state is read now.
+        if (e.getButton() == MouseEvent.BUTTON3 && !controlPointDragger.isCapturing() && !gameControlsManager.isCapturing()) {
+            rightClickBackToSelect = gameControlsManager.rightClickReturnsToSelect(e);
+        }
         // a press on a curve control point drags it, whatever the tool; other presses wait for its release
         if (controlPointDragger.isCapturing() || controlPointDragger.mousePressed(e)) {
             storePreviousMousePos(e.getX(), e.getY());

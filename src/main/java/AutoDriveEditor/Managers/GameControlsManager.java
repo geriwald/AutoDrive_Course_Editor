@@ -130,7 +130,7 @@ public class GameControlsManager extends RenderManager.Drawable {
     }
 
     /**
-     * Call before a right click reaches the tools: they may cancel something with it.
+     * Call on the right press, before the tools see it: they cancel their work on the press or the release.
      *
      * @return true when the click finds nothing to cancel, so the Select tool must take over after it
      */
