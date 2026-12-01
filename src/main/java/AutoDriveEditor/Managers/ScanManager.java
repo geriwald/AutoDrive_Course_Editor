@@ -110,73 +110,40 @@ public class ScanManager {
         return numOverlaps;
     }
 
+    /**
+     * Brings the overlap marks of this node up to date after it was added, moved or restored: it
+     * leaves the nodes it overlapped before (each of them stays marked only while it still
+     * overlaps another node), then takes as partners the nodes now within the overlap distance,
+     * measured in 3D like the network scan and the checks, marking both sides.
+     *
+     * @return the number of nodes this node overlaps now
+     */
     public static int checkAreaForNodeOverlap(MapNode node) {
-
+        if (RoadMap.networkNodesList == null) return 0;
+        double distance = overlapScanDistance;
+        double d2 = distance * distance;
+        for (MapNode n : RoadMap.networkNodesList) {
+            // a former partner may list this node without being listed by it
+            if (n != node && n.getWarningNodes().remove(node) && n.getWarningNodes().isEmpty()) n.clearWarningNodes();
+        }
+        node.clearWarningNodes();
         int result = 0;
-
-        if (roadMap != null) {
-            double searchDistance = overlapScanDistance;
-            double searchAreaHalf = searchDistance / 2;
-
-            double worldStartX = node.x - searchAreaHalf;
-            double worldStartY = node.y - searchAreaHalf;
-            double worldStartZ = node.z - searchAreaHalf;
-
-            double areaX = (node.x + searchAreaHalf) - worldStartX;
-            double areaY = (node.y + searchAreaHalf) - worldStartY;
-            double areaZ = (node.z + searchAreaHalf) - worldStartZ;
-
-            node.clearWarningNodes();
-
-            for (MapNode mapNode : RoadMap.networkNodesList) {
-                if (mapNode != node) {
-                    if (worldStartX < mapNode.x + searchDistance && (worldStartX + areaX) > mapNode.x - searchDistance &&
-                            worldStartY < mapNode.y + searchDistance && (worldStartY + areaY) > mapNode.y - searchDistance &&
-                            worldStartZ < mapNode.z + searchDistance && (worldStartZ + areaZ) > mapNode.z - searchDistance) {
-
-                        result += 1;
-
-                        if (!mapNode.getWarningNodes().contains(node)) {
-                            mapNode.getWarningNodes().add(node);
-                            mapNode.setHasWarning(true, NODE_WARNING_OVERLAP);
-                        }
-                        if (!node.getWarningNodes().contains(mapNode)) {
-                            node.getWarningNodes().add(mapNode);
-                            node.setHasWarning(true, NODE_WARNING_OVERLAP);
-                        }
-                    }
-                }
-            }
+        for (MapNode other : RoadMap.networkNodesList) {
+            if (other == node) continue;
+            double dx = node.x - other.x, dy = node.y - other.y, dz = node.z - other.z;
+            if (dx * dx + dy * dy + dz * dz > d2) continue;
+            result++;
+            node.getWarningNodes().add(other);
+            node.setHasWarning(true, NODE_WARNING_OVERLAP);
+            if (!other.getWarningNodes().contains(node)) other.getWarningNodes().add(node);
+            other.setHasWarning(true, NODE_WARNING_OVERLAP);
         }
         return result;
     }
 
-    //
-    //  TODO:
-    //   Replace this with a more efficient method, looping over a large number of nodes
-    //   for overlap is horribly inefficient, and will cause enormous amounts of lag
-    //   in the editor. Use the KDTree3D class to do this more efficiently?
-
+    /** Same as {@link #checkAreaForNodeOverlap}, for the callers that move nodes step by step. */
     public static void checkNodeOverlap(MapNode node) {
-        if (node.hasWarning()) {
-            for (MapNode warningNode : node.getWarningNodes()) {
-                checkAreaForNodeOverlap(warningNode);
-            }
-        }
-        if (checkAreaForNodeOverlap(node) == 0 ) {
-            for (MapNode mapNode : node.getWarningNodes()) {
-                mapNode.getWarningNodes().remove(node);
-                if (!mapNode.getWarningNodes().isEmpty()) {
-                    mapNode.setHasWarning(true, NODE_WARNING_OVERLAP);
-                } else {
-                    mapNode.clearWarningNodes();
-                }
-            }
-
-            node.clearWarningNodes();
-            node.getWarningNodes().clear();
-            getMapPanel().repaint();
-        }
+        checkAreaForNodeOverlap(node);
     }
 
     @SuppressWarnings("LoggingSimilarMessage")
