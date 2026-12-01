@@ -2,16 +2,19 @@ package AutoDriveEditor.GUI.Labels;
 
 import AutoDriveEditor.GUI.Checks.CheckBadges;
 import AutoDriveEditor.GUI.Checks.CheckStatus;
+import AutoDriveEditor.GUI.Checks.ChecksRunner;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer.HoverRow;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer.Segment;
 import AutoDriveEditor.GUI.ToolPanel.CardGlyphs;
 import AutoDriveEditor.GUI.ToolPanel.OptionCard;
+import AutoDriveEditor.RoadNetwork.LinkType;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 
@@ -82,6 +85,37 @@ public final class HoverCards {
         }
         rows.addAll(findingRows(all, text));
         return rows;
+    }
+
+    /**
+     * The card of a link, whichever half of it was picked: its type with the option card's link
+     * icon, its ends in the way it is driven, its length, the slowest of its ends when a turn
+     * slows AutoDrive down there, and what the checks would say about it.
+     */
+    public static List<HoverRow> linkRows(MapNode a, MapNode b, Function<String, String> text) {
+        LinkFacts link = LinkFacts.of(a, b);
+        List<HoverRow> rows = new ArrayList<>();
+        String name = text.apply(link.typeKey()) + (link.secondary ? text.apply("hover_link_secondary") : "");
+        rows.add(new HoverRow(true, null, link.type == null ? null : glyph(CardGlyphs.link(link.type)), Segment.strong(name)));
+        String ends = String.format(text.apply(link.type == LinkType.TWO_WAY ? "hover_link_ends_both" : "hover_link_ends"), link.from.id, link.to.id);
+        rows.add(new HoverRow(false, null, MapLabelRenderer.hoverSegments(ends, false)));
+        rows.add(new HoverRow(false, null, MapLabelRenderer.hoverSegments(String.format(Locale.ROOT, text.apply("hover_link_length"), link.length), false)));
+        if (link.slowestEndKmh < Double.POSITIVE_INFINITY) {
+            rows.add(new HoverRow(false, null, MapLabelRenderer.hoverSegments(String.format(text.apply("hover_link_slowest_end"), whole(link.slowestEndKmh)), false)));
+        }
+        if (link.reversing) rows.add(new HoverRow(false, null, MapLabelRenderer.hoverSegments(text.apply("hover_link_backwards"), false)));
+        List<Finding> findings = new ArrayList<>();
+        if (link.repeated) findings.add(new Finding(CheckBadges.Glyph.LINKS, CheckStatus.WARNING, "finding_link_repeated"));
+        else if (link.orphan) findings.add(new Finding(CheckBadges.Glyph.LINKS, CheckStatus.WARNING, "finding_link_orphan"));
+        if (link.length > ChecksRunner.LONG_SEGMENT_METRES) {
+            findings.add(new Finding(CheckBadges.Glyph.LONG_LINK, CheckStatus.INFO, "finding_long_link", whole(link.length)));
+        }
+        rows.addAll(findingRows(findings, text));
+        return rows;
+    }
+
+    private static String whole(double v) {
+        return String.format(Locale.ROOT, "%.0f", v);
     }
 
     /** An option card glyph as a row icon: its 32 x 20 box scaled to the text height. */

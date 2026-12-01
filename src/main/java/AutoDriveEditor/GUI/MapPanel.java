@@ -146,6 +146,8 @@ public class MapPanel extends JLayeredPane {
     public MapNode hoveredNode = null;
     // the link under the pointer when no node is (read by the render threads)
     public volatile HoverHighlight.HoveredLink hoveredLink = null;
+    // where the pointer was when the link under it was first hovered: the link's hover box goes beside it
+    private volatile int hoverPointerX, hoverPointerY;
     public static boolean isDraggingMap = false;
     private static int panDragButton = MouseEvent.NOBUTTON;
     public static boolean bIsShiftPressed;
@@ -448,6 +450,11 @@ public class MapPanel extends JLayeredPane {
 
     private void drawNodeInfo(Graphics2D g2) {
         if (hoverBoxHidden()) return;
+        HoverHighlight.HoveredLink link = hoveredLink;
+        if (hoveredNode == null && link != null) {
+            drawLinkInfo(g2, link);
+            return;
+        }
         ArrayList<NodeHoverTextList> infoList = new ArrayList<>();
         java.util.List<HoverRow> cardRows = java.util.Collections.emptyList();
 
@@ -556,6 +563,21 @@ public class MapPanel extends JLayeredPane {
             }
         }
     }
+
+    // the box of the hovered link, beside the pointer
+    private void drawLinkInfo(Graphics2D g2, HoverHighlight.HoveredLink link) {
+        java.util.List<HoverRow> rows = AutoDriveEditor.GUI.Labels.HoverCards.linkRows(link.a, link.b, AutoDriveEditor.Locale.LocaleManager::getLocaleString);
+        Graphics2D gLabel = MapLabelRenderer.labelGraphics(g2);
+        ArrayList<Rectangle2D> labels = new ArrayList<>();
+        for (MarkerHit<MapNode> hit : NodeDrawThread.getMarkerHits()) {
+            if (hit.getLabel() != null) labels.add(hit.getLabel());
+        }
+        MapLabelRenderer.drawHoverBox(gLabel, rows, hoverPointerX, hoverPointerY, LINK_BOX_CLEARANCE, getWidth(), getHeight(), labels);
+        gLabel.dispose();
+    }
+
+    // half the room kept clear around the pointer for the link box, like a node's half size
+    private static final double LINK_BOX_CLEARANCE = 8;
 
     private void getResizedMap(Graphics2D g2) throws RasterFormatException {
         if (pdaImage != null) {
@@ -895,6 +917,9 @@ public class MapPanel extends JLayeredPane {
             Point2D world = screenPosToWorldPos(mousePosX, mousePosY);
             HoverHighlight.HoveredLink cursorLink = HoverHighlight.linkUnderPointer(cursorPosNode, roadMap != null ? networkNodesList : null, world.getX(), world.getY());
             if (cursorPosNode != hoveredNode || !Objects.equals(cursorLink, hoveredLink)) {
+                // the link box stays where the link was first hovered: no repaint for each move along it
+                hoverPointerX = mousePosX;
+                hoverPointerY = mousePosY;
                 hoveredNode = cursorPosNode;
                 hoveredLink = cursorLink;
                 this.repaint();
