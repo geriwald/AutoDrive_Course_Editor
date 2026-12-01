@@ -106,6 +106,32 @@ public class ToolTooltipsTest {
     }
 
     @Test
+    public void menuAcceleratorsShowAsTheShortcut() {
+        SharedToolbar.get();
+        // other tests swap these menu items for plain stubs: build the real ones again
+        new AutoDriveEditor.GUI.Menus.EditMenu.UndoMenu();
+        new AutoDriveEditor.GUI.Menus.EditMenu.RedoMenu();
+        for (BaseButton b : ActionBar.barButtons()) b.updateTooltip();
+        Map<String, JMenuItem> items = new HashMap<>();
+        items.put("UndoButton", AutoDriveEditor.GUI.Menus.EditMenu.UndoMenu.menu_Undo);
+        items.put("RedoButton", AutoDriveEditor.GUI.Menus.EditMenu.RedoMenu.menu_Redo);
+        for (BaseButton b : ActionBar.barButtons()) {
+            JMenuItem item = items.get(b.getButtonID());
+            if (item == null) continue;
+            KeyStroke k = item.getAccelerator();
+            assertNotNull(b.getButtonID(), k);
+            String expected = AutoDriveEditor.Classes.KeyBinds.Shortcut.keyText(k);
+            assertTrue(b.getButtonID() + ": " + b.rawToolTip(), b.rawToolTip().endsWith("( Shortcut: " + expected + " )"));
+            JToolTip tip = b.getButton().createToolTip();
+            List<LegendSymbols.KeyCaps> caps = all(tip, LegendSymbols.KeyCaps.class);
+            assertEquals(b.getButtonID(), 1, caps.size());
+            assertEquals(b.getButtonID(), Arrays.asList(expected.split("\\s+\\+\\s+")), caps.get(0).keys());
+            items.remove(b.getButtonID());
+        }
+        assertTrue("Undo and Redo found: " + items.keySet(), items.isEmpty());
+    }
+
+    @Test
     public void theTooltipDoesNotFollowTheToolSettings() {
         BaseButton link = SharedToolbar.byId("LinkButton");
         LinkType saved = ToolSettings.getLinkType();

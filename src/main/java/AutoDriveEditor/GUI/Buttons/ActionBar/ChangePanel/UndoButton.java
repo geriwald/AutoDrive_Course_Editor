@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.ActionBar.ChangePanel;
 
+import AutoDriveEditor.GUI.Menus.EditMenu.UndoMenu;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
 
@@ -38,4 +39,6 @@ public class UndoButton extends BaseButton {
         changeManager.undo();
     }
 
+    @Override
+    protected javax.swing.JMenuItem toolTipMenuItem() { return UndoMenu.menu_Undo; }
 }

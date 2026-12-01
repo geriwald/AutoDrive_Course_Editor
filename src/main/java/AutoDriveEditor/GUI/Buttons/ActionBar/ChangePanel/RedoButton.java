@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.ActionBar.ChangePanel;
 
+import AutoDriveEditor.GUI.Menus.EditMenu.RedoMenu;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
 
@@ -38,4 +39,6 @@ public class RedoButton extends BaseButton {
         changeManager.redo();
     }
 
+    @Override
+    protected javax.swing.JMenuItem toolTipMenuItem() { return RedoMenu.menu_Redo; }
 }

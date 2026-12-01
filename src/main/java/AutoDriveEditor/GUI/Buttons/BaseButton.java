@@ -303,13 +303,19 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
     /** The shortcut the tooltip shows, null for none. */
     protected ShortcutManager.ShortcutID toolTipShortcut() { return null; }
 
+    /** The menu item whose accelerator is the button's shortcut when it has no keybind of its own; null for none. */
+    protected javax.swing.JMenuItem toolTipMenuItem() { return null; }
+
     /** Another key that does the same as the shortcut, e.g. Backspace for Delete; null for none. */
     protected String toolTipAltKey() { return null; }
 
     private String toolTipShortcutText() {
         ShortcutManager.ShortcutID id = toolTipShortcut();
         Shortcut s = id == null ? null : ShortcutManager.getUserShortcutByID(id);
-        return s == null ? "" : s.getShortcutString();
+        if (s != null) return s.getShortcutString();
+        // a menu accelerator is the shortcut too, read from the menu item itself
+        javax.swing.JMenuItem item = toolTipMenuItem();
+        return item == null ? "" : Shortcut.keyText(item.getAccelerator());
     }
 
     /** The tooltip of a button without a description of its own; buttons with one never use it. */

@@ -86,6 +86,9 @@ public class Shortcut {
     /** @return the Key as shown to the user, empty when there is none */
     public String getPrimaryString() { return keyText(keyCode, modifiers); }
 
+    /** The text of a key stroke as shortcuts write it, e.g. "Ctrl + Z"; a menu accelerator reads the same. */
+    public static String keyText(KeyStroke k) { return k == null ? "" : keyText(k.getKeyCode(), k.getModifiers()); }
+
     private static String keyText(int code, int mods) {
         if (code == 0) return "";
         String m = InputEvent.getModifiersExText(mods);
