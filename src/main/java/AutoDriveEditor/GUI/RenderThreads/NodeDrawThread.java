@@ -140,7 +140,9 @@ public class NodeDrawThread implements Runnable {
                         NodeFindings findings = bShowCheckBadges && nodeSizeScaled >= 2.0 ? ChecksRunner.findingsOf(mapNode) : null;
                         boolean overlapMarked = mapNode.hasWarning() && mapNode.getWarningType() == NODE_WARNING_OVERLAP;
                         boolean minusOne = !mapNode.hasWarning() && mapNode.y == -1;
-                        CheckBadges.Badge badge = CheckBadges.badgeOf(findings, overlapMarked, minusOne);
+                        // the hover box shows the hovered node's findings, so its badge steps aside
+                        boolean inHoverBox = getMapPanel().hoveredNode == mapNode && nodeSizeScaled >= MIN_VISIBLE_NODE_SIZE && !AutoDriveEditor.GUI.MapPanel.hoverBoxHidden();
+                        CheckBadges.Badge badge = CheckBadges.mapBadge(findings, overlapMarked, minusOne, inHoverBox);
                         if (badge != null) {
                             Point2D disc = CheckBadges.centre(nodePos.getX(), nodePos.getY(), nodeSizeScaledHalf);
                             imageDrawArray.add(new ImageDisplayList(CheckBadges.image(badge, ChecksRunner.isStale(mapNode)), (int) Math.round(disc.getX()), (int) Math.round(disc.getY())));
@@ -148,7 +150,6 @@ public class NodeDrawThread implements Runnable {
 
                         boolean hasName = mapNode.hasMapMarker() && mapNode.getMarkerName() != null;
                         // the hover box shows the name of the hovered destination, so its own label goes
-                        boolean inHoverBox = getMapPanel().hoveredNode == mapNode && nodeSizeScaled >= MIN_VISIBLE_NODE_SIZE && !AutoDriveEditor.GUI.MapPanel.hoverBoxHidden();
                         boolean showLabel = hasName && bShowMarkerNames && !inHoverBox && !NodeDragLabelHider.hidesLabelOf(mapNode);
                         boolean showParking = mapNode.isParkDestination() && bShowParkingIcons;
 

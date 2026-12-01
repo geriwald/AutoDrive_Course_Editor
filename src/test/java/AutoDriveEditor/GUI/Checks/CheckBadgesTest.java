@@ -199,4 +199,13 @@ public class CheckBadgesTest {
         assertTrue(near(CheckBadges.INFO, img.getRGB((int) Math.round(c.getX()) - 6, (int) Math.round(c.getY())), 12));
         assertEquals("the node itself is not covered", 0, new Color(img.getRGB(30, 50), true).getAlpha());
     }
+
+    @Test
+    public void theBadgeOfTheNodeInTheHoverBoxStepsAside() {
+        // its findings are in the box, with their icons: the badge would only cover the map
+        NodeFindings f = findings(Check.DEAD_ENDS);
+        assertNotNull(CheckBadges.mapBadge(f, false, false, false));
+        assertNull(CheckBadges.mapBadge(f, false, false, true));
+        assertNull("the overlap mark too", CheckBadges.mapBadge(null, true, false, true));
+    }
 }

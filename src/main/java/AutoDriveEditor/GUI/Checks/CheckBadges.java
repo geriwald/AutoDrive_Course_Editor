@@ -126,6 +126,11 @@ public final class CheckBadges {
         return new Badge(glyph, severity, findings.badgeCount());
     }
 
+    /** The badge the map draws on a node: none while the node's hover box shows, since its findings are in the box. */
+    public static Badge mapBadge(NodeFindings findings, boolean overlapMarked, boolean heightMinusOne, boolean inHoverBox) {
+        return inHoverBox ? null : badgeOf(findings, overlapMarked, heightMinusOne);
+    }
+
     /** Centre of the disc of a node at (x, y) of this radius: at its upper right, just clear of its edge. */
     public static Point2D centre(double x, double y, double nodeRadius) {
         double d = (nodeRadius + DISC / 2.0 + GAP) / Math.sqrt(2);
