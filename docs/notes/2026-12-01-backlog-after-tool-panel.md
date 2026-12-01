@@ -13,6 +13,8 @@ Géraud wants these remarks kept for later; none of them is part of the tool pan
 - The action bar's own dropdowns (grid, snapping).
 - Upstream pull requests: the redesign changes the editor's control model deeply and stays in
   the fork.
+- Merge parallel one-way roads: detect two opposite one-way paths running along the same
+  trajectory (within a few metres) and offer to replace them by one two-way path in one step.
 
 ## QOL tool: Reverse parking (Géraud, 2026-12-01)
 
