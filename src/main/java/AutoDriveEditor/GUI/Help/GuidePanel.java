@@ -30,7 +30,7 @@ public class GuidePanel extends JPanel implements Scrollable {
     private ControlsTable controlsTable;
 
     public GuidePanel() {
-        super(new MigLayout("wrap 1, insets 6 8 8 8, gap 0 5", "[grow, fill]"));
+        super(new MigLayout("wrap 1, insets " + AutoDriveEditor.GUI.View.DockablePanel.CONTENT_INSETS + ", gap 0 5", "[grow, fill]"));
         // follows tool changes, setting changes and rebinds
         new Timer(300, e -> { if (isShowing()) refresh(false); }).start();
     }

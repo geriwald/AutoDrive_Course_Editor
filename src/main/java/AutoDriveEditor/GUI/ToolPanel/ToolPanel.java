@@ -41,7 +41,7 @@ public class ToolPanel extends JPanel implements Scrollable {
     private Consumer<String> controlHandler = HelpPanels::showControl;
 
     public ToolPanel() {
-        super(new MigLayout("wrap 1, insets 6 8 8 8, gap 0 6, hidemode 3", "[grow, fill]"));
+        super(new MigLayout("wrap 1, insets " + AutoDriveEditor.GUI.View.DockablePanel.CONTENT_INSETS + ", gap 0 6, hidemode 3", "[grow, fill]"));
         stateLine.setVisible(false);
         gesturesBar.setOpaque(false);
         // the tool name is 1.2 times the text, as the Help panel's title
