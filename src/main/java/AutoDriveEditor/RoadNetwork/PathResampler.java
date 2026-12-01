@@ -47,9 +47,17 @@ public final class PathResampler {
      * {@code maxTurnDegrees} (the Target speed setting, see {@link AutoDriveEditor.Classes.Util_Classes.TargetSpeed}).
      */
     public static ResamplePlan plan(Collection<MapNode> network, Collection<MapNode> selection, double maxSpacing, Terrain terrain, double maxTurnDegrees) {
+        return plan(new PathWalk(network), selection, maxSpacing, terrain, maxTurnDegrees);
+    }
+
+    /**
+     * As {@link #plan(Collection, Collection, double, Terrain, double)}, with the network's walk
+     * built once by the caller: the Deform tool plans at every drag event while only positions
+     * change, never links.
+     */
+    public static ResamplePlan plan(PathWalk walk, Collection<MapNode> selection, double maxSpacing, Terrain terrain, double maxTurnDegrees) {
         Set<MapNode> selected = Collections.newSetFromMap(new IdentityHashMap<>());
         selected.addAll(selection);
-        PathWalk walk = new PathWalk(network);
         Set<MapNode> walked = Collections.newSetFromMap(new IdentityHashMap<>());
         Set<MapNode> used = Collections.newSetFromMap(new IdentityHashMap<>());
         List<ResamplePlan.Span> spans = new ArrayList<>();

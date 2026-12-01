@@ -400,4 +400,25 @@ public class PathResamplerTest {
             assertTrue("moved " + best, best < 0.1);
         }
     }
+
+    // ---- a walk built once (the Deform tool's live preview)
+
+    @Test
+    public void aPrebuiltWalkGivesTheSamePlan() {
+        MapNode[] n = arc(40, 9, 10);
+        link(LinkType.TWO_WAY, n);
+        MapNode side = node(n[4].x + 10, n[4].z);
+        link(LinkType.TWO_WAY, n[4], side);
+        ResamplePlan fresh = PathResampler.plan(network, network, MAX, null, 10);
+        ResamplePlan reused = PathResampler.plan(new PathWalk(network), network, MAX, null, 10);
+        assertEquals(fresh.spans.size(), reused.spans.size());
+        for (int i = 0; i < fresh.spans.size(); i++) {
+            ResamplePlan.Span a = fresh.spans.get(i), b = reused.spans.get(i);
+            assertSame(a.first, b.first);
+            assertSame(a.last, b.last);
+            assertEquals(a.removed, b.removed);
+            assertEquals(a.created.size(), b.created.size());
+            for (int k = 0; k < a.created.size(); k++) assertArrayEquals(a.created.get(k), b.created.get(k), 0);
+        }
+    }
 }
