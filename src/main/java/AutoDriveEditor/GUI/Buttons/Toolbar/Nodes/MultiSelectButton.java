@@ -33,26 +33,16 @@ public class MultiSelectButton extends BaseButton {
     @Override
     public Boolean usePanelEdgeScrolling() { return true; }
 
-    private final ScaleAnimIcon icon;
-
     public MultiSelectButton(JPanel panel) {
-        icon = createScaleAnimIcon(SELECTION_ICON, false);
+        // one fixed icon: a toolbar icon never follows the tool's settings (spec 3.1)
+        ScaleAnimIcon icon = createScaleAnimIcon(SELECTION_ICON, false);
         button = createAnimToggleButton(icon, panel, null, null, false, false, this);
         // the shape is chosen in the Tool panel; the saved choice applies at once
         setUseRectangularSelection(AutoDriveEditor.XMLConfig.EditorXML.bUseRectangularSelection);
-        showShape();
-    }
-
-    // the icon shows the selection shape
-    private void showShape() {
-        com.formdev.flatlaf.extras.FlatSVGIcon svg = getSVGIcon(useFreeformSelection ? SELECTION_FREEFORM_ICON : SELECTION_ICON);
-        if (svg != null) icon.setIcon(svg);
-        updateTooltip();
-        button.repaint();
     }
 
     @Override
-    public JComponent createToolOptions() { return new AutoDriveEditor.GUI.ToolPanel.SelectOptionsPage(this::showShape); }
+    public JComponent createToolOptions() { return new AutoDriveEditor.GUI.ToolPanel.SelectOptionsPage(() -> {}); }
 
     @Override
     public void mousePressed(MouseEvent e) {

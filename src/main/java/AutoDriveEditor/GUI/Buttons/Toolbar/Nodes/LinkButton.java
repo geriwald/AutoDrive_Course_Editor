@@ -64,8 +64,9 @@ public class LinkButton extends ConnectionSelectBaseButton {
         icon = createScaleAnimIcon(BUTTON_ADD_NORMAL_CONNECTION_ICON, false);
         button = createAnimToggleButton(icon, panel, null, null, false, false, this);
         instance = this;
-        // the icon shows the type a link gets, whichever panel or key changed it
-        ToolSettings.addListener(() -> SwingUtilities.invokeLater(this::showType));
+        // one fixed icon: a toolbar icon never follows the tool's settings (spec 3.1);
+        // the tooltip names the type a link gets
+        ToolSettings.addListener(() -> SwingUtilities.invokeLater(this::updateTooltip));
         // the shape is shared by every pending link
         ToolSettings.addListener(LinkButton::followShape);
         followShape();
@@ -101,21 +102,6 @@ public class LinkButton extends ConnectionSelectBaseButton {
     }
 
     public static List<PendingLink> pendingLinks() { return pending.getLinks(); }
-
-    private void showType() {
-        String name;
-        boolean curve = ToolSettings.getShape() == ToolSettings.Shape.CURVE;
-        switch (ToolSettings.getLinkType()) {
-            case TWO_WAY: name = curve ? BUTTON_ADD_DUAL_CURVE_ICON : BUTTON_ADD_DUAL_CONNECTION_ICON; break;
-            case REVERSE:
-            case REVERSE_PLUS_ONE_WAY: name = curve ? BUTTON_ADD_REVERSE_CURVE_ICON : BUTTON_ADD_REVERSE_CONNECTION_ICON; break;
-            default: name = curve ? BUTTON_ADD_REGULAR_CURVE_ICON : BUTTON_ADD_NORMAL_CONNECTION_ICON;
-        }
-        com.formdev.flatlaf.extras.FlatSVGIcon svg = getSVGIcon(name);
-        if (svg != null) icon.setIcon(svg);
-        updateTooltip();
-        button.repaint();
-    }
 
     @Override
     public String getButtonID() { return "LinkButton"; }

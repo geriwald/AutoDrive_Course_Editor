@@ -1,7 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
-import AutoDriveEditor.Classes.UI_Components.JToggleStateButton;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton;
 import AutoDriveEditor.GUI.ToolPanel.NodeTypeChooser;
@@ -38,26 +37,12 @@ import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
  */
 public class NodeButton extends AddNodeBaseButton {
 
-    private static final String MAIN_STATE = "Main";
-    private static final String SECONDARY_STATE = "Secondary";
-
     public NodeButton(JPanel panel) {
+        // one fixed icon: a toolbar icon never follows the tool's settings (spec 3.1)
         ScaleAnimIcon icon = createScaleAnimIcon(BUTTON_ADD_NODE_REGULAR_ICON, false);
-        JToggleStateButton nodeButton = createAnimToggleStateButton(icon, panel, null, null, false, false, this);
-        nodeButton.addState(BUTTON_ADD_NODE_SUBPRIO_ICON, SECONDARY_STATE, "");
-        nodeButton.addState(BUTTON_ADD_NODE_REGULAR_ICON, MAIN_STATE, "");
-        button = nodeButton;
-        // the icon shows the type a click makes, whichever panel or key changed it
-        ToolSettings.addListener(() -> SwingUtilities.invokeLater(this::showType));
-        showType();
-    }
-
-    private void showType() {
-        JToggleStateButton b = (JToggleStateButton) button;
-        String wanted = ToolSettings.getNodeType() == NodeType.SECONDARY ? SECONDARY_STATE : MAIN_STATE;
-        // the state list names the icon the next switch shows, so the shown one is the other
-        for (int i = 0; i < 3 && wanted.equals(b.getCurrentStateName()); i++) b.nextState();
-        updateTooltip();
+        button = createAnimToggleButton(icon, panel, null, null, false, false, this);
+        // the tooltip names the type a click makes, whichever panel or key changed it
+        ToolSettings.addListener(() -> SwingUtilities.invokeLater(this::updateTooltip));
     }
 
     @Override
