@@ -25,6 +25,8 @@ public class DockablePanel {
     static final String DOCK_LAYOUT = "wrap 1, insets 0 0 0 0, gap 0 4", DOCK_COLUMNS = "[" + DOCK_WIDTH + "!]";
     private static final List<DockablePanel> panels = new ArrayList<>();
     private static JPanel sideDock;
+    // the editor's content pane, or a stand-in under test
+    private static Container dockHost;
 
     private final ViewItem item;
     private final boolean fillsDock;
@@ -139,7 +141,7 @@ public class DockablePanel {
     }
 
     private void place() {
-        if (editor == null) return;
+        if (host() == null) return;
         Container parent = frame.getParent();
         if (parent != null) parent.remove(frame);
         boolean displayed = ViewState.isDisplayed(item);
@@ -195,22 +197,35 @@ public class DockablePanel {
     }
 
     private static JPanel dock() {
-        if (sideDock == null) {
-            sideDock = new JPanel(new MigLayout(DOCK_LAYOUT, DOCK_COLUMNS));
-            editor.getContentPane().add(sideDock, "east");
-        }
+        if (sideDock == null) sideDock = new JPanel(new MigLayout(DOCK_LAYOUT, DOCK_COLUMNS));
         return sideDock;
     }
 
+    // An empty column leaves the window: hidden, MigLayout would still keep its width as a grey strip.
+    // The same column comes back when a panel docks, so it keeps its width.
     private static void updateDock() {
-        if (sideDock != null) {
-            sideDock.setVisible(sideDock.getComponentCount() > 0);
+        Container host = host();
+        if (sideDock != null && host != null) {
+            boolean used = sideDock.getComponentCount() > 0;
+            if (used && sideDock.getParent() != host) host.add(sideDock, "east");
+            else if (!used && sideDock.getParent() == host) host.remove(sideDock);
             sideDock.revalidate();
         }
-        if (editor != null) {
-            editor.getContentPane().revalidate();
-            editor.repaint();
+        if (host != null) {
+            host.revalidate();
+            host.repaint();
         }
+    }
+
+    private static Container host() {
+        if (dockHost != null) return dockHost;
+        return editor != null ? editor.getContentPane() : null;
+    }
+
+    /** Docks the panels into this container instead of the editor window, with a new column; null goes back. */
+    static void useDockHostForTests(Container host) {
+        dockHost = host;
+        sideDock = null;
     }
 
     private void createWindow() {
