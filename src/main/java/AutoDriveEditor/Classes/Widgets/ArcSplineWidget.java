@@ -30,9 +30,9 @@ public class ArcSplineWidget extends MoveWidget {
         super();
     }
 
-    // same rule as the Bezier widget: in game-controls mode the handles are dragged directly
+    // the handles are dragged directly: the move widget never shows its arrows (spec 2.8)
     @Override
-    public boolean showsSelectors() { return CurveWidget.showsSelectorsIn(true); }
+    public boolean showsSelectors() { return false; }
 
     @Override
     public void initSelectors() {

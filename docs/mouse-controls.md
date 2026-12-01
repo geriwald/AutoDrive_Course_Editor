@@ -36,11 +36,13 @@ Esc typed in a text field or another window stays there.
 | Gesture | Every tool |
 |---|---|
 | Left click / left drag | The tool's click / the tool's area (Select: toggle a node, area selection; Shift + click and Ctrl + click also toggle) |
-| Right drag on a node | Moves the node, or the selection it belongs to; Shift keeps the height, Alt places freely; node snapping applies |
+| Right drag on a node | Moves the node, or the selection it belongs to; Shift keeps the height, Alt places freely, Ctrl locks the move to the axis of the larger movement; node snapping applies, then the grid when Snap to grid is on; no node leaves the map |
 | Right drag elsewhere | Pans (with "Pan the map with the middle button": area selection) |
 | Left or right drag on a curve handle | Moves it, pending Link tool curves included |
 | Middle drag | Pans when "Pan the map with the middle button" is on |
 | Wheel / Ctrl + wheel | Zoom / node spacing of the pending links (Link tool) |
+
+The Move tool and its move widget are gone: the right drag is the only way to move nodes.
 
 Destinations are edited only with the marker tools, and nodes are deleted only with the Delete
 tool or the Delete key.

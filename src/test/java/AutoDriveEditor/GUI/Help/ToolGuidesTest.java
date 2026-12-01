@@ -20,7 +20,7 @@ public class ToolGuidesTest {
 
     @Test
     public void theNodeToolsHaveAGuide() {
-        for (String id : new String[]{"MoveNodeButton", "LinkButton", "NodeButton",
+        for (String id : new String[]{"LinkButton", "NodeButton",
                 "DeleteNodeButton", "HorizontalAlignButton", "AddMarkerButton"}) {
             assertNotNull(id, ToolGuides.forButton(id));
         }

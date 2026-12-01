@@ -33,7 +33,7 @@ public class KeyBindingRowsTest {
                 b("TOGGLE_SHOW_GRID_SHORTCUT", "G"),
                 b("CUT_SHORTCUT", "Ctrl", "X"),
                 b("ADD_MARKER_SHORTCUT", "W"),
-                b("MOVE_NODE_SHORTCUT", "M")));
+                b("ROTATE_NODES_SHORTCUT", "R")));
         assertEquals(4, groups.size());
         assertEquals(KeyBindingRows.GROUP_NODES, groups.get(0).titleKey);
         assertEquals(KeyBindingRows.GROUP_MARKERS, groups.get(1).titleKey);
@@ -50,18 +50,18 @@ public class KeyBindingRowsTest {
     @Test
     public void nodeRowsFollowTheToolbarOrder() {
         Group nodes = KeyBindingRows.build(Arrays.asList(b("DELETE_SHORTCUT", "Delete"), b("ROTATE_NODES_SHORTCUT", "R"),
-                b("MOVE_NODE_SHORTCUT", "M"), b("FLIP_CONNECTION_SHORTCUT", "F"),
+                b("FLIP_CONNECTION_SHORTCUT", "F"),
                 b("NEW_LINEAR_LINE_SHORTCUT", "L"), b("NEW_NODE_SHORTCUT", "N"))).get(0);
         List<String> ids = new java.util.ArrayList<>();
         for (Binding row : nodes.rows) ids.add(row.id);
         assertEquals(Arrays.asList("NEW_NODE_SHORTCUT",
-                "MOVE_NODE_SHORTCUT", "ROTATE_NODES_SHORTCUT", "DELETE_SHORTCUT"), ids);
+                "ROTATE_NODES_SHORTCUT", "DELETE_SHORTCUT"), ids);
     }
 
     @Test
     public void linkRowsShareTheLinksGroupWithTheCurves() {
         List<Group> groups = KeyBindingRows.build(Arrays.asList(b("BEZIER_CURVE_SHORTCUT", "B"), b("FLIP_CONNECTION_SHORTCUT", "F"),
-                b("CUT_LINK_SHORTCUT", "X"), b("NEW_LINEAR_LINE_SHORTCUT", "L"), b("MOVE_NODE_SHORTCUT", "M")));
+                b("CUT_LINK_SHORTCUT", "X"), b("NEW_LINEAR_LINE_SHORTCUT", "L"), b("ROTATE_NODES_SHORTCUT", "R")));
         assertEquals(KeyBindingRows.GROUP_LINKS, groups.get(1).titleKey);
         List<String> ids = new java.util.ArrayList<>();
         for (Binding row : groups.get(1).rows) ids.add(row.id);
@@ -107,7 +107,7 @@ public class KeyBindingRowsTest {
 
     @Test
     public void clearedShortcutHasNoKeys() {
-        Shortcut s = new Shortcut(MOVE_NODE_SHORTCUT, "panel_config_tab_keybinds_shortcut_move_node", 0, 0);
+        Shortcut s = new Shortcut(ROTATE_NODES_SHORTCUT, "panel_config_tab_keybinds_shortcut_rotate_nodes", 0, 0);
         assertTrue(Binding.of(s).keys.isEmpty());
     }
 
@@ -115,12 +115,12 @@ public class KeyBindingRowsTest {
     public void rowsFollowARebind() {
         new ShortcutManager();
         ShortcutManager.addAllDefaultShortcuts();
-        Shortcut move = ShortcutManager.getUserShortcutByID(MOVE_NODE_SHORTCUT);
+        Shortcut move = ShortcutManager.getUserShortcutByID(ROTATE_NODES_SHORTCUT);
         move.setKeyCode(KeyEvent.VK_K);
         move.setModifiers(KeyEvent.CTRL_DOWN_MASK);
         Binding row = null;
         for (Group g : KeyBindingRows.fromShortcuts(ShortcutManager.getAllShortcuts())) {
-            for (Binding r : g.rows) if (r.id.equals("MOVE_NODE_SHORTCUT")) row = r;
+            for (Binding r : g.rows) if (r.id.equals("ROTATE_NODES_SHORTCUT")) row = r;
         }
         assertNotNull(row);
         assertEquals(Arrays.asList("Ctrl", "K"), row.keys);

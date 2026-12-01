@@ -19,7 +19,7 @@ public class ToolbarNodesOrderTest {
     // select, place nodes and set their type, edit them (move, rotate, merge), delete
     private static final List<String> NODES_ORDER = Arrays.asList(
             "MultiSelectButton", "NodeButton",
-            "MoveNodeButton", "RotateButton", "MergeNodesButton", "DeleteNodeButton");
+            "RotateButton", "MergeNodesButton", "DeleteNodeButton");
 
     // everything about links: draw them, fix them, then curves
     private static final List<String> LINKS_ORDER = Arrays.asList(
@@ -68,8 +68,7 @@ public class ToolbarNodesOrderTest {
     }
 
     @Test
-    public void theMoveToolIsHiddenAndLeavesNoHole() {
-        assertFalse(SharedToolbar.byId("MoveNodeButton").getButton().isVisible());
+    public void theMoveToolIsGoneAndRotateFollowsNode() {
         Point node = place("NodeButton");
         assertTrue("Rotate sits right after Node", place("RotateButton").x > node.x);
         assertEquals(node.y, place("RotateButton").y);

@@ -165,8 +165,8 @@ public class EditorXML {
 
     public enum FREEMOVE_POSITION {CENTER, MANUAL}
     public static FREEMOVE_POSITION freeMovePosition = FREEMOVE_POSITION.MANUAL;
-    public static int freeMoveOffsetX = 0;
-    public static int freeMoveOffsetY = 0;
+    public static int freeMoveOffsetX = -20;
+    public static int freeMoveOffsetY = 30;
     public static int freeMoveDefaultSmall = 12;
     public static int freeMoveDefaultMedium = 16;
     public static int freeMoveDefaultLarge = 20;
@@ -175,7 +175,7 @@ public class EditorXML {
     public enum FREEMOVE_STYLE {SOLID, OUTLINE, PATTERN}
     public static FREEMOVE_STYLE freeMoveStyle = FREEMOVE_STYLE.PATTERN;
     public enum FREEMOVE_SIZE {SMALL, MEDIUM, LARGE}
-    public static FREEMOVE_SIZE freeMoveSize = FREEMOVE_SIZE.MEDIUM;
+    public static FREEMOVE_SIZE freeMoveSize = FREEMOVE_SIZE.SMALL;
 
     //
     // Options buttons default values
@@ -320,24 +320,7 @@ public class EditorXML {
             colourGridLines = getColorValue(rootElement, "Colour_Grid", new Color(25, 25, 25));
 
 
-            axisLength = getByteValue(rootElement, "AxisLength", axisLength);
-            axisWidth = getByteValue(rootElement, "AxisWidth", axisWidth);
-            xAxisColor = getColorValue(rootElement, "X_AxisColor", xAxisColor);
-            yAxisColor = getColorValue(rootElement, "Y_AxisColor", yAxisColor);
-            arrowLength = getByteValue(rootElement, "ArrowLength", arrowLength);
-            arrowWidth = getByteValue(rootElement, "ArrowWidth", arrowWidth);
-            xAxisDirection = getEnumValue(X_DIRECTION.class, rootElement, "X_Direction", X_DIRECTION.RIGHT);
-            yAxisDirection = getEnumValue(Y_DIRECTION.class, rootElement, "Y_Direction", Y_DIRECTION.UP);
-            freeMovePosition = getEnumValue(FREEMOVE_POSITION.class, rootElement, "FreeMoveLocation", FREEMOVE_POSITION.MANUAL);
-            freeMoveOffsetX = getIntegerValue(rootElement, "FreeMoveOffsetX", -20);
-            freeMoveOffsetY = getIntegerValue(rootElement, "FreeMoveOffsetY", 30);
-            freeMoveType = getEnumValue(FREEMOVE_TYPE.class, rootElement, "FreeMoveType", FREEMOVE_TYPE.SQUARE);
-            freeMoveStyle = getEnumValue(FREEMOVE_STYLE.class, rootElement, "FreeMoveStyle", FREEMOVE_STYLE.PATTERN);
-            freeMoveSize = getEnumValue(FREEMOVE_SIZE.class, rootElement, "FreeMoveSize", FREEMOVE_SIZE.SMALL);
-            freeMoveDefaultSmall = getIntegerValue(rootElement, "FreeMoveDefaultSmall", 12);
-            freeMoveDefaultMedium = getIntegerValue(rootElement, "FreeMoveDefaultMedium", 16);
-            freeMoveDefaultLarge = getIntegerValue(rootElement, "FreeMoveDefaultLarge", 20);
-            freeMoveColor = getColorValue(rootElement, "FreeMoveColor", freeMoveColor);
+            // the move widget keys of older profiles are ignored: the widget is only the experimental arc's now
 
             // get the keyboard shortcuts
 
@@ -649,29 +632,6 @@ public class EditorXML {
         setColorValue(doc, colorElement, "Colour_Grid", colourGridLines);
         rootElement.appendChild(colorElement);
 
-        // Save all move widget options
-
-        Element moveWidgetElement = doc.createElement("MoveWidget");
-        setByteValue(doc, moveWidgetElement, "AxisLength", axisLength);
-        setByteValue(doc, moveWidgetElement, "AxisWidth", axisWidth);
-        setColorValue(doc, moveWidgetElement, "X_AxisColor", xAxisColor);
-        setColorValue(doc, moveWidgetElement, "Y_AxisColor", yAxisColor);
-        setByteValue(doc, moveWidgetElement, "ArrowLength", arrowLength);
-        setByteValue(doc, moveWidgetElement, "ArrowWidth", arrowWidth);
-        setEnumValue(doc, moveWidgetElement, "X_Direction", xAxisDirection);
-        setEnumValue(doc, moveWidgetElement, "Y_Direction", yAxisDirection);
-        setEnumValue(doc, moveWidgetElement, "FreeMoveLocation", freeMovePosition);
-        setIntegerValue(doc, moveWidgetElement, "FreeMoveOffsetX", freeMoveOffsetX);
-        setIntegerValue(doc, moveWidgetElement, "FreeMoveOffsetY", freeMoveOffsetY);
-        setEnumValue(doc, moveWidgetElement, "FreeMoveType", freeMoveType);
-        setEnumValue(doc, moveWidgetElement, "FreeMoveStyle", freeMoveStyle);
-        setEnumValue(doc, moveWidgetElement, "FreeMoveSize", freeMoveSize);
-        setIntegerValue(doc, moveWidgetElement, "FreeMoveDefaultSmall", freeMoveDefaultSmall);
-        setIntegerValue(doc, moveWidgetElement, "FreeMoveDefaultMedium", freeMoveDefaultMedium);
-        setIntegerValue(doc, moveWidgetElement, "FreeMoveDefaultLarge", freeMoveDefaultLarge);
-        setColorValue(doc, moveWidgetElement, "FreeMoveColor", freeMoveColor);
-
-        rootElement.appendChild(moveWidgetElement);
 
         // Save all the shortcuts
 

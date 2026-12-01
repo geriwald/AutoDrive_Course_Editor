@@ -160,7 +160,6 @@ public class ConfigGUI extends JFrame {
         TABS.put("panel_config_list_autosave", AutoSaveTab::new);
         TABS.put("panel_config_list_connections", ConnectionsTab::new);
         TABS.put("panel_config_list_node_colour", ColoursTab::new);
-        TABS.put("panel_config_list_widget_move", MoveWidgetTab::new);
         TABS.put("panel_config_list_theme", ThemeTab::new);
         TABS.put("panel_config_list_keybinds", KeyBindsTab::new);
     }

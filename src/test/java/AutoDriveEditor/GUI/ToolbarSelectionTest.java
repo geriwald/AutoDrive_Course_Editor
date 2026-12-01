@@ -27,7 +27,7 @@ public class ToolbarSelectionTest {
         ArrayList<ButtonManager.ButtonInterface> nodes = buttonManager.getPanelGroup("Nodes");
         for (ButtonManager.ButtonInterface b : nodes) {
             if (b.getButtonID().equals("MultiSelectButton")) selectButton = (BaseButton) b;
-            if (b.getButtonID().equals("MoveNodeButton")) moveButton = (BaseButton) b;
+            if (b.getButtonID().equals("DeleteNodeButton")) moveButton = (BaseButton) b;
         }
     }
 

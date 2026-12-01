@@ -28,7 +28,6 @@ public class ShortcutManager {
 
     // Enum representing all shortcut identifiers and the associated XML descriptor.
     public enum ShortcutID {
-        MOVE_NODE_SHORTCUT("MOVE_NODE"),
         DELETE_SHORTCUT("DELTE_NODE"),
         NEW_LINEAR_LINE_SHORTCUT("NEW_LINE"),
         NEW_NODE_SHORTCUT("NEW_NODE"),
@@ -88,7 +87,6 @@ public class ShortcutManager {
 
         // set default shortcuts
 
-        defaultShortcutList.add(new Shortcut(MOVE_NODE_SHORTCUT, "panel_config_tab_keybinds_shortcut_move_node", KeyEvent.VK_M, 0));
         defaultShortcutList.add(new Shortcut(DELETE_SHORTCUT, "panel_config_tab_keybinds_shortcut_delete", KeyEvent.VK_DELETE, 0));
         defaultShortcutList.add(new Shortcut(NEW_LINEAR_LINE_SHORTCUT, "panel_config_tab_keybinds_shortcut_linear_line", KeyEvent.VK_L, 0));
         defaultShortcutList.add(new Shortcut(NEW_NODE_SHORTCUT, "panel_config_tab_keybinds_shortcut_new_node", KeyEvent.VK_N, 0));

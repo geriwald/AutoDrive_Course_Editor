@@ -74,7 +74,6 @@ public class Toolbar extends JPanel {
         // merge, delete. Hiding Move in game controls mode lets the others close the gap.
         addToolbarButton(new MultiSelectButton(nodePanel));
         addToolbarButton(new NodeButton(nodePanel));
-        addToolbarButton(new MoveNodeButton(nodePanel));
         addToolbarButton(new RotationButton(nodePanel));
         addToolbarButton(new MergeNodesButton(nodePanel));
         addToolbarButton(new DeleteNodeButton(nodePanel));

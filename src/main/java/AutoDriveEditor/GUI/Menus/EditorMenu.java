@@ -175,7 +175,6 @@ public class EditorMenu extends JMenuBar{
         loggingSubMenu.add(new LogMarkerInfoMenu());
         loggingSubMenu.add(new LogMenuDebugMenu());
         loggingSubMenu.add(new LogMergeFunctionMenu());
-        loggingSubMenu.add(new LogMoveWidgetMenu());
         loggingSubMenu.add(new LogShortcutInfoMenu());
         loggingSubMenu.add(new LogSnapShotInfoMenu());
         loggingSubMenu.add(new LogUndoRedoMenu());

@@ -62,10 +62,9 @@ public class ToolbarOptionCTest {
         layout(toolbar);
         assertTrue(EditorXML.bToolbarLabels);
         assertTrue(y(1) > y(0));
-        String move = rowText("MoveNodeButton");
-        assertTrue(move, move.contains(">Move<"));
-        assertTrue(move, move.contains(">M<"));
-        assertEquals(18, byId("MoveNodeButton").getButton().getIcon().getIconHeight());
+        String rotate = rowText("RotateButton");
+        assertTrue(rotate, rotate.contains(">R<"));
+        assertEquals(18, byId("RotateButton").getButton().getIcon().getIconHeight());
     }
 
     @Test
@@ -90,7 +89,7 @@ public class ToolbarOptionCTest {
     @Test
     public void everyToolbarButtonHasAnEnglishShortLabel() {
         ResourceBundle english = ResourceBundle.getBundle("locale.AutoDriveEditor", Locale.US);
-        assertEquals(24, toolbar.getToolbarButtons().size());
+        assertEquals(23, toolbar.getToolbarButtons().size());
         for (BaseButton b : toolbar.getToolbarButtons()) {
             assertTrue("toolbar_label_" + b.getButtonID(), english.containsKey("toolbar_label_" + b.getButtonID()));
         }
@@ -101,7 +100,6 @@ public class ToolbarOptionCTest {
         toolbar.getLabelToggle().doClick();
         assertTrue(rowText("LinkButton"), rowText("LinkButton").contains(">L<"));
         assertTrue(rowText("NodeButton"), rowText("NodeButton").contains(">N<"));
-        assertTrue(rowText("MoveNodeButton"), rowText("MoveNodeButton").contains(">M<"));
     }
 
     @Test
