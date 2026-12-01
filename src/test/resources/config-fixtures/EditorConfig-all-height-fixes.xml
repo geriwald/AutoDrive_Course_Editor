@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Shape of an EditorConfig.xml saved by local/all-height-fixes before the tool panel redesign (made-up values) -->
+<EditorConfig>
+    <Version>1.0.0</Version>
+    <GameControls>true</GameControls>
+    <SimplifiedAlignment>false</SimplifiedAlignment>
+    <CurveSliderMaximum>50</CurveSliderMaximum>
+    <CurveSliderDefault>6</CurveSliderDefault>
+    <CurveNodeDefaultPriority>1</CurveNodeDefaultPriority>
+    <CurveDefaultConnection>DUAL</CurveDefaultConnection>
+    <ControlPointMoveScaler>3</ControlPointMoveScaler>
+    <NumControlPoints>2</NumControlPoints>
+    <CreateLinearLineEndNode>true</CreateLinearLineEndNode>
+    <LinearLineNodeDistance>7.5</LinearLineNodeDistance>
+    <InterpolateZoom>true</InterpolateZoom>
+    <Shortcuts>
+        <Shortcut ID="SWAP_PRIORITY" Key="80" Modifier="0"/>
+        <Shortcut ID="DELTE_NODE" Key="127" Modifier="0"/>
+    </Shortcuts>
+</EditorConfig>

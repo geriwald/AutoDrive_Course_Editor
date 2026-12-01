@@ -6,10 +6,7 @@ import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
 import java.awt.event.ItemEvent;
-import java.awt.event.KeyEvent;
-import java.awt.event.KeyListener;
 
-import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Classes.Util_Classes.GUIUtils.makeCheckBox;
@@ -35,15 +32,7 @@ public class ConnectionsTab extends JPanel {
         FlatSVGIcon connectIcon = getSVGIcon(CONNECT_ICON);
         JLabel connectIconLabel = new JLabel(connectIcon);
 
-        // Linear line end node creation
-
-        JLabel createLinearLineEndNodeLabel = new JLabel(getLocaleString("panel_config_tab_connections_create_end_node") + "  ", JLabel.TRAILING);
-        JCheckBox cbCreateLinearLineEndNode = makeCheckBox(createLinearLineEndNodeLabel, "CreateEndNode", null, true, bCreateLinearLineEndNode);
-        cbCreateLinearLineEndNode.addItemListener(e -> bCreateLinearLineEndNode = e.getStateChange() == ItemEvent.SELECTED);
-        //createLinearLineEndNodeLabel.setLabelFor(cbCreateLinearLineEndNode);
-        connectPanel.add(connectIconLabel, "span 1 4, gap 10 10 0 0");
-        connectPanel.add(createLinearLineEndNodeLabel, "gap 50 0 0 0");
-        connectPanel.add(cbCreateLinearLineEndNode, "wrap");
+        connectPanel.add(connectIconLabel, "span 1 2, gap 10 10 0 0");
 
         // linear line arrows
 
@@ -58,58 +47,6 @@ public class ConnectionsTab extends JPanel {
         connectPanel.add(enableFilledArrowsLabel, "gap 50 0 0 0");
         connectPanel.add(cbEnableFilledArrows, "wrap");
 
-        // Linear line spacing slider
-
-        String linearLineLengthText = getLocaleString("panel_config_tab_connections_line_spacing_label");
-        JLabel linearLineLengthLabel = new JLabel(linearLineLengthText, JLabel.TRAILING);
-
-        JPanel linePanel = new JPanel(new MigLayout("center"));
-        linePanel.setBorder(BorderFactory.createEmptyBorder(0,0,0,0));
-        linePanel.setOpaque(false);
-        //linePanel.putClientProperty("FlatLaf.style", "border: 10,10,10,10,@disabledForeground,1,16; background: darken($Panel.background,5%)");
-
-        JSlider linearLineLengthSlider = new JSlider(SwingConstants.HORIZONTAL);
-        JTextField linearLineLengthTextField = new JTextField();
-
-        linearLineLengthTextField.setText(NodeSpacing.format(linearLineNodeDistance));
-        linearLineLengthTextField.setEditable(false);
-
-        linearLineLengthSlider.setOpaque(false);
-        linearLineLengthSlider.setSnapToTicks(false);
-        linearLineLengthSlider.setMajorTickSpacing(10);
-        linearLineLengthSlider.setMinorTickSpacing(5);
-        linearLineLengthSlider.setMinimum((int) NodeSpacing.MIN);
-        linearLineLengthSlider.setMaximum((int) NodeSpacing.MAX);
-        linearLineLengthSlider.setValue((int) Math.round(linearLineNodeDistance));
-        SliderTicks.apply(linearLineLengthSlider, 10, 5);
-
-
-        linearLineLengthSlider.addChangeListener(e -> {
-            JSlider source = (JSlider) e.getSource();
-            if (source.getValueIsAdjusting()) {
-                linearLineNodeDistance = NodeSpacing.clamp(linearLineLengthSlider.getValue());
-                linearLineLengthTextField.setText(NodeSpacing.format(linearLineNodeDistance));
-            }
-        });
-
-        // a keyboard listener for JSliders to stop the arrow keys
-        // movement, we just consume the event and do nothing
-
-        linearLineLengthSlider.addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {e.consume();}
-
-            @Override
-            public void keyPressed(KeyEvent e) {e.consume();}
-
-            @Override
-            public void keyReleased(KeyEvent e) {e.consume();}
-        });
-
-        connectPanel.add(linearLineLengthLabel, "center, span, gap 0 55 10 0, wrap");
-        linePanel.add(linearLineLengthSlider);
-        linePanel.add(linearLineLengthTextField);
-        connectPanel.add(linePanel, "span, center");
 
         add(connectPanel, "center, grow, wrap");
 

@@ -22,7 +22,6 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.ShortcutManager.*;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.NEW_LINEAR_LINE_SHORTCUT;
 import static AutoDriveEditor.XMLConfig.EditorXML.bContinuousConnections;
-import static AutoDriveEditor.XMLConfig.EditorXML.bCreateLinearLineEndNode;
 
 public abstract class LinerLineBaseButton extends BaseButton implements ShortcutGroup.ShortcutGroups {
 
@@ -149,10 +148,9 @@ public abstract class LinerLineBaseButton extends BaseButton implements Shortcut
                         }
                     }
                 } else {
-                    // No end node was selected: Ctrl + click always ends the line with a new node at the
-                    // pointer, a plain click only when the config option to create end nodes is enabled
+                    // No end node was selected: the click ends the line with a new node at the pointer
                     if (bDebugLogLinearlineInfo) LOG.info("## LinearLine Debug ## No end node selected");
-                    if (endsWithNewNode(false, e.isControlDown(), bCreateLinearLineEndNode)) {
+                    if (endsWithNewNode(false)) {
                         java.awt.geom.Point2D pointer = screenPosToWorldPos(e.getX(), e.getY());
                         linearLine.endAtNewNode(pointer.getX(), pointer.getY());
                         if (bDebugLogLinearlineInfo) LOG.info("## LinearLine Debug ## Create end node enabled in preferences");
@@ -178,13 +176,14 @@ public abstract class LinerLineBaseButton extends BaseButton implements Shortcut
 
     /**
      * @param onNode the click is on a node (the line then ends on that node)
-     * @param ctrlDown Ctrl is held
-     * @param createEndNodeSetting the "create linear line end node" setting
-     * @return true when a click ends the line with a new node at the pointer
+     * @return true when a click ends the line with a new node at the pointer: any click off the nodes
      */
-    public static boolean endsWithNewNode(boolean onNode, boolean ctrlDown, boolean createEndNodeSetting) {
-        return !onNode && (ctrlDown || createEndNodeSetting);
+    public static boolean endsWithNewNode(boolean onNode) {
+        return !onNode;
     }
+
+    @Override
+    public javax.swing.JComponent createToolOptions() { return new AutoDriveEditor.GUI.ToolPanel.SpacingSlider(); }
 
     /** True while a line has its start node picked and is waiting for the end. */
     public static boolean isLineInProgress() {

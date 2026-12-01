@@ -17,7 +17,7 @@ import static AutoDriveEditor.GUI.MapImage.pdaImage;
 import static AutoDriveEditor.GUI.MapPanel.screenPosToWorldPos;
 import static AutoDriveEditor.Listeners.MouseGestures.*;
 import static AutoDriveEditor.XMLConfig.EditorXML.bMiddleMouseMove;
-import static AutoDriveEditor.XMLConfig.EditorXML.linearLineNodeDistance;
+import AutoDriveEditor.XMLConfig.ToolSettings;
 
 public class MouseListener implements MouseMotionListener, MouseWheelListener, java.awt.event.MouseListener {
 
@@ -238,12 +238,13 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
                 LinerLineBaseButton.isLineInProgress(), curveManager.isCurvePreviewCreated());
         int rotation = e.getWheelRotation();
         if (target == NodeSpacing.Target.NONE || rotation == 0) return false;
+        // through ToolSettings, so the Tool panel's spacing slider follows
         if (target == NodeSpacing.Target.LINE) {
-            linearLineNodeDistance = NodeSpacing.adjust(linearLineNodeDistance, rotation);
+            ToolSettings.setSpacing(NodeSpacing.adjust(ToolSettings.getSpacing(), rotation));
             LinerLineBaseButton.refreshLinePreview();
         } else {
             if (curveManager.getCurrentCurve() == null) return false;
-            linearLineNodeDistance = NodeSpacing.adjust(linearLineNodeDistance, rotation);
+            ToolSettings.setSpacing(NodeSpacing.adjust(ToolSettings.getSpacing(), rotation));
             curveManager.updateAllCurves();
         }
         // the spacing label shows for a moment after the change, for lines and curves alike

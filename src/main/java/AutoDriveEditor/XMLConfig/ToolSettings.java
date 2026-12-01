@@ -1,0 +1,96 @@
+package AutoDriveEditor.XMLConfig;
+
+import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
+import AutoDriveEditor.RoadNetwork.LinkType;
+import AutoDriveEditor.RoadNetwork.MapNode;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import static AutoDriveEditor.Classes.Util_Classes.XMLUtils.*;
+
+/**
+ * The settings the Tool panel shares between tools: the node type of new nodes (also the Node
+ * tool's type), the link type, the link shape and the node spacing. They remember the last
+ * choice in EditorConfig.xml as ToolNodeType, ToolLinkType and ToolLinkShape; the spacing keeps
+ * its LinearLineNodeDistance key.
+ */
+public final class ToolSettings {
+
+    public enum NodeType {
+        MAIN(MapNode.NODE_FLAG_REGULAR), SECONDARY(MapNode.NODE_FLAG_SUBPRIO);
+
+        private final int flag;
+
+        NodeType(int flag) { this.flag = flag; }
+
+        /** The node flag a new node of this type gets. */
+        public int flag() { return flag; }
+    }
+
+    public enum Shape { STRAIGHT, CURVE }
+
+    private static NodeType nodeType = NodeType.MAIN;
+    private static LinkType linkType = LinkType.ONE_WAY;
+    private static Shape shape = Shape.STRAIGHT;
+    private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
+
+    private ToolSettings() {}
+
+    public static NodeType getNodeType() { return nodeType; }
+
+    public static LinkType getLinkType() { return linkType; }
+
+    public static Shape getShape() { return shape; }
+
+    public static double getSpacing() { return EditorXML.linearLineNodeDistance; }
+
+    public static void setNodeType(NodeType type) { nodeType = type; changed(); }
+
+    public static void setLinkType(LinkType type) { linkType = type; changed(); }
+
+    public static void setShape(Shape s) { shape = s; changed(); }
+
+    /** Sets the node spacing, clamped to the allowed range; the slider and Ctrl + wheel both come here. */
+    public static void setSpacing(double spacing) {
+        EditorXML.linearLineNodeDistance = NodeSpacing.clamp(spacing);
+        changed();
+    }
+
+    public static void addListener(Runnable listener) { listeners.add(listener); }
+
+    public static void removeListener(Runnable listener) { listeners.remove(listener); }
+
+    private static void changed() {
+        for (Runnable l : listeners) l.run();
+    }
+
+    /**
+     * Reads the new keys. A profile saved before them gets its node type from CurveNodeDefaultPriority
+     * and its link type from CurveDefaultConnection (REGULAR one-way, DUAL two-way, REVERSE reverse).
+     */
+    public static void read(Element root) {
+        NodeType seededNode = getIntegerValue(root, "CurveNodeDefaultPriority", MapNode.NODE_FLAG_REGULAR) == MapNode.NODE_FLAG_SUBPRIO
+                ? NodeType.SECONDARY : NodeType.MAIN;
+        nodeType = getEnumValue(NodeType.class, root, "ToolNodeType", seededNode);
+        linkType = getEnumValue(LinkType.class, root, "ToolLinkType", seededLinkType(getStringValue(root, "CurveDefaultConnection", "")));
+        shape = getEnumValue(Shape.class, root, "ToolLinkShape", Shape.STRAIGHT);
+        changed();
+    }
+
+    private static LinkType seededLinkType(String oldConnection) {
+        switch (oldConnection) {
+            case "DUAL": return LinkType.TWO_WAY;
+            case "REVERSE": return LinkType.REVERSE;
+            default: return LinkType.ONE_WAY;
+        }
+    }
+
+    public static void write(Document doc, Element root) {
+        setEnumValue(doc, root, "ToolNodeType", nodeType);
+        setEnumValue(doc, root, "ToolLinkType", linkType);
+        setEnumValue(doc, root, "ToolLinkShape", shape);
+    }
+}

@@ -209,12 +209,13 @@ public class LinearLine extends RenderManager.Drawable implements MouseMotionLis
      * @param worldY The y-coordinate in the world.
      */
     public void updateLineEndLocation(double worldX, double worldY) {
-        updateLineEndLocation(worldX, worldY, bCreateLinearLineEndNode);
+        // a click off the nodes always ends the line with a new node, so the preview shows its last segment
+        updateLineEndLocation(worldX, worldY, true);
     }
 
     /**
-     * Ends the line with a new node at this world position (grid-snapped when the grid snaps),
-     * whatever the "create end node" setting; the next commit() creates it.
+     * Ends the line with a new node at this world position (grid-snapped when the grid snaps);
+     * the next commit() creates it.
      */
     public void endAtNewNode(double worldX, double worldY) {
         this.endNode = null;

@@ -17,11 +17,11 @@ import java.awt.image.BufferedImage;
 
 import static org.junit.Assert.*;
 
-/** A link tool with a line in progress: Ctrl + click off the nodes ends it with a new node, as one undo step. */
-public class CtrlClickEndsLineTest {
+/** A link tool with a line in progress: a plain click off the nodes ends it with a new node, as one undo step. */
+public class ClickEndsLineTest {
 
     private RoadMap savedMap;
-    private boolean savedCreateEnd, savedContinuous, savedGrid;
+    private boolean savedContinuous, savedGrid;
     private MapNode start;
     private BaseButton tool;
 
@@ -29,10 +29,8 @@ public class CtrlClickEndsLineTest {
     public void setUp() {
         SharedToolbar.get();
         savedMap = MapPanel.roadMap;
-        savedCreateEnd = EditorXML.bCreateLinearLineEndNode;
         savedContinuous = EditorXML.bContinuousConnections;
         savedGrid = EditorXML.bGridSnapEnabled;
-        EditorXML.bCreateLinearLineEndNode = false;
         EditorXML.bContinuousConnections = false;
         EditorXML.bGridSnapEnabled = false;
         MapImage.pdaImage = new BufferedImage(2048, 2048, BufferedImage.TYPE_INT_RGB);
@@ -52,7 +50,6 @@ public class CtrlClickEndsLineTest {
         SharedToolbar.reset();
         MapPanel.roadMap = savedMap;
         MapImage.pdaImage = null;
-        EditorXML.bCreateLinearLineEndNode = savedCreateEnd;
         EditorXML.bContinuousConnections = savedContinuous;
         EditorXML.bGridSnapEnabled = savedGrid;
     }
@@ -65,13 +62,9 @@ public class CtrlClickEndsLineTest {
     }
 
     @Test
-    public void ctrlClickEndsTheLineWithANewNodeEvenWithTheEndNodeSettingOff() {
+    public void aPlainClickEndsTheLineWithANewNode() {
         press(MapPanel.worldPosToScreenPos(start.x, start.z), 0);
-        Point end = MapPanel.worldPosToScreenPos(-60, -100);
-        press(end, 0);
-        assertEquals("a plain click off the nodes keeps waiting (setting off)", 1, RoadMap.networkNodesList.size());
-
-        press(end, InputEvent.CTRL_DOWN_MASK);
+        press(MapPanel.worldPosToScreenPos(-60, -100), 0);
 
         assertTrue("the end node and the intermediate nodes are added", RoadMap.networkNodesList.size() > 2);
         assertFalse("the line is done", LinerLineBaseButton.isLineInProgress());
@@ -83,7 +76,7 @@ public class CtrlClickEndsLineTest {
     public void withContinuousConnectionsTheNewEndNodeStartsTheNextLine() {
         EditorXML.bContinuousConnections = true;
         press(MapPanel.worldPosToScreenPos(start.x, start.z), 0);
-        press(MapPanel.worldPosToScreenPos(-60, -100), InputEvent.CTRL_DOWN_MASK);
+        press(MapPanel.worldPosToScreenPos(-60, -100), 0);
 
         assertTrue(LinerLineBaseButton.isLineInProgress());
         MapNode last = RoadMap.networkNodesList.getLast();

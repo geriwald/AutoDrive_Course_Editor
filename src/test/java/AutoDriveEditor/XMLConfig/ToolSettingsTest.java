@@ -1,0 +1,145 @@
+package AutoDriveEditor.XMLConfig;
+
+import AutoDriveEditor.RoadNetwork.LinkType;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+
+import javax.xml.parsers.DocumentBuilderFactory;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+import static AutoDriveEditor.XMLConfig.ToolSettings.NodeType.*;
+import static AutoDriveEditor.XMLConfig.ToolSettings.Shape.*;
+import static org.junit.Assert.*;
+
+/** The Tool panel's shared settings and the migration of the old curve keys (spec section 9). */
+public class ToolSettingsTest {
+
+    private ToolSettings.NodeType nodeType;
+    private LinkType linkType;
+    private ToolSettings.Shape shape;
+    private double spacing;
+
+    @Before
+    public void save() {
+        nodeType = ToolSettings.getNodeType();
+        linkType = ToolSettings.getLinkType();
+        shape = ToolSettings.getShape();
+        spacing = EditorXML.linearLineNodeDistance;
+    }
+
+    @After
+    public void restore() {
+        ToolSettings.setNodeType(nodeType);
+        ToolSettings.setLinkType(linkType);
+        ToolSettings.setShape(shape);
+        EditorXML.linearLineNodeDistance = spacing;
+    }
+
+    private static Element root(String body) throws Exception {
+        String xml = "<EditorConfig>" + body + "</EditorConfig>";
+        return DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8))).getDocumentElement();
+    }
+
+    private static Element fixture() throws Exception {
+        try (InputStream in = ToolSettingsTest.class.getResourceAsStream("/config-fixtures/EditorConfig-all-height-fixes.xml")) {
+            return DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(in).getDocumentElement();
+        }
+    }
+
+    @Test
+    public void defaultsAreMainOneWayStraight() throws Exception {
+        ToolSettings.read(root(""));
+        assertEquals(MAIN, ToolSettings.getNodeType());
+        assertEquals(LinkType.ONE_WAY, ToolSettings.getLinkType());
+        assertEquals(STRAIGHT, ToolSettings.getShape());
+    }
+
+    @Test
+    public void theOldCurveDefaultsSeedTheNewKeysOfAnOlderProfile() throws Exception {
+        ToolSettings.read(fixture());
+        assertEquals(SECONDARY, ToolSettings.getNodeType());
+        assertEquals(LinkType.TWO_WAY, ToolSettings.getLinkType());
+        assertEquals(STRAIGHT, ToolSettings.getShape());
+    }
+
+    @Test
+    public void everyOldConnectionTypeMapsToItsLinkType() throws Exception {
+        String[][] cases = {{"REGULAR", "ONE_WAY"}, {"DUAL", "TWO_WAY"}, {"REVERSE", "REVERSE"}, {"SUBPRIO", "ONE_WAY"}};
+        for (String[] c : cases) {
+            ToolSettings.read(root("<CurveDefaultConnection>" + c[0] + "</CurveDefaultConnection>"));
+            assertEquals(c[0], LinkType.valueOf(c[1]), ToolSettings.getLinkType());
+        }
+        ToolSettings.read(root("<CurveNodeDefaultPriority>0</CurveNodeDefaultPriority>"));
+        assertEquals(MAIN, ToolSettings.getNodeType());
+    }
+
+    @Test
+    public void theNewKeysWinOverTheOldOnes() throws Exception {
+        ToolSettings.read(root("<CurveNodeDefaultPriority>1</CurveNodeDefaultPriority><ToolNodeType>MAIN</ToolNodeType>"
+                + "<CurveDefaultConnection>DUAL</CurveDefaultConnection><ToolLinkType>REVERSE_PLUS_ONE_WAY</ToolLinkType>"
+                + "<ToolLinkShape>CURVE</ToolLinkShape>"));
+        assertEquals(MAIN, ToolSettings.getNodeType());
+        assertEquals(LinkType.REVERSE_PLUS_ONE_WAY, ToolSettings.getLinkType());
+        assertEquals(CURVE, ToolSettings.getShape());
+    }
+
+    @Test
+    public void onlyTheNewKeysAreWritten() throws Exception {
+        ToolSettings.setNodeType(SECONDARY);
+        ToolSettings.setLinkType(LinkType.REVERSE);
+        ToolSettings.setShape(CURVE);
+        Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+        Element r = doc.createElement("EditorConfig");
+        doc.appendChild(r);
+        ToolSettings.write(doc, r);
+        ToolSettings.setNodeType(MAIN);
+        ToolSettings.read(r);
+        assertEquals(SECONDARY, ToolSettings.getNodeType());
+        assertEquals(LinkType.REVERSE, ToolSettings.getLinkType());
+        assertEquals(CURVE, ToolSettings.getShape());
+        assertEquals(0, r.getElementsByTagName("CurveNodeDefaultPriority").getLength());
+        assertEquals(0, r.getElementsByTagName("CurveDefaultConnection").getLength());
+    }
+
+    @Test
+    public void theSavedConfigNoLongerHoldsTheRemovedCurveAndLineKeys() throws Exception {
+        Element r = EditorXML.buildConfigDocument().getDocumentElement();
+        for (String removed : new String[]{"CreateLinearLineEndNode", "CurveSliderMaximum", "CurveSliderDefault", "CurveNodeDefaultPriority", "CurveDefaultConnection"}) {
+            assertEquals(removed, 0, r.getElementsByTagName(removed).getLength());
+        }
+        for (String kept : new String[]{"ToolNodeType", "ToolLinkType", "ToolLinkShape", "LinearLineNodeDistance", "NumControlPoints"}) {
+            assertEquals(kept, 1, r.getElementsByTagName(kept).getLength());
+        }
+    }
+
+    @Test
+    public void listenersHearEveryChangeIncludingTheSpacing() {
+        List<String> heard = new ArrayList<>();
+        Runnable l = () -> heard.add("x");
+        ToolSettings.addListener(l);
+        try {
+            ToolSettings.setNodeType(ToolSettings.getNodeType() == MAIN ? SECONDARY : MAIN);
+            ToolSettings.setLinkType(ToolSettings.getLinkType() == LinkType.TWO_WAY ? LinkType.REVERSE : LinkType.TWO_WAY);
+            ToolSettings.setShape(ToolSettings.getShape() == CURVE ? STRAIGHT : CURVE);
+            ToolSettings.setSpacing(99);
+            assertEquals(50.0, EditorXML.linearLineNodeDistance, 1e-9);
+            assertEquals(4, heard.size());
+        } finally {
+            ToolSettings.removeListener(l);
+        }
+    }
+
+    @Test
+    public void theNodeTypeGivesTheNodeFlag() {
+        assertEquals(AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_REGULAR, MAIN.flag());
+        assertEquals(AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_SUBPRIO, SECONDARY.flag());
+    }
+}

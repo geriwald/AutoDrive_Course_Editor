@@ -61,6 +61,9 @@ public final class BezierCurveButton extends BaseButton {
     public String getInfoText() { return getLocaleString("toolbar_nodes_curve_bezier_infotext"); }
 
     @Override
+    public javax.swing.JComponent createToolOptions() { return new AutoDriveEditor.GUI.ToolPanel.SpacingSlider(); }
+
+    @Override
     public void onButtonDeselect() {
         super.onButtonDeselect();
         cancelSelection();

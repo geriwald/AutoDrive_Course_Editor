@@ -1,0 +1,71 @@
+package AutoDriveEditor.GUI.ToolPanel;
+
+import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
+import AutoDriveEditor.GUI.Buttons.LinerLineBaseButton;
+import AutoDriveEditor.XMLConfig.ToolSettings;
+import net.miginfocom.swing.MigLayout;
+
+import javax.swing.*;
+import java.awt.*;
+
+import static AutoDriveEditor.AutoDriveEditor.curveManager;
+import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
+
+/**
+ * The node spacing of new links in the Tool panel: 1 to 50 m, half metres below 5 m. It shares its
+ * value with Ctrl + wheel through {@link ToolSettings}, so either one moves the other.
+ */
+public class SpacingSlider extends JPanel {
+
+    private final JSlider slider = new JSlider(0, NodeSpacing.SLIDER_MAX_INDEX);
+    private final JLabel value = new JLabel();
+    private final JLabel hint = new JLabel(getLocaleString("toolpanel_spacing_hint"));
+    private boolean updating;
+
+    public SpacingSlider() {
+        super(new MigLayout("insets 0, gap 6 2", "[][grow, fill][]"));
+        setOpaque(false);
+        add(new JLabel(getLocaleString("toolpanel_spacing_label")));
+        slider.setOpaque(false);
+        slider.setFocusable(false);
+        add(slider);
+        value.setFont(value.getFont().deriveFont(Font.BOLD));
+        add(value, "wmin 48, wrap");
+        hint.setForeground(UIManager.getColor("Label.disabledForeground"));
+        hint.setFont(hint.getFont().deriveFont(hint.getFont().getSize2D() * 0.9f));
+        add(hint, "skip 1, span 2");
+        slider.addChangeListener(e -> {
+            if (updating) return;
+            ToolSettings.setSpacing(NodeSpacing.fromSliderIndex(slider.getValue()));
+            refreshPreviews();
+        });
+        Runnable follow = this::showSpacing;
+        ToolSettings.addListener(follow);
+        // stop listening once the page is thrown away
+        addHierarchyListener(e -> {
+            ToolSettings.removeListener(follow);
+            if (getParent() != null) ToolSettings.addListener(follow);
+        });
+        showSpacing();
+    }
+
+    private void showSpacing() {
+        updating = true;
+        slider.setValue(NodeSpacing.toSliderIndex(ToolSettings.getSpacing()));
+        updating = false;
+        value.setText(NodeSpacing.format(ToolSettings.getSpacing()));
+    }
+
+    // a line or curve being edited re-spreads its nodes at once
+    private static void refreshPreviews() {
+        LinerLineBaseButton.refreshLinePreview();
+        if (curveManager != null && curveManager.getCurrentCurve() != null) curveManager.updateAllCurves();
+        if (AutoDriveEditor.AutoDriveEditor.editor != null) AutoDriveEditor.AutoDriveEditor.getMapPanel().repaint();
+    }
+
+    public JSlider getSlider() { return slider; }
+
+    public String getValueText() { return value.getText(); }
+
+    public String getHintText() { return hint.getText(); }
+}

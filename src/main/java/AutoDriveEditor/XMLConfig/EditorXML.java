@@ -108,19 +108,14 @@ public class EditorXML {
     // Curves tab default values
     //
     
-    public static int curveSliderMax = 50;
-    public static int curveIterationsDefault = 6;
     public static int controlPointMoveScaler = 3;
     public static int curveControlPointDefault = 1;
     public static int maxControlPoints = 3;
-    public static int curveNodeDefaultPriority = NODE_FLAG_REGULAR;
-    public static Connection.ConnectionType curveDefaultConnection = Connection.ConnectionType.REGULAR;
 
     //
     // Connections tab default values
     //
 
-    public static Boolean bCreateLinearLineEndNode = false;
     public static Boolean bFilledArrows = true;
     public static double linearLineNodeDistance = 12;
     // nodes closer than this (metres, 3D) are overlapping, for the Checks panel and the overlap scan
@@ -278,14 +273,11 @@ public class EditorXML {
             bContinuousConnections = getBooleanValue(rootElement, "Continuous_Connection", bContinuousConnections);
             bMiddleMouseMove = getBooleanValue(rootElement, "MiddleMouseMove", bMiddleMouseMove);
             bGameControls = getBooleanValue(rootElement, "GameControls", bGameControls);
-            curveSliderMax = getIntegerValue(rootElement, "CurveSliderMaximum", curveSliderMax);
-            curveIterationsDefault = getIntegerValue(rootElement, "CurveSliderDefault", curveIterationsDefault);
-            if (curveIterationsDefault > curveSliderMax) curveIterationsDefault = curveSliderMax;
             controlPointMoveScaler = getIntegerValue(rootElement, "ControlPointMoveScaler", controlPointMoveScaler);
             curveControlPointDefault = getIntegerValue(rootElement, "NumControlPoints", curveControlPointDefault);
             maxControlPoints = getIntegerValue(rootElement, "MaxControlPoints", maxControlPoints);
-            curveNodeDefaultPriority = getIntegerValue(rootElement, "CurveNodeDefaultPriority", curveNodeDefaultPriority);
-            curveDefaultConnection = getEnumValue(Connection.ConnectionType.class, rootElement, "CurveDefaultConnection", curveDefaultConnection);
+            // ToolNodeType and ToolLinkType, seeded from the old curve defaults of an older profile
+            ToolSettings.read(rootElement);
             bShowGrid = getBooleanValue(rootElement, "ShowGrid", bShowGrid);
             bGridSnapEnabled = getBooleanValue(rootElement, "GridSnapEnabled", bGridSnapEnabled);
             bGridSnapSubs = getBooleanValue(rootElement, "SnapSubDivision", bGridSnapSubs);
@@ -295,7 +287,6 @@ public class EditorXML {
             rotationStep = getIntegerValue(rootElement, "RotationStep", rotationStep);
             bFilledArrows = getBooleanValue(rootElement, "FilledConnectionArrows", bFilledArrows);
             hiddenNodesTransparencyLevel = getFloatValue(rootElement, "HiddenNodeTransparency", hiddenNodesTransparencyLevel);
-            bCreateLinearLineEndNode = getBooleanValue(rootElement, "CreateLinearLineEndNode", bCreateLinearLineEndNode);
             linearLineNodeDistance = NodeSpacing.clamp(getFloatValue(rootElement, "LinearLineNodeDistance", (float) linearLineNodeDistance));
             overlapScanDistance = ScanManager.clampOverlapDistance(getFloatValue(rootElement, "OverlapScanDistance", (float) overlapScanDistance));
             bUseRectangularSelection = getBooleanValue(rootElement, "UseRectangularSelection", bUseRectangularSelection);
@@ -569,184 +560,183 @@ public class EditorXML {
         }
     }
 
-    public static void saveEditorXMLConfig() {
-        DocumentBuilderFactory docFactory = DocumentBuilderFactory.newInstance();
-        try {
-            DocumentBuilder docBuilder = docFactory.newDocumentBuilder();
-            Document doc = docBuilder.newDocument();
-            Element rootElement = doc.createElement("EditorConfig");
-
-            setTextValue(doc, rootElement, "Version", COURSE_EDITOR_VERSION);
-            setBooleanValue(doc, rootElement, "ShowUpdateMessage", bShowUpdateMessage);
-            setBooleanValue(doc, rootElement, "AutoSave_Enabled", bAutoSaveEnabled);
-            setIntegerValue(doc, rootElement, "AutoSave_Interval", autoSaveInterval);
-            setIntegerValue(doc, rootElement, "AutoSave_Slots", maxAutoSaveSlots);
-            setIntegerValue(doc, rootElement, "ConfigWindow_X", configWinX);
-            setIntegerValue(doc, rootElement, "ConfigWindow_Y", configWinY);
-            setIntegerValue(doc, rootElement, "ConfigWindow_Width", configWinW);
-            setIntegerValue(doc, rootElement, "ConfigWindow_Height", configWinH);
-            setIntegerValue(doc, rootElement, "AutoSave_Last_Used_Slot", autoSaveLastUsedSlot);
-            setTextValue(doc, rootElement, "LastUsedLocation", lastUsedLocation);
+    /** The whole EditorConfig.xml document of the current settings, as saveEditorXMLConfig() writes it. */
+    public static Document buildConfigDocument() throws ParserConfigurationException {
+        Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+        Element rootElement = doc.createElement("EditorConfig");
+        setTextValue(doc, rootElement, "Version", COURSE_EDITOR_VERSION);
+        setBooleanValue(doc, rootElement, "ShowUpdateMessage", bShowUpdateMessage);
+        setBooleanValue(doc, rootElement, "AutoSave_Enabled", bAutoSaveEnabled);
+        setIntegerValue(doc, rootElement, "AutoSave_Interval", autoSaveInterval);
+        setIntegerValue(doc, rootElement, "AutoSave_Slots", maxAutoSaveSlots);
+        setIntegerValue(doc, rootElement, "ConfigWindow_X", configWinX);
+        setIntegerValue(doc, rootElement, "ConfigWindow_Y", configWinY);
+        setIntegerValue(doc, rootElement, "ConfigWindow_Width", configWinW);
+        setIntegerValue(doc, rootElement, "ConfigWindow_Height", configWinH);
+        setIntegerValue(doc, rootElement, "AutoSave_Last_Used_Slot", autoSaveLastUsedSlot);
+        setTextValue(doc, rootElement, "LastUsedLocation", lastUsedLocation);
+        if (editor != null) {
             setIntegerValue(doc, rootElement, "WindowX", editor.getBounds().x);
             setIntegerValue(doc, rootElement, "WindowY", editor.getBounds().y);
             setIntegerValue(doc, rootElement, "WindowWidth", editor.getBounds().width);
             setIntegerValue(doc, rootElement, "WindowHeight", editor.getBounds().height);
-            setIntegerValue(doc, rootElement, "MaxZoomLevel", maxZoomLevel);
-            setFloatValue(doc, rootElement, "NodeSizeScale", nodeSize);
-            setBooleanValue(doc, rootElement, "TextPanelVisible", bTextPanelVisible);
-            setBooleanValue(doc, rootElement, "UndoRedoVisible", bUndoRedoVisible);
-            setBooleanValue(doc, rootElement, "CopyPasteVisible", bCopyPasteVisible);
-            toolPanelState.write(doc, rootElement);
-            helpPanelState.write(doc, rootElement);
-            setBooleanValue(doc, rootElement, "ActionBarVisible", bActionBarVisible);
-            setBooleanValue(doc, rootElement, "ToolBarVisible", bToolBarVisible);
-            legendPanelState.write(doc, rootElement);
-            curvePanelState.write(doc, rootElement);
-            checksPanelState.write(doc, rootElement);
-            setBooleanValue(doc, rootElement, "ShowCheckBadges", bShowCheckBadges);
+        }
+        setIntegerValue(doc, rootElement, "MaxZoomLevel", maxZoomLevel);
+        setFloatValue(doc, rootElement, "NodeSizeScale", nodeSize);
+        setBooleanValue(doc, rootElement, "TextPanelVisible", bTextPanelVisible);
+        setBooleanValue(doc, rootElement, "UndoRedoVisible", bUndoRedoVisible);
+        setBooleanValue(doc, rootElement, "CopyPasteVisible", bCopyPasteVisible);
+        toolPanelState.write(doc, rootElement);
+        helpPanelState.write(doc, rootElement);
+        setBooleanValue(doc, rootElement, "ActionBarVisible", bActionBarVisible);
+        setBooleanValue(doc, rootElement, "ToolBarVisible", bToolBarVisible);
+        legendPanelState.write(doc, rootElement);
+        curvePanelState.write(doc, rootElement);
+        checksPanelState.write(doc, rootElement);
+        setBooleanValue(doc, rootElement, "ShowCheckBadges", bShowCheckBadges);
 //            bCopyPasteVisible
-            setBooleanValue(doc, rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
-            setBooleanValue(doc, rootElement, "Continuous_Connection", bContinuousConnections);
-            setBooleanValue(doc, rootElement, "MiddleMouseMove", bMiddleMouseMove);
-            setBooleanValue(doc, rootElement, "GameControls", bGameControls);
-            setIntegerValue(doc, rootElement, "CurveSliderMaximum", curveSliderMax);
-            setIntegerValue(doc, rootElement, "CurveSliderDefault", curveIterationsDefault);
-            if (curveIterationsDefault > curveSliderMax) curveIterationsDefault = curveSliderMax;
-            setIntegerValue(doc, rootElement, "CurveNodeDefaultPriority", curveNodeDefaultPriority);
-            setEnumValue(doc, rootElement, "CurveDefaultConnection", curveDefaultConnection);
-            setIntegerValue(doc, rootElement, "ControlPointMoveScaler", controlPointMoveScaler);
-            setIntegerValue(doc, rootElement, "NumControlPoints", curveControlPointDefault);
-            setIntegerValue(doc, rootElement, "MaxControlPoints", maxControlPoints);
-            setBooleanValue(doc, rootElement, "ShowGrid", bShowGrid);
-            setBooleanValue(doc, rootElement, "GridSnapEnabled", bGridSnapEnabled);
-            setBooleanValue(doc, rootElement, "SnapSubDivision", bGridSnapSubs);
-            setBooleanValue(doc, rootElement, "NodeSnapEnabled", bNodeSnapEnabled);
-            setBooleanValue(doc, rootElement, "NodeSnapAxisAlignment", bNodeSnapAxisAlignment);
-            setBooleanValue(doc, rootElement, "NodeSnapAcquisition", bNodeSnapAcquisition);
-            setIntegerValue(doc, rootElement, "RotationStep", rotationStep);
-            setBooleanValue(doc, rootElement, "RotationSnapEnabled", bRotationSnapEnabled);
-            setBooleanValue(doc, rootElement, "FilledConnectionArrows", bFilledArrows);
-            setFloatValue(doc, rootElement, "HiddenNodeTransparency", hiddenNodesTransparencyLevel);
-            setBooleanValue(doc, rootElement, "CreateLinearLineEndNode", bCreateLinearLineEndNode);
-            setFloatValue(doc, rootElement, "LinearLineNodeDistance", (float) linearLineNodeDistance);
-            setFloatValue(doc, rootElement, "OverlapScanDistance", (float) overlapScanDistance);
-            setBooleanValue(doc, rootElement, "UseRectangularSelection", bUseRectangularSelection);
-            setBooleanValue(doc, rootElement, "ShowMarkerNames", bShowMarkerNames);
-            setBooleanValue(doc, rootElement, "ShowSelectedNodeID", bShowSelectedNodeID);
-            setBooleanValue(doc, rootElement, "SelectHidden", bSelectHidden);
-            setBooleanValue(doc, rootElement, "ShowMarkerIcons", bShowMarkerIcons);
-            setBooleanValue(doc, rootElement, "ShowParkingIcons", bShowParkingIcons);
-            setBooleanValue(doc, rootElement, "ShowJunctionNodes", bShowJunctionNodes);
-            setBooleanValue(doc, rootElement, "CentredArrows", bCentredArrows);
-            setBooleanValue(doc, rootElement, "InterpolateZoom", bInterpolateZoom);
-            setBooleanValue(doc, rootElement, "ToolbarLabels", bToolbarLabels);
-            setBooleanValue(doc, rootElement, "SimplifiedAlignment", bSimplifiedAlignment);
-            doc.appendChild(rootElement);
+        setBooleanValue(doc, rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
+        setBooleanValue(doc, rootElement, "Continuous_Connection", bContinuousConnections);
+        setBooleanValue(doc, rootElement, "MiddleMouseMove", bMiddleMouseMove);
+        setBooleanValue(doc, rootElement, "GameControls", bGameControls);
+        ToolSettings.write(doc, rootElement);
+        setIntegerValue(doc, rootElement, "ControlPointMoveScaler", controlPointMoveScaler);
+        setIntegerValue(doc, rootElement, "NumControlPoints", curveControlPointDefault);
+        setIntegerValue(doc, rootElement, "MaxControlPoints", maxControlPoints);
+        setBooleanValue(doc, rootElement, "ShowGrid", bShowGrid);
+        setBooleanValue(doc, rootElement, "GridSnapEnabled", bGridSnapEnabled);
+        setBooleanValue(doc, rootElement, "SnapSubDivision", bGridSnapSubs);
+        setBooleanValue(doc, rootElement, "NodeSnapEnabled", bNodeSnapEnabled);
+        setBooleanValue(doc, rootElement, "NodeSnapAxisAlignment", bNodeSnapAxisAlignment);
+        setBooleanValue(doc, rootElement, "NodeSnapAcquisition", bNodeSnapAcquisition);
+        setIntegerValue(doc, rootElement, "RotationStep", rotationStep);
+        setBooleanValue(doc, rootElement, "RotationSnapEnabled", bRotationSnapEnabled);
+        setBooleanValue(doc, rootElement, "FilledConnectionArrows", bFilledArrows);
+        setFloatValue(doc, rootElement, "HiddenNodeTransparency", hiddenNodesTransparencyLevel);
+        setFloatValue(doc, rootElement, "LinearLineNodeDistance", (float) linearLineNodeDistance);
+        setFloatValue(doc, rootElement, "OverlapScanDistance", (float) overlapScanDistance);
+        setBooleanValue(doc, rootElement, "UseRectangularSelection", bUseRectangularSelection);
+        setBooleanValue(doc, rootElement, "ShowMarkerNames", bShowMarkerNames);
+        setBooleanValue(doc, rootElement, "ShowSelectedNodeID", bShowSelectedNodeID);
+        setBooleanValue(doc, rootElement, "SelectHidden", bSelectHidden);
+        setBooleanValue(doc, rootElement, "ShowMarkerIcons", bShowMarkerIcons);
+        setBooleanValue(doc, rootElement, "ShowParkingIcons", bShowParkingIcons);
+        setBooleanValue(doc, rootElement, "ShowJunctionNodes", bShowJunctionNodes);
+        setBooleanValue(doc, rootElement, "CentredArrows", bCentredArrows);
+        setBooleanValue(doc, rootElement, "InterpolateZoom", bInterpolateZoom);
+        setBooleanValue(doc, rootElement, "ToolbarLabels", bToolbarLabels);
+        setBooleanValue(doc, rootElement, "SimplifiedAlignment", bSimplifiedAlignment);
+        doc.appendChild(rootElement);
 
-            // Save all the colours
+        // Save all the colours
 
-            Element colorElement = doc.createElement("EditorColours");
-            setColorValue(doc, colorElement, "Colour_Node_Regular", colourNodeRegular);
-            setColorValue(doc, colorElement, "Colour_Node_Subprio", colourNodeSubprio);
-            setColorValue(doc, colorElement, "Colour_Node_Selected", colourNodeSelected);
-            setColorValue(doc, colorElement, "Colour_Node_Junction", colourNodeJunction);
-            setColorValue(doc, colorElement, "Colour_Node_Control", colourNodeControl);
-            setColorValue(doc, colorElement, "Colour_Connection_Regular", colourConnectRegular);
-            setColorValue(doc, colorElement, "Colour_Connection_Subprio", colourConnectSubprio);
-            setColorValue(doc, colorElement, "Colour_Connection_Dual", colourConnectDual);
-            setColorValue(doc, colorElement, "Colour_Connection_Dual_Subprio", colourConnectDualSubprio);
-            setColorValue(doc, colorElement, "Colour_Connection_Reverse", colourConnectReverse);
-            setColorValue(doc, colorElement, "Colour_Connection_Reverse_Subprio", colourConnectReverseSubprio);
-            setColorValue(doc, colorElement, "Colour_Grid", colourGridLines);
-            rootElement.appendChild(colorElement);
+        Element colorElement = doc.createElement("EditorColours");
+        setColorValue(doc, colorElement, "Colour_Node_Regular", colourNodeRegular);
+        setColorValue(doc, colorElement, "Colour_Node_Subprio", colourNodeSubprio);
+        setColorValue(doc, colorElement, "Colour_Node_Selected", colourNodeSelected);
+        setColorValue(doc, colorElement, "Colour_Node_Junction", colourNodeJunction);
+        setColorValue(doc, colorElement, "Colour_Node_Control", colourNodeControl);
+        setColorValue(doc, colorElement, "Colour_Connection_Regular", colourConnectRegular);
+        setColorValue(doc, colorElement, "Colour_Connection_Subprio", colourConnectSubprio);
+        setColorValue(doc, colorElement, "Colour_Connection_Dual", colourConnectDual);
+        setColorValue(doc, colorElement, "Colour_Connection_Dual_Subprio", colourConnectDualSubprio);
+        setColorValue(doc, colorElement, "Colour_Connection_Reverse", colourConnectReverse);
+        setColorValue(doc, colorElement, "Colour_Connection_Reverse_Subprio", colourConnectReverseSubprio);
+        setColorValue(doc, colorElement, "Colour_Grid", colourGridLines);
+        rootElement.appendChild(colorElement);
 
-            // Save all move widget options
+        // Save all move widget options
 
-            Element moveWidgetElement = doc.createElement("MoveWidget");
-            setByteValue(doc, moveWidgetElement, "AxisLength", axisLength);
-            setByteValue(doc, moveWidgetElement, "AxisWidth", axisWidth);
-            setColorValue(doc, moveWidgetElement, "X_AxisColor", xAxisColor);
-            setColorValue(doc, moveWidgetElement, "Y_AxisColor", yAxisColor);
-            setByteValue(doc, moveWidgetElement, "ArrowLength", arrowLength);
-            setByteValue(doc, moveWidgetElement, "ArrowWidth", arrowWidth);
-            setEnumValue(doc, moveWidgetElement, "X_Direction", xAxisDirection);
-            setEnumValue(doc, moveWidgetElement, "Y_Direction", yAxisDirection);
-            setEnumValue(doc, moveWidgetElement, "FreeMoveLocation", freeMovePosition);
-            setIntegerValue(doc, moveWidgetElement, "FreeMoveOffsetX", freeMoveOffsetX);
-            setIntegerValue(doc, moveWidgetElement, "FreeMoveOffsetY", freeMoveOffsetY);
-            setEnumValue(doc, moveWidgetElement, "FreeMoveType", freeMoveType);
-            setEnumValue(doc, moveWidgetElement, "FreeMoveStyle", freeMoveStyle);
-            setEnumValue(doc, moveWidgetElement, "FreeMoveSize", freeMoveSize);
-            setIntegerValue(doc, moveWidgetElement, "FreeMoveDefaultSmall", freeMoveDefaultSmall);
-            setIntegerValue(doc, moveWidgetElement, "FreeMoveDefaultMedium", freeMoveDefaultMedium);
-            setIntegerValue(doc, moveWidgetElement, "FreeMoveDefaultLarge", freeMoveDefaultLarge);
-            setColorValue(doc, moveWidgetElement, "FreeMoveColor", freeMoveColor);
+        Element moveWidgetElement = doc.createElement("MoveWidget");
+        setByteValue(doc, moveWidgetElement, "AxisLength", axisLength);
+        setByteValue(doc, moveWidgetElement, "AxisWidth", axisWidth);
+        setColorValue(doc, moveWidgetElement, "X_AxisColor", xAxisColor);
+        setColorValue(doc, moveWidgetElement, "Y_AxisColor", yAxisColor);
+        setByteValue(doc, moveWidgetElement, "ArrowLength", arrowLength);
+        setByteValue(doc, moveWidgetElement, "ArrowWidth", arrowWidth);
+        setEnumValue(doc, moveWidgetElement, "X_Direction", xAxisDirection);
+        setEnumValue(doc, moveWidgetElement, "Y_Direction", yAxisDirection);
+        setEnumValue(doc, moveWidgetElement, "FreeMoveLocation", freeMovePosition);
+        setIntegerValue(doc, moveWidgetElement, "FreeMoveOffsetX", freeMoveOffsetX);
+        setIntegerValue(doc, moveWidgetElement, "FreeMoveOffsetY", freeMoveOffsetY);
+        setEnumValue(doc, moveWidgetElement, "FreeMoveType", freeMoveType);
+        setEnumValue(doc, moveWidgetElement, "FreeMoveStyle", freeMoveStyle);
+        setEnumValue(doc, moveWidgetElement, "FreeMoveSize", freeMoveSize);
+        setIntegerValue(doc, moveWidgetElement, "FreeMoveDefaultSmall", freeMoveDefaultSmall);
+        setIntegerValue(doc, moveWidgetElement, "FreeMoveDefaultMedium", freeMoveDefaultMedium);
+        setIntegerValue(doc, moveWidgetElement, "FreeMoveDefaultLarge", freeMoveDefaultLarge);
+        setColorValue(doc, moveWidgetElement, "FreeMoveColor", freeMoveColor);
 
-            rootElement.appendChild(moveWidgetElement);
+        rootElement.appendChild(moveWidgetElement);
 
-            // Save all the shortcuts
+        // Save all the shortcuts
 
-            Element shortcutsElement = doc.createElement("Shortcuts");
-            for (Shortcut shortcut : getAllShortcuts()) {
-                if (bDebugLogShortcutInfo) LOG.info("Saving shortcut: {}", shortcut);
-                Element actionElement = doc.createElement("KeyBind");
-                actionElement.setAttribute("ID", String.valueOf(shortcut.getId().getXmlDescriptor()));
+        Element shortcutsElement = doc.createElement("Shortcuts");
+        for (Shortcut shortcut : getAllShortcuts()) {
+            if (bDebugLogShortcutInfo) LOG.info("Saving shortcut: {}", shortcut);
+            Element actionElement = doc.createElement("KeyBind");
+            actionElement.setAttribute("ID", String.valueOf(shortcut.getId().getXmlDescriptor()));
 
-                String keyString = (shortcut.getKeyCode() != 0) ? shortcut.getKeyVK() : "";
-                actionElement.setAttribute("Key", keyString);
+            String keyString = (shortcut.getKeyCode() != 0) ? shortcut.getKeyVK() : "";
+            actionElement.setAttribute("Key", keyString);
 
-                String modifiersString = InputEvent.getModifiersExText(shortcut.getModifier());
-                actionElement.setAttribute("Modifier", modifiersString);
+            String modifiersString = InputEvent.getModifiersExText(shortcut.getModifier());
+            actionElement.setAttribute("Modifier", modifiersString);
 
-                actionElement.setAttribute("Name", shortcut.getLocalizedString());
+            actionElement.setAttribute("Name", shortcut.getLocalizedString());
 
-                shortcutsElement.appendChild(actionElement);
-                if (bDebugLogShortcutInfo) LOG.info("adding Shortcut: {} -> Key: {} -> Modifiers: {}", shortcut.getId(), keyString, modifiersString);
+            shortcutsElement.appendChild(actionElement);
+            if (bDebugLogShortcutInfo) LOG.info("adding Shortcut: {} -> Key: {} -> Modifiers: {}", shortcut.getId(), keyString, modifiersString);
+        }
+        rootElement.appendChild(shortcutsElement);
+
+        // Store all the recent files list
+
+        Element recentFile = doc.createElement("RecentFiles");
+        for (RecentFilesMenu.RecentEntry entry : recentFilesList) {
+            Element entryElement = doc.createElement("Recent");
+            entryElement.setAttribute("Path", entry.getConfigPath());
+            entryElement.setAttribute("Type", String.valueOf(entry.getConfigType()));
+            if (entry.getLastOpened() > 0) entryElement.setAttribute("LastOpened", String.valueOf(entry.getLastOpened()));
+            recentFile.appendChild(entryElement);
+        }
+        rootElement.appendChild(recentFile);
+
+        // Store the session: reopen option, last opened file and per-file map views
+        SessionManager.session.writeTo(doc, rootElement);
+
+        // store all the known map settings
+        Element knownMapList = doc.createElement("KnownMapSettings");
+        for (MapInfoStore mapInfo : EditorXML.knownMapList) {
+            // create the map element
+            Element mapElement = doc.createElement("Map");
+            // add the map name Attribute
+            mapElement.setAttribute("Name", mapInfo.getMapName());
+            // store the map scale
+            setIntegerValue(doc, mapElement, "MapScale", mapInfo.getMapScale());
+            // store the node size
+            setFloatValue(doc, mapElement, "NodeSize", mapInfo.getNodeSize());
+            // store the grid settings
+            setEnumValue(doc, mapElement, "GridType", mapInfo.getGridType());
+            // store the custom grid settings if needed
+            if (mapInfo.getGridType() == GRID_TYPE.GRID_CUSTOM) {
+                setTextValue(doc, mapElement, "CustomGridX", String.valueOf(mapInfo.getGridX()));
+                setTextValue(doc, mapElement, "CustomGridY", String.valueOf(mapInfo.getGridY()));
+                setTextValue(doc, mapElement, "CustomSubDivisions", String.valueOf(mapInfo.getGridSubDiv()));
             }
-            rootElement.appendChild(shortcutsElement);
+            setTextValue(doc, mapElement, "MaxZoomLevel", String.valueOf(mapInfo.getMaxZoomLevel()));
+            // store the 16-bit heightmap height scale
+            setFloatValue(doc, mapElement, "HeightScale", mapInfo.getHeightScale());
 
-            // Store all the recent files list
+            knownMapList.appendChild(mapElement);
+        }
+        rootElement.appendChild(knownMapList);
+        return doc;
+    }
 
-            Element recentFile = doc.createElement("RecentFiles");
-            for (RecentFilesMenu.RecentEntry entry : recentFilesList) {
-                Element entryElement = doc.createElement("Recent");
-                entryElement.setAttribute("Path", entry.getConfigPath());
-                entryElement.setAttribute("Type", String.valueOf(entry.getConfigType()));
-                if (entry.getLastOpened() > 0) entryElement.setAttribute("LastOpened", String.valueOf(entry.getLastOpened()));
-                recentFile.appendChild(entryElement);
-            }
-            rootElement.appendChild(recentFile);
-
-            // Store the session: reopen option, last opened file and per-file map views
-            SessionManager.session.writeTo(doc, rootElement);
-
-            // store all the known map settings
-            Element knownMapList = doc.createElement("KnownMapSettings");
-            for (MapInfoStore mapInfo : EditorXML.knownMapList) {
-                // create the map element
-                Element mapElement = doc.createElement("Map");
-                // add the map name Attribute
-                mapElement.setAttribute("Name", mapInfo.getMapName());
-                // store the map scale
-                setIntegerValue(doc, mapElement, "MapScale", mapInfo.getMapScale());
-                // store the node size
-                setFloatValue(doc, mapElement, "NodeSize", mapInfo.getNodeSize());
-                // store the grid settings
-                setEnumValue(doc, mapElement, "GridType", mapInfo.getGridType());
-                // store the custom grid settings if needed
-                if (mapInfo.getGridType() == GRID_TYPE.GRID_CUSTOM) {
-                    setTextValue(doc, mapElement, "CustomGridX", String.valueOf(mapInfo.getGridX()));
-                    setTextValue(doc, mapElement, "CustomGridY", String.valueOf(mapInfo.getGridY()));
-                    setTextValue(doc, mapElement, "CustomSubDivisions", String.valueOf(mapInfo.getGridSubDiv()));
-                }
-                setTextValue(doc, mapElement, "MaxZoomLevel", String.valueOf(mapInfo.getMaxZoomLevel()));
-                // store the 16-bit heightmap height scale
-                setFloatValue(doc, mapElement, "HeightScale", mapInfo.getHeightScale());
-
-                knownMapList.appendChild(mapElement);
-            }
-            rootElement.appendChild(knownMapList);
-
+    public static void saveEditorXMLConfig() {
+        try {
+            Document doc = buildConfigDocument();
 
             try {
                 Transformer transformer = TransformerFactory.newInstance().newTransformer();

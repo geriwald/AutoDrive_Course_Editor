@@ -1,0 +1,51 @@
+package AutoDriveEditor.GUI;
+
+import AutoDriveEditor.GUI.ToolPanel.SpacingSlider;
+import AutoDriveEditor.XMLConfig.EditorXML;
+import AutoDriveEditor.XMLConfig.ToolSettings;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import static org.junit.Assert.*;
+
+/** The Tool panel's node spacing slider and the Ctrl + wheel gesture drive one value. */
+public class SpacingSliderTest {
+
+    private double saved;
+
+    @Before
+    public void save() {
+        SharedToolbar.get();
+        saved = EditorXML.linearLineNodeDistance;
+    }
+
+    @After
+    public void restore() { ToolSettings.setSpacing(saved); }
+
+    @Test
+    public void theSliderShowsTheSpacingAndFollowsTheWheel() {
+        ToolSettings.setSpacing(12);
+        SpacingSlider slider = new SpacingSlider();
+        assertEquals("12.0 m", slider.getValueText());
+        ToolSettings.setSpacing(3.5);
+        assertEquals("3.5 m", slider.getValueText());
+        assertEquals(5, slider.getSlider().getValue());
+        assertTrue(slider.getHintText().contains("Ctrl"));
+    }
+
+    @Test
+    public void movingTheSliderSetsTheSpacing() {
+        SpacingSlider slider = new SpacingSlider();
+        slider.getSlider().setValue(9);
+        assertEquals(6.0, EditorXML.linearLineNodeDistance, 1e-9);
+        assertEquals("6.0 m", slider.getValueText());
+    }
+
+    @Test
+    public void theLineAndCurveToolsShowTheSpacingInTheToolPanel() {
+        for (String id : new String[]{"NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton", "BezierCurveButton"}) {
+            assertNotNull(id, SharedToolbar.byId(id).createToolOptions());
+        }
+    }
+}
