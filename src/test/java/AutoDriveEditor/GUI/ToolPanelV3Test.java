@@ -274,9 +274,10 @@ public class ToolPanelV3Test {
     // --- 7. toolbar group title ---
 
     @Test
-    public void theToolbarGroupIsPathAndTheLinkToolNameIsOneKey() {
+    public void theToolbarGroupIsPathsAndTheToolIsPathInOneKey() {
         ResourceBundle en = ResourceBundle.getBundle("locale.AutoDriveEditor", new Locale("en", "US"));
-        assertEquals("Path", en.getString("toolbar_links"));
+        assertEquals("Paths", en.getString("toolbar_links"));
+        assertEquals("the tool draws paths (Géraud, 2026-12-01)", "Path", en.getString("toolbar_label_LinkButton"));
         assertFalse(en.containsKey("toolpanel_name_LinkButton"));
         assertEquals(en.getString("toolbar_label_LinkButton"), ToolPanel.toolName(SharedToolbar.byId("LinkButton")));
     }
