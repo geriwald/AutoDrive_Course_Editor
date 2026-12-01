@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI;
 
+import AutoDriveEditor.GUI.RenderThreads.SelectionHighlight;
 import AutoDriveEditor.GUI.ToolPanel.NodeTypeChooser;
 import AutoDriveEditor.GUI.ToolPanel.OptionCard;
 import AutoDriveEditor.GUI.ToolPanel.OptionRow;
@@ -59,6 +60,7 @@ public class NodeToolTest {
         MapImage.pdaImage = new BufferedImage(2048, 2048, BufferedImage.TYPE_INT_RGB);
         MapPanel.roadMap = new RoadMap();
         MapPanel.zoomLevel = 4;
+        MapPanel.nodeSizeScaled = 8;
         MapPanel.nodeSizeScaledHalf = 4;
         MapPanel.stale = true;
         AutoDriveEditor.changeManager.clear();
@@ -386,7 +388,17 @@ public class NodeToolTest {
     /** The badge's centre: the same place as the "+" of an insertion, at the node's upper right. */
     private static int badgeOffset() { return Math.max(4, (int) MapPanel.nodeSizeScaledHalf) + 5; }
 
-    private static int ringRadius() { return (int) MapPanel.nodeSizeScaledHalf + 3; }
+    // the type ring follows the node size like the selection ring
+    private static int ringRadius() {
+        return (int) Math.round(SelectionHighlight.ringRadius(MapPanel.nodeSizeScaled, SelectionHighlight.scaledStroke(MapPanel.nodeSizeScaled, 2)));
+    }
+
+    // the thin anti-aliased ring may fall across two pixels: the most opaque pixel on its radius
+    private static int ringAlpha(BufferedImage img) {
+        int r = ringRadius(), best = 0;
+        for (int x = C - r - 1; x <= C - r + 1; x++) best = Math.max(best, alpha(img, x, C));
+        return best;
+    }
 
     @Test
     public void withoutCtrlANodeShowsTheTypeRingAndItsHoverBox() {
@@ -394,7 +406,7 @@ public class NodeToolTest {
         moveAt(screen(p[1]), 0);
         assertFalse(MapPanel.hoverBoxHidden());
         BufferedImage img = render(p[1]);
-        assertTrue("the ring is drawn", alpha(img, C - ringRadius(), C) > 100);
+        assertTrue("the ring is drawn", ringAlpha(img) > 100);
         assertFalse("no badge", white(img, C + badgeOffset(), C - badgeOffset()));
     }
 
@@ -404,7 +416,7 @@ public class NodeToolTest {
         moveAt(screen(p[1]), InputEvent.CTRL_DOWN_MASK);
         assertTrue("no hover box", MapPanel.hoverBoxHidden());
         BufferedImage img = render(p[1]);
-        assertEquals("no ring in the type's colour", 0, alpha(img, C - ringRadius(), C));
+        assertEquals("no ring in the type's colour", 0, ringAlpha(img));
         int cx = C + badgeOffset(), cy = C - badgeOffset();
         assertTrue("the badge's bar", white(img, cx, cy) && white(img, cx - 3, cy) && white(img, cx + 3, cy));
         assertFalse("a minus: no upright arm", white(img, cx, cy - 4) || white(img, cx, cy + 4));
@@ -414,7 +426,7 @@ public class NodeToolTest {
         moveAt(screen(n), InputEvent.CTRL_DOWN_MASK);
         BufferedImage img = render(n);
         assertFalse("no minus badge", white(img, C + badgeOffset(), C - badgeOffset()));
-        assertEquals("no ring either", 0, alpha(img, C - ringRadius(), C));
+        assertEquals("no ring either", 0, ringAlpha(img));
     }
 
     @Test
@@ -458,7 +470,7 @@ public class NodeToolTest {
         ctrlKey(KeyEvent.KEY_RELEASED);
         assertFalse(MapPanel.hoverBoxHidden());
         BufferedImage img = render(p[1]);
-        assertTrue("the ring is back", alpha(img, C - ringRadius(), C) > 100);
+        assertTrue("the ring is back", ringAlpha(img) > 100);
         assertFalse("the badge is gone", white(img, C + badgeOffset(), C - badgeOffset()));
     }
 

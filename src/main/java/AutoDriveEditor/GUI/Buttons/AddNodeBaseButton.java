@@ -9,6 +9,7 @@ import AutoDriveEditor.Classes.Util_Classes.ExceptionUtils;
 import AutoDriveEditor.Managers.ChangeManager;
 import AutoDriveEditor.RoadNetwork.ConnectionSplitter;
 import AutoDriveEditor.RoadNetwork.MapNode;
+import AutoDriveEditor.GUI.RenderThreads.SelectionHighlight;
 
 import javax.swing.*;
 import java.awt.*;
@@ -417,13 +418,15 @@ public abstract class AddNodeBaseButton extends BaseButton {
                 g2d.dispose();
             } else if (targetNode != null) {
                 // the click acts on this node: a ring in the colour of the type it gets
+                // it shrinks with the node like the selection ring, 2 px at full size
                 Point2D at = worldPosToScreenPos(targetNode.x, targetNode.z);
-                int r = (int) nodeSizeScaledHalf + 3;
+                double stroke = SelectionHighlight.scaledStroke(nodeSizeScaled, 2);
+                double r = SelectionHighlight.ringRadius(nodeSizeScaled, stroke);
                 g2d.setComposite(AlphaComposite.SrcOver);
                 g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2d.setStroke(new BasicStroke(2f));
+                g2d.setStroke(new BasicStroke((float) stroke));
                 g2d.setColor(newNodeFlag() == NODE_FLAG_REGULAR ? AutoDriveEditor.XMLConfig.EditorXML.colourNodeRegular : AutoDriveEditor.XMLConfig.EditorXML.colourNodeSubprio);
-                g2d.drawOval((int) at.getX() - r, (int) at.getY() - r, 2 * r, 2 * r);
+                g2d.draw(new java.awt.geom.Ellipse2D.Double(at.getX() - r, at.getY() - r, 2 * r, 2 * r));
                 g2d.dispose();
             } else if (previewWorldPos != null) {
                 MapNodeSnapping.drawGuides(g, previewSnap);

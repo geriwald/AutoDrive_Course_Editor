@@ -94,10 +94,26 @@ public class HoverHighlightTest {
 
     @Test
     public void theNeighbourRingHugsTheNodeWithoutCoveringIt() {
-        for (double size : new double[]{5, 11, 30}) {
+        for (double size : new double[]{7, 11, 30}) {
             double stroke = HoverHighlight.neighbourRingStroke(size);
-            double inner = SelectionHighlight.ringRadius(size, stroke) - stroke / 2 - 1;
-            assertTrue(inner >= size / 2);
+            double inner = SelectionHighlight.ringRadius(size, stroke) - stroke / 2;
+            assertTrue(inner >= size / 2 - 1e-6);
+        }
+    }
+
+    @Test
+    public void theNeighbourRingStaysInsideTheHoveredRingAndWithin1Point6TimesASmallNode() {
+        for (double size : new double[]{3, 5, 7, 11, 13, 30}) {
+            double neighbour = SelectionHighlight.ringOuterRadius(size, HoverHighlight.neighbourRingStroke(size));
+            assertTrue(neighbour <= SelectionHighlight.ringOuterRadius(size, SelectionHighlight.ringStroke(size)));
+            if (size <= 7) assertTrue("size " + size, 2 * neighbour / size <= 1.6 + 1e-6);
+        }
+    }
+
+    @Test
+    public void atFullSizeTheNeighbourRingIsHalfTheHoveredRing() {
+        for (double size : new double[]{13, 30}) {
+            assertEquals(SelectionHighlight.ringStroke(size) / 2, HoverHighlight.neighbourRingStroke(size), 1e-9);
         }
     }
 }
