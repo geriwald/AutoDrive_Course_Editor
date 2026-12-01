@@ -34,7 +34,7 @@ public class ChecksPanel extends JPanel implements Scrollable {
     private final JSpinner distance;
 
     public ChecksPanel() {
-        super(new MigLayout("wrap 1, insets 6 8 8 8, gap 0 10, fillx", "[grow, fill]"));
+        super(new MigLayout("wrap 1, insets " + AutoDriveEditor.GUI.View.DockablePanel.CONTENT_INSETS + ", gap 0 10, fillx", "[grow, fill]"));
 
         fix = actionButton("checks_fix", "checks_fix_tooltip", NodeHeightFix::confirmAndFix);
         delete = actionButton("checks_delete", "checks_delete_tooltip", OutOfBoundsFix::confirmAndDelete);

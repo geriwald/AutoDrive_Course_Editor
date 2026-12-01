@@ -17,7 +17,7 @@ public class LegendPanel extends JPanel implements Scrollable {
     private String shownSignature = "";
 
     public LegendPanel() {
-        super(new MigLayout("wrap 1, insets 6 8 8 8, gap 0 4"));
+        super(new MigLayout("wrap 1, insets " + AutoDriveEditor.GUI.View.DockablePanel.CONTENT_INSETS + ", gap 0 4"));
         refresh();
         // follows the Colours settings
         new Timer(500, e -> { if (isShowing()) refresh(); }).start();
