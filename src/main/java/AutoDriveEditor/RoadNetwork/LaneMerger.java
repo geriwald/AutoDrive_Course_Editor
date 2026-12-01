@@ -112,6 +112,8 @@ public final class LaneMerger {
         final List<double[]> mids;
         final double[] cum;
         final List<MapNode[]> merges = new ArrayList<>();
+        // kept end nodes that move halfway between the two end nodes: dead ends no road holds in place
+        final Map<MapNode, double[]> endMoves = new LinkedHashMap<>();
         int endsMerged;
 
         Planner(PathWalk walk, LaneSelection lanes, List<MapNode> a, List<MapNode> b, LaneMatcher.Match match,
@@ -229,13 +231,14 @@ public final class LaneMerger {
             // the easing at each end: 2 x the gap, but never more than a quarter of a short midline,
             // else every midpoint would be dropped and the path would be the chord between the end nodes
             double blend = Math.min(BLEND, BLEND_SHARE * cum[cum.length - 1]);
+            Knot startAt = endKnot(0, startKeeper), endAt = endKnot(0, endKeeper);
             double next = 0;
             for (int i = 0; i < mids.size(); i++) {
                 if (cum[i] < next) continue;
                 next = cum[i] + MID_STEP;
                 double[] m = mids.get(i);
-                if (Math.hypot(m[0] - startKeeper.x, m[2] - startKeeper.z) < blend) continue;
-                if (Math.hypot(m[0] - endKeeper.x, m[2] - endKeeper.z) < blend) continue;
+                if (Math.hypot(m[0] - startAt.x, m[2] - startAt.z) < blend) continue;
+                if (Math.hypot(m[0] - endAt.x, m[2] - endAt.z) < blend) continue;
                 boolean near = false;
                 for (Knot k : corners) if (Math.abs(k.s - cum[i]) < Math.max(MID_STEP, match.width(i))) near = true;
                 if (near) continue;
@@ -251,8 +254,9 @@ public final class LaneMerger {
                 knots.add(new Knot(cum[i], m[0], height(m[0], m[2], m[1], match.onGround(i)), m[2], match.onGround(i), null, false));
             }
             knots.sort(Comparator.comparingDouble(k -> k.s));
-            knots.add(0, new Knot(Double.NEGATIVE_INFINITY, startKeeper.x, startKeeper.y, startKeeper.z, onGround(startKeeper), startKeeper, false));
-            knots.add(new Knot(Double.POSITIVE_INFINITY, endKeeper.x, endKeeper.y, endKeeper.z, onGround(endKeeper), endKeeper, false));
+            knots.add(0, endKnot(Double.NEGATIVE_INFINITY, startKeeper));
+            knots.add(endKnot(Double.POSITIVE_INFINITY, endKeeper));
+            moves.putAll(endMoves);
 
             // each inner anchor goes onto the curve the path follows without it, so it adds no kink
             // there; the midpoints a step around it make way for it
@@ -294,7 +298,17 @@ public final class LaneMerger {
             if (route(in, out)) return keeper;
             merges.add(new MapNode[]{keeper == in ? out : in, keeper});
             endsMerged++;
+            // two dead ends: no road leaves either, so the kept one moves halfway, where the midline
+            // starts, instead of pulling the path towards one lane
+            if (!keeper.hasMapMarker() && onlyLanes(in) && onlyLanes(out)) {
+                endMoves.put(keeper, new double[]{(in.x + out.x) / 2, (in.y + out.y) / 2, (in.z + out.z) / 2});
+            }
             return keeper;
+        }
+
+        private boolean onlyLanes(MapNode n) {
+            for (MapNode o : walk.neighbours(n)) if (!laneNodes.contains(o)) return false;
+            return true;
         }
 
         // the node a group keeps: the one with a marker, else the one with most neighbours, else `preferred`; null for two markers
@@ -340,6 +354,13 @@ public final class LaneMerger {
                 }
             }
             return at;
+        }
+
+        // an end node's knot, at its new place when it moves
+        private Knot endKnot(double s, MapNode n) {
+            double[] at = endMoves.get(n);
+            if (at == null) return new Knot(s, n.x, n.y, n.z, onGround(n), n, false);
+            return new Knot(s, at[0], at[1], at[2], false, n, false);
         }
 
         // a drive from `from` to `to` outside the lanes, at most ROUTE_LINKS links and twice the gap long
@@ -435,9 +456,10 @@ public final class LaneMerger {
                 int from = breaks.get(p), to = breaks.get(p + 1);
                 List<Point2D> points = new ArrayList<>();
                 for (int i = from; i <= to; i++) points.add(knots.get(i).pt());
-                Point2D before = from == 0 ? SpanSampler.outerRoad(walk, startKeeper, points.get(1), laneNodes)
+                // a moved end has no road beyond it: its tangent comes from the path itself
+                Point2D before = from == 0 && !endMoves.containsKey(startKeeper) ? SpanSampler.outerRoad(walk, startKeeper, points.get(1), laneNodes)
                         : CatmullRom.reflect(points.get(0), points.get(1));
-                Point2D after = to == last ? SpanSampler.outerRoad(walk, endKeeper, points.get(points.size() - 2), laneNodes)
+                Point2D after = to == last && !endMoves.containsKey(endKeeper) ? SpanSampler.outerRoad(walk, endKeeper, points.get(points.size() - 2), laneNodes)
                         : CatmullRom.reflect(points.get(points.size() - 1), points.get(points.size() - 2));
                 pieces.add(new CatmullRom(points, before, after));
             }
