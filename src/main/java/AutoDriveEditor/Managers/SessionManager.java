@@ -2,7 +2,6 @@ package AutoDriveEditor.Managers;
 
 import AutoDriveEditor.Classes.Session.FileView;
 import AutoDriveEditor.Classes.Session.SessionStore;
-import AutoDriveEditor.Classes.Session.StartupDecision;
 import AutoDriveEditor.Classes.Session.ViewClamp;
 import AutoDriveEditor.GUI.MapPanel;
 
@@ -54,18 +53,5 @@ public final class SessionManager {
         relativeCentreX = view.centreX;
         relativeCentreY = view.centreY;
         forceMapImageRedraw();
-    }
-
-    /** Reopen the last config at startup when the option is on and the file still exists. */
-    public static void reopenLastFileIfWanted() {
-        String path = StartupDecision.fileToReopen(session, p -> new File(p).isFile());
-        if (path == null) return;
-        LOG.info("Reopening last file {}", path);
-        File file = new File(path);
-        if (session.getLastFileType() == CONFIG_SAVEGAME) {
-            loadGameConfig(file);
-        } else if (session.getLastFileType() == CONFIG_ROUTEMANAGER) {
-            loadRouteManagerXML(file, false, null);
-        }
     }
 }

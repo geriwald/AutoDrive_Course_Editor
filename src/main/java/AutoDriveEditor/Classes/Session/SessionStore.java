@@ -18,22 +18,14 @@ public class SessionStore {
 
     public static final int MAX_VIEWS = 50;
 
-    // A new tag on purpose: earlier builds wrote <ReopenLastFile>true</ReopenLastFile> as a
-    // default, so that value says nothing about what the user wants and is ignored.
-    static final String TAG_REOPEN = "ReopenLastFileAtStartup";
     static final String TAG_LAST_FILE = "LastOpenedFile";
     static final String TAG_VIEWS = "FileViews";
     static final String TAG_VIEW = "View";
 
     // insertion order = least recently recorded first
     private final LinkedHashMap<String, FileView> views = new LinkedHashMap<>();
-    // off by default: the start page lists the recent maps instead
-    private boolean reopenLastFile = false;
     private String lastFilePath;
     private int lastFileType;
-
-    public boolean isReopenLastFile() { return reopenLastFile; }
-    public void setReopenLastFile(boolean reopen) { this.reopenLastFile = reopen; }
 
     public String getLastFilePath() { return lastFilePath; }
     public int getLastFileType() { return lastFileType; }
@@ -60,9 +52,6 @@ public class SessionStore {
     public int getViewCount() { return views.size(); }
 
     public void readFrom(Element root) {
-        Element reopen = firstChild(root, TAG_REOPEN);
-        reopenLastFile = reopen != null && "true".equalsIgnoreCase(reopen.getTextContent().trim());
-
         lastFilePath = null;
         lastFileType = 0;
         Element last = firstChild(root, TAG_LAST_FILE);
@@ -94,10 +83,6 @@ public class SessionStore {
     }
 
     public void writeTo(Document doc, Element root) {
-        Element reopen = doc.createElement(TAG_REOPEN);
-        reopen.appendChild(doc.createTextNode(String.valueOf(reopenLastFile)));
-        root.appendChild(reopen);
-
         if (lastFilePath != null) {
             Element last = doc.createElement(TAG_LAST_FILE);
             last.setAttribute("Path", lastFilePath);

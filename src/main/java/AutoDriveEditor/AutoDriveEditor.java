@@ -113,8 +113,6 @@ public class AutoDriveEditor extends JFrame {
                 } else {
                     LOG.info("EXPERIMENTAL active - Update check disabled");
                 }
-                // wait until the map panel is laid out, so the restored view is clamped to its real size
-                SwingUtilities.invokeLater(SessionManager::reopenLastFileIfWanted);
             }
             @Override
             public void windowClosing(WindowEvent e) {
