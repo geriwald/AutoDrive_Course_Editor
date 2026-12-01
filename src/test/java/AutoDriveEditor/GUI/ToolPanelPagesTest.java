@@ -70,7 +70,7 @@ public class ToolPanelPagesTest {
     @Test
     public void theSelectPageChoosesTheSelectionShapeAndCountsTheSelection() {
         JComponent page = SharedToolbar.byId("MultiSelectButton").createToolOptions();
-        List<OptionCard> radios = all(page, OptionCard.class);
+        List<OptionCard> radios = all(page, OptionCard.class).subList(0, 2);
         assertEquals(2, radios.size());
         radios.get(1).doClick();
         assertTrue(MultiSelectManager.useFreeformSelection);

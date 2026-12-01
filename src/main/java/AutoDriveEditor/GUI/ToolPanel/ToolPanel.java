@@ -266,21 +266,15 @@ public class ToolPanel extends JPanel implements Scrollable {
         header.setBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, accent != null ? accent : new Color(38, 117, 191)));
         add(header);
 
-        // Node type then Link type, only on the tools that use them, then the tool's own options
+        // a tool with a page places Node type and Link type on it (Link: after Shape); a tool without
+        // one shows the rows it uses here, Node type then Link type
         BaseButton button = tool instanceof BaseButton ? (BaseButton) tool : null;
-        boolean shared = false;
-        if (button != null && button.usesNodeType()) {
-            add(new NodeTypeChooser(), "gaptop 4");
-            shared = true;
-        }
-        if (button != null && button.usesLinkType()) {
-            add(new LinkTypeChooser(), shared ? "" : "gaptop 4");
-            shared = true;
-        }
         if (button != null) optionsPage = button.createToolOptions();
         if (optionsPage != null) {
-            if (shared) add(new JSeparator(), "gaptop 2");
-            add(optionsPage, "gaptop " + (shared ? 2 : 4));
+            add(optionsPage, "gaptop 4");
+        } else if (button != null) {
+            if (button.usesNodeType()) add(new NodeTypeChooser(), "gaptop 4");
+            if (button.usesLinkType()) add(new LinkTypeChooser(), button.usesNodeType() ? "" : "gaptop 4");
         }
         add(stateLine, "gaptop 4, wmin 0");
         add(gesturesBar, "gaptop 6");

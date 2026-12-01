@@ -93,6 +93,10 @@ public final class ViewState {
         listeners.add(listener);
     }
 
+    public static void removeListener(Runnable listener) {
+        listeners.remove(listener);
+    }
+
     static void clearForTests() {
         appliers.clear();
         listeners.clear();
