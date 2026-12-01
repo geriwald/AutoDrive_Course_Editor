@@ -517,7 +517,8 @@ public class MapNode implements Comparable<MapNode> {
     public boolean getPreviewNodeHiddenChange() { return this.showNodeHiddenPreview; }
     public boolean getPreviewNodeFlagChange() { return this.showNodeFlagChangePreview; }
     public ArrayList<MapNode> getPreviewConnectionHiddenList() { return this.previewHiddenConnectionsList; }
-    public int getParkingID() { return this.mapMarker.mapMarkerID; }
+    /** Only parking destinations carry an id; plain markers have none, reported as -1. */
+    public int getParkingID() { return this.mapMarker.mapMarkerID != null ? this.mapMarker.mapMarkerID : -1; }
 
     public SelectorInterface getNodeSelector() {
         return (this.nodeSelector != null) ? this.nodeSelector : MOVE_SELECTOR;

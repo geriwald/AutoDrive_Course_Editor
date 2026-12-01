@@ -429,7 +429,10 @@ public class SnapShot {
             if (bDebugLogSnapShotInfo || bDebugLogUndoRedoInfo) LOG.info("## SnapShot.createNewCopyOfNodes() ## NEW coord X = {}, new Y = {}, new Z = {}", nodeX, nodeY, nodeZ);
             MapNode newNode = new MapNode(newNodeID, nodeX, nodeY, nodeZ, nodeBackup.getFlag(), false);
             newNodeMap.put(nodeBackup.mapNodeID, newNode);
-            if (nodeBackup.hasMapMarker()) newNode.createMapMarker(nodeBackup.getMarkerName(), nodeBackup.getMarkerGroup(), nodeBackup.getParkingID(), nodeBackup.getParkedVehiclesList());
+            if (nodeBackup.hasMapMarker()) {
+                if (nodeBackup.getParkedVehiclesList() != null) newNode.createMapMarker(nodeBackup.getMarkerName(), nodeBackup.getMarkerGroup(), nodeBackup.getParkingID(), nodeBackup.getParkedVehiclesList());
+                else newNode.createMapMarker(nodeBackup.getMarkerName(), nodeBackup.getMarkerGroup());
+            }
             if (bDebugLogSnapShotInfo || bDebugLogUndoRedoInfo) LOG.info("## SnapShot.createNewCopyOfNodes() ## Restoring node: {} ( {} ) {}", newNode.getID(), nodeBackup.getSnapShotID(), newNode);
             RoadMap.addNodeToNetwork(newNode);
         }
