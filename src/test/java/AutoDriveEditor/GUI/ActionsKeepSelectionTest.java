@@ -21,7 +21,7 @@ import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Managers.MultiSelectManager.multiSelectList;
 import static org.junit.Assert.*;
 
-/** After a one-shot node action, the nodes it acted on are the selection; link actions (Flip, Cycle type, Cut) leave the selection as it was. */
+/** Selection rule 2: an action leaves the selection as it was and never selects the nodes it changed. */
 public class ActionsKeepSelectionTest {
 
     private MapNode a, b, c, far;
@@ -79,15 +79,17 @@ public class ActionsKeepSelectionTest {
     @Test public void distributeKeepsTheSelection() { alignWith("DistributeEvenlyButton"); }
 
     @Test
-    public void heightFixSelectsTheFixedNodes() {
+    public void heightFixLeavesTheSelectionAsItWas() {
         a.y = -1;
         c.y = 0;
+        select(far);
         NodeHeightFix.applyHeightFix((x, z) -> 40.0);
-        assertSelected(a, c);
+        assertEquals(40.0, a.y, 0);
+        assertSelected(far);
     }
 
     @Test
-    public void areaRetypeSelectsTheRetypedNodes() {
+    public void areaRetypeLeavesTheSelectionAsItWas() {
         select(far);
         AutoDriveEditor.XMLConfig.ToolSettings.NodeType saved = AutoDriveEditor.XMLConfig.ToolSettings.getNodeType();
         AutoDriveEditor.XMLConfig.ToolSettings.setNodeType(AutoDriveEditor.XMLConfig.ToolSettings.NodeType.SECONDARY);
@@ -97,7 +99,8 @@ public class ActionsKeepSelectionTest {
         } finally {
             AutoDriveEditor.XMLConfig.ToolSettings.setNodeType(saved);
         }
-        assertSelected(a, b);
+        assertTrue(MapNode.isSubprio(a.flag));
+        assertSelected(far);
     }
 
     private static MouseEvent release() {

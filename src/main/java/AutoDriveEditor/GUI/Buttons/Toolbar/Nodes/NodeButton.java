@@ -28,7 +28,6 @@ import static AutoDriveEditor.GUI.MapPanel.setStale;
 import static AutoDriveEditor.GUI.TextPanel.showToolState;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
-import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.NEW_NODE_SHORTCUT;
 import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_CONTROL_NODE;
 import static AutoDriveEditor.RoadNetwork.RoadMap.showMismatchedIDError;
@@ -151,9 +150,8 @@ public class NodeButton extends AddNodeBaseButton {
 
     @Override
     public void onMultiSelectOneTime(ArrayList<MapNode> nodeList) {
-        List<MapNode> changed = retype(nodeList);
-        // the area only previews: the retyped nodes become the selection so they stay visible
-        if (!changed.isEmpty()) selectOnly(changed);
+        // the area only picks the targets: the selection is left as it was
+        retype(nodeList);
     }
 
     /**
