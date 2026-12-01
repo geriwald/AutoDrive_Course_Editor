@@ -329,6 +329,7 @@ Button ID `NodeButton` (new), shortcut N. The panel's node type is **T** (Main o
 | Click on a node | The node takes type T. Nothing happens when it already has it; the info line says so. |
 | Left drag (area) | Every node in the area takes type T, as one undo step. |
 | N while the tool is on | Switches T. |
+| Ctrl + click on a node | **Removes the node from its path** (added 2026-12-01): A–N–B becomes A–B, one straight link of the same type and direction, as one undo step. Node types and heights of A and B do not change. Allowed only when N has exactly two neighbours (links in either direction) and its two links have the same type and run on in the same direction (one-way A→N→B, two-way, reverse, or Reverse + one-way, consistently). Refused, with nothing changed and the reason on the state line ("Can't remove this node: …"), when N is a junction or a path end, its links differ in type or direction, A and B are already linked, N carries a destination, or N is part of a pending path. Ctrl + click off the nodes does nothing. The Delete tool is unchanged. |
 
 ### 3.3 Link tool (replaces One-way, Two-way, Reverse, Cycle type and Bézier)
 
