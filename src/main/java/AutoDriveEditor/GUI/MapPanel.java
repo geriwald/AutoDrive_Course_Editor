@@ -148,6 +148,8 @@ public class MapPanel extends JLayeredPane {
     public volatile HoverHighlight.HoveredLink hoveredLink = null;
     // where the pointer was when the link under it was first hovered: the link's hover box goes beside it
     private volatile int hoverPointerX, hoverPointerY;
+    // the hover box of a node or link waits until the pointer rests on it
+    private static AutoDriveEditor.GUI.Labels.TooltipDwell tooltipDwell;
     public static boolean isDraggingMap = false;
     private static int panDragButton = MouseEvent.NOBUTTON;
     public static boolean bIsShiftPressed;
@@ -167,6 +169,11 @@ public class MapPanel extends JLayeredPane {
         addMouseListener(dragLabelHider);
         addMouseMotionListener(dragLabelHider);
         addMouseWheelListener(mouseListener);
+        tooltipDwell = new AutoDriveEditor.GUI.Labels.TooltipDwell(AutoDriveEditor.GUI.Labels.TooltipDwell.DELAY_MS, this::repaint);
+        addMouseListener(tooltipDwell);
+        addMouseMotionListener(tooltipDwell);
+        addMouseWheelListener(tooltipDwell);
+        KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(tooltipDwell);
 
         // every Tool panel setting change, pending paths included, repaints the map at once
         AutoDriveEditor.XMLConfig.ToolSettings.addListener(AutoDriveEditor.GUI.ToolPanel.MapRefresh::request);
@@ -448,8 +455,13 @@ public class MapPanel extends JLayeredPane {
         return current != null && current.hidesHoverBox();
     }
 
+    /** True when the hover box is drawn: nothing hides it and the pointer has rested on the node or link (TooltipDwell). */
+    public static boolean hoverBoxShown() {
+        return !hoverBoxHidden() && (tooltipDwell == null || tooltipDwell.shows());
+    }
+
     private void drawNodeInfo(Graphics2D g2) {
-        if (hoverBoxHidden()) return;
+        if (!hoverBoxShown()) return;
         HoverHighlight.HoveredLink link = hoveredLink;
         if (hoveredNode == null && link != null) {
             drawLinkInfo(g2, link);
@@ -935,6 +947,7 @@ public class MapPanel extends JLayeredPane {
                 hoveredLink = cursorLink;
                 this.repaint();
             }
+            if (tooltipDwell != null) tooltipDwell.hover(cursorPosNode != null ? cursorPosNode : cursorLink);
         }
     }
 

@@ -141,7 +141,7 @@ public class NodeDrawThread implements Runnable {
                         boolean overlapMarked = mapNode.hasWarning() && mapNode.getWarningType() == NODE_WARNING_OVERLAP;
                         boolean minusOne = !mapNode.hasWarning() && mapNode.y == -1;
                         // the hover box shows the hovered node's findings, so its badge steps aside
-                        boolean inHoverBox = getMapPanel().hoveredNode == mapNode && nodeSizeScaled >= MIN_VISIBLE_NODE_SIZE && !AutoDriveEditor.GUI.MapPanel.hoverBoxHidden();
+                        boolean inHoverBox = getMapPanel().hoveredNode == mapNode && nodeSizeScaled >= MIN_VISIBLE_NODE_SIZE && AutoDriveEditor.GUI.MapPanel.hoverBoxShown();
                         CheckBadges.Badge badge = CheckBadges.mapBadge(findings, overlapMarked, minusOne, inHoverBox);
                         if (badge != null) {
                             Point2D disc = CheckBadges.centre(nodePos.getX(), nodePos.getY(), nodeSizeScaledHalf);

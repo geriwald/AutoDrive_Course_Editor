@@ -411,6 +411,13 @@ public class NodeToolTest {
     }
 
     @Test
+    public void theHoverBoxWaitsForThePointerToRestOnTheNode() {
+        MapNode[] p = path(LinkType.ONE_WAY, LinkType.ONE_WAY);
+        moveAt(screen(p[1]), 0);
+        assertFalse("not drawn at once", MapPanel.hoverBoxShown());
+    }
+
+    @Test
     public void ctrlOverARemovableNodeShowsAMinusBadgeNoRingAndNoHoverBox() {
         MapNode[] p = path(LinkType.ONE_WAY, LinkType.ONE_WAY);
         moveAt(screen(p[1]), InputEvent.CTRL_DOWN_MASK);
