@@ -2,6 +2,7 @@ package AutoDriveEditor.GUI.View;
 
 /** The show/hide items of the View menu, in menu order. */
 public enum ViewItem {
+    TOOL_PANEL("menu_view_tool_panel"),
     HELP_PANEL("menu_view_help_panel"),
     LEGEND_PANEL("menu_view_legend_panel"),
     CHECKS_PANEL("menu_view_checks_panel"),

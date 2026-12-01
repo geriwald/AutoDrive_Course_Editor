@@ -11,7 +11,7 @@ import static AutoDriveEditor.XMLConfig.EditorXML.*;
 /**
  * What the View menu shows or hides. Each item keeps its EditorConfig.xml flag; the component
  * that owns the item registers an applier that shows or hides it, and menus and buttons listen
- * to stay in step. The appliers get {@link #isDisplayed}, which keeps the Help, Legend and Checks panels
+ * to stay in step. The appliers get {@link #isDisplayed}, which keeps the Tool, Help, Legend and Checks panels
  * off the start page.
  */
 public final class ViewState {
@@ -25,6 +25,7 @@ public final class ViewState {
 
     public static boolean isShown(ViewItem item) {
         switch (item) {
+            case TOOL_PANEL: return toolPanelState.visible;
             case HELP_PANEL: return helpPanelState.visible;
             case LEGEND_PANEL: return legendPanelState.visible;
             case CHECKS_PANEL: return checksPanelState.visible;
@@ -39,6 +40,7 @@ public final class ViewState {
 
     public static void setShown(ViewItem item, boolean shown) {
         switch (item) {
+            case TOOL_PANEL: toolPanelState.visible = shown; break;
             case HELP_PANEL: helpPanelState.visible = shown; break;
             case LEGEND_PANEL: legendPanelState.visible = shown; break;
             case CHECKS_PANEL: checksPanelState.visible = shown; break;
@@ -59,7 +61,7 @@ public final class ViewState {
     }
 
     private static boolean hiddenOnStartPage(ViewItem item) {
-        return item == ViewItem.HELP_PANEL || item == ViewItem.LEGEND_PANEL || item == ViewItem.CHECKS_PANEL;
+        return item == ViewItem.TOOL_PANEL || item == ViewItem.HELP_PANEL || item == ViewItem.LEGEND_PANEL || item == ViewItem.CHECKS_PANEL;
     }
 
     /** Called when a config is loaded or closed: the panels follow, their settings stay as they are. */

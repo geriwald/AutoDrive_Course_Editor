@@ -11,7 +11,7 @@ import static org.junit.Assert.*;
 
 public class ViewStateTest {
 
-    private boolean text, undo, copy, help, legend, checks, actionBar, toolBar;
+    private boolean text, undo, copy, help, legend, checks, actionBar, toolBar, tool;
 
     @Before
     public void save() {
@@ -19,6 +19,7 @@ public class ViewStateTest {
         undo = EditorXML.bUndoRedoVisible;
         copy = EditorXML.bCopyPasteVisible;
         help = EditorXML.helpPanelState.visible;
+        tool = EditorXML.toolPanelState.visible;
         legend = EditorXML.legendPanelState.visible;
         checks = EditorXML.checksPanelState.visible;
         actionBar = EditorXML.bActionBarVisible;
@@ -32,6 +33,7 @@ public class ViewStateTest {
         EditorXML.bUndoRedoVisible = undo;
         EditorXML.bCopyPasteVisible = copy;
         EditorXML.helpPanelState.visible = help;
+        EditorXML.toolPanelState.visible = tool;
         EditorXML.legendPanelState.visible = legend;
         EditorXML.checksPanelState.visible = checks;
         EditorXML.bActionBarVisible = actionBar;
@@ -41,7 +43,7 @@ public class ViewStateTest {
 
     @Test
     public void theMenuListsThePanelsFirstThenTheBars() {
-        assertEquals(Arrays.asList(ViewItem.HELP_PANEL, ViewItem.LEGEND_PANEL, ViewItem.CHECKS_PANEL, ViewItem.CHECK_BADGES, ViewItem.ACTION_BAR, ViewItem.TOOL_BAR,
+        assertEquals(Arrays.asList(ViewItem.TOOL_PANEL, ViewItem.HELP_PANEL, ViewItem.LEGEND_PANEL, ViewItem.CHECKS_PANEL, ViewItem.CHECK_BADGES, ViewItem.ACTION_BAR, ViewItem.TOOL_BAR,
                 ViewItem.TEXT_PANEL, ViewItem.UNDO_REDO, ViewItem.COPY_PASTE), Arrays.asList(ViewItem.values()));
     }
 
@@ -115,6 +117,23 @@ public class ViewStateTest {
         ViewState.setShown(ViewItem.CHECKS_PANEL, false);
         assertFalse(EditorXML.checksPanelState.visible);
         // start page, still hidden once shown, config loaded, closed
+        assertEquals(Arrays.asList(false, false, true, false), applied);
+    }
+
+    @Test
+    public void theToolPanelIsShownByDefaultKeepsItsFlagAndHidesOnTheStartPage() {
+        assertTrue(EditorXML.DEFAULT_TOOL_PANEL_VISIBLE);
+        assertEquals("ToolPanel", EditorXML.toolPanelState.prefix);
+        List<Boolean> applied = new ArrayList<>();
+        ViewState.setApplier(ViewItem.TOOL_PANEL, applied::add);
+        ViewState.setConfigLoaded(false);
+        ViewState.setShown(ViewItem.TOOL_PANEL, true);
+        assertTrue(EditorXML.toolPanelState.visible);
+        assertFalse(ViewState.isDisplayed(ViewItem.TOOL_PANEL));
+        ViewState.setConfigLoaded(true);
+        assertTrue(ViewState.isDisplayed(ViewItem.TOOL_PANEL));
+        ViewState.setShown(ViewItem.TOOL_PANEL, false);
+        assertFalse(EditorXML.toolPanelState.visible);
         assertEquals(Arrays.asList(false, false, true, false), applied);
     }
 

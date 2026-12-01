@@ -61,8 +61,10 @@ public class EditorXML {
     public static boolean bActionBarVisible = DEFAULT_ACTION_BAR_VISIBLE;
     public static boolean bToolBarVisible = DEFAULT_TOOL_BAR_VISIBLE;
     public static boolean bSimplifiedAlignment = true;
+    public static final boolean DEFAULT_TOOL_PANEL_VISIBLE = true;
     public static final boolean DEFAULT_HELP_PANEL_VISIBLE = true;
     public static final boolean DEFAULT_LEGEND_PANEL_VISIBLE = true;
+    public static final PanelState toolPanelState = new PanelState("ToolPanel", DEFAULT_TOOL_PANEL_VISIBLE);
     public static final PanelState helpPanelState = new PanelState("HelpPanel", DEFAULT_HELP_PANEL_VISIBLE);
     public static final PanelState legendPanelState = new PanelState("LegendPanel", DEFAULT_LEGEND_PANEL_VISIBLE);
     // the curve panel: docked at the bottom of the map, or floating where it was put
@@ -263,6 +265,7 @@ public class EditorXML {
 //            public static boolean bUndoRedoVisible = true;
 
             bCopyPasteVisible = getBooleanValue(rootElement, "CopyPasteVisible", true);
+            toolPanelState.read(rootElement);
             helpPanelState.read(rootElement);
             bActionBarVisible = getBooleanValue(rootElement, "ActionBarVisible", DEFAULT_ACTION_BAR_VISIBLE);
             bToolBarVisible = getBooleanValue(rootElement, "ToolBarVisible", DEFAULT_TOOL_BAR_VISIBLE);
@@ -593,6 +596,7 @@ public class EditorXML {
             setBooleanValue(doc, rootElement, "TextPanelVisible", bTextPanelVisible);
             setBooleanValue(doc, rootElement, "UndoRedoVisible", bUndoRedoVisible);
             setBooleanValue(doc, rootElement, "CopyPasteVisible", bCopyPasteVisible);
+            toolPanelState.write(doc, rootElement);
             helpPanelState.write(doc, rootElement);
             setBooleanValue(doc, rootElement, "ActionBarVisible", bActionBarVisible);
             setBooleanValue(doc, rootElement, "ToolBarVisible", bToolBarVisible);
