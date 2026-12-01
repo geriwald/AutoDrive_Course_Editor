@@ -59,4 +59,30 @@ public class HoverBoxIconTest {
         assertNotNull(new HoverRow(true, null, true, Segment.strong("Garage 1")).icon);
         assertNull(new HoverRow(true, null, false, Segment.strong("Garage 1")).icon);
     }
+
+    @Test
+    public void aWideIconKeepsItsWidthAndPushesTheTextAlong() {
+        BufferedImage canvas = new BufferedImage(400, 200, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = canvas.createGraphics();
+        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        HoverRow type = new HoverRow(true, null, size -> {
+            BufferedImage img = new BufferedImage(size * 2, size, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D ig = img.createGraphics();
+            ig.setColor(MARK);
+            ig.fillRect(0, 0, size * 2, size);
+            ig.dispose();
+            return img;
+        }, Segment.strong("Main node"));
+        MapLabelRenderer.drawHoverBox(g, Arrays.asList(type), 200, 100, 5, 400, 200, Collections.emptyList());
+        FontMetrics fm = g.getFontMetrics();
+        g.dispose();
+        int size = fm.getAscent() + fm.getDescent() - 2, minX = Integer.MAX_VALUE, maxX = -1;
+        for (int y = 0; y < canvas.getHeight(); y++)
+            for (int x = 0; x < canvas.getWidth(); x++)
+                if ((canvas.getRGB(x, y) & 0xffffff) == (MARK.getRGB() & 0xffffff)) {
+                    minX = Math.min(minX, x);
+                    maxX = Math.max(maxX, x);
+                }
+        assertEquals(2 * size, maxX - minX + 1);
+    }
 }

@@ -449,36 +449,16 @@ public class MapPanel extends JLayeredPane {
     private void drawNodeInfo(Graphics2D g2) {
         if (hoverBoxHidden()) return;
         ArrayList<NodeHoverTextList> infoList = new ArrayList<>();
-        java.util.List<HoverRow> findingRows = java.util.Collections.emptyList();
-        int findingsAt = 0;
+        java.util.List<HoverRow> cardRows = java.util.Collections.emptyList();
 
         if (hoveredNode != null && nodeSizeScaled >= MIN_VISIBLE_NODE_SIZE) {
 
-            {
-                if (!hoveredNode.isControlNode()) infoList.add(new NodeHoverTextList("Node ID " + hoveredNode.id, TYPE_HEADER, Color.BLACK, Color.WHITE, true, 1.0f));
-            }
-
-            if (hoveredNode.isParkDestination()) {
-                infoList.add(new NodeHoverTextList("Park Destination " + hoveredNode.getParkingID(), TYPE_HEADER, Color.WHITE, new Color(16, 106, 238
-                ), true, 1.0f));
-            }
-
-            if (hoveredNode.y == -1) {
-                infoList.add(new NodeHoverTextList("Node Y is invalid ( -1 )", TYPE_HEADER, Color.BLACK, Color.RED, true, 1.0f));
-            }
-
-            // the findings go in at this point of the list, each row led by its check's icon
-            findingsAt = infoList.size();
-            AutoDriveEditor.GUI.Checks.NodeFindings findings = bShowCheckBadges ? AutoDriveEditor.GUI.Checks.ChecksRunner.findingsOf(hoveredNode) : null;
-            if (findings != null) findingRows = AutoDriveEditor.GUI.Checks.FindingRows.rows(findings, AutoDriveEditor.Locale.LocaleManager::getLocaleString);
-            // the speed view's row leads them: "Speed: 24 km/h, turn 18°"
+            // what the node is, its destination, its ID and every finding of the checks
+            // the speed view's row comes after the ID: "Speed: 24 km/h, turn 18°"
             HoverRow speedRow = hoveredNode.isControlNode() ? null : AutoDriveEditor.GUI.Speed.SpeedView.hoverRow(AutoDriveEditor.GUI.Checks.ChecksRunner.speedOf(hoveredNode));
-            if (speedRow != null) {
-                java.util.List<HoverRow> withSpeed = new ArrayList<>();
-                withSpeed.add(speedRow);
-                withSpeed.addAll(findingRows);
-                findingRows = withSpeed;
-            }
+            cardRows = AutoDriveEditor.GUI.Labels.HoverCards.nodeRows(hoveredNode,
+                    AutoDriveEditor.GUI.Checks.FindingRows.findings(AutoDriveEditor.GUI.Checks.ChecksRunner.findingsOf(hoveredNode)),
+                    AutoDriveEditor.Locale.LocaleManager::getLocaleString, bShowParkingIcons, speedRow);
 
             if (hoveredNode.hasWarning()) {
                 infoList.add(new NodeHoverTextList((hoveredNode.getWarningNodes().size()) + " Overlapping Nodes", TYPE_HEADER, Color.BLACK, Color.YELLOW, true, 1.0f));
@@ -554,21 +534,13 @@ public class MapPanel extends JLayeredPane {
                 }
             }
 
-            // a hovered destination shows its name here instead of in its own label
-            boolean showsMarker = hoveredNode.hasMapMarker() && hoveredNode.getMarkerName() != null;
-            if (!infoList.isEmpty() || !findingRows.isEmpty() || showsMarker) {
-                // light card in the UI font: muted headers, bold values, and a colour
-                // stripe for the sections whose header colour carries a meaning
-                ArrayList<HoverRow> rows = new ArrayList<>();
-                if (showsMarker) {
-                    rows.add(new HoverRow(true, null, hoveredNode.isParkDestination() && bShowParkingIcons,
-                            Segment.strong(hoveredNode.getMarkerName()), Segment.muted(MapLabelLayout.groupSuffix(hoveredNode.getMarkerGroup()))));
-                }
+            if (!infoList.isEmpty() || !cardRows.isEmpty()) {
+                // light card in the UI font: the node's card, then the overlap and debug sections,
+                // muted headers, bold values, and a colour stripe for the sections whose header
+                // colour carries a meaning
+                ArrayList<HoverRow> rows = new ArrayList<>(cardRows);
                 Color sectionAccent = null;
-                for (int i = 0; i <= infoList.size(); i++) {
-                    if (i == findingsAt) rows.addAll(findingRows);
-                    if (i == infoList.size()) break;
-                    NodeHoverTextList infoEntry = infoList.get(i);
+                for (NodeHoverTextList infoEntry : infoList) {
                     boolean header = infoEntry.type == TYPE_HEADER;
                     if (header) sectionAccent = Color.WHITE.equals(infoEntry.bgColour) ? null : infoEntry.bgColour;
                     rows.add(new HoverRow(header, sectionAccent, MapLabelRenderer.hoverSegments(infoEntry.text, header)));

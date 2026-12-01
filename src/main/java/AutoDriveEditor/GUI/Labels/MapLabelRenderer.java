@@ -213,8 +213,12 @@ public final class MapLabelRenderer {
         int iconSize = fm.getAscent() + fm.getDescent() - 2;
         boolean anyAccent = false;
         double maxW = 0;
-        for (HoverRow row : rows) {
-            maxW = Math.max(maxW, segmentsWidth(g, row.segments) + (row.icon != null ? iconSize + ICON_GAP : 0));
+        // an icon is as high as the text; a type icon is wider than it is high
+        Image[] icons = new Image[rows.size()];
+        for (int i = 0; i < rows.size(); i++) {
+            HoverRow row = rows.get(i);
+            icons[i] = row.icon(iconSize);
+            maxW = Math.max(maxW, segmentsWidth(g, row.segments) + (icons[i] != null ? icons[i].getWidth(null) + ICON_GAP : 0));
             anyAccent |= row.accent != null;
         }
         double indent = anyAccent ? ACCENT_WIDTH + 5 : 0;
@@ -237,9 +241,9 @@ public final class MapLabelRenderer {
                 g.fillRect((int) (box.getX() + CHIP_PAD_X - 2), (int) y + 2, ACCENT_WIDTH, lineH - 4);
             }
             double rowX = textX;
-            if (row.icon != null) {
-                g.drawImage(row.icon(iconSize), (int) Math.round(rowX), (int) Math.round(y + (lineH - iconSize) / 2.0), null);
-                rowX += iconSize + ICON_GAP;
+            if (icons[i] != null) {
+                g.drawImage(icons[i], (int) Math.round(rowX), (int) Math.round(y + (lineH - icons[i].getHeight(null)) / 2.0), null);
+                rowX += icons[i].getWidth(null) + ICON_GAP;
             }
             drawSegments(g, row.segments, (float) rowX, (float) (y + fm.getAscent()));
             g.setFont(base);

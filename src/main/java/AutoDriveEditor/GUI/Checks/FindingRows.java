@@ -1,6 +1,6 @@
 package AutoDriveEditor.GUI.Checks;
 
-import AutoDriveEditor.GUI.Labels.MapLabelRenderer;
+import AutoDriveEditor.GUI.Labels.HoverCards;
 import AutoDriveEditor.GUI.Labels.MapLabelRenderer.HoverRow;
 
 import java.util.ArrayList;
@@ -12,17 +12,19 @@ public final class FindingRows {
 
     private FindingRows() {}
 
-    /** @param text the locale string of a key */
-    public static List<HoverRow> rows(NodeFindings findings, Function<String, String> text) {
-        List<HoverRow> rows = new ArrayList<>();
+    /** Every finding of the node, those off its map badge included, in check order. */
+    public static List<HoverCards.Finding> findings(NodeFindings findings) {
+        List<HoverCards.Finding> list = new ArrayList<>();
+        if (findings == null) return list;
         for (int i = 0; i < findings.notes.size(); i++) {
             NodeNote note = findings.notes.get(i);
-            CheckBadges.Glyph glyph = CheckBadges.glyphOf(findings.checks.get(i));
-            CheckStatus severity = findings.severities.get(i);
-            // the first row starts the section, so a rule still parts it from the lines above
-            rows.add(new HoverRow(i == 0, null, size -> CheckBadges.inlineImage(glyph, severity, size),
-                    MapLabelRenderer.hoverSegments(String.format(text.apply(note.key), note.args), false)));
+            list.add(new HoverCards.Finding(CheckBadges.glyphOf(findings.checks.get(i)), findings.severities.get(i), note.key, note.args));
         }
-        return rows;
+        return list;
+    }
+
+    /** @param text the locale string of a key */
+    public static List<HoverRow> rows(NodeFindings findings, Function<String, String> text) {
+        return HoverCards.findingRows(findings(findings), text);
     }
 }
