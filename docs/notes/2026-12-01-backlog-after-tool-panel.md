@@ -59,10 +59,16 @@ tightens the spacing only where the curvature requires it and keeps it long on s
   60 / 50 / 40 / 30 / 20 km/h, default 50 km/h) replaces the fixed 5 degrees with the turn
   AutoDrive drives at that speed, for pending paths and Resample.
 
-## Speed view (Lead, 2026-12-01)
+## Speed view (Lead, 2026-12-01) — done (branch `feat/speed-view`)
 
 A display mode that colours each node by the maximum speed AutoDrive allows there
 (`getMaxSpeedForAngle` on the node's turn angle within the lookahead: none under 5 degrees,
 60 down to 12 km/h for 5 to 30 degrees, 12 km/h for 30 to 50 degrees, 3 km/h at 50 degrees and
 more, scaled by the cornerSpeed setting), with a legend; toggled from the View menu / Display
 group.
+
+- Done: spec `docs/specs/2026-12-01-speed-view-design.md`. A node takes the sharpest turn it can
+  drive through (a junction its slowest way through), reverse links left out; computed on the
+  checks' background pass; colour-blind-safe yellow to dark red ramp, steel blue for no limit;
+  Legend section and hover row while on; View › Speed View, Display group switch, keybind with no
+  default key. AutoDrive's Corner speed setting is not read (100 % assumed, as the checks).
