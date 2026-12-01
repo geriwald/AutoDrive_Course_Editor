@@ -21,8 +21,22 @@ public final class LinkEdit implements ChangeManager.Changeable {
     private final Map<MapNode, List<MapNode>[]> before;
     private final Map<MapNode, List<MapNode>[]> after;
     private final boolean wasStale;
+    // a destination the edit created
+    private static final class Marker {
+        final MapNode node;
+        final String name, group;
+
+        Marker(MapNode node, String name, String group) {
+            this.node = node;
+            this.name = name;
+            this.group = group;
+        }
+    }
+
+    private final List<Marker> markers;
 
     private LinkEdit(Builder b) {
+        this.markers = new ArrayList<>(b.markers);
         this.created = new ArrayList<>(b.created);
         this.createdIds = new int[created.size()];
         for (int i = 0; i < created.size(); i++) createdIds[i] = created.get(i).id;
@@ -49,7 +63,7 @@ public final class LinkEdit implements ChangeManager.Changeable {
 
     /** True when the edit changed nothing. */
     public boolean isEmpty() {
-        if (!created.isEmpty()) return false;
+        if (!created.isEmpty() || !markers.isEmpty()) return false;
         for (Map.Entry<MapNode, List<MapNode>[]> e : before.entrySet()) {
             List<MapNode>[] now = after.get(e.getKey());
             if (!now[0].equals(e.getValue()[0]) || !now[1].equals(e.getValue()[1])) return false;
@@ -61,6 +75,7 @@ public final class LinkEdit implements ChangeManager.Changeable {
 
     @Override
     public void undo() {
+        for (Marker m : markers) m.node.removeMapMarker();
         for (int i = created.size() - 1; i >= 0; i--) RoadMap.removeMapNode(created.get(i));
         restore(before);
         setStale(wasStale);
@@ -74,6 +89,7 @@ public final class LinkEdit implements ChangeManager.Changeable {
             RoadMap.networkNodesList.add(node);
         }
         restore(after);
+        for (Marker m : markers) m.node.createMapMarker(m.name, m.group);
         setStale(true);
     }
 
@@ -81,12 +97,14 @@ public final class LinkEdit implements ChangeManager.Changeable {
     public Collection<MapNode> getChangedNodes() {
         Set<MapNode> nodes = new LinkedHashSet<>(before.keySet());
         nodes.addAll(created);
+        for (Marker m : markers) nodes.add(m.node);
         return nodes;
     }
 
     /** Records an edit: touch() every existing node before changing its links, newNode() for every node it creates. */
     public static final class Builder {
         private final List<MapNode> created = new ArrayList<>();
+        private final List<Marker> markers = new ArrayList<>();
         private final Map<MapNode, List<MapNode>[]> before = new LinkedHashMap<>();
         private final boolean wasStale = isStaleSafe();
 
@@ -110,6 +128,13 @@ public final class LinkEdit implements ChangeManager.Changeable {
             RoadMap.networkNodesList.add(node);
             created.add(node);
             return node;
+        }
+
+        /** Gives the node a destination now; the edit's undo removes it. */
+        public Builder marker(MapNode node, String name, String group) {
+            node.createMapMarker(name, group);
+            markers.add(new Marker(node, name, group));
+            return this;
         }
 
         public LinkEdit finish() { return new LinkEdit(this); }

@@ -15,6 +15,8 @@ public final class LinkEnd {
     private final ConnectionSplitter.Hit onLink;
     // the node made for a new end, once Apply has created it
     MapNode created;
+    // the flag a new end's node takes instead of the set's node type, or null
+    private Integer flag;
 
     private LinkEnd(MapNode node, double x, double z, ConnectionSplitter.Hit onLink) {
         this.node = node;
@@ -31,6 +33,15 @@ public final class LinkEnd {
     public static LinkEnd onLink(ConnectionSplitter.Hit hit) { return new LinkEnd(null, hit.x, hit.z, hit); }
 
     public boolean isNew() { return node == null; }
+
+    /** A new end whose node takes this flag on Apply instead of the set's node type (a manoeuvre's road joints). */
+    public LinkEnd withFlag(int nodeFlag) {
+        flag = nodeFlag;
+        return this;
+    }
+
+    /** The flag of the node Apply creates for this end. */
+    public int flagOr(int setFlag) { return flag != null ? flag : setFlag; }
 
     /** The existing node, or null for a new end. */
     public MapNode getNode() { return node; }
