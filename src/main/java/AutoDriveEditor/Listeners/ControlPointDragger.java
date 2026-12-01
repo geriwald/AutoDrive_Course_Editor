@@ -218,15 +218,58 @@ public class ControlPointDragger {
         return HandleConstraint.outerLine(node.getWorldPosition2D(), links, other.getWorldPosition2D());
     }
 
+    /** Opacity of a road line while Ctrl does not hold its handle on it. */
+    public static final float GUIDE_ALPHA_IDLE = 0.4f;
+
+    /** A road line shown for a handle that slides on it with Ctrl. */
+    public static final class Guide {
+        public final HandleConstraint.Line line;
+        public final MapNode handle;
+        /** True while Ctrl holds the handle on this line. */
+        public final boolean held;
+
+        Guide(HandleConstraint.Line line, MapNode handle, boolean held) {
+            this.line = line;
+            this.handle = handle;
+            this.held = held;
+        }
+    }
+
     /**
-     * While Ctrl holds a handle of this curve on its end's line, draws that line: thin, dashed,
-     * from the end node along the road's direction, past the handle.
+     * The road lines to show on a curve: for each end with a road, its line, drawn past the handle
+     * that slides on it with Ctrl (the first handle for the start, the last for the end; a single
+     * handle has both). The lines are the ones {@link #constrain} projects on.
+     *
+     * @param held the lines Ctrl holds a handle of this curve on, empty for none
+     */
+    public static List<Guide> guides(CurveInterface curve, List<HandleConstraint.Line> held) {
+        List<Guide> guides = new ArrayList<>();
+        if (!(curve instanceof BezierCurve)) return guides;
+        List<MapNode> handles = curve.getActiveControlPoints();
+        if (handles.isEmpty()) return guides;
+        HandleConstraint.Line[] lines = endLines((BezierCurve) curve);
+        if (lines[0] != null) guides.add(new Guide(lines[0], handles.get(0), isHeld(lines[0], held)));
+        if (lines[1] != null) guides.add(new Guide(lines[1], handles.get(handles.size() - 1), isHeld(lines[1], held)));
+        return guides;
+    }
+
+    private static boolean isHeld(HandleConstraint.Line line, List<HandleConstraint.Line> held) {
+        for (HandleConstraint.Line h : held) {
+            if (h.origin.distance(line.origin) < 1e-9 && h.direction.distance(line.direction) < 1e-9) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Draws the road lines of the curve's ends (see {@link #guides}): thin, dashed, from the end
+     * node along the road, past the handle; dim, and full while Ctrl holds the handle on it.
      */
     public static void drawConstraint(Graphics2D g, CurveInterface owner) {
-        if (owner == null || owner != constrainedCurve || draggedHandle == null) return;
-        for (HandleConstraint.Line line : constraintLines) {
-            Line2D segment = constraintSegment(line, draggedHandle.getWorldPosition2D(), MapPanel::worldPosToScreenPos2D);
-            if (segment != null) CurveHandleDisplay.drawConstraintLine(g, segment.getP1(), segment.getP2());
+        if (owner == null) return;
+        List<HandleConstraint.Line> held = owner == constrainedCurve ? constraintLines : new ArrayList<>();
+        for (Guide guide : guides(owner, held)) {
+            Line2D segment = constraintSegment(guide.line, guide.handle.getWorldPosition2D(), MapPanel::worldPosToScreenPos2D);
+            if (segment != null) CurveHandleDisplay.drawConstraintLine(g, segment.getP1(), segment.getP2(), guide.held ? 1f : GUIDE_ALPHA_IDLE);
         }
     }
 
