@@ -137,6 +137,9 @@ public class BezierCurve extends CurveBase {
         }
     }
 
+    /** True once the user moved a handle: the handles then stay where they are. */
+    public boolean isHandlesMovedByUser() { return handlesMovedByUser; }
+
     /** The positions of every handle, the hidden ones too: each is {shown point, virtual point}. */
     public java.util.List<Point2D[]> getHandlePositions() {
         java.util.List<Point2D[]> list = new ArrayList<>();

@@ -109,11 +109,13 @@ public class LinkButton extends ConnectionSelectBaseButton {
 
     public static List<PendingPath> pendingPaths() { return pending.getLinks(); }
 
-    public static final String STATE_IDLE = "idle", STATE_DRAWING = "drawing", STATE_PENDING = "pending";
+    public static final String STATE_IDLE = "idle", STATE_DRAWING = "drawing", STATE_PENDING = "pending",
+            STATE_DRAWING_PENDING = "drawing_pending";
 
-    /** The Controls state: a path being drawn wins over pending paths. */
+    /** The Controls state: a path being drawn wins over pending paths, whose ends still move. */
     public static String controlState(boolean drawing, boolean pending) {
-        return drawing ? STATE_DRAWING : pending ? STATE_PENDING : STATE_IDLE;
+        if (drawing) return pending ? STATE_DRAWING_PENDING : STATE_DRAWING;
+        return pending ? STATE_PENDING : STATE_IDLE;
     }
 
     @Override
@@ -122,6 +124,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
         return ToolControls.builder()
                 .row(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "controls_link_click"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_link_drag"))
+                .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_link_drag_end"))
                 .row(new GestureRow(GestureRow.Mouse.WHEEL, "controls_link_ctrl_wheel", "Ctrl"))
                 .row(GestureRow.keys("controls_link_key_l", "L"))
                 .row(GestureRow.keys("controls_link_key_b", "B"))
@@ -133,7 +136,9 @@ public class LinkButton extends ConnectionSelectBaseButton {
                         "controls_link_right_click", "controls_link_esc")
                 .state(STATE_DRAWING, "controls_link_click", "controls_link_key_l", "controls_link_key_b",
                         "controls_link_right_click", "controls_link_esc")
-                .state(STATE_PENDING, "controls_link_click", "controls_link_drag", "controls_link_ctrl_wheel",
+                .state(STATE_DRAWING_PENDING, "controls_link_click", "controls_link_drag_end", "controls_link_key_l", "controls_link_key_b",
+                        "controls_link_right_click", "controls_link_esc")
+                .state(STATE_PENDING, "controls_link_click", "controls_link_drag", "controls_link_drag_end", "controls_link_ctrl_wheel",
                         "controls_link_key_l", "controls_link_key_b", "controls_link_enter", "controls_link_esc", move)
                 .stateFrom(() -> controlState(isDrawing(), hasPendingPaths()))
                 .build();
@@ -169,6 +174,94 @@ public class LinkButton extends ConnectionSelectBaseButton {
 
     /** A pending curve's handle was dragged: the panel's slowest corner follows. */
     public static void handleMoved() { pendingChanged(); }
+
+    //
+    // dragging the end points of the pending paths
+    //
+
+    // one end of one pending path that follows the drag
+    private static final class Slot {
+        final PendingPath path;
+        final boolean atStart;
+
+        Slot(PendingPath path, boolean atStart) {
+            this.path = path;
+            this.atStart = atStart;
+        }
+    }
+
+    private static final List<Slot> dragSlots = new ArrayList<>();
+    // the end grabbed, where the drag puts it now, and whether the path being drawn starts there
+    private static LinkEnd dragOriginal, dragCurrent;
+    private static boolean dragMovesDrawStart;
+    private static LinkEnd hoveredEnd;
+
+    /** The end of a pending path under the pointer (topmost path first), or null. */
+    public static LinkEnd pendingEndAt(int x, int y) {
+        double reach = nodeSizeScaledHalf + AddNodeBaseButton.NODE_HIT_MARGIN_PIXELS;
+        List<PendingPath> links = pending.getLinks();
+        for (int i = links.size() - 1; i >= 0; i--) {
+            for (LinkEnd end : new LinkEnd[]{links.get(i).getEnd(), links.get(i).getStart()}) {
+                Point2D p = worldPosToScreenPos(end.getX(), end.getZ());
+                if (Math.hypot(p.getX() - x, p.getY() - y) <= reach) return end;
+            }
+        }
+        return null;
+    }
+
+    /** True for the end being dragged, or, when none is, the end under the pointer: it is drawn ringed. */
+    public static boolean isActiveEnd(LinkEnd end) {
+        LinkEnd active = dragCurrent != null ? dragCurrent : hoveredEnd;
+        return active != null && end.sameAs(active);
+    }
+
+    /** The end under the pointer, for the hover ring. */
+    public static void setHoveredEnd(LinkEnd end) {
+        if (end == hoveredEnd) return;
+        hoveredEnd = end;
+        if (editorSplitPane != null) getMapPanel().repaint();
+    }
+
+    /**
+     * Starts moving an end: every pending path that ends or starts there follows it, and the path
+     * being drawn when it starts there. An end on an existing node detaches from it; the node stays.
+     */
+    public static void beginEndDrag(LinkEnd grabbed) {
+        dragSlots.clear();
+        for (PendingPath link : pending.getLinks()) {
+            if (link.getStart().sameAs(grabbed)) dragSlots.add(new Slot(link, true));
+            if (link.getEnd().sameAs(grabbed)) dragSlots.add(new Slot(link, false));
+        }
+        dragMovesDrawStart = drawStart != null && drawStart.sameAs(grabbed);
+        dragOriginal = grabbed;
+        dragCurrent = grabbed;
+    }
+
+    public static boolean isDraggingEnd() { return dragOriginal != null; }
+
+    /** Puts the dragged end where a click there would end a path: a node, a new end, a link, or the map. */
+    public static void dragEndTo(MouseEvent e) {
+        if (dragOriginal == null) return;
+        LinkEnd target = endAt(e, dragCurrent);
+        // back on its own node: the end it had
+        if (target.sameAs(dragOriginal)) target = dragOriginal;
+        for (Slot slot : dragSlots) slot.path.setEnd(slot.atStart, target);
+        if (dragMovesDrawStart) drawStart = target;
+        dragCurrent = target;
+        pendingChanged();
+    }
+
+    /** Drops the dragged end where the pointer is. */
+    public static void endEndDrag(MouseEvent e) {
+        if (dragOriginal == null) return;
+        dragEndTo(e);
+        pending.normalize();
+        dragSlots.clear();
+        dragOriginal = null;
+        dragCurrent = null;
+        dragMovesDrawStart = false;
+        pendingChanged();
+    }
 
     @Override
     public void onButtonCreation() {
@@ -265,6 +358,10 @@ public class LinkButton extends ConnectionSelectBaseButton {
 
     /** Drops the path being drawn and every pending path; nothing is written. */
     public static void cancelPending() {
+        dragSlots.clear();
+        dragOriginal = null;
+        dragCurrent = null;
+        dragMovesDrawStart = false;
         drawStart = null;
         pointerEnd = null;
         pending.cancel();
@@ -393,12 +490,15 @@ public class LinkButton extends ConnectionSelectBaseButton {
     }
 
     // a node, or the new end of a pending path, under the pointer
-    private static LinkEnd existingEndAt(MouseEvent e) {
+    private static LinkEnd existingEndAt(MouseEvent e) { return existingEndAt(e, null); }
+
+    // as above, leaving out a new end (the one being dragged)
+    private static LinkEnd existingEndAt(MouseEvent e, LinkEnd ignored) {
         MapNode node = AddNodeBaseButton.nodeNear(e.getX(), e.getY());
         if (node != null && node.isMapNode() && node.isSelectable()) return LinkEnd.at(node);
         Point2D world = screenPosToWorldPos(e.getX(), e.getY());
         double reach = (nodeSizeScaledHalf + AddNodeBaseButton.NODE_HIT_MARGIN_PIXELS) * mapScale / zoomLevel;
-        return pending.newEndNear(world.getX(), world.getY(), reach);
+        return pending.newEndNear(world.getX(), world.getY(), reach, ignored);
     }
 
     // a new node at the pointer, placed with grid and node snapping
@@ -408,8 +508,10 @@ public class LinkButton extends ConnectionSelectBaseButton {
     }
 
     // where a click ends the link: a node, a pending new end, a new node on a link, or a new node at the pointer
-    private static LinkEnd endAt(MouseEvent e) {
-        LinkEnd existing = existingEndAt(e);
+    private static LinkEnd endAt(MouseEvent e) { return endAt(e, null); }
+
+    private static LinkEnd endAt(MouseEvent e, LinkEnd ignored) {
+        LinkEnd existing = existingEndAt(e, ignored);
         if (existing != null) return existing;
         Point2D world = screenPosToWorldPos(e.getX(), e.getY());
         ConnectionSplitter.Hit hit = AddNodeBaseButton.connectionHitAt(world.getX(), world.getY());
@@ -479,6 +581,8 @@ public class LinkButton extends ConnectionSelectBaseButton {
     }
 
     private static void drawLink(Graphics2D g2, PendingPath link, double spacing) {
+        // an end dragged onto the other end of its path: nothing to draw until it moves on
+        if (link.getStart().sameAs(link.getEnd())) return;
         LinkType type = ToolSettings.getLinkType();
         int flag = ToolSettings.getNodeType().flag();
         List<Point2D> chain = new ArrayList<>();
@@ -500,12 +604,30 @@ public class LinkButton extends ConnectionSelectBaseButton {
         for (int i = 1; i + 1 < chain.size(); i++) drawDot(g2, chain.get(i), flag);
         if (link.getStart().isNew()) drawNewNode(g2, link.getStart());
         if (link.getEnd().isNew()) drawNewNode(g2, link.getEnd());
+        if (isActiveEnd(link.getStart())) drawEndRing(g2, link.getStart());
+        else if (isActiveEnd(link.getEnd())) drawEndRing(g2, link.getEnd());
         if (link.isCurve()) {
             Graphics2D aids = (Graphics2D) g2.create();
             aids.setComposite(AlphaComposite.SrcOver);
             link.getCurve().drawEditAids(aids);
             aids.dispose();
         }
+    }
+
+    // the hover of a draggable end: a ring in the colour of a hovered curve handle, on a dark edge
+    private static void drawEndRing(Graphics2D g2, LinkEnd end) {
+        Point2D p = worldPosToScreenPos(end.getX(), end.getZ());
+        double r = Math.max(6, nodeSizeScaledHalf + 3);
+        java.awt.geom.Ellipse2D ring = new java.awt.geom.Ellipse2D.Double(p.getX() - r, p.getY() - r, 2 * r, 2 * r);
+        Graphics2D g = (Graphics2D) g2.create();
+        g.setComposite(AlphaComposite.SrcOver);
+        g.setColor(AutoDriveEditor.Classes.Curves.CurveHandleDisplay.HANDLE_OUTLINE);
+        g.setStroke(new BasicStroke(4.5f));
+        g.draw(ring);
+        g.setColor(AutoDriveEditor.Classes.Curves.CurveHandleDisplay.pointFill(true, colourNodeControl, UIManager.getColor("Component.accentColor")));
+        g.setStroke(new BasicStroke(2.5f));
+        g.draw(ring);
+        g.dispose();
     }
 
     private static Color forwardColour(LinkType type, int flag) {

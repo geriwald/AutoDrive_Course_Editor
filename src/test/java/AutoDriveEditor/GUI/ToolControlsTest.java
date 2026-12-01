@@ -99,7 +99,7 @@ public class ToolControlsTest {
         assertNull("a right click keeps pending links", row(pending, RIGHT_CLICK));
         assertEquals(LinkButton.STATE_IDLE, LinkButton.controlState(false, false));
         assertEquals(LinkButton.STATE_DRAWING, LinkButton.controlState(true, false));
-        assertEquals(LinkButton.STATE_DRAWING, LinkButton.controlState(true, true));
+        assertEquals(LinkButton.STATE_DRAWING_PENDING, LinkButton.controlState(true, true));
         assertEquals(LinkButton.STATE_PENDING, LinkButton.controlState(false, true));
     }
 

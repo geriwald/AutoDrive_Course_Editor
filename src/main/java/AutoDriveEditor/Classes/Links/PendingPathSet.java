@@ -73,10 +73,33 @@ public final class PendingPathSet {
 
     public void cancel() { links.clear(); }
 
+    /**
+     * After an end was moved: a path whose two ends are now the same node is dropped, and of two
+     * paths between the same two nodes the later one is kept, as when it is drawn.
+     */
+    public void normalize() {
+        links.removeIf(link -> link.getStart().sameAs(link.getEnd()));
+        for (int i = links.size() - 1; i > 0; i--) {
+            PendingPath later = links.get(i);
+            for (int j = i - 1; j >= 0; j--) {
+                if (links.get(j).samePair(later)) {
+                    links.remove(j);
+                    i--;
+                }
+            }
+        }
+    }
+
     /** The new end of a pending path within the distance of the world point, or null; a new link may start there. */
     public LinkEnd newEndNear(double x, double z, double distance) {
+        return newEndNear(x, z, distance, null);
+    }
+
+    /** As {@link #newEndNear(double, double, double)}, leaving out one end (the one being dragged). */
+    public LinkEnd newEndNear(double x, double z, double distance, LinkEnd ignored) {
         for (PendingPath link : links) {
             for (LinkEnd end : new LinkEnd[]{link.getStart(), link.getEnd()}) {
+                if (end == ignored) continue;
                 if (end.isNew() && Math.hypot(end.getX() - x, end.getZ() - z) <= distance) return end;
             }
         }

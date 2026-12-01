@@ -3,6 +3,8 @@ package AutoDriveEditor.Listeners;
 import AutoDriveEditor.Classes.Curves.CurveHandleDisplay;
 import AutoDriveEditor.Classes.Interfaces.CurveInterface;
 import AutoDriveEditor.Classes.Interfaces.WidgetInterface;
+import AutoDriveEditor.Classes.Links.LinkEnd;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.Listeners.ControlPointGestures.PressAction;
 import AutoDriveEditor.Listeners.ControlPointGestures.PressTarget;
 import AutoDriveEditor.Managers.CurveManager;
@@ -37,6 +39,8 @@ public class ControlPointDragger {
     private double grabOffsetZ;
     private boolean dragging;
     private boolean moveCursorShown;
+    // set instead of point and curve when the press grabbed the end of a pending path
+    private LinkEnd pathEnd;
 
     private static MapNode hoveredHandle;
     private static MapNode draggedHandle;
@@ -52,14 +56,15 @@ public class ControlPointDragger {
             MapNode node = curveManager.getControlNodeAt(x, y);
             if (node != null) return node;
         }
-        Object[] pending = AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton.pendingHandleAt(x, y);
+        Object[] pending = LinkButton.pendingHandleAt(x, y);
         return pending != null ? (MapNode) pending[1] : null;
     }
 
-    /** @return what lies under the mouse, control points first */
+    /** @return what lies under the mouse: control points first, then the ends of the pending paths */
     public static PressTarget targetAt(int x, int y) {
         if (curveManager.isCurvePreviewCreated() && curveManager.getControlNodeAt(x, y) != null) return PressTarget.CONTROL_POINT;
-        if (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton.pendingHandleAt(x, y) != null) return PressTarget.CONTROL_POINT;
+        if (LinkButton.pendingHandleAt(x, y) != null) return PressTarget.CONTROL_POINT;
+        if (LinkButton.pendingEndAt(x, y) != null) return PressTarget.PATH_END;
         return (getNodeAtScreenPosition(x, y) != null) ? PressTarget.NODE : PressTarget.EMPTY;
     }
 
@@ -67,7 +72,19 @@ public class ControlPointDragger {
     public boolean mousePressed(MouseEvent e) {
         if (press != null) return true; // another button while dragging: ignore it
         PressAction action = ControlPointGestures.decidePress(e.getButton(), targetAt(e.getX(), e.getY()));
+        if (action == PressAction.DRAG_PATH_END) return grabPathEnd(e);
         return action == PressAction.DRAG_CONTROL_POINT && grab(e);
+    }
+
+    // the end moves only once the drag starts: a click on it stays a click for the Link tool
+    private boolean grabPathEnd(MouseEvent e) {
+        LinkEnd end = LinkButton.pendingEndAt(e.getX(), e.getY());
+        if (end == null) return false;
+        press = e;
+        pathEnd = end;
+        dragging = false;
+        showMoveCursor(true);
+        return true;
     }
 
     /**
@@ -112,6 +129,12 @@ public class ControlPointDragger {
     public void mouseDragged(MouseEvent e) {
         if (press == null) return;
         if (!dragging && !ControlPointGestures.isPastDragThreshold(press.getX(), press.getY(), e.getX(), e.getY())) return;
+        if (pathEnd != null) {
+            if (!dragging) LinkButton.beginEndDrag(pathEnd);
+            dragging = true;
+            LinkButton.dragEndTo(e);
+            return;
+        }
         dragging = true;
         Point2D mouseWorld = screenPosToWorldPos(e.getX(), e.getY());
         double diffX = mouseWorld.getX() + grabOffsetX - point.getX();
@@ -132,8 +155,10 @@ public class ControlPointDragger {
     public MouseEvent mouseReleased(MouseEvent e) {
         if (press == null) return null;
         MouseEvent click = dragging ? null : press;
-        if (dragging) AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton.handleMoved();
+        if (dragging && pathEnd != null) LinkButton.endEndDrag(e);
+        else if (dragging) LinkButton.handleMoved();
         press = null;
+        pathEnd = null;
         point = null;
         curve = null;
         dragging = false;
@@ -146,7 +171,9 @@ public class ControlPointDragger {
     /** Hover feedback: a move cursor over a control point, and the point in the accent colour. */
     public void mouseMoved(MouseEvent e) {
         if (press != null) return;
-        showMoveCursor(targetAt(e.getX(), e.getY()) == PressTarget.CONTROL_POINT);
+        PressTarget target = targetAt(e.getX(), e.getY());
+        showMoveCursor(target == PressTarget.CONTROL_POINT || target == PressTarget.PATH_END);
+        LinkButton.setHoveredEnd(target == PressTarget.PATH_END ? LinkButton.pendingEndAt(e.getX(), e.getY()) : null);
         MapNode hovered = handleAt(e.getX(), e.getY());
         if (hovered != hoveredHandle) {
             hoveredHandle = hovered;

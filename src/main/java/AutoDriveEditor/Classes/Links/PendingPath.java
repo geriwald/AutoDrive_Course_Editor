@@ -75,6 +75,20 @@ public final class PendingPath {
         return links;
     }
 
+    /**
+     * Puts another end in place of the start or the end. A curve whose handles the user has not
+     * moved gets its default handles for the new chord; moved handles stay where they are.
+     */
+    public void setEnd(boolean atStart, LinkEnd e) {
+        if (atStart) start = e; else end = e;
+        if (curve == null) return;
+        int count = curve.getNumCurrentControlPoints();
+        List<Point2D[]> kept = curve.isHandlesMovedByUser() ? curve.getHandlePositions() : null;
+        curve = null;
+        savedHandles = kept;
+        makeCurve(count);
+    }
+
     public void makeStraight() {
         if (curve == null) return;
         savedHandles = curve.getHandlePositions();

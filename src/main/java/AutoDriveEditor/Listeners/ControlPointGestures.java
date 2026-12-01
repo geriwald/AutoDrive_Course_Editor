@@ -12,10 +12,10 @@ import java.util.List;
 public final class ControlPointGestures {
 
     /** What lies under the mouse when a button is pressed. */
-    public enum PressTarget { CONTROL_POINT, NODE, EMPTY }
+    public enum PressTarget { CONTROL_POINT, PATH_END, NODE, EMPTY }
 
     /** What the press does. DEFAULT leaves the press to the tools, widgets and map as before. */
-    public enum PressAction { DRAG_CONTROL_POINT, DEFAULT }
+    public enum PressAction { DRAG_CONTROL_POINT, DRAG_PATH_END, DEFAULT }
 
     // a press that moves less than this, in pixels, is a click and not a drag
     public static final int DRAG_THRESHOLD = 3;
@@ -25,9 +25,11 @@ public final class ControlPointGestures {
     /**
      * A left or right press on a control point grabs it, in every mode and with every tool,
      * before area selection, panning or the tool see it. The middle button and every press
-     * off a control point keep their usual meaning.
+     * off a control point keep their usual meaning. A left press on the end of a path pending in
+     * the Link tool moves that end; a right press there is the node move, as on any node.
      */
     public static PressAction decidePress(int awtButton, PressTarget target) {
+        if (target == PressTarget.PATH_END) return awtButton == MouseEvent.BUTTON1 ? PressAction.DRAG_PATH_END : PressAction.DEFAULT;
         if (target != PressTarget.CONTROL_POINT) return PressAction.DEFAULT;
         boolean grabs = awtButton == MouseEvent.BUTTON1 || awtButton == MouseEvent.BUTTON3;
         return grabs ? PressAction.DRAG_CONTROL_POINT : PressAction.DEFAULT;
