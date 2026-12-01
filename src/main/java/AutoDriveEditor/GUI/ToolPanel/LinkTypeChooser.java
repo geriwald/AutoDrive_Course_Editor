@@ -8,14 +8,13 @@ import java.util.Locale;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
- * Row 2 of every tool page: Link type, One-way, Two-way, Reverse, Reverse + one-way, each card
- * with the link drawn in its map colour. Greyed out for tools that write no links.
+ * The Link type row, after Node type on the pages of the tools that write links: One-way, Two-way,
+ * Reverse, Reverse + one-way, each card with the link drawn in its map colour.
  */
 public class LinkTypeChooser extends OptionRow {
 
-    public LinkTypeChooser(boolean applies) {
+    public LinkTypeChooser() {
         super("toolpanel_link_type_label", () -> ToolSettings.getLinkType().ordinal(), cards());
-        setApplies(applies);
         ToolPanelListeners.followToolSettings(this, this::sync);
     }
 

@@ -106,33 +106,15 @@ public class OptionCardsTest {
     // --- 1. order and greying ---
 
     @Test
-    public void everyToolShowsNodeTypeThenLinkTypeThenItsOwnOptions() {
+    public void nodeAndLinkTypeRowsShowOnlyWhereTheyApplyThenTheToolsOwnOptions() {
         assertEquals(Arrays.asList("toolpanel_node_type_label", "toolpanel_link_type_label", "toolpanel_shape_label"),
                 rowKeys(panelFor("LinkButton")).subList(0, 3));
-        assertEquals(Arrays.asList("toolpanel_node_type_label", "toolpanel_link_type_label"), rowKeys(panelFor("NodeButton")));
-        assertEquals(Arrays.asList("toolpanel_node_type_label", "toolpanel_link_type_label", "toolpanel_selection_shape"),
-                rowKeys(panelFor("MultiSelectButton")));
-        assertEquals(Arrays.asList("toolpanel_node_type_label", "toolpanel_link_type_label", "toolpanel_rotate_label"),
-                rowKeys(panelFor("RotateButton")));
-        assertEquals(Arrays.asList("toolpanel_node_type_label", "toolpanel_link_type_label"), rowKeys(panelFor("CutLinkButton")));
-    }
-
-    @Test
-    public void rowsThatDoNotApplyAreGreyedAndNotClickable() {
-        String[][] expected = {{"LinkButton", "true", "true"}, {"NodeButton", "true", "false"},
-                {"MultiSelectButton", "false", "false"}, {"RotateButton", "false", "false"}, {"CutLinkButton", "false", "false"}};
-        for (String[] e : expected) {
-            ToolPanel p = panelFor(e[0]);
-            OptionRow nodeRow = row(p, "toolpanel_node_type_label"), linkRow = row(p, "toolpanel_link_type_label");
-            assertEquals(e[0] + " node type", Boolean.parseBoolean(e[1]), nodeRow.applies());
-            assertEquals(e[0] + " link type", Boolean.parseBoolean(e[2]), linkRow.applies());
-            for (OptionRow r : new OptionRow[]{nodeRow, linkRow}) for (OptionCard c : r.getCards()) assertEquals(r.applies(), c.isEnabled());
-        }
-        ToolSettings.setLinkType(LinkType.ONE_WAY);
-        OptionCard twoWay = row(panelFor("NodeButton"), "toolpanel_link_type_label").getCards().get(1);
-        twoWay.doClick();
-        assertEquals("a greyed card does nothing", LinkType.ONE_WAY, ToolSettings.getLinkType());
-        assertEquals(0.38f, OptionRow.GREYED_ALPHA, 0.001f);
+        assertEquals(Arrays.asList("toolpanel_node_type_label"), rowKeys(panelFor("NodeButton")));
+        assertEquals(Arrays.asList("toolpanel_selection_shape"), rowKeys(panelFor("MultiSelectButton")));
+        assertEquals(Arrays.asList("toolpanel_rotate_label"), rowKeys(panelFor("RotateButton")));
+        assertEquals(Arrays.asList(), rowKeys(panelFor("CutLinkButton")));
+        for (OptionRow r : all(panelFor("LinkButton"), OptionRow.class))
+            for (OptionCard c : r.getCards()) assertTrue("no greyed card", c.isEnabled());
     }
 
     @Test
@@ -352,7 +334,6 @@ public class OptionCardsTest {
                 ToolSettings.setShape(ToolSettings.Shape.CURVE);
                 ToolPanel p = panelFor(id);
                 for (OptionRow r : all(p, OptionRow.class)) {
-                    if (!r.applies()) continue;
                     for (OptionCard c : r.getCards()) {
                         dirty.clear();
                         c.doClick();

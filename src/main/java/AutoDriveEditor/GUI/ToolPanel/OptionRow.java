@@ -14,13 +14,10 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
  * One row of the Tool panel: its label in the label column, then a row of {@link OptionCard}s
- * side by side in one button group (or any other content). A row whose setting does not apply to
- * the current tool stays shown, greyed out as a whole (38 % opacity) and not clickable.
+ * side by side in one button group (or any other content).
  */
 public class OptionRow extends JPanel {
 
-    /** The opacity of a row that does not apply to the tool. */
-    public static final float GREYED_ALPHA = 0.38f;
     // every card row label, so all card rows share one label column; the spacing slider's longer
     // label is left out, so it never narrows the cards
     private static final String[] LABEL_KEYS = {"toolpanel_node_type_label", "toolpanel_link_type_label", "toolpanel_shape_label",
@@ -30,7 +27,6 @@ public class OptionRow extends JPanel {
     private final JLabel label;
     private final List<OptionCard> cards = new ArrayList<>();
     private final IntSupplier current;
-    private boolean applies = true;
 
     /** A row of exclusive cards; {@code current} gives the index of the card the settings hold. */
     public OptionRow(String labelKey, IntSupplier current, OptionCard... cards) {
@@ -84,32 +80,11 @@ public class OptionRow extends JPanel {
         else if (i >= 0 && i < cards.size()) cards.get(i).setSelected(true);
     }
 
-    /** Shows the row live, or greyed out and not clickable when its setting does not apply to the tool. */
-    public OptionRow setApplies(boolean applies) {
-        this.applies = applies;
-        label.setForeground(UIManager.getColor(applies ? "Label.foreground" : "Label.disabledForeground"));
-        for (OptionCard c : cards) c.setEnabled(applies);
-        repaint();
-        return this;
-    }
-
-    public boolean applies() { return applies; }
-
     public String getLabelKey() { return labelKey; }
 
     public JLabel getLabel() { return label; }
 
     public List<OptionCard> getCards() { return cards; }
-
-    @Override
-    public void paint(Graphics g) {
-        if (!applies) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setComposite(AlphaComposite.SrcOver.derive(GREYED_ALPHA));
-            super.paint(g2);
-            g2.dispose();
-        } else super.paint(g);
-    }
 
     // Left and Right move along the row, as in a radio group
     private final KeyAdapter arrowKeys = new KeyAdapter() {

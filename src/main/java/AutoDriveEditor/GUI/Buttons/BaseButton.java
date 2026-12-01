@@ -60,10 +60,10 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
     /** The tool's page of the Tool panel, below its header; null when the tool has no options. */
     public javax.swing.JComponent createToolOptions() { return null; }
 
-    /** True when the tool uses the Node type of the Tool panel; its row is greyed out otherwise. */
+    /** True when the tool uses the Node type: its row heads the tool's Tool panel page. */
     public boolean usesNodeType() { return false; }
 
-    /** True when the tool uses the Link type of the Tool panel; its row is greyed out otherwise. */
+    /** True when the tool uses the Link type: its row follows Node type on the tool's page. */
     public boolean usesLinkType() { return false; }
 
     /** The tool's state for the Tool panel's state line when the tool is selected: short, never instructions; "" for none. */
