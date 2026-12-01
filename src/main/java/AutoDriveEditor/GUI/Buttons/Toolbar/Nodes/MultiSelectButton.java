@@ -26,6 +26,9 @@ public class MultiSelectButton extends BaseButton {
     public static final String STATE_EMPTY = ToolControls.STATE_EMPTY, STATE_SELECTED = ToolControls.STATE_SELECTED;
 
     private static final String PATH = "controls_select_double_click", PATH_ADD = "controls_select_shift_double_click";
+    /** The resample preview is shown: Enter applies it, Esc cancels it. */
+    public static final String STATE_RESAMPLE = "resample";
+    private static final String RESAMPLE_ENTER = "controls_resample_enter", RESAMPLE_ESC = "controls_resample_esc";
 
     @Override
     public ToolControls controls() {
@@ -44,10 +47,13 @@ public class MultiSelectButton extends BaseButton {
                 .row(selection.get(1))
                 .row(selection.get(2))
                 .row(GestureRow.keys("controls_delete_key", "Delete"))
+                .row(GestureRow.keys(RESAMPLE_ENTER, "Enter"))
+                .row(GestureRow.keys(RESAMPLE_ESC, "Esc"))
                 .state(STATE_EMPTY, "controls_select_click", PATH, PATH_ADD, area, ToolControls.moveRow().meaningKey)
                 .state(STATE_SELECTED, "controls_select_click", PATH, PATH_ADD, area, ToolControls.moveRow().meaningKey,
                         clear, esc, "controls_delete_key")
-                .stateFrom(ToolControls::selectionState)
+                .state(STATE_RESAMPLE, "controls_select_click", PATH, PATH_ADD, area, RESAMPLE_ENTER, RESAMPLE_ESC)
+                .stateFrom(() -> ResamplePreview.isActive() ? STATE_RESAMPLE : ToolControls.selectionState())
                 .build();
     }
 

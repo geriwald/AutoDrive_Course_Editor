@@ -3,6 +3,7 @@ package AutoDriveEditor.GUI;
 import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
+import AutoDriveEditor.GUI.Help.GestureRow;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview;
@@ -238,5 +239,19 @@ public class ResamplePreviewTest {
         assertTrue(summary.getText(), summary.getText().startsWith("1 path: 7 → "));
         ((JButton) page.getClientProperty("cancelButton")).doClick();
         assertFalse(ResamplePreview.isActive());
+    }
+
+    @Test
+    public void theAvailableCommandsShowEnterAndEscDuringThePreview() {
+        selectPath();
+        ResamplePreview.start();
+        List<String> meanings = new ArrayList<>();
+        for (GestureRow r : SharedToolbar.byId("MultiSelectButton").controls().available()) meanings.add(r.meaningKey);
+        assertTrue(meanings.contains("controls_resample_enter"));
+        assertTrue(meanings.contains("controls_resample_esc"));
+        ResamplePreview.cancel();
+        meanings.clear();
+        for (GestureRow r : SharedToolbar.byId("MultiSelectButton").controls().available()) meanings.add(r.meaningKey);
+        assertFalse(meanings.contains("controls_resample_enter"));
     }
 }
