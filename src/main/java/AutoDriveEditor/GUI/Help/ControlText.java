@@ -105,6 +105,7 @@ public final class ControlText {
     public static GestureRow.Mouse mouseFor(String word) {
         String w = word.toLowerCase();
         if (w.contains("wheel")) return GestureRow.Mouse.WHEEL;
+        if (w.contains("double")) return GestureRow.Mouse.LEFT_DOUBLE_CLICK;
         boolean drag = w.contains("drag");
         if (w.startsWith("right")) return drag ? GestureRow.Mouse.RIGHT_DRAG : GestureRow.Mouse.RIGHT_CLICK;
         if (w.startsWith("middle")) return drag ? GestureRow.Mouse.MIDDLE_DRAG : GestureRow.Mouse.MIDDLE_CLICK;

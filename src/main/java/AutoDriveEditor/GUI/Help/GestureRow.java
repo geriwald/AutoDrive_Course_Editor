@@ -10,7 +10,7 @@ import java.util.List;
  */
 public final class GestureRow {
 
-    public enum Mouse { LEFT_CLICK, LEFT_DRAG, MIDDLE_CLICK, MIDDLE_DRAG, RIGHT_CLICK, RIGHT_DRAG, WHEEL }
+    public enum Mouse { LEFT_CLICK, LEFT_DOUBLE_CLICK, LEFT_DRAG, MIDDLE_CLICK, MIDDLE_DRAG, RIGHT_CLICK, RIGHT_DRAG, WHEEL }
 
     public final List<String> keys;
     public final Mouse mouse;

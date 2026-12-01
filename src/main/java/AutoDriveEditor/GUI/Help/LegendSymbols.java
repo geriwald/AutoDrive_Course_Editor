@@ -173,14 +173,15 @@ public final class LegendSymbols {
     /**
      * The mouse with the used button coloured, and nothing else to read: a click is the mouse
      * alone, a drag has speed lines trailing it, leaning up like a slash; the wheel gesture draws
-     * the wheel itself as a blue up and down arrow.
+     * the wheel itself as a blue up and down arrow; a double-click has a small "2" by the button.
      */
     public static Icon mouse(GestureRow.Mouse mouse) {
         boolean drag = mouse.name().endsWith("DRAG");
         boolean wheelGesture = mouse == GestureRow.Mouse.WHEEL;
         // room on the left for the speed lines
         int lead = drag ? 11 : 0;
-        int width = lead + 18;
+        boolean twice = mouse == GestureRow.Mouse.LEFT_DOUBLE_CLICK;
+        int width = lead + 18 + (twice ? 7 : 0);
         return new Icon() {
             @Override public int getIconWidth() { return width; }
             @Override public int getIconHeight() { return 24; }
@@ -230,6 +231,11 @@ public final class LegendSymbols {
                     g2.draw(wheel);
                 }
                 if (drag) motionLines(g2, line, x, y);
+                if (twice) {
+                    g2.setColor(accent);
+                    g2.setFont(g2.getFont().deriveFont(Font.BOLD, 10f));
+                    g2.drawString("2", mx + w + 1.5f, my + 9f);
+                }
                 g2.dispose();
             }
         };
