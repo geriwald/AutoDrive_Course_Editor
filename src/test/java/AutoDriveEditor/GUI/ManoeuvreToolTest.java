@@ -324,4 +324,37 @@ public class ManoeuvreToolTest {
         }
         return out;
     }
+
+    private void paint() {
+        BufferedImage img = new BufferedImage(400, 400, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        SharedToolbar.byId("ManoeuvreButton").drawToScreen(g);
+        g.dispose();
+    }
+
+    @Test
+    public void theLivePreviewBeforeTheTurnaroundIsPickedPaintsAcrossARoad() {
+        // Géraud's Les Alpes crash: garage picked, the pointer across a road, every repaint threw
+        click(at(0, 0));
+        move(at(50, 0));
+        paint();
+        move(at(55, 3));
+        paint();
+        assertEquals(ManoeuvreButton.STATE_GARAGE, ManoeuvreButton.controlState());
+    }
+
+    @Test
+    public void thePlanIsReusedUntilSomethingChanges() {
+        pickDefault();
+        ReverseParkingPlan first = ManoeuvreButton.plan();
+        paint();
+        assertSame(first, ManoeuvreButton.plan());
+        ManoeuvreButton.slide(ManoeuvreButton.Handle.DOOR, new Point2D.Double(14, 0));
+        ReverseParkingPlan moved = ManoeuvreButton.plan();
+        assertNotSame(first, moved);
+        assertEquals(14, moved.door.getX(), 1e-9);
+        // a road node moved by hand (no topology change) is seen too
+        road.get(5).x = 31;
+        assertNotSame(moved, ManoeuvreButton.plan());
+    }
 }

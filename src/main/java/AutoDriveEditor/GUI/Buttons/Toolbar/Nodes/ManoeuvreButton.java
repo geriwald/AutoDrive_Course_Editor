@@ -189,8 +189,64 @@ public class ManoeuvreButton extends BaseButton {
         return plan(new Point2D.Double(turnaround.getX(), turnaround.getZ()), turnaround.getNode());
     }
 
-    private static ReverseParkingPlan plan(Point2D t, MapNode tNode) {
+    /**
+     * The plan and the preview chains drawn from it, kept until an input changes: the points, the
+     * road picked, the settings, the network's links and size, or the position of a node the plan
+     * read (the road, the garage, the turnaround). The map repaints many times a second; planning
+     * scans the whole network.
+     */
+    private static final class Cached {
+        final List<Object> key;
+        final ReverseParkingPlan plan;
+        final LinkEnd turnaroundEnd;
+        final List<MapNode> watched = new ArrayList<>();
+        final double[] coords;
+        List<Object[]> chains;
+
+        Cached(List<Object> key, ReverseParkingPlan plan, LinkEnd turnaroundEnd) {
+            this.key = key;
+            this.plan = plan;
+            this.turnaroundEnd = turnaroundEnd;
+            if (plan.road != null) watched.addAll(plan.road.chain);
+            if (garage.getNode() != null) watched.add(garage.getNode());
+            if (turnaroundEnd.getNode() != null) watched.add(turnaroundEnd.getNode());
+            coords = new double[watched.size() * 3];
+            for (int i = 0; i < watched.size(); i++) {
+                MapNode n = watched.get(i);
+                coords[3 * i] = n.x;
+                coords[3 * i + 1] = n.y;
+                coords[3 * i + 2] = n.z;
+            }
+        }
+
+        boolean stillValid(List<Object> now) {
+            if (!key.equals(now)) return false;
+            for (int i = 0; i < watched.size(); i++) {
+                MapNode n = watched.get(i);
+                if (n.x != coords[3 * i] || n.y != coords[3 * i + 1] || n.z != coords[3 * i + 2]) return false;
+            }
+            return true;
+        }
+    }
+
+    private static Cached cache;
+
+    private static Cached cached(Point2D t, MapNode tNode) {
         ManoeuvreVehicle vehicle = ToolSettings.getManoeuvreVehicle();
+        List<Object> key = java.util.Arrays.asList(garage.getX(), garage.getZ(), garage.getNode(), t.getX(), t.getY(), tNode,
+                door, align, roadNode, vehicle, ToolSettings.getManoeuvreNodeType(), ToolSettings.getSpacing(),
+                ToolSettings.getTargetSpeed(), EditorXML.overlapScanDistance, MapNode.getTopologyRevision(),
+                RoadMap.networkNodesList == null ? 0 : RoadMap.networkNodesList.size(), markerName());
+        if (cache != null && cache.stillValid(key)) return cache;
+        // the turnaround end the paths start from: the picked one, or the pointer while it is being chosen
+        LinkEnd tEnd = turnaround != null ? turnaround : tNode != null ? LinkEnd.at(tNode) : LinkEnd.newAt(t.getX(), t.getY());
+        cache = new Cached(key, computePlan(t, tNode, vehicle), tEnd);
+        return cache;
+    }
+
+    private static ReverseParkingPlan plan(Point2D t, MapNode tNode) { return cached(t, tNode).plan; }
+
+    private static ReverseParkingPlan computePlan(Point2D t, MapNode tNode, ManoeuvreVehicle vehicle) {
         ReverseParkingPlanner.Input in = new ReverseParkingPlanner.Input();
         in.garage = new Point2D.Double(garage.getX(), garage.getZ());
         in.garageNode = garage.getNode();
@@ -217,8 +273,9 @@ public class ManoeuvreButton extends BaseButton {
         return ReverseParkingWriter.uniqueMarkerName(getLocaleString("toolbar_manoeuvre_destination_default"), RoadMap.networkNodesList);
     }
 
-    private static PendingPathSet paths(ReverseParkingPlan plan) {
-        return ReverseParkingWriter.paths(plan, garage, turnaround, LinkEnd.newAt(plan.door.getX(), plan.door.getY()),
+    // the paths of a plan; the turnaround end is passed in, because the live preview runs before one is picked
+    private static PendingPathSet paths(ReverseParkingPlan plan, LinkEnd turnaroundEnd) {
+        return ReverseParkingWriter.paths(plan, garage, turnaroundEnd, LinkEnd.newAt(plan.door.getX(), plan.door.getY()),
                 LinkEnd.newAt(plan.align.getX(), plan.align.getY()), markerName());
     }
 
@@ -239,7 +296,7 @@ public class ManoeuvreButton extends BaseButton {
             TextPanel.showInTextArea(getLocaleString("toolbar_manoeuvre_invalid"), true, false);
             return false;
         }
-        PendingPathSet set = paths(plan);
+        PendingPathSet set = paths(plan, turnaround);
         LinkEdit edit = set.apply(settings(), AutoDriveEditor.GUI.MapPanel::getYValueFromHeightMap);
         if (changeManager != null) changeManager.addChangeable(edit);
         if (editorSplitPane != null) for (MapNode n : edit.getCreatedNodes()) checkAreaForNodeOverlap(n);
@@ -518,7 +575,7 @@ public class ManoeuvreButton extends BaseButton {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        ReverseParkingPlan plan;
+        Cached c;
         if (turnaround == null) {
             // the axis follows the pointer, with the manoeuvre previewed once a road crosses it
             Point2D pointer = screenPosToWorldPos(AutoDriveEditor.Listeners.MouseListener.currentMouseX, AutoDriveEditor.Listeners.MouseListener.currentMouseY);
@@ -527,14 +584,15 @@ public class ManoeuvreButton extends BaseButton {
                 g2.dispose();
                 return;
             }
-            plan = plan(pointer, null);
-            dashed(g2, plan.garage, plan.turnaround, new Color(255, 255, 255, 150));
+            c = cached(pointer, null);
+            dashed(g2, c.plan.garage, c.plan.turnaround, new Color(255, 255, 255, 150));
         } else {
-            plan = plan();
+            c = cached(new Point2D.Double(turnaround.getX(), turnaround.getZ()), turnaround.getNode());
         }
+        ReverseParkingPlan plan = c.plan;
         if (plan.road != null) drawRoad(g2, plan);
         if (plan.problems.contains(ReverseParkingPlan.Problem.NO_ROAD)) dashed(g2, plan.garage, plan.turnaround, MEASURE_BAD);
-        if (!plan.curves.isEmpty()) drawPaths(g2, plan);
+        if (!plan.curves.isEmpty()) drawPaths(g2, c);
         if (dragging == Handle.DOOR || dragging == Handle.ALIGN) drawSlideRange(g2, plan, dragging);
         if (plan.crossing != null && !plan.curves.isEmpty()) drawMeasure(g2, plan);
         drawPoint(g2, plan.garage, "toolbar_manoeuvre_point_garage", hovered == Handle.GARAGE || dragging == Handle.GARAGE, false);
@@ -562,23 +620,36 @@ public class ManoeuvreButton extends BaseButton {
         g2.draw(line);
     }
 
-    private static void drawPaths(Graphics2D g2, ReverseParkingPlan plan) {
-        PendingPathSet set = paths(plan);
+    // the world chains of the preview, built once per plan: {LinkType, List<Point2D>}
+    private static List<Object[]> chains(Cached c) {
+        if (c.chains != null) return c.chains;
+        PendingPathSet set = paths(c.plan, c.turnaroundEnd);
         PendingPathSet.Settings settings = settings();
         Map<PendingPath, boolean[]> dropped = set.droppedIntermediates(settings, AutoDriveEditor.GUI.MapPanel::getYValueFromHeightMap);
-        Graphics2D g = (Graphics2D) g2.create();
-        g.setComposite(AlphaComposite.SrcOver.derive(0.7f));
+        List<Object[]> chains = new ArrayList<>();
         for (PendingPath path : set.getLinks()) {
             List<Point2D> chain = new ArrayList<>();
-            chain.add(worldPosToScreenPos(path.getStart().getX(), path.getStart().getZ()));
+            chain.add(new Point2D.Double(path.getStart().getX(), path.getStart().getZ()));
             List<Point2D> points = path.intermediates(settings.spacing);
             boolean[] drop = dropped.get(path);
-            for (int i = 0; i < points.size(); i++) {
-                if (drop != null && i < drop.length && drop[i]) continue;
-                chain.add(worldPosToScreenPos(points.get(i).getX(), points.get(i).getY()));
-            }
-            chain.add(worldPosToScreenPos(path.getEnd().getX(), path.getEnd().getZ()));
-            LinkButton.drawPreviewChain(g, chain, path.getFixedType(), settings.nodeFlag);
+            for (int i = 0; i < points.size(); i++) if (drop == null || i >= drop.length || !drop[i]) chain.add(points.get(i));
+            chain.add(new Point2D.Double(path.getEnd().getX(), path.getEnd().getZ()));
+            chains.add(new Object[]{path.getFixedType(), chain});
+        }
+        c.chains = chains;
+        return chains;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void drawPaths(Graphics2D g2, Cached c) {
+        ReverseParkingPlan plan = c.plan;
+        int flag = ToolSettings.getManoeuvreNodeType().flag();
+        Graphics2D g = (Graphics2D) g2.create();
+        g.setComposite(AlphaComposite.SrcOver.derive(0.7f));
+        for (Object[] chain : chains(c)) {
+            List<Point2D> screen = new ArrayList<>();
+            for (Point2D w : (List<Point2D>) chain[1]) screen.add(worldPosToScreenPos(w.getX(), w.getY()));
+            LinkButton.drawPreviewChain(g, screen, (LinkType) chain[0], flag);
         }
         // the joints that will be inserted on the road
         for (ReverseParkingPlan.Joint j : plan.joints) {
