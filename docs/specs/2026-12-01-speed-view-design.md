@@ -21,6 +21,18 @@ corner speed of every node at a glance.
   is as slow as its slowest way through: a T junction shows 3 km/h even though going straight on
   is free. This differs on purpose from the Medium and Slow turns checks, which take the gentlest
   way on per arrival so that ordinary junctions are not reported.
+- **Only the ways on AutoDrive routes through.** AutoDrive's route calculation goes through a node
+  from an arrival to a way on only when the turn is at most 80° (`GraphManager.prepareWayPoints`,
+  reverse links apart). A sharper way on is not a turn AutoDrive drives: a one-way branch joining
+  a two-way road at an acute angle no longer shows a 178° turn back along the road (bug of
+  2026-12-01). An arrival with no way on within 80° keeps its gentlest way on, a corner AutoDrive
+  cannot route through, shown with its turn at the slowest speed. The checks' gentlest-way rule is
+  unchanged by this: its choice is the routed one whenever one is routed.
+- **Previews too.** With the view on, the Link tool's pending paths and the Resample preview draw
+  every node of the path to be, its ends included, in its speed colour, measured as the built path
+  will be (`PreviewSpeeds`, `CurveTurns.sharpestTurns`, the same rule): the existing links at an
+  end node, the two halves of a link an end splits, and for a resample without the old nodes that
+  go. The Resample preview shows these dots instead of its ticks while the view is on.
 - **Directions.** Only links AutoDrive drives forwards count: an arrival is an incoming link, a way
   on an outgoing link, and going straight back to the node it came from is no turn.
 - **Reverse links are left out.** AutoDrive drives them backwards at 5 to 11 km/h (3 km/h for
@@ -60,6 +72,10 @@ corner speed of every node at a glance.
 - AC6 The Legend shows the speed section only while the view is on.
 - AC7 The hover box shows the speed row only while the view is on.
 - AC8 The speeds are computed on the checks' background pass, not per frame.
+- AC9 A one-way branch joining a two-way road at 2° from one side shows a 2° turn, not 178°; a way
+  on beyond 80° is not counted when a routed one exists; a lone 90° corner still shows 90°, 3 km/h.
+- AC10 With the view on, pending path and Resample preview nodes, ends included, take the colour
+  of the speed the built path will have; with it off they keep the node type colour and the ticks.
 
 ## Out of scope
 
