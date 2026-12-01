@@ -167,6 +167,15 @@ public class MapPanel extends JLayeredPane {
         ActionMap aMap = this.getActionMap();
         iMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_SHIFT, InputEvent.SHIFT_DOWN_MASK),"ShiftPressed");
         iMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_SHIFT, InputEvent_NONE, true),"ShiftReleased");
+        // Redo's second key (its first is the Ctrl + Y accelerator of the Edit menu)
+        iMap.put(AutoDriveEditor.GUI.Menus.EditMenu.RedoMenu.ALTERNATE, "RedoAlternate");
+        aMap.put("RedoAlternate", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                JMenuItem redo = AutoDriveEditor.GUI.Menus.EditMenu.RedoMenu.menu_Redo;
+                if (redo != null && redo.isEnabled()) redo.doClick(0);
+            }
+        });
         aMap.put("ShiftPressed", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {

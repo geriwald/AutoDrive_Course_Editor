@@ -12,9 +12,11 @@ import static AutoDriveEditor.AutoDriveEditor.changeManager;
 public class RedoMenu extends JMenuItemBase {
 
     public static JMenuItem menu_Redo;
+    /** The second key of Redo, bound on the map panel like the other alternate keys. */
+    public static final KeyStroke ALTERNATE = KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK);
 
     public RedoMenu() {
-        menu_Redo = makeMenuItem("menu_edit_redo", KeyEvent.VK_Z, InputEvent.SHIFT_DOWN_MASK, false);
+        menu_Redo = makeMenuItem("menu_edit_redo", KeyEvent.VK_Y, InputEvent.CTRL_DOWN_MASK, false);
     }
 
     @Override

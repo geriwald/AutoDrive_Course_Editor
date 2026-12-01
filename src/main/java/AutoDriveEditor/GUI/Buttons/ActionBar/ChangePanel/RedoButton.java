@@ -41,4 +41,6 @@ public class RedoButton extends BaseButton {
 
     @Override
     protected javax.swing.JMenuItem toolTipMenuItem() { return RedoMenu.menu_Redo; }
+    @Override
+    protected String toolTipAltKey() { return AutoDriveEditor.Classes.KeyBinds.Shortcut.keyText(RedoMenu.ALTERNATE); }
 }
