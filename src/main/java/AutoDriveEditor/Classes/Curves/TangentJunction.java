@@ -34,6 +34,15 @@ public final class TangentJunction {
         Point2D da = outerDirection(a, aLinks, b);
         Point2D db = outerDirection(b, bLinks, a);
         if (da == null || db == null) return null;
+        return controlPoint(a, da, b, db);
+    }
+
+    /**
+     * The same, from the outer directions of both ends ({@link #outerDirection}).
+     *
+     * @return the control point, or null when the curve should keep its default layout
+     */
+    public static Point2D controlPoint(Point2D a, Point2D da, Point2D b, Point2D db) {
         double cross = da.getX() * db.getY() - da.getY() * db.getX();
         if (Math.abs(cross) < Math.sin(Math.toRadians(MIN_ANGLE_DEGREES))) return null;
         // a + s * da = b + t * db

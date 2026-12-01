@@ -46,6 +46,8 @@ public final class PendingPath {
      * Turns the link into a curve with the handles it had before, else the default handles. When
      * both ends are on roads that cross in front of them, the default handles continue both roads:
      * one control point sits where they cross, more draw the same curve ({@link TangentJunction}).
+     * Otherwise, with two or more control points, the first and last handles still sit on their
+     * end's road line ({@link #outerLine}), the line Ctrl slides them on.
      */
     public void makeCurve(int controlPoints) {
         if (curve != null) return;
@@ -55,13 +57,7 @@ public final class PendingPath {
             curve.setHandlePositions(savedHandles);
             return;
         }
-        Point2D junction = junction();
-        if (junction != null) curve.setTangentControlPoint(junction);
-    }
-
-    // where the roads at both ends cross in front of them, or null
-    private Point2D junction() {
-        return TangentJunction.controlPoint(position(start), linksOf(start), position(end), linksOf(end));
+        curve.setEndLines(outerLine(true), outerLine(false));
     }
 
     /**
@@ -70,7 +66,7 @@ public final class PendingPath {
      */
     public void resetHandles() {
         savedHandles = null;
-        if (curve != null) curve.resetHandles(junction());
+        if (curve != null) curve.resetHandles(outerLine(true), outerLine(false));
     }
 
     /**

@@ -33,6 +33,9 @@ public class BezierCurve extends CurveBase {
     private boolean handlesMovedByUser;
     // where the roads at both ends cross, when the curve continues them (see TangentJunction), else null
     private Point2D tangentPoint;
+    // the roads at the ends, extended beyond them (HandleConstraint), or null for a free end
+    private HandleConstraint.Line startLine;
+    private HandleConstraint.Line endLine;
     // an end node created for this curve (Ctrl + click off the nodes): cancel removes it, commit keeps it
     private MapNode newEndNode;
     // set while the commit takes its undo snapshot: the snapshot skips the anchors of open curves
@@ -146,11 +149,10 @@ public class BezierCurve extends CurveBase {
 
     /**
      * Puts the handles back to the default layout for the current number of control points, as
-     * if the user had never moved them: along the roads at both ends when {@code tangentPoint}
-     * is where they cross, else spread along the chord.
+     * if the user had never moved them (see {@link #setEndLines}).
      */
-    public void resetHandles(Point2D tangentPoint) {
-        this.tangentPoint = tangentPoint;
+    public void resetHandles(HandleConstraint.Line start, HandleConstraint.Line end) {
+        setLines(start, end);
         handlesMovedByUser = false;
         layoutDefaultHandles(getNumCurrentControlPoints());
         refreshPreview();
@@ -186,25 +188,54 @@ public class BezierCurve extends CurveBase {
         }
     }
 
-    // along the roads at both ends when the curve continues them, else spread along the chord
+    /**
+     * The default handles. When both roads cross in front of their ends, the curve continues
+     * both: one control point sits on the crossing, more draw the same curve. Otherwise, with two
+     * or more control points, the first handle sits on the start's road line and the last on the
+     * end's, each a third of the chord from its node, and the handles between them are spread
+     * between those two; an end without a road keeps the handle spread along the chord.
+     */
     private Point2D[] defaultHandles(int count) {
         if (tangentPoint != null) {
             return TangentJunction.handles(startNode.getWorldPosition2D(), tangentPoint, endNode.getWorldPosition2D(), count);
         }
-        return CurveHandleLayout.defaultHandles(startNode.x, startNode.z, endNode.x, endNode.z, count, handleSide);
+        Point2D[] handles = CurveHandleLayout.defaultHandles(startNode.x, startNode.z, endNode.x, endNode.z, count, handleSide);
+        if (count < 2 || (startLine == null && endLine == null)) return handles;
+        double reach = startNode.getWorldPosition2D().distance(endNode.getWorldPosition2D()) / 3;
+        if (startLine != null) handles[0] = along(startLine, reach);
+        if (endLine != null) handles[count - 1] = along(endLine, reach);
+        Point2D first = handles[0], last = handles[count - 1];
+        for (int i = 1; i < count - 1; i++) {
+            double f = i / (double) (count - 1);
+            handles[i] = new Point2D.Double(first.getX() + f * (last.getX() - first.getX()), first.getY() + f * (last.getY() - first.getY()));
+        }
+        return handles;
+    }
+
+    private static Point2D along(HandleConstraint.Line line, double distance) {
+        return new Point2D.Double(line.origin.getX() + distance * line.direction.getX(), line.origin.getY() + distance * line.direction.getY());
     }
 
     /**
-     * Makes the default handles continue the roads at both ends: with one control point it sits
-     * at {@code point}, where the roads cross; more control points draw the same curve. Handles
-     * the user moved stay where they are.
+     * Makes the default handles follow the roads at the ends (see {@link #defaultHandles}).
+     * Handles the user moved stay where they are.
+     *
+     * @param start the start's road line, or null for a free start
+     * @param end   the end's road line, or null for a free end
      */
-    public void setTangentControlPoint(Point2D point) {
-        tangentPoint = point;
+    public void setEndLines(HandleConstraint.Line start, HandleConstraint.Line end) {
+        setLines(start, end);
         if (!handlesMovedByUser) {
             layoutDefaultHandles(getNumCurrentControlPoints());
             refreshPreview();
         }
+    }
+
+    private void setLines(HandleConstraint.Line start, HandleConstraint.Line end) {
+        startLine = start;
+        endLine = end;
+        tangentPoint = (start != null && end != null)
+                ? TangentJunction.controlPoint(start.origin, start.direction, end.origin, end.direction) : null;
     }
 
     /** Where the roads at both ends cross, when the default handles continue them, else null. */
@@ -330,6 +361,9 @@ public class BezierCurve extends CurveBase {
         endNode = tempNode;
         // the reversed chord has the opposite normal; keep the bow on the same side
         handleSide = -handleSide;
+        HandleConstraint.Line line = startLine;
+        startLine = endLine;
+        endLine = line;
         // swap the control points
         for (int i = 0; i < getNumCurrentControlPoints() / 2; i++) {
             MapNode nodeA = controlPointsMap.get(i);
