@@ -99,10 +99,17 @@ public class ToolPanel extends JPanel implements Scrollable {
         gesturesBar.setVisible(!rows.isEmpty());
         JSeparator rule = new JSeparator();
         gesturesBar.add(rule);
+        // the title, then a dim hint on how to see more about a command
+        JPanel heading = new JPanel(new MigLayout("insets 0, gap 4 0", "", "[baseline]"));
+        heading.setOpaque(false);
         JLabel title = new JLabel(getLocaleString("toolpanel_commands_title"));
         title.setFont(title.getFont().deriveFont(Font.BOLD, title.getFont().getSize2D() * 0.9f));
-        title.setForeground(UIManager.getColor("Label.disabledForeground"));
-        gesturesBar.add(title, "gaptop 2");
+        heading.add(title);
+        JLabel hint = new JLabel(getLocaleString("toolpanel_commands_hint"));
+        hint.setFont(hint.getFont().deriveFont(hint.getFont().getSize2D() * 0.9f));
+        hint.setForeground(UIManager.getColor("Label.disabledForeground"));
+        heading.add(hint);
+        gesturesBar.add(heading, "gaptop 2");
         JPanel icons = new JPanel(new MigLayout("insets 0, gap 0 4", "", "[center]"));
         icons.setOpaque(false);
         // a glyph shows once: the first row with it (e.g. Rotate's handle drag before Select's area drag)
