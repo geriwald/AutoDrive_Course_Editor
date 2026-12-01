@@ -29,7 +29,7 @@ import static org.junit.Assert.*;
 public class RightClickCancelsFirstTest {
 
     private RoadMap savedMap;
-    private boolean savedMiddleMove, savedContinuous, savedGrid;
+    private boolean savedMiddleMove, savedGrid;
     private MouseListener mouse;
     private MapNode a, b;
 
@@ -39,9 +39,7 @@ public class RightClickCancelsFirstTest {
         if (AutoDriveEditor.nodeDragMover == null) AutoDriveEditor.nodeDragMover = new NodeDragMover();
         savedMap = MapPanel.roadMap;
         savedMiddleMove = EditorXML.bMiddleMouseMove;
-        savedContinuous = EditorXML.bContinuousConnections;
         savedGrid = EditorXML.bGridSnapEnabled;
-        EditorXML.bContinuousConnections = false;
         EditorXML.bGridSnapEnabled = false;
         MapImage.pdaImage = new BufferedImage(2048, 2048, BufferedImage.TYPE_INT_RGB);
         MapPanel.roadMap = new RoadMap();
@@ -64,7 +62,6 @@ public class RightClickCancelsFirstTest {
         MapPanel.roadMap = savedMap;
         MapImage.pdaImage = null;
         EditorXML.bMiddleMouseMove = savedMiddleMove;
-        EditorXML.bContinuousConnections = savedContinuous;
         EditorXML.bGridSnapEnabled = savedGrid;
     }
 

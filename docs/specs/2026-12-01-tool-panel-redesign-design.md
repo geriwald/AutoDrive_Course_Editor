@@ -159,6 +159,10 @@ After these removals Settings › Connections keeps two display settings (Solid 
 connections transparency) and the Curves and Move Widget tabs are gone. Q9 asks whether the two
 remaining Connections settings join another tab.
 
+**Amended 2026-12-01 (Géraud):** Continuous is no longer a setting. The Link tool is always
+continuous: the Tool panel checkbox, the `;` keybind action and the `Continuous_Connection` key
+(ignored on read, no longer written) are gone. The text below is the earlier decision.
+
 The action bar's **Continuous connections** button (`ActionBar/ConfigPanel/ContinuousConnectButton.java`,
 key `Continuous_Connection`, shortcut `;`) only affects the Link tool. It gets a mirror checkbox
 in the Link tool's page of the Tool panel; whether the action bar button stays is Q8.
@@ -346,7 +350,7 @@ spacing and Continuous.
 | Links pending | Drag a control point | Moves it (curved pending links), as today. |
 | Links pending | Click on a node or off the nodes | Starts one more link; it joins the pending set when its end is placed (section 3.5). |
 | Links pending | Apply (Enter) / Cancel (Esc) | Writes / drops **all** pending links (section 3.5). |
-| After an end | Continuous on | The next link starts at the end node at once, and also ends up pending. |
+| After an end | Always (amended 2026-12-01: Continuous is no longer a setting) | The next link starts at the end node at once, and also ends up pending. |
 | Any | L, B while the tool is on | L: Straight; B: Curve. Pressing the key of the current shape again cycles K through the four types. |
 
 `Ctrl + click` loses its meaning (the end-node creation is the plain click); it is not

@@ -21,7 +21,7 @@ import static org.junit.Assert.*;
 /** No tool has modes on its button any more: their choices are on its Tool panel page (spec 2.2, 5.2, AC1). */
 public class ToolPanelPagesTest {
 
-    private boolean rect, snap, continuous;
+    private boolean rect, snap;
     private int step;
 
     @Before
@@ -30,7 +30,6 @@ public class ToolPanelPagesTest {
         rect = MultiSelectManager.useRectangularSelection;
         snap = EditorXML.bRotationSnapEnabled;
         step = EditorXML.rotationStep;
-        continuous = EditorXML.bContinuousConnections;
     }
 
     @After
@@ -39,7 +38,6 @@ public class ToolPanelPagesTest {
         EditorXML.bUseRectangularSelection = rect;
         EditorXML.bRotationSnapEnabled = snap;
         EditorXML.rotationStep = step;
-        EditorXML.bContinuousConnections = continuous;
         MultiSelectManager.clearMultiSelection();
     }
 
@@ -96,13 +94,4 @@ public class ToolPanelPagesTest {
         assertEquals(15, EditorXML.rotationStep);
     }
 
-    @Test
-    public void continuousLivesInTheToolPanelAndOnItsKeyNotInTheActionBar() {
-        for (BaseButton b : ActionBar.barButtons()) assertNotEquals("ContinuousConnectButton", b.getButtonID());
-        Action key = AutoDriveEditor.getMapPanel().getActionMap().get(ShortcutID.TOGGLE_CONTINUOUS_CONNECTION_SHORTCUT);
-        assertNotNull(key);
-        boolean before = EditorXML.bContinuousConnections;
-        key.actionPerformed(null);
-        assertEquals(!before, EditorXML.bContinuousConnections);
-    }
 }

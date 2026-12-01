@@ -170,18 +170,6 @@ public class LinkButton extends ConnectionSelectBaseButton {
     public void onButtonCreation() {
         shapeKey(NEW_LINEAR_LINE_SHORTCUT, ToolSettings.Shape.STRAIGHT);
         shapeKey(BEZIER_CURVE_SHORTCUT, ToolSettings.Shape.CURVE);
-        // ; switches Continuous, shown on this tool's page (it left the action bar)
-        Shortcut continuous = getUserShortcutByID(AutoDriveEditor.Managers.ShortcutManager.ShortcutID.TOGGLE_CONTINUOUS_CONNECTION_SHORTCUT);
-        if (continuous != null) {
-            registerShortcut(this, continuous, new AbstractAction() {
-                @Override
-                public void actionPerformed(ActionEvent e) {
-                    bContinuousConnections = !bContinuousConnections;
-                    showToolState(getLocaleString(bContinuousConnections ? "toolpanel_continuous_on" : "toolpanel_continuous_off"));
-                    pendingChanged();
-                }
-            }, getMapPanel());
-        }
     }
 
     // L (straight) and B (curve) turn the tool on in their shape; the key of the current shape cycles the link types
@@ -362,7 +350,8 @@ public class LinkButton extends ConnectionSelectBaseButton {
                 return;
             }
             pending.add(new PendingLink(drawStart, end));
-            drawStart = bContinuousConnections ? end : null;
+            // always continuous: the next link starts at this end at once
+            drawStart = end;
             pointerEnd = null;
             showToolState(getLocaleString("toolbar_link_pending_infotext").replace("{n}", String.valueOf(pending.size())));
             pendingChanged();
