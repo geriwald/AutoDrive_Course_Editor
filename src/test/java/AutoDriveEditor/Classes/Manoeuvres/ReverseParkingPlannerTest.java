@@ -82,15 +82,65 @@ public class ReverseParkingPlannerTest {
         assertEquals(10, plan.door.getX(), 1e-9);
         assertEquals(0, plan.door.getY(), 1e-9);
         assertEquals(4, plan.curves.size());
-        assertEquals(2, plan.joints.size());
+        assertEquals(4, plan.joints.size());
         for (Curve c : plan.curves) {
             assertEquals(30, c.control.getX(), 1e-6);
             assertEquals(0, c.control.getY(), 1e-6);
         }
         for (Joint j : plan.joints) {
             assertEquals(30, j.position.getX(), 1e-9);
-            assertEquals(plan.jointDistance, Math.abs(j.position.getY()), 1e-9);
+            assertEquals(plan.distances.get(j.role), Math.abs(j.position.getY()), 1e-9);
         }
+    }
+
+    @Test
+    public void everyCurveHasItsOwnJointAndASideKeepsItsTwoJointsApart() {
+        road(30, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
+        ReverseParkingPlan plan = ReverseParkingPlanner.plan(input(p(0, 0), p(50, 0), 8));
+        java.util.Set<Joint> distinct = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (Curve c : plan.curves) {
+            assertSame(c.role, c.joint.role);
+            distinct.add(c.joint);
+        }
+        assertEquals(4, distinct.size());
+        for (boolean before : new boolean[]{true, false}) {
+            Joint in = plan.joint(before ? Role.ENTRY_BEFORE : Role.ENTRY_AFTER), out = plan.joint(before ? Role.EXIT_BEFORE : Role.EXIT_AFTER);
+            assertTrue(in.position.distance(out.position) >= ReverseParkingPlanner.JOINT_GAP - 1e-9);
+            assertTrue("the entry and the exit joint are on the same side", in.position.getY() * out.position.getY() > 0);
+        }
+    }
+
+    @Test
+    public void aSlidJointStaysWhereTheUserPutItAndTheOtherMovesAway() {
+        road(30, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
+        ReverseParkingPlanner.Input in = input(p(0, 0), p(50, 0), 8);
+        ReverseParkingPlan auto = ReverseParkingPlanner.plan(in);
+        in.joints = new java.util.EnumMap<>(Role.class);
+        in.joints.put(Role.EXIT_AFTER, 25.0);
+        ReverseParkingPlan plan = ReverseParkingPlanner.plan(in);
+        assertEquals(25, plan.joint(Role.EXIT_AFTER).position.getY(), 1e-9);
+        assertEquals(auto.distances.get(Role.ENTRY_AFTER), plan.distances.get(Role.ENTRY_AFTER), 1e-9);
+        // slid onto the entry joint: the entry, placed by the planner, moves away
+        double entry = auto.distances.get(Role.ENTRY_AFTER);
+        in.joints.put(Role.EXIT_AFTER, entry + 0.5);
+        plan = ReverseParkingPlanner.plan(in);
+        assertEquals(entry + 0.5, plan.distances.get(Role.EXIT_AFTER), 1e-9);
+        assertTrue(Math.abs(plan.distances.get(Role.ENTRY_AFTER) - (entry + 0.5)) >= ReverseParkingPlanner.JOINT_GAP - 1e-9);
+        // beyond the road's end: clamped one metre before it
+        in.joints.put(Role.EXIT_AFTER, 500.0);
+        assertEquals(54, ReverseParkingPlanner.plan(in).joint(Role.EXIT_AFTER).position.getY(), 1e-9);
+    }
+
+    @Test
+    public void theRoadLineMeasuresAndPlacesAlongTheRoad() {
+        road(30, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
+        ReverseParkingPlan.RoadLine line = ReverseParkingPlanner.plan(input(p(0, 0), p(50, 0), 8)).roadLine;
+        assertEquals(12, line.distanceOf(p(33, 12), false), 1e-9);
+        assertEquals(12, line.distanceOf(p(27, -12), true), 1e-9);
+        assertEquals(-12, line.distanceOf(p(27, -12), false), 1e-9);
+        assertEquals(-7, line.pointAt(7, true).getY(), 1e-9);
+        assertEquals(15, line.distanceOfNode(line.chain.get(7), false), 1e-9);
+        assertEquals(54, line.limit(false), 1e-9);
     }
 
     @Test
@@ -119,8 +169,18 @@ public class ReverseParkingPlannerTest {
         ReverseParkingPlanner.Input in = input(p(0, 0), p(50, 0), 8);
         ReverseParkingPlan plan = ReverseParkingPlanner.plan(in);
         assertTrue(plan.tightest >= 8 * 0.99);
-        assertTrue(ReverseParkingPlanner.tightest(in, plan.jointDistance) >= 8 * 0.99);
-        assertTrue(ReverseParkingPlanner.tightest(in, plan.jointDistance - 0.25) < 8 * 0.99);
+        for (Role role : new Role[]{Role.ENTRY_BEFORE, Role.ENTRY_AFTER}) {
+            double d = plan.distances.get(role);
+            assertTrue(ReverseParkingPlanner.tightest(in, role, d) >= 8 * 0.99);
+            assertTrue(ReverseParkingPlanner.tightest(in, role, d - 0.25) < 8 * (1 - 1e-9));
+        }
+        // an exit is at its own smallest distance, or moved JOINT_GAP away from the entry of its side
+        for (Role role : new Role[]{Role.EXIT_BEFORE, Role.EXIT_AFTER}) {
+            double d = plan.distances.get(role);
+            Role entry = role == Role.EXIT_BEFORE ? Role.ENTRY_BEFORE : Role.ENTRY_AFTER;
+            boolean moved = Math.abs(Math.abs(d - plan.distances.get(entry)) - ReverseParkingPlanner.JOINT_GAP) < 1e-9;
+            assertTrue(moved || ReverseParkingPlanner.tightest(in, role, d - 0.25) < 8 * (1 - 1e-9));
+        }
         for (Curve c : plan.curves) assertTrue(c.minRadius >= 8 * 0.99);
     }
 
