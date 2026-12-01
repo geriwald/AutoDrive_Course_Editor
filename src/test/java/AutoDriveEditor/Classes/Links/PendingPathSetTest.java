@@ -302,4 +302,43 @@ public class PendingPathSetTest {
         assertEquals(0, set.droppedByLastApply());
         assertEquals(4 + 3, RoadMap.networkNodesList.size());
     }
+
+    @Test
+    public void aFixedTypeWinsOverTheSetsType() {
+        set.add(new PendingPath(LinkEnd.at(a), LinkEnd.at(b)).withFixedType(LinkType.REVERSE));
+        set.add(new PendingPath(LinkEnd.at(a), LinkEnd.at(c)));
+        set.apply(settings(LinkType.TWO_WAY, NODE_FLAG_REGULAR, 12), FLAT);
+        chain(a, b, LinkType.REVERSE);
+        chain(a, c, LinkType.TWO_WAY);
+    }
+
+    @Test
+    public void aNewEndWithItsOwnFlagKeepsIt() {
+        LinkEnd end = LinkEnd.newAt(60, 0).withFlag(NODE_FLAG_REGULAR);
+        set.add(new PendingPath(LinkEnd.at(b), end));
+        LinkEdit edit = set.apply(settings(LinkType.ONE_WAY, NODE_FLAG_SUBPRIO, 50), FLAT);
+        MapNode made = edit.getCreatedNodes().get(edit.getCreatedNodes().size() - 1);
+        assertEquals(60, made.x, 1e-9);
+        assertEquals(NODE_FLAG_REGULAR, made.flag);
+    }
+
+    @Test
+    public void applyCreatesTheRequestedDestinationOnceAndUndoRemovesIt() {
+        LinkEnd end = LinkEnd.newAt(60, 0);
+        set.add(new PendingPath(LinkEnd.at(b), end));
+        set.setMarker(end, "Garage", "All");
+        LinkEdit edit = set.apply(settings(LinkType.ONE_WAY, NODE_FLAG_REGULAR, 50), FLAT);
+        MapNode made = edit.getCreatedNodes().get(edit.getCreatedNodes().size() - 1);
+        assertEquals("Garage", made.getMarkerName());
+        edit.undo();
+        assertFalse(made.hasMapMarker());
+        edit.redo();
+        assertEquals("Garage", made.getMarkerName());
+        // an existing destination is never replaced
+        a.createMapMarker("Home", "Farm");
+        set.add(new PendingPath(LinkEnd.at(a), LinkEnd.at(c)));
+        set.setMarker(LinkEnd.at(a), "Garage", "All");
+        set.apply(settings(LinkType.ONE_WAY, NODE_FLAG_REGULAR, 50), FLAT);
+        assertEquals("Home", a.getMarkerName());
+    }
 }
