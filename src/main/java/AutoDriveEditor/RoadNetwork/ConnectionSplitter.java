@@ -45,6 +45,11 @@ public final class ConnectionSplitter {
         public double y() { return start.y + t * (end.y - start.y); }
     }
 
+    /** The point at a fraction of the way along the link from start to end, strictly between its nodes. */
+    public static Hit hitAt(MapNode start, MapNode end, double t) {
+        return new Hit(start, end, t, 0);
+    }
+
     /**
      * Returns the connection segment closest to the world position, or null if
      * none is within the tolerance. Only points strictly between the two nodes
