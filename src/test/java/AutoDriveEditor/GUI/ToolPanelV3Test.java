@@ -205,7 +205,7 @@ public class ToolPanelV3Test {
         ToolPanel p = linkPanelWithTwoPendingPaths();
         SpeedRow speed = all(p, SpeedRow.class).get(0);
         assertEquals("Speed", speed.getLabel().getText());
-        assertTrue(speed.getValueText(), speed.getValueText().startsWith("Slowest ") || speed.getValueText().equals("No slow-down"));
+        assertTrue(speed.getValueText(), speed.getValueText().endsWith("°") || speed.getValueText().equals("No slow-down"));
         OptionCard toggle = speed.getCards().get(0);
         ViewState.setShown(ViewItem.SPEED_VIEW, false);
         toggle.doClick();
@@ -219,6 +219,12 @@ public class ToolPanelV3Test {
     public void theSlowestValueReadsAsGeraudAskedAndPicksTheSlowestKnownNode() {
         assertEquals("Slowest 3 km/h (turn 58°)", SpeedRow.slowestText(new NodeSpeed(58)));
         assertEquals("No slow-down", SpeedRow.slowestText(null));
+        assertEquals("short, so it never truncates", "3 km/h · 58°", SpeedRow.shortText(new NodeSpeed(58)));
+        assertEquals("No slow-down", SpeedRow.shortText(null));
+        SpeedRow row = new SpeedRow();
+        row.setSpeed(new NodeSpeed(58));
+        assertEquals("3 km/h · 58°", row.getValueText());
+        assertEquals("the full text in the tooltip", "Slowest 3 km/h (turn 58°)", row.getValueToolTip());
         assertEquals("No slow-down", SpeedRow.slowestText(new NodeSpeed(2)));
         MapNode a = new MapNode(1, 0, 0, 0, 0, false), b = new MapNode(2, 0, 0, 0, 0, false), c = new MapNode(3, 0, 0, 0, 0, false);
         Map<MapNode, NodeSpeed> speeds = new HashMap<>();
