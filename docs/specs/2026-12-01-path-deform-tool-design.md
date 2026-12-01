@@ -2,7 +2,8 @@
 
 Date: 2026-12-01
 Branch: `docs/path-deform-spec` (from `local/all-height-fixes` at `2970955`)
-Status: draft, waiting for Géraud's validation (section 14)
+Status: validated by Géraud on 2026-12-01, with every open question decided as recommended
+(section 14)
 Depends on: `PathWalk`, `PathResampler`, `ResamplePlan`, `NetworkEdit`, `AdaptiveSpacing`,
 `TargetSpeed` (all merged into `local/all-height-fixes`).
 
@@ -346,44 +347,55 @@ needs 3.
 - **Overlaps.** Bending a road onto a parallel lane is possible. Mitigation: the overlap check runs
   on the changed nodes after release.
 
-## 14. Open questions for Géraud
+## 14. Open questions for Géraud (all decided)
 
 1. **Grabbed junction: refuse, move only that node, or bend every branch?** Recommendation: bend
    every branch, each to its own first anchor. Moving only the node is already the right drag,
    and a refusal would be a dead end in a tool meant to bend roads.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 2. **Anchor closer than the radius: squeeze the falloff to end at the anchor, or keep R and let the
    anchor take the kink?** Recommendation: squeeze (effective radius per ray). Keeping R would
    recreate, at the anchor, the very kink the tool removes.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 3. **Resample on release: on or off by default?** Recommendation: on, with the toggle on the page.
    Without it the deformed span keeps stretched and squeezed links and turns that slow AutoDrive.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 4. **How to show the radius: a circle, the highlighted span, or both?** Recommendation: both. The
    span highlight (ring opacity = weight) is exact, because the influence runs along the path; the
    dashed circle only gives the scale and is the familiar Blender cue.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 5. **Tool name: Deform, Bend or Sculpt?** Recommendation: **Deform**, Géraud's word, short enough
    for the labelled toolbar.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 6. **Default key?** Recommendation: none, bindable in the Keybinds tab, as for Resample (resample
    Q5).
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 7. **Grabbed path end or destination node: move it, or refuse?** Recommendation: move it with its
    path. The anchor rules protect nodes the user did not grab; a node he grabs is meant to move,
    and its marker goes with it.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 8. **Selection after release: clear it, or keep the nodes still there?** Recommendation: clear it,
    as Merge and Resample do; undo selects what came back.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 9. **Modifiers (grid snapping, node snapping, Alt, Shift, Ctrl)?** Recommendation: none. Esc and
    the wheel are the only extras. Snapping onto a node would merge roads by accident, and the
    height rule of 3.7 makes Shift unnecessary.
+   **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 10. **Preview the resampled result live during the drag, or only on release?** Recommendation:
     live, coalesced to one plan per repaint. The user then sees the nodes and the speed he will
     get before he lets go, which is the point of a preview.
+    **Decided:** the recommendation. (Géraud, 2026-12-01)
 
 11. **Default and range of the radius?** Recommendation: 25 m by default, 2 to 200 m, wheel step
     ×1.15. 25 m bends a field road over about a dozen recorded nodes; 200 m covers a long curve on
     a main road.
+    **Decided:** the recommendation. (Géraud, 2026-12-01)
