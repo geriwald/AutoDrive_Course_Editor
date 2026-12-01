@@ -227,7 +227,9 @@ pending-path look of the Link tool (tool panel spec, section 3.5):
 - AC2 The curve passes through every old node: evaluated at each old node's parameter, it is
   within 1e-6 m of that node.
 - AC3 On a span whose curve radius is 2.9 m or more everywhere, every turn at a new node and at the
-  span's anchors seen from inside the span is under 5°. Every new link is no longer than Max node
+  span's anchors seen from inside the span is under 5° with Target speed No limit, and under the
+  Target speed's turn otherwise (amended 2026-12-01: `TargetSpeed.maxTurnDegrees`, 10.2° at the
+  default 50 km/h; see the tool panel spec, Link, Straight). Every new link is no longer than Max node
   spacing + 1e-6 m and no shorter than 0.25 m − 1e-6 m.
 - AC4 Anchors are untouched: the same `MapNode` objects stay in the network with the same x, y, z,
   flag and marker (name, group, parking list); every node outside the processed spans keeps its

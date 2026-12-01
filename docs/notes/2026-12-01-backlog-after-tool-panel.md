@@ -55,6 +55,9 @@ tightens the spacing only where the curvature requires it and keeps it long on s
 - Done: the slider became "Max node spacing" (1 to 12 m); `AdaptiveSpacing` refines the nodes of
   every pending path until each turn is under 5 degrees, down to 0.25 m links. See the spacing line
   of the tool panel spec (Link, Straight).
+- Done (branch `feat/target-speed`): a Target speed setting (Settings › Connections, No limit /
+  60 / 50 / 40 / 30 / 20 km/h, default 50 km/h) replaces the fixed 5 degrees with the turn
+  AutoDrive drives at that speed, for pending paths and Resample.
 
 ## Speed view (Lead, 2026-12-01)
 
