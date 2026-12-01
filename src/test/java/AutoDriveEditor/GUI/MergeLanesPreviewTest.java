@@ -4,6 +4,10 @@ import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.GUI.Buttons.ToolToolTip;
+import AutoDriveEditor.GUI.Checks.NodeSpeed;
+import AutoDriveEditor.GUI.Speed.SpeedView;
+import AutoDriveEditor.Locale.LocaleManager;
+import AutoDriveEditor.RoadNetwork.LaneMergePlan;
 import AutoDriveEditor.GUI.Help.GestureRow;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
@@ -249,5 +253,45 @@ public class MergeLanesPreviewTest {
         Graphics2D g = img.createGraphics();
         ResamplePreview.draw(g);
         g.dispose();
+    }
+
+    @Test
+    public void inTheSpeedViewTheMergedNodesTakeTheirSpeedColour() {
+        boolean saved = EditorXML.bSpeedView;
+        EditorXML.bSpeedView = true;
+        try {
+            selectLanes();
+            ResamplePreview.startMerge();
+            LaneMergePlan plan = ResamplePreview.mergePlan();
+            LaneMergePlan.Span s = plan.spans.get(0);
+            double[] turns = ResamplePreview.speedTurns(plan, 0);
+            assertEquals(s.created.size() + 2, turns.length);
+            BufferedImage img = new BufferedImage(4000, 4000, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = img.createGraphics();
+            g.translate(2000, 2000);
+            ResamplePreview.draw(g);
+            g.dispose();
+            int checked = 0;
+            for (int i = 0; i < s.created.size(); i++) {
+                double[] q = s.created.get(i);
+                Point at = MapPanel.worldPosToScreenPos(q[0], q[2]);
+                int x = at.x + 2000, y = at.y + 2000;
+                if (x < 0 || y < 0 || x >= img.getWidth() || y >= img.getHeight()) continue;
+                assertEquals("new node " + i, SpeedView.colourOf(new NodeSpeed(turns[i + 1])), new Color(img.getRGB(x, y)));
+                checked++;
+            }
+            assertTrue(checked > 0);
+        } finally {
+            EditorXML.bSpeedView = saved;
+        }
+    }
+
+    @Test
+    public void theSpeedAtAnEndNodeCountsTheRoadsItKeeps() {
+        // j1 joins a road west, straight on: the merged path arrives in line, no slow-down there
+        selectLanes();
+        ResamplePreview.startMerge();
+        double[] turns = ResamplePreview.speedTurns(ResamplePreview.mergePlan(), 0);
+        assertTrue("turn at j1 " + turns[0], turns[0] < 30);
     }
 }

@@ -325,6 +325,46 @@ public final class ResamplePreview {
         return turns;
     }
 
+    /**
+     * The speed view's turn at every node of a span of the merged path, its anchors included, in the
+     * order of {@link LaneMergePlan.Span#chain}: measured as {@code NodeSpeeds} will once the merge
+     * is applied, with the lane links gone, the merged nodes' roads on their keeper, and the merged
+     * path going on through the anchor into the next span.
+     */
+    public static double[] speedTurns(LaneMergePlan p, int index) {
+        LaneMergePlan.Span s = p.spans.get(index);
+        java.util.Set<MapNode> gone = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        gone.addAll(p.removed);
+        for (MapNode[] m : p.merges) gone.add(m[0]);
+        Point2D before = index > 0 ? beforeLast(p.spans.get(index - 1).chain()) : null;
+        Point2D after = index + 1 < p.spans.size() ? p.spans.get(index + 1).chain().get(1) : null;
+        return AutoDriveEditor.GUI.Speed.PreviewSpeeds.turns(s.chain(), mergedJunction(p, s.first, gone, before),
+                mergedJunction(p, s.last, gone, after), AutoDriveEditor.RoadNetwork.LinkType.TWO_WAY);
+    }
+
+    private static Point2D beforeLast(List<Point2D> chain) { return chain.get(chain.size() - 2); }
+
+    // an anchor's links after the merge: its own and its merged nodes', without the lane links
+    private static AutoDriveEditor.GUI.Speed.PreviewSpeeds.Junction mergedJunction(LaneMergePlan p, MapNode node,
+                                                                                java.util.Set<MapNode> gone, Point2D beyond) {
+        List<MapNode> nodes = new ArrayList<>();
+        nodes.add(node);
+        for (MapNode[] m : p.merges) if (m[1] == node) nodes.add(m[0]);
+        List<AutoDriveEditor.GUI.Speed.PreviewSpeeds.Junction> parts = new ArrayList<>();
+        for (MapNode n : nodes) {
+            java.util.Set<MapNode> ignore = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            ignore.addAll(gone);
+            ignore.addAll(nodes);
+            for (MapNode[] u : p.unlinks) {
+                if (u[0] == n) ignore.add(u[1]);
+                if (u[1] == n) ignore.add(u[0]);
+            }
+            parts.add(AutoDriveEditor.GUI.Speed.PreviewSpeeds.of(n, ignore));
+        }
+        return AutoDriveEditor.GUI.Speed.PreviewSpeeds.merged(parts,
+                beyond == null ? java.util.Collections.<Point2D>emptyList() : java.util.Collections.singletonList(beyond));
+    }
+
     // the turn at each new node of a span (the chain's inner points)
     static double[] turns(List<Point2D> chain) {
         if (chain.size() < 3) return new double[0];
@@ -667,7 +707,9 @@ public final class ResamplePreview {
                 g2.draw(l);
             }
         }
-        for (java.awt.geom.Line2D tick : layout.ticks) {
+        // the speed view marks the new nodes with their speed dots instead of ticks, as Resample does
+        boolean speedView = AutoDriveEditor.GUI.Speed.SpeedView.isOn();
+        for (java.awt.geom.Line2D tick : speedView ? java.util.Collections.<java.awt.geom.Line2D>emptyList() : layout.ticks) {
             g2.setStroke(edge);
             g2.setColor(new Color(20, 20, 20, 170));
             g2.draw(tick);
@@ -681,6 +723,15 @@ public final class ResamplePreview {
             g2.fill(new java.awt.geom.Ellipse2D.Double(q.getX() - d / 2.0 - 1, q.getY() - d / 2.0 - 1, d + 2, d + 2));
             g2.setColor(new Color(170, 170, 170));
             g2.fill(new java.awt.geom.Ellipse2D.Double(q.getX() - d / 2.0, q.getY() - d / 2.0, d, d));
+        }
+        if (speedView) {
+            for (int k = 0; k < p.spans.size(); k++) {
+                double[] speedTurns = speedTurns(p, k);
+                List<Point2D> chain = p.spans.get(k).chain();
+                for (int i = 0; i < chain.size(); i++) {
+                    LinkButton.drawSpeedDot(g2, worldPosToScreenPos(chain.get(i).getX(), chain.get(i).getY()), speedTurns[i]);
+                }
+            }
         }
         Stroke dashed = new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[]{5f, 4f}, 0f);
         double r = Math.max(6, MapPanel.nodeSizeScaledHalf + 3);

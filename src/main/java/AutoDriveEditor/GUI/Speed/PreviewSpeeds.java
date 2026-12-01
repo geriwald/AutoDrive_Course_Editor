@@ -33,6 +33,23 @@ public final class PreviewSpeeds {
         return j;
     }
 
+    /**
+     * The links at an end once a merge is applied: those of the kept node and of the nodes merged
+     * into it, and a two-way link to each point of the new path that continues beyond the end.
+     */
+    public static Junction merged(List<Junction> parts, List<? extends Point2D> twoWay) {
+        Junction j = new Junction();
+        for (Junction part : parts) {
+            j.arrivals.addAll(part.arrivals);
+            j.waysOn.addAll(part.waysOn);
+        }
+        for (Point2D q : twoWay) {
+            j.arrivals.add(q);
+            j.waysOn.add(q);
+        }
+        return j;
+    }
+
     /** An end placed on the link between a and b: the node that splits it keeps the link's directions. */
     public static Junction split(MapNode a, MapNode b) {
         Junction j = new Junction();
