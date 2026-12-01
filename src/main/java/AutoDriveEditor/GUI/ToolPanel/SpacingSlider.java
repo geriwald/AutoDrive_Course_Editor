@@ -13,7 +13,7 @@ import static AutoDriveEditor.AutoDriveEditor.curveManager;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
- * The node spacing of new links in the Tool panel: 1 to 50 m, half metres below 5 m. It shares its
+ * The node spacing of new links in the Tool panel: 1 to 10 m in half metres. It shares its
  * value with Ctrl + wheel through {@link ToolSettings}, so either one moves the other.
  */
 public class SpacingSlider extends JPanel {
@@ -30,10 +30,9 @@ public class SpacingSlider extends JPanel {
         add(new JLabel(getLocaleString("toolpanel_spacing_label")));
         slider.setOpaque(false);
         slider.setFocusable(false);
-        // a tick at each stop: every half metre up to 5 m, every metre above
-        slider.setMinorTickSpacing(1);
+        // a tick at every whole metre; the half metres between them stay reachable
+        slider.setMajorTickSpacing(NodeSpacing.SLIDER_POSITIONS_PER_METRE);
         slider.setPaintTicks(true);
-        slider.setSnapToTicks(true);
         add(slider);
         value.setFont(value.getFont().deriveFont(Font.BOLD));
         add(value, "wmin 48, wrap");

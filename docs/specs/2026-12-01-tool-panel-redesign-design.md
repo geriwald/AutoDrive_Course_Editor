@@ -531,7 +531,7 @@ drawable but not creatable combination; the Link tool overwrites it like any oth
 |---|---|
 | Select | Selection shape: Rectangle / Freeform (key `UseRectangularSelection`); number of selected nodes. |
 | Node | Node type: Main / Secondary, with the node dots in the theme colours. |
-| Link, Straight | Shape: Straight / Curve. Link type: One-way, Two-way, Reverse, Reverse + one-way, each with its legend symbol. New nodes: Main / Secondary. Node spacing **slider** (1 to 50 m as `NodeSpacing.clamp`, 0.5 m steps under 5 m as `NodeSpacing.FINE_STEP`, value shown beside it, hint "Ctrl + wheel"). Continuous checkbox (mirror of the action bar toggle, `;`). |
+| Link, Straight | Shape: Straight / Curve. Link type: One-way, Two-way, Reverse, Reverse + one-way, each with its legend symbol. New nodes: Main / Secondary. Node spacing **slider** (1 to 10 m as `NodeSpacing.clamp` (amended 2026-12-01: was 50 m; a saved value above 10 m is read as 10 m), 0.5 m slider steps with ticks at whole metres, value shown beside it, hint "Ctrl + wheel"). Continuous checkbox (mirror of the action bar toggle, `;`). |
 | Link, Curve | As Straight, plus a Curve section: Control points 1–4 (`CurvePanelRules.controlPointChoices`). |
 | Link, paths pending (either shape) | A Pending section under the settings: "N pending paths", Flip direction (today's "Curve reverse", with the Flip tool's icon), the slowest-speed line over all pending paths (`CurvePanel.refreshSlowest`), Cancel (Esc) / Apply (Enter). Every setting above applies to all pending paths at once (section 3.5). |
 | Arc (experimental) | The Curve section only. |
