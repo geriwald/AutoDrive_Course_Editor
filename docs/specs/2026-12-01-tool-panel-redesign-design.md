@@ -335,12 +335,15 @@ spacing and Continuous.
 | Idle | Click on the map, off nodes and links | A start node of type T is placed there (Q1). It is created with the link, so a cancel leaves nothing behind. |
 | Idle | Click on a link, off its nodes | The link between the two nodes becomes K, as one undo step. Direction: see section 4.3. |
 | Idle | Left drag (area) | Every link the area crosses becomes K, as one undo step (the area selection of today's Cycle and Flip tools). |
-| Start picked, Straight | Click on another node | Ends the link there, with intermediate nodes of type T at the spacing. An existing link between the two nodes is **replaced** by K, never toggled off (Cut removes links). |
-| Start picked, Straight | Click off the nodes | Ends the link with a **new end node of type T at the pointer**, without Ctrl (Géraud's item 8). Grid and node snapping apply. When the click is on an existing link, the end node is inserted on that link (Q2). |
-| Start picked, Straight | Click on the start node | Cancels the link, as today. |
-| Start picked, Curve | Click on a node or off the nodes | Same end rules; then the curve is edited: control points, the curve section of the Tool panel, Apply (Enter) or Cancel (Esc). Cancel removes a new end node again. |
-| Any | Ctrl + wheel | Changes the node spacing live (`LinearLine.mouseWheelMoved`, `SpacingOverlay`); a curve being edited spreads its nodes again. The Tool panel's spacing field follows. |
-| After an end | Continuous on | The next link starts at the end node. |
+| Start picked | Click on another node | Places the end there. The link becomes **pending** (section 3.5), straight or curved alike; nothing is written to the network yet. When applied, an existing link between the two nodes is **replaced** by K, never toggled off (Cut removes links). |
+| Start picked | Click off the nodes | Places a **new end node of type T at the pointer**, without Ctrl (Géraud's item 8), and the link becomes pending. Grid and node snapping apply. When the click is on an existing link, the end node will be inserted on that link (Q2). |
+| Start picked | Click on the start node | Drops the link being drawn, as today. |
+| Start picked | Moving the pointer | The preview follows the pointer as a straight chord with its intermediate nodes at the spacing. Ctrl + wheel during this drag is no longer a spacing gesture (Géraud, remark 1); the spacing is set on the pending links. |
+| Links pending | Ctrl + wheel | Shortcut for the spacing slider: changes the spacing of every pending link live (`SpacingOverlay` still shows the value at the pointer). |
+| Links pending | Drag a control point | Moves it (curved pending links), as today. |
+| Links pending | Click on a node or off the nodes | Starts one more link; it joins the pending set when its end is placed (section 3.5). |
+| Links pending | Apply (Enter) / Cancel (Esc) | Writes / drops **all** pending links (section 3.5). |
+| After an end | Continuous on | The next link starts at the end node at once, and also ends up pending. |
 | Any | L, B while the tool is on | L: Straight; B: Curve. Pressing the key of the current shape again cycles K through the four types. |
 
 `Ctrl + click` loses its meaning (the end-node creation is the plain click); it is not
@@ -352,6 +355,73 @@ reassigned. `LinerLineBaseButton.endsWithNewNode` becomes "not on a node", and
 Select, Rotate, Delete, Flip, Cut, the marker tools, Align, Spread and Edit location keep their
 map behaviour. Merge and Fix height stay one-shot buttons: they act at once and never become the
 current tool, so they have no Tool panel page.
+
+### 3.5 Pending links: one edit mode for straight and curved links
+
+Géraud's remarks of 2026-12-01: straight and curved links go through the same edit mode once
+their end is placed, as today's Bézier preview does; several links can be pending at once (useful
+at an intersection); one shared panel drives them all.
+
+**Behaviour.**
+
+- Once its end is placed, every link, straight or curved, is a **pending link**: drawn as a
+  translucent preview with its intermediate nodes, not yet in the network.
+- Until Apply, the Tool panel edits it: shape (Straight ↔ Curve), node spacing (a **slider**),
+  node type of the new nodes, link type, number of control points; control points move on the
+  map (curves).
+- Several links can be pending at once. The panel's settings are **shared**: a change applies to
+  every pending link. Example: a pending straight link, then a second link started with the
+  shape set to Curve, turns the first one into a curve too. Starting a new link does not reset
+  the settings; the new link takes the current ones.
+- **Apply** (button, Enter) writes all pending links; **Cancel** (button, Esc) drops all of them,
+  including the new nodes they would have created. The panel shows "N pending links" above the
+  two buttons.
+
+**Data model.**
+
+```
+PendingLinkSet                      (one per editor, owned by the Link tool)
+  List<PendingLink> links           (drawing order)
+  ToolSettings      shared          (shape, link type K, node type T, spacing, control point count, continuous)
+PendingLink
+  NodeRef start, end                (an existing MapNode, or a PendingNode)
+  CurveInterface geometry           (one interface for both shapes: StraightCurve or BezierCurve)
+  List<Point2D> savedHandles        (control points moved by the user, kept while the shape is Straight)
+  List<MapNode> previewNodes        (derived from geometry + spacing, rebuilt on every change)
+PendingNode
+  x, y, z                           (created as a MapNode only on Apply; y from the heightmap)
+```
+
+- `StraightCurve` is a new `CurveInterface` whose geometry is the chord; it replaces the preview
+  part of `Classes/LinearLine.java`, so `CurveManager` holds straight and curved pending links in
+  the same `curvesList` and draws, respaces and commits them the same way.
+- Switching a link from Straight to Curve lays out default handles
+  (`BezierCurve.layoutDefaultHandles`), or restores `savedHandles` when the user had moved them
+  earlier in the same edit. Switching back to Straight keeps them in `savedHandles`.
+- `CurveManager`'s setters (`setNodePriority`, `setCurveType`, `setNumControlPoints`) today act
+  on `currentCurve` only; they act on every pending link instead. `commitActiveCurve` and
+  `cancelActiveCurve` become `applyAll` and `cancelAll`.
+
+**Undo.** One Apply is one undo step for all pending links together: one `Changeable` (a
+composite of the per-link changers, or one `SnapShot` over all created nodes and changed pairs)
+whose undo removes every node and link the Apply created and restores every pair it replaced.
+While links are pending, Undo (Ctrl + Z) does nothing to the network; it acts after Apply or
+Cancel (Q17).
+
+**Edge cases.**
+
+| Case | Rule |
+|---|---|
+| A new link starts on the end (or start) node of a pending link, including a PendingNode | Allowed. Both links refer to the same `NodeRef`, so the node is created once on Apply. Moving its curve handles moves nothing else. |
+| A click on an intermediate preview node of a pending link | Not a node: preview nodes move whenever the spacing changes. The click counts as a click off the nodes (new node at the pointer). |
+| Two pending links between the same two nodes | The later one replaces the earlier one in the set. |
+| A pending link ends on another pending link's line (Q2) | The insertion is done on Apply, after that link is written, so the T junction lands on its final nodes. |
+| The settings change while a link is being drawn (start picked, no end yet) | They apply to it too; its preview updates. |
+| Reverse direction button | Acts on every pending link, like every other panel setting (Q18). |
+| Right click / Esc with links pending | The ladder of section 6.1: the link being drawn is dropped; the pending links stay pending on a right click and are cancelled by Esc. |
+| The user picks another tool while links are pending | The pending links are applied first, as one undo step (Q19). |
+| Save while links are pending | They are applied first, then the file is saved. |
+| A pending link's existing end node is deleted meanwhile | Impossible: deleting needs another tool, which applies the set first. |
 
 ## 4. Reverse + one-way: data model and every place it touches
 
@@ -441,8 +511,9 @@ drawable but not creatable combination; the Link tool overwrites it like any oth
 |---|---|
 | Select | Selection shape: Rectangle / Freeform (key `UseRectangularSelection`); number of selected nodes. |
 | Node | Node type: Main / Secondary, with the node dots in the theme colours. |
-| Link, Straight | Shape: Straight / Curve. Link type: One-way, Two-way, Reverse, Reverse + one-way, each with its legend symbol. New nodes: Main / Secondary. Node spacing field (metres, 1 decimal, same bounds as `NodeSpacing.clamp`) with the hint "Ctrl + wheel". Continuous checkbox (mirror of the action bar toggle, `;`). |
-| Link, Curve | As Straight, plus a Curve section: Control points 1–4 (`CurvePanelRules.controlPointChoices`), Reverse direction button (today's "Curve reverse"), the slowest-speed line (`CurvePanel.refreshSlowest`), and Cancel (Esc) / Apply (Enter), enabled while a curve is edited. Changing the link type or the node type while a curve is edited updates the preview, as the curve panel does today. |
+| Link, Straight | Shape: Straight / Curve. Link type: One-way, Two-way, Reverse, Reverse + one-way, each with its legend symbol. New nodes: Main / Secondary. Node spacing **slider** (1 to 50 m as `NodeSpacing.clamp`, 0.5 m steps under 5 m as `NodeSpacing.FINE_STEP`, value shown beside it, hint "Ctrl + wheel"). Continuous checkbox (mirror of the action bar toggle, `;`). |
+| Link, Curve | As Straight, plus a Curve section: Control points 1–4 (`CurvePanelRules.controlPointChoices`). |
+| Link, links pending (either shape) | A Pending section under the settings: "N pending links", Reverse direction (today's "Curve reverse"), the slowest-speed line over all pending links (`CurvePanel.refreshSlowest`), Cancel (Esc) / Apply (Enter). Every setting above applies to all pending links at once (section 3.5). |
 | Arc (experimental) | The Curve section only. |
 | Rotate | Snap to angle checkbox (`RotationSnapEnabled`) and step in degrees (`RotationStep`). |
 | Delete, Flip, Cut, Add / Edit / Delete destination, Align, Spread, Edit location, Align H / V / Z | Header, live state line and footer only. |
@@ -462,6 +533,17 @@ being edited) and W2 (Node tool), each above the Help panel.
 - With nothing in progress, it returns to the Select tool. In the Select tool it clears the
   selection.
 - A right drag is never a cancel (it moves a node or pans).
+- **Link tool ladder** (Géraud's remark 2). Pending links (section 3.5) are not "in progress"
+  for the right click; only Apply and Cancel resolve them.
+
+  | Situation | Right click | Esc |
+  |---|---|---|
+  | 1. A link is being drawn (rubber band to the pointer, Continuous or not) | Drops that link only, with its new start or end node; the pending links stay pending | Same |
+  | 2. Nothing being drawn, links pending | **Nothing changes**; the info line says "N links pending: Apply (Enter) or Cancel (Esc)" and the Pending section of the Tool panel flashes (Q20) | Cancel all pending links (the panel's Cancel key) |
+  | 3. Nothing being drawn, nothing pending | Back to the Select tool | Same |
+
+  So a stray right click can never lose pending work, and Esc stays the keyboard Cancel of the
+  panel. Leaving the Link tool by right clicks takes Apply or Cancel first.
 - Esc typed in a text field or another window stays there (`CurvePanelRules.keyAction` rule).
 - Implementation: `DefaultToolRules.somethingToCancel` and `rightClickReturnsToSelect` lose the
   `gameControls` and `chainPending` parameters and the `modifierHeld` exception.
@@ -564,22 +646,28 @@ user who chooses Secondary sees it in both tools (Q6).
 - AC3 Node tool: a click on the map makes a node of the panel's type; a click on a node gives
   it that type (one undo step); a click on a link inserts a node of that type; an area drag
   retypes every node in it (one undo step); N switches the type.
-- AC4 Link tool, Straight: from a node, a click off the nodes ends the link with a new end node
-  at the pointer without any key held; a click on a node ends there; the type written is the
-  panel's, including Reverse + one-way; an existing link between the two nodes is replaced,
-  never removed.
+- AC4 Link tool: from a node, a click off the nodes places a new end node at the pointer without
+  any key held, and a click on a node ends there; in both cases the link is pending, nothing is
+  written until Apply; the type written is the panel's, including Reverse + one-way; an existing
+  link between the two nodes is replaced, never removed.
 - AC5 Link tool, idle: a click on a link sets it to the panel's type with the direction rule of
   4.3; an area drag sets every crossed link; each is one undo step.
-- AC6 Link tool, Curve: B selects it; the curve section appears in the Tool panel while a curve
-  is edited; Enter applies, Esc and right click cancel and remove a new end node.
-- AC7 Ctrl + wheel changes the node spacing live and the Tool panel field shows the new value;
-  editing the field changes the next preview. Settings › Connections no longer shows Linear Line
+- AC6 Pending links: with a straight link and a curved link pending, switching the shape, the
+  spacing slider, the node type or the link type changes both; starting a third link as a curve
+  turns the pending straight one into a curve; Apply writes all three as one undo step; Cancel
+  (or Esc) leaves the network unchanged and creates no node; a link started on a pending new
+  end node shares it (one node after Apply).
+- AC7 The spacing slider and Ctrl + wheel (with links pending) respace every pending link live;
+  Ctrl + wheel while dragging to the end node does nothing. Settings › Connections no longer shows Linear Line
   Spacing nor Create End Node.
 - AC8 Reverse + one-way written by the Link tool gives exactly the `out` / `incoming` table of
   4.1 after a save, reloads as the same pair, draws base to base, has a Legend row and its own
   hover descriptions, survives undo / redo, Flip, Cut, Copy / paste and node insertion.
 - AC9 In every tool, the first right click (or Esc) cancels what is in progress and the second
   returns to Select; a right drag on a node moves it (or its selection) in every tool.
+- AC9b Link tool ladder: with Continuous on and links pending, a right click drops only the
+  link being drawn; a second right click leaves the pending links untouched and shows the hint;
+  Esc then cancels them; a further right click returns to Select.
 - AC10 No Ctrl, Alt or right-Shift click does anything special in the Select tool; there is no
   chain, no pending ring, no Chain guide, no Game Controls setting, no start page promo card,
   no Reopen last file setting; the editor always starts on the start page.
@@ -624,8 +712,8 @@ Estimates include tests and the locale strings.
 | 2 | Tool panel frame: `DockablePanel` on top, header, footer rule, `createToolOptions()` hook, View menu entry, `ToolPanel*` state | `PanelStateTest`, `ViewStateTest`, dock order test, header per tool | 5 |
 | 3 | Shared tool settings (`ToolNodeType`, `ToolLinkType`, `ToolLinkShape`) and migrations of section 9; Settings removals (Create End Node, Linear Line Spacing, curve defaults, dead curve sliders); spacing field with Ctrl + wheel sync | EditorXML migration tests for each row of section 9, `NodeSpacingTest` | 4 |
 | 4 | Node tool (merge Add node + Toggle priority), N rule, removal of `SwapNodePriorityButton` and P | Node tool click / node / link / area tests, `AddNodeKeyRuleTest` adapted, `ToolbarNodesOrderTest` | 5 |
-| 5 | Link tool Straight (merge the three line tools, apply type on click / area, end node by default, optional start node per Q1, end on a link per Q2), removal of Cycle type and C, L rule | `LineEndRuleTest`, `CtrlClickEndsLineTest` rewritten as plain-click tests, apply-type and direction-rule tests, `ConnectionTypeCyclerTest` folded into `LinkKindsTest` | 9 |
-| 6 | Curve shape: Bézier into the Link tool, curve section in the Tool panel, removal of the popout `CurvePanel` and `BezierCurveButton`, B rule | `BezierCtrlClickEndTest` rewritten, `CurvePanelRulesTest` kept for the keys, curve apply / cancel tests | 7 |
+| 5 | Link tool, idle and drawing part (merge the three line tools, apply type on click / area, end node by default, optional start node per Q1, end on a link per Q2), `StraightCurve` as a `CurveInterface` replacing `LinearLine`'s preview, single pending link with Apply / Cancel, removal of Cycle type and C, L rule | `LineEndRuleTest`, `CtrlClickEndsLineTest` rewritten as plain-click tests, apply-type and direction-rule tests, `StraightCurveTest` (respacing), `ConnectionTypeCyclerTest` folded into `LinkKindsTest` | 11 |
+| 6 | Pending link set: Curve shape (Bézier into the Link tool), Straight ↔ Curve switch with saved handles, several pending links with shared settings, shared `NodeRef` / `PendingNode`, Apply all as one undo step, the edge cases of 3.5, spacing slider, removal of the popout `CurvePanel` and `BezierCurveButton`, B rule | `PendingLinkSetTest` (shared settings, shape switch, shared end node, same-pair replacement, apply / cancel, one undo step), `BezierCtrlClickEndTest` rewritten, `CurvePanelRulesTest` kept for the keys | 10 |
 | 7 | Single control model: app-wide cancel rule, right drag move in every tool, removal of chain and modifier gestures, `ModifierKeyTracker`, Game Controls setting, promo card, docs/mouse-controls.md | `DefaultToolRulesTest`, `RightClickCancelsFirstTest`, `RightClickBackToSelectTest`, `MoveGroupTest` kept; `ChainShiftClickTest`, `GameMarkerGestureTest`, `GameControlsPromoTest`, `ToolbarGameControlsTest`, `ModifierKeyTrackerTest` deleted | 7 |
 | 8 | Mode triangles and button right clicks removed; Select shape and Rotate snap in the Tool panel | `ToolbarModeMarkTest`, `HelpModesTest` deleted; Tool panel page tests | 3 |
 | 9 | Help panel cleanup (section 8), locale cleanup | `HelpLocaleKeysTest`, `ToolGuidesTest`, `GameControlRowsTest` deleted, `MouseControlsTest` | 4 |
@@ -634,7 +722,7 @@ Estimates include tests and the locale strings.
 | 12 | Move widget and Move tool removal (section 2.8): `CurveWidget` / `ArcSplineWidget` detached from `MoveWidget`, bounds clamp and (per Q16) grid snap and axis lock in the right drag; Move Widget tab removed | `MoveGroupTest` extended (grid, axis, bounds), `CurveWidgetSelectorsTest` and `MoveWidgetAnchorTest` adapted or deleted | 6 |
 | 13 | Keybinds: two keys per action, new labels, `CANCEL` and `APPLY_CURVE` actions, Backspace as Delete's alternate, Keybinds tab third column | `KeyBindingRowsTest`, `DeleteKeyRuleTest`, new `ShortcutAltKeyTest` (XML read / write, conflicts) | 4 |
 | 14 | Smooth zoom fix and checkbox removal (section 2.7) | new zoom timer test (burst of steps ends at the last target; anchor fixed at every step), `ZoomAnchorTest` | 2 |
-| | **Total** | | **≈ 68 h** |
+| | **Total** | | **≈ 72 h** |
 
 Steps 1, 2 and 3 can run in parallel worktrees; 4 and 5 depend on 2 and 3; 6 depends on 5;
 7 to 11 depend only on 2, except 9, which comes after 4 to 8. Steps 12 to 14 are independent of
@@ -659,6 +747,10 @@ the Tool panel and can start at once; 12 must follow 7 (the right drag is the on
 - **Column height.** Tool panel + Help + Checks + Legend in one column on a 1080 p screen: the
   Link tool page in curve editing is about 520 px. Mitigation: Help fills the remaining height
   and scrolls; the Tool panel can float.
+- **Pending links forgotten.** Links that stay pending are not in the network. Mitigation:
+  switching tools and saving apply them (Q19); the panel shows the pending count.
+- **Shared settings surprise.** Changing the type for a new link also changes the links already
+  pending. Mitigation: it is Géraud's explicit rule; the panel says "applies to N pending links".
 - **Curve controls far from the curve.** The curve panel sat at the map bottom; now it sits in
   the right column. Mitigation: Enter / Esc still apply and cancel; control points stay on the
   map.
@@ -715,3 +807,15 @@ the Tool panel and can start at once; 12 must follow 7 (the right drag is the on
     to one axis; (b) the right drag snaps to the grid when Snap to grid is on; (c) the experimental
     arc keeps a radius handle. Recommendation: (a) yes, (b) yes, (c) no (the arc is experimental
     and its handles are already hidden by default).
+17. **Undo while links are pending: do nothing until Apply / Cancel, or cancel the last pending
+    link?** Recommendation: do nothing (and say so in the info line); Cancel and Esc already drop
+    the pending set.
+18. **Reverse direction with several pending links: reverse all of them, or only the last one
+    drawn?** Recommendation: all of them, like every other panel setting; Flip fixes one link
+    after Apply.
+19. **Picking another tool (or saving) with links pending: apply them, or cancel them?**
+    Recommendation: apply them as one undo step; dropping work silently is worse than an
+    undoable write.
+20. **Right click with links pending and nothing being drawn: do nothing (hint only), or cancel
+    all pending links after a confirmation?** Recommendation: do nothing and show the hint. A
+    confirmation dialog interrupts the hands-on flow, and Esc / Cancel already cancel on purpose.
