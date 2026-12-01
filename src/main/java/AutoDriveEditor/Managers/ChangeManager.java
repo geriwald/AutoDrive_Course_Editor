@@ -110,6 +110,25 @@ public class ChangeManager {
         tell(changeable);
     }
 
+    /**
+     * Takes back the last change when it is this one, as if it had never been made: it is undone
+     * without selecting anything and dropped from the history. A gesture that grows into a bigger
+     * one (a click that becomes a double-click) uses it so the whole gesture is one undo step.
+     *
+     * @return true when the change was the last one and is gone
+     */
+    public boolean withdraw(Changeable changeable) {
+        if (changeable == null || currentIndex == parentNode || currentIndex.changeable != changeable) return false;
+        changeable.undo();
+        currentIndex = currentIndex.left;
+        currentIndex.right = null;
+        version++;
+        menu_Undo.setEnabled(canUndo());
+        menu_Redo.setEnabled(canRedo());
+        tell(changeable);
+        return true;
+    }
+
      // Return if undo can be performed.
 
     public long getVersion() { return version; }
