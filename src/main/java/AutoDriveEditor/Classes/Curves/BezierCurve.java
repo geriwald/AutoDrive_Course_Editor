@@ -222,7 +222,7 @@ public class BezierCurve extends CurveBase {
 
     /**
      * Places the intermediate nodes no further apart than the node spacing, closer where the
-     * curve bends, so that no turn between two links reaches AutoDrive's slowdown angle.
+     * curve bends, so that AutoDrive keeps the Target speed at every node (see TargetSpeed).
      * The end nodes stay exactly where they are.
      *
      * @see AdaptiveSpacing
@@ -235,7 +235,8 @@ public class BezierCurve extends CurveBase {
         for (int i = 0; i < getNumCurrentControlPoints(); i++) controls.add(controlPointsMap.get(i).getWorldPosition2D());
         controls.add(endNode.getWorldPosition2D());
 
-        List<Point2D> points = AdaptiveSpacing.intermediates(t -> CurveSpacing.bezierPoint(controls, t), getNodeSpacing(), CurveSpacing.MIN_SEGMENTS);
+        List<Point2D> points = AdaptiveSpacing.intermediates(t -> CurveSpacing.bezierPoint(controls, t), getNodeSpacing(), CurveSpacing.MIN_SEGMENTS,
+                AdaptiveSpacing.DEFAULT_SAMPLES, AutoDriveEditor.XMLConfig.ToolSettings.getMaxTurnDegrees());
         setNumInterpolations(points.size());
         int id = 0;
         for (Point2D point : points) {

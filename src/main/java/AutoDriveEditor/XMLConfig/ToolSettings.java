@@ -1,6 +1,7 @@
 package AutoDriveEditor.XMLConfig;
 
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
+import AutoDriveEditor.Classes.Util_Classes.TargetSpeed;
 import AutoDriveEditor.RoadNetwork.LinkType;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import org.w3c.dom.Document;
@@ -35,6 +36,7 @@ public final class ToolSettings {
     private static NodeType nodeType = NodeType.MAIN;
     private static LinkType linkType = LinkType.ONE_WAY;
     private static Shape shape = Shape.STRAIGHT;
+    private static int targetSpeed = TargetSpeed.DEFAULT;
     private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
 
     private ToolSettings() {}
@@ -46,6 +48,14 @@ public final class ToolSettings {
     public static Shape getShape() { return shape; }
 
     public static double getSpacing() { return EditorXML.linearLineNodeDistance; }
+
+    /** The Target speed in km/h, {@link TargetSpeed#NO_LIMIT} for none. */
+    public static int getTargetSpeed() { return targetSpeed; }
+
+    /** The largest turn at a node of a new or resampled path, from the Target speed. */
+    public static double getMaxTurnDegrees() { return TargetSpeed.maxTurnDegrees(targetSpeed); }
+
+    public static void setTargetSpeed(int kmh) { targetSpeed = TargetSpeed.snap(kmh); changed(); }
 
     public static void setNodeType(NodeType type) { nodeType = type; changed(); }
 
@@ -77,6 +87,7 @@ public final class ToolSettings {
         nodeType = getEnumValue(NodeType.class, root, "ToolNodeType", seededNode);
         linkType = getEnumValue(LinkType.class, root, "ToolLinkType", seededLinkType(getStringValue(root, "CurveDefaultConnection", "")));
         shape = getEnumValue(Shape.class, root, "ToolLinkShape", Shape.STRAIGHT);
+        targetSpeed = TargetSpeed.snap(getIntegerValue(root, "TargetSpeed", TargetSpeed.DEFAULT));
         changed();
     }
 
@@ -92,5 +103,6 @@ public final class ToolSettings {
         setEnumValue(doc, root, "ToolNodeType", nodeType);
         setEnumValue(doc, root, "ToolLinkType", linkType);
         setEnumValue(doc, root, "ToolLinkShape", shape);
+        setIntegerValue(doc, root, "TargetSpeed", targetSpeed);
     }
 }

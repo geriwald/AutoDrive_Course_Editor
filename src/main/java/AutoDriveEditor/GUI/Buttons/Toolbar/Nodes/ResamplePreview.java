@@ -67,7 +67,7 @@ public final class ResamplePreview {
 
     /** The plan for a selection with the current settings; the network is not changed. */
     public static ResamplePlan planFor(Collection<MapNode> selection) {
-        return PathResampler.plan(RoadMap.networkNodesList, selection, ToolSettings.getSpacing(), terrain());
+        return PathResampler.plan(RoadMap.networkNodesList, selection, ToolSettings.getSpacing(), terrain(), ToolSettings.getMaxTurnDegrees());
     }
 
     private static PathResampler.Terrain terrain() {

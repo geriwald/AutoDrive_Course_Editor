@@ -25,6 +25,7 @@ public class ToolSettingsTest {
     private LinkType linkType;
     private ToolSettings.Shape shape;
     private double spacing;
+    private int targetSpeed;
 
     @Before
     public void save() {
@@ -32,6 +33,7 @@ public class ToolSettingsTest {
         linkType = ToolSettings.getLinkType();
         shape = ToolSettings.getShape();
         spacing = EditorXML.linearLineNodeDistance;
+        targetSpeed = ToolSettings.getTargetSpeed();
     }
 
     @After
@@ -40,6 +42,41 @@ public class ToolSettingsTest {
         ToolSettings.setLinkType(linkType);
         ToolSettings.setShape(shape);
         EditorXML.linearLineNodeDistance = spacing;
+        ToolSettings.setTargetSpeed(targetSpeed);
+    }
+
+    @Test
+    public void theTargetSpeedIsFiftyForAProfileWithoutTheKey() throws Exception {
+        ToolSettings.setTargetSpeed(20);
+        ToolSettings.read(root(""));
+        assertEquals(50, ToolSettings.getTargetSpeed());
+    }
+
+    @Test
+    public void theTargetSpeedRoundTrips() throws Exception {
+        for (int kmh : new int[]{0, 60, 40, 20}) {
+            ToolSettings.setTargetSpeed(kmh);
+            Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+            Element r = doc.createElement("EditorConfig");
+            doc.appendChild(r);
+            ToolSettings.write(doc, r);
+            ToolSettings.setTargetSpeed(50);
+            ToolSettings.read(r);
+            assertEquals(kmh, ToolSettings.getTargetSpeed());
+        }
+    }
+
+    @Test
+    public void changingTheTargetSpeedTellsTheListeners() {
+        List<String> heard = new ArrayList<>();
+        Runnable l = () -> heard.add("x");
+        ToolSettings.addListener(l);
+        try {
+            ToolSettings.setTargetSpeed(ToolSettings.getTargetSpeed() == 30 ? 40 : 30);
+            assertEquals(1, heard.size());
+        } finally {
+            ToolSettings.removeListener(l);
+        }
     }
 
     private static Element root(String body) throws Exception {

@@ -2,6 +2,7 @@ package AutoDriveEditor.GUI.Config.Tabs;
 
 import AutoDriveEditor.Classes.UI_Components.SliderTicks;
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
+import AutoDriveEditor.Classes.Util_Classes.TargetSpeed;
 import AutoDriveEditor.XMLConfig.ToolSettings;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import net.miginfocom.swing.MigLayout;
@@ -128,7 +129,42 @@ public class ConnectionsTab extends JPanel {
         });
         panel.add(label, "center, span, wrap");
         panel.add(slider, "center, w 260!");
-        panel.add(value, "wmin 52");
+        panel.add(value, "wmin 52, wrap");
+        JLabel speedLabel = new JLabel(getLocaleString("panel_config_tab_connections_target_speed"), JLabel.TRAILING);
+        JComboBox<SpeedChoice> speed = targetSpeedBox();
+        speedLabel.setToolTipText(speed.getToolTipText());
+        panel.add(speedLabel, "center, span, split 2, gaptop 10");
+        panel.add(speed);
         return panel;
+    }
+
+    /** One Target speed choice as the box shows it. */
+    private static final class SpeedChoice {
+        final int kmh;
+
+        SpeedChoice(int kmh) { this.kmh = kmh; }
+
+        @Override
+        public String toString() {
+            return kmh == TargetSpeed.NO_LIMIT ? getLocaleString("panel_config_tab_connections_target_speed_none") : kmh + " km/h";
+        }
+    }
+
+    // the speed AutoDrive should keep through the bends of new and resampled paths; it sets the largest turn at a node
+    private static JComboBox<SpeedChoice> targetSpeedBox() {
+        JComboBox<SpeedChoice> box = new JComboBox<>();
+        box.setName("TargetSpeed");
+        for (int kmh : TargetSpeed.CHOICES) {
+            SpeedChoice c = new SpeedChoice(kmh);
+            box.addItem(c);
+            if (kmh == ToolSettings.getTargetSpeed()) box.setSelectedItem(c);
+        }
+        box.setToolTipText(getLocaleString("panel_config_tab_connections_target_speed_tooltip"));
+        // live: the pending paths respace and the map repaints through the ToolSettings listeners
+        box.addActionListener(e -> {
+            SpeedChoice c = (SpeedChoice) box.getSelectedItem();
+            if (c != null) ToolSettings.setTargetSpeed(c.kmh);
+        });
+        return box;
     }
 }

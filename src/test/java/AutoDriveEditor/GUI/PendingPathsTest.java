@@ -1,6 +1,7 @@
 package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
+import AutoDriveEditor.Classes.Util_Classes.TargetSpeed;
 import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.Classes.Curves.CurveSpacing;
 import AutoDriveEditor.Classes.Links.PendingPath;
@@ -41,6 +42,7 @@ public class PendingPathsTest {
     private ToolSettings.Shape savedShape;
     private int savedControlPoints;
     private double savedSpacing;
+    private int savedTargetSpeed;
     private LinkButton tool;
     private MouseListener mouse;
     private MapNode a, b;
@@ -56,6 +58,7 @@ public class PendingPathsTest {
         savedControlPoints = EditorXML.curveControlPointDefault;
         ToolSettings.setShape(ToolSettings.Shape.STRAIGHT);
         savedSpacing = ToolSettings.getSpacing();
+        savedTargetSpeed = ToolSettings.getTargetSpeed();
         EditorXML.bGridSnapEnabled = false;
         EditorXML.bNodeSnapEnabled = false;
         ToolSettings.setSpacing(NodeSpacing.MAX);
@@ -91,6 +94,7 @@ public class PendingPathsTest {
         ToolSettings.setShape(savedShape);
         EditorXML.curveControlPointDefault = savedControlPoints;
         ToolSettings.setSpacing(savedSpacing);
+        ToolSettings.setTargetSpeed(savedTargetSpeed);
         ConnectionSelectBaseButton.connectionsList.clear();
     }
 
@@ -238,6 +242,7 @@ public class PendingPathsTest {
     @Test
     public void aPendingCurveIsSpacedSoThatAutoDriveDoesNotSlowDownOnIt() {
         ToolSettings.setSpacing(NodeSpacing.MAX);
+        ToolSettings.setTargetSpeed(TargetSpeed.NO_LIMIT);
         ToolSettings.setShape(ToolSettings.Shape.CURVE);
         leftClick(a);
         leftClick(b);
@@ -249,6 +254,24 @@ public class PendingPathsTest {
         assertTrue(turns.length > 4);
         // the speed feedback measures the refined nodes: none of them slows AutoDrive down
         for (int i = 1; i + 1 < turns.length; i++) assertTrue("node " + i + ": " + turns[i], turns[i] < 5);
+    }
+
+    @Test
+    public void aPendingCurveIsSpacedForTheTargetSpeed() {
+        ToolSettings.setSpacing(NodeSpacing.MAX);
+        ToolSettings.setTargetSpeed(50);
+        ToolSettings.setShape(ToolSettings.Shape.CURVE);
+        leftClick(a);
+        leftClick(b);
+        assertTrue(LinkButton.escape());
+        PendingPath link = LinkButton.pendingPaths().get(0);
+        link.getCurve().refreshPreview();
+        double[] turns = link.getCurve().getTurnDegrees();
+        assertEquals("start, intermediates, end", link.intermediates(NodeSpacing.MAX).size() + 2, turns.length);
+        assertTrue(turns.length > 4);
+        // AutoDrive drives every node at 50 km/h or faster
+        double limit = TargetSpeed.maxTurnDegrees(50);
+        for (int i = 1; i + 1 < turns.length; i++) assertTrue("node " + i + ": " + turns[i], turns[i] < limit);
     }
 
     @Test

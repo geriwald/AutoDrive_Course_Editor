@@ -26,16 +26,19 @@ import static org.junit.Assert.*;
 public class NodeSpacingSettingTest {
 
     private double saved;
+    private int savedSpeed;
 
     @Before
     public void save() {
         SharedToolbar.get();
         saved = ToolSettings.getSpacing();
+        savedSpeed = ToolSettings.getTargetSpeed();
     }
 
     @After
     public void restore() {
         ToolSettings.setSpacing(saved);
+        ToolSettings.setTargetSpeed(savedSpeed);
         AutoDriveEditor.AutoDriveEditor.buttonManager.deSelectAll();
     }
 
@@ -56,6 +59,24 @@ public class NodeSpacingSettingTest {
     private static boolean hasLabel(Container c, String text) {
         for (JLabel l : all(c, JLabel.class)) if (text.equals(l.getText())) return true;
         return false;
+    }
+
+    @Test
+    public void connectionsSetsTheTargetSpeedNextToTheMaxNodeSpacing() {
+        ToolSettings.setTargetSpeed(40);
+        ConnectionsTab tab = new ConnectionsTab();
+        JComboBox<?> box = null;
+        for (JComboBox<?> c : all(tab, JComboBox.class)) if (c.getName() != null && c.getName().equals("TargetSpeed")) box = c;
+        assertNotNull("a Target speed choice", box);
+        assertEquals(6, box.getItemCount());
+        assertEquals("No limit", box.getItemAt(0).toString());
+        assertEquals("50 km/h", box.getItemAt(2).toString());
+        assertEquals("40 km/h", box.getSelectedItem().toString());
+        assertTrue("the tooltip names AutoDrive's Corner speed", box.getToolTipText().contains("Corner speed"));
+        int before = MapRefresh.requests();
+        box.setSelectedIndex(0);
+        assertEquals(AutoDriveEditor.Classes.Util_Classes.TargetSpeed.NO_LIMIT, ToolSettings.getTargetSpeed());
+        assertTrue(MapRefresh.requests() > before);
     }
 
     @Test
