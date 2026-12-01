@@ -106,12 +106,13 @@ public class NodeSpeedsTest {
         LinkKinds.set(e, b, LinkType.ONE_WAY);
         assertEquals(90, speeds(a, b, c, e).get(b).turnDegrees, 1e-9);
 
-        // the same node e, but linked from b to e: arriving from a and turning to e is 90 degrees too
-        MapNode a2 = node(-10, 0), b2 = node(0, 0), c2 = node(10, 0), e2 = node(0, -10);
+        // a branch e at 60 degrees linked from b to e: arriving from a and turning to e is 60 degrees
+        MapNode a2 = node(-10, 0), b2 = node(0, 0), c2 = node(10, 0);
+        MapNode e2 = node(10 * Math.cos(Math.toRadians(60)), -10 * Math.sin(Math.toRadians(60)));
         LinkKinds.set(a2, b2, LinkType.ONE_WAY);
         LinkKinds.set(b2, c2, LinkType.ONE_WAY);
         LinkKinds.set(b2, e2, LinkType.ONE_WAY);
-        assertEquals(90, speeds(a2, b2, c2, e2).get(b2).turnDegrees, 1e-9);
+        assertEquals(60, speeds(a2, b2, c2, e2).get(b2).turnDegrees, 0.01);
 
         // two one-way arrivals and no way on between them: nothing to drive through
         MapNode a3 = node(-10, 0), b3 = node(0, 0), e3 = node(0, -10);
@@ -150,5 +151,42 @@ public class NodeSpeedsTest {
                 2049, 2049, 1, 1024, 1024, 0.1, (x, z) -> 50.0));
         assertEquals(3, report.speeds.get(n[1]).kmh, 0);
         assertEquals(3, report.speeds.size());
+    }
+
+    @Test
+    public void aOneWayBranchJoiningATwoWayRoadIsNoHairpin() {
+        // Géraud's case: a two-way road x - b - y, a one-way branch z joins b at a sharp angle from
+        // the x side. Arriving from z and going back towards x is a 178 degree reversal AutoDrive's
+        // route calculation never takes (it routes through a node only within 80 degrees); from z
+        // the way on is towards y, almost straight.
+        MapNode x = node(-10, 0), b = node(0, 0), y = node(10, 0);
+        double r = Math.toRadians(2);
+        MapNode z = node(-10 * Math.cos(r), 10 * Math.sin(r));
+        LinkKinds.set(x, b, LinkType.TWO_WAY);
+        LinkKinds.set(b, y, LinkType.TWO_WAY);
+        LinkKinds.set(z, b, LinkType.ONE_WAY);
+        NodeSpeed s = speeds(x, b, y, z).get(b);
+        assertEquals(2, s.turnDegrees, 0.01);
+    }
+
+    @Test
+    public void waysOnBeyondEightyDegreesAreNotRoutedThrough() {
+        // one arrival, ways on at 60 and 100 degrees: AutoDrive routes only the 60 degree one
+        MapNode a = node(-10, 0), b = node(0, 0);
+        MapNode c = node(10 * Math.cos(Math.toRadians(60)), 10 * Math.sin(Math.toRadians(60)));
+        MapNode d = node(10 * Math.cos(Math.toRadians(-100)), 10 * Math.sin(Math.toRadians(-100)));
+        LinkKinds.set(a, b, LinkType.ONE_WAY);
+        LinkKinds.set(b, c, LinkType.ONE_WAY);
+        LinkKinds.set(b, d, LinkType.ONE_WAY);
+        assertEquals(60, speeds(a, b, c, d).get(b).turnDegrees, 0.01);
+    }
+
+    @Test
+    public void aCornerAutoDriveCannotRouteThroughStillShowsItsTurn() {
+        // a plain 90 degree corner: no way on within 80 degrees, the turn stays, the slowest speed
+        MapNode[] n = bend(90);
+        NodeSpeed s = speeds(n).get(n[1]);
+        assertEquals(90, s.turnDegrees, 0.01);
+        assertEquals(3, s.kmh, 0);
     }
 }

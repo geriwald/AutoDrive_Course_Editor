@@ -447,13 +447,23 @@ public final class NetworkChecks {
     /**
      * The sharpest turn AutoDrive can drive through each node, in degrees: the largest turn over
      * every arrival and every way on (the speed view: a junction is as slow as its slowest way
-     * through). Same measure and same exclusions as {@link #turnAngles}.
+     * through). Same measure and same exclusions as {@link #turnAngles}, and only the ways on
+     * AutoDrive routes through: within {@link #MAX_ROUTED_TURN} degrees of the arrival. An arrival
+     * with no such way on keeps its gentlest one, a corner AutoDrive cannot route through, shown as
+     * its turn (the slowest speed).
      */
     static double[] sharpestTurnAngles(NetworkSnapshot s) {
         return turns(s, true);
     }
 
     // for each arrival a into b: the gentlest way on, or with sharpest the sharpest; the node keeps the worst
+    /**
+     * AutoDrive's route calculation goes through a node from an arrival to a way on only when the
+     * turn is at most 80 degrees (GraphManager.prepareWayPoints, reverse links apart): a sharper way
+     * on, such as going back along a two-way road a branch joins, is never driven as a turn.
+     */
+    static final double MAX_ROUTED_TURN = 80;
+
     private static double[] turns(NetworkSnapshot s, boolean sharpest) {
         Set<Long> links = edges(s);
         double[] turn = new double[s.size()];
@@ -462,14 +472,18 @@ public final class NetworkChecks {
                 if (a == b || !links.contains(edge(a, b))) continue;
                 double ax = s.x[b] - s.x[a], az = s.z[b] - s.z[a];
                 if (ax == 0 && az == 0) continue;
-                double chosen = Double.NaN;
+                // the gentlest way on, and the sharpest one AutoDrive routes through
+                double gentlest = Double.NaN, sharpestRouted = Double.NaN;
                 for (int c : s.out[b]) {
                     if (c == a || c == b || !contains(s.in[c], b)) continue;
                     double cx = s.x[c] - s.x[b], cz = s.z[c] - s.z[b];
                     if (cx == 0 && cz == 0) continue;
                     double t = Math.toDegrees(Math.abs(Math.atan2(ax * cz - az * cx, ax * cx + az * cz)));
-                    if (Double.isNaN(chosen) || (sharpest ? t > chosen : t < chosen)) chosen = t;
+                    if (Double.isNaN(gentlest) || t < gentlest) gentlest = t;
+                    if (t <= MAX_ROUTED_TURN && (Double.isNaN(sharpestRouted) || t > sharpestRouted)) sharpestRouted = t;
                 }
+                // the gentlest way on is the routed one whenever one is routed: the checks are unchanged
+                double chosen = sharpest && !Double.isNaN(sharpestRouted) ? sharpestRouted : gentlest;
                 if (!Double.isNaN(chosen)) turn[b] = Math.max(turn[b], chosen);
             }
         }
