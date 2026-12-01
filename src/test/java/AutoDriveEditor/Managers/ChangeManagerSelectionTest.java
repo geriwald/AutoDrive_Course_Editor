@@ -17,7 +17,10 @@ import static org.junit.Assert.*;
 public class ChangeManagerSelectionTest {
 
     private final List<List<MapNode>> selections = new ArrayList<>();
+    // what the user has selected, as the manager sees it
+    private final List<MapNode> current = new ArrayList<>();
     private Consumer<List<MapNode>> previousSelector;
+    private java.util.function.Supplier<List<MapNode>> previousCurrent;
     private ChangeManager manager;
 
     @Before
@@ -26,7 +29,9 @@ public class ChangeManagerSelectionTest {
         RedoMenu.menu_Redo = new JMenuItem();
         RoadMap.networkNodesList = new LinkedList<>();
         previousSelector = ChangeManager.selectNodes;
-        ChangeManager.selectNodes = selections::add;
+        ChangeManager.selectNodes = nodes -> { selections.add(nodes); current.clear(); current.addAll(nodes); };
+        previousCurrent = ChangeManager.currentSelection;
+        ChangeManager.currentSelection = () -> current;
         manager = new ChangeManager();
         manager.clear();
     }
@@ -34,6 +39,7 @@ public class ChangeManagerSelectionTest {
     @After
     public void tearDown() {
         ChangeManager.selectNodes = previousSelector;
+        ChangeManager.currentSelection = previousCurrent;
     }
 
     private static MapNode node(int id) {
@@ -60,41 +66,50 @@ public class ChangeManagerSelectionTest {
     }
 
     @Test
-    public void undoAndRedoOfALinkActionLeaveTheSelectionAlone() {
-        MapNode a = node(1), b = node(2);
-        RoadMap.networkNodesList.addAll(Arrays.asList(a, b));
-        ChangeManager.Changeable linkChange = new ChangeManager.Changeable() {
-            public void undo() {}
-            public void redo() {}
-            public Collection<MapNode> getChangedNodes() { return Arrays.asList(a, b); }
-            public boolean selectsAffectedNodes() { return false; }
-        };
-        manager.addChangeable(linkChange);
-
-        manager.undo();
-        manager.redo();
-
-        assertTrue(selections.isEmpty());
-    }
-
-    @Test
-    public void flipCutAndLinkRetypeChangesDoNotSelectOnUndo() {
-        AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ConnectionCutter.LinkSnapshot cut = new AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ConnectionCutter.LinkSnapshot(Collections.emptyList());
-        assertFalse(new AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.FlipDirectionButton.FlipConnectionChanger(new ArrayList<>()).selectsAffectedNodes());
-        assertFalse(new AutoDriveEditor.Classes.Links.LinkEdit.Builder().finish().selectsAffectedNodes());
-        assertFalse(new AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.CutLinkButton.CutLinkChanger(cut, cut).selectsAffectedNodes());
-    }
-
-    @Test
-    public void undoAndRedoSelectTheMovedNodes() {
+    public void undoOfALinkChangeSelectsBothEndNodes() {
         MapNode a = node(1), b = node(2);
         RoadMap.networkNodesList.addAll(Arrays.asList(a, b));
         manager.addChangeable(moveOf(a, b));
 
         manager.undo();
+
+        assertEquals(Collections.singletonList(Arrays.asList(a, b)), selections);
+    }
+
+    @Test
+    public void redoLeavesTheSelectionAsItWas() {
+        MapNode a = node(1), b = node(2), other = node(3);
+        RoadMap.networkNodesList.addAll(Arrays.asList(a, b, other));
+        manager.addChangeable(moveOf(a, b));
+        manager.undo();
+        current.clear();
+        current.add(other);
+        selections.clear();
+
         manager.redo();
 
-        assertEquals(Arrays.asList(Arrays.asList(a, b), Arrays.asList(a, b)), selections);
+        assertTrue(selections.isEmpty());
+        assertEquals(Collections.singletonList(other), current);
+    }
+
+    @Test
+    public void redoDropsTheNodesItRemovesFromTheSelection() {
+        MapNode neighbour = node(1), created = node(2);
+        RoadMap.networkNodesList.add(neighbour);
+        // a deletion of created: undo puts it back, redo removes it again
+        manager.addChangeable(new ChangeManager.Changeable() {
+            public void undo() { RoadMap.networkNodesList.add(created); }
+            public void redo() { RoadMap.networkNodesList.remove(created); }
+            public Collection<MapNode> getChangedNodes() { return Collections.singletonList(created); }
+            public Collection<MapNode> getNeighbourNodes() { return Collections.singletonList(neighbour); }
+        });
+        manager.undo();
+        assertEquals(Collections.singletonList(created), current);
+        current.add(neighbour);
+
+        manager.redo();
+
+        assertEquals(Collections.singletonList(neighbour), current);
     }
 
     @Test
@@ -106,19 +121,6 @@ public class ChangeManagerSelectionTest {
         manager.undo();
 
         assertEquals(Collections.singletonList(Collections.singletonList(neighbour)), selections);
-    }
-
-    @Test
-    public void redoingAnAddSelectsOnlyTheCreatedNodes() {
-        MapNode neighbour = node(1), created = node(2);
-        RoadMap.networkNodesList.addAll(Arrays.asList(neighbour, created));
-        manager.addChangeable(addOf(created, neighbour));
-
-        manager.undo();
-        selections.clear();
-        manager.redo();
-
-        assertEquals(Collections.singletonList(Collections.singletonList(created)), selections);
     }
 
     @Test

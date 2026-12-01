@@ -125,9 +125,6 @@ public final class CutLinkButton extends ConnectionSelectBaseButton {
     protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.CUT_LINK_SHORTCUT; }
 
     public static class CutLinkChanger implements ChangeManager.Changeable {
-        @Override
-        public boolean selectsAffectedNodes() { return false; }
-
         private final ConnectionCutter.LinkSnapshot before;
         ConnectionCutter.LinkSnapshot after;
         private final boolean isStale;

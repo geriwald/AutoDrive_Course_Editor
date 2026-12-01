@@ -34,24 +34,19 @@ public class ChangeManager {
         void redo();
 
         /**
-         * Nodes this change moved, created, removed, restored or otherwise modified. After an undo or
-         * redo, the ones still in the network become the selection, so the user sees what changed.
-         * Returning nothing here and in {@link #getNeighbourNodes()} leaves the selection untouched.
+         * Nodes this change moved, created, removed, restored or otherwise modified; for a change of
+         * links, both end nodes of each link. After an undo, the ones still in the network become the
+         * selection, so the user sees what came back or changed. Every undo step must report them
+         * (ChangeablesReportNodesTest); the checks also use them to know what to re-run.
          */
         default Collection<MapNode> getChangedNodes() { return Collections.emptyList(); }
 
         /**
          * Nodes connected to the changed ones but not changed themselves, such as the node a new node
          * was linked from. They are selected only when none of the changed nodes exist after the
-         * undo or redo (an undone add, a redone delete), so the user still sees where the change was.
+         * undo (an undone add), so the user still sees where the change was.
          */
         default Collection<MapNode> getNeighbourNodes() { return Collections.emptyList(); }
-
-        /**
-         * False for changes to links only (Flip, Cycle type, Cut): their undo and redo leave the
-         * selection as it is. The changed nodes still tell the checks what to re-run.
-         */
-        default boolean selectsAffectedNodes() { return true; }
     }
 
     // told of every change added, undone or redone (null when the history is cleared), after the menus
@@ -67,6 +62,7 @@ public class ChangeManager {
 
     // replaced in tests, as the real selection drives the GUI
     static Consumer<List<MapNode>> selectNodes = MultiSelectManager::selectOnly;
+    static java.util.function.Supplier<List<MapNode>> currentSelection = () -> MultiSelectManager.multiSelectList;
 
     //the current index node
     private Node currentIndex;
@@ -214,7 +210,8 @@ public class ChangeManager {
         //redo
         if (currentIndex.changeable != null) {
             currentIndex.changeable.redo();
-            selectAffectedNodes(currentIndex.changeable);
+            // a redo leaves the selection as it was, less the nodes it removed
+            dropRemovedNodesFromSelection();
             tell(currentIndex.changeable);
         } else {
             LOG.info("Unable to Redo");
@@ -223,15 +220,29 @@ public class ChangeManager {
         resumeAutoSaving();
     }
 
+    // after an undo the nodes of the undone step are the selection (selection rule 3)
     private static void selectAffectedNodes(Changeable changeable) {
-        if (!changeable.selectsAffectedNodes()) return;
         Collection<MapNode> changed = changeable.getChangedNodes();
         Collection<MapNode> neighbours = changeable.getNeighbourNodes();
-        if (changed.isEmpty() && neighbours.isEmpty()) return;
-        Set<MapNode> network = RoadMap.networkNodesList == null ? Collections.emptySet() : new HashSet<>(RoadMap.networkNodesList);
+        if (changed.isEmpty() && neighbours.isEmpty()) {
+            dropRemovedNodesFromSelection();
+            return;
+        }
+        Set<MapNode> network = network();
         List<MapNode> selection = existing(changed, network);
         if (selection.isEmpty()) selection = existing(neighbours, network);
         selectNodes.accept(selection);
+    }
+
+    private static void dropRemovedNodesFromSelection() {
+        List<MapNode> selected = currentSelection.get();
+        if (selected.isEmpty()) return;
+        List<MapNode> kept = existing(selected, network());
+        if (kept.size() != selected.size()) selectNodes.accept(kept);
+    }
+
+    private static Set<MapNode> network() {
+        return RoadMap.networkNodesList == null ? Collections.emptySet() : new HashSet<>(RoadMap.networkNodesList);
     }
 
     private static List<MapNode> existing(Collection<MapNode> nodes, Set<MapNode> network) {
