@@ -141,6 +141,7 @@ public class RoutesXML {
         // links still pending in the Link tool are written before the file
         if (!isAutoSave && !isBackup) {
             AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton.applyPending();
+            AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.DeformPathButton.cancelDrag();
             AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview.apply();
         }
         if (isAutoSave) {

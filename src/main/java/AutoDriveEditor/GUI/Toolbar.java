@@ -84,6 +84,7 @@ public class Toolbar extends JPanel {
 
         JPanel linksPanel = addButtonPanel("toolbar_links");
         addToolbarButton(new LinkButton(linksPanel));
+        addToolbarButton(new DeformPathButton(linksPanel));
         addToolbarButton(new FlipDirectionButton(linksPanel));
         addToolbarButton(new CutLinkButton(linksPanel));
         if (EXPERIMENTAL) addToolbarButton(new ArcSplineButton(linksPanel));

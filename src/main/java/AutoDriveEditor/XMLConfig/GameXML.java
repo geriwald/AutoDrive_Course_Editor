@@ -120,6 +120,7 @@ public class GameXML {
             LOG.info("Starting config save...");
             // links still pending in the Link tool are written before the file
             AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton.applyPending();
+            AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.DeformPathButton.cancelDrag();
             AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview.apply();
         }
 

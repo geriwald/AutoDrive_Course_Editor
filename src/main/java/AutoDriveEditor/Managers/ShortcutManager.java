@@ -66,6 +66,7 @@ public class ShortcutManager {
         APPLY_CURVE_SHORTCUT("APPLY_CURVE"),
         RESAMPLE_PATH_SHORTCUT("RESAMPLE_PATH"),
         MERGE_LANES_SHORTCUT("MERGE_LANES"),
+        DEFORM_PATH_SHORTCUT("DEFORM_PATH"),
         SPEED_VIEW_SHORTCUT("SPEED_VIEW");
 
         private final String xmlDescriptor;
@@ -132,6 +133,8 @@ public class ShortcutManager {
         defaultShortcutList.add(new Shortcut(RESAMPLE_PATH_SHORTCUT, "panel_config_tab_keybinds_shortcut_resample_path", 0, 0));
         // no default key (spec 2026-12-01-merge-parallel-one-ways, Q8): bound in the Keybinds tab
         defaultShortcutList.add(new Shortcut(MERGE_LANES_SHORTCUT, "panel_config_tab_keybinds_shortcut_merge_lanes", 0, 0));
+        // no default key (spec 2026-12-01-path-deform-tool, Q6): bound in the Keybinds tab
+        defaultShortcutList.add(new Shortcut(DEFORM_PATH_SHORTCUT, "panel_config_tab_keybinds_shortcut_deform_path", 0, 0));
         // no default key: bound in the Keybinds tab
         defaultShortcutList.add(new Shortcut(SPEED_VIEW_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_speed_view", 0, 0));
     }
@@ -216,8 +219,22 @@ public class ShortcutManager {
         shortcut.setModifiers(keyStroke.getModifiers());
         inputMap.put(keyStroke, shortcut.getId());
         if (shortcut.hasAlt()) inputMap.put(KeyStroke.getKeyStroke(shortcut.getAltKeyCode(), shortcut.getAltModifier()), shortcut.getId());
-        actionMap.put(shortcut.getId(), action);
+        actionMap.put(shortcut.getId(), shortcut.getId() == ShortcutID.CANCEL_SHORTCUT ? action : duringDeformIgnored(action));
         shortcut.setEnabled(true);
+    }
+
+    // during a Deform drag only Esc works (spec 2026-12-01-path-deform-tool, 3.1): no tool switch, no save
+    private static Action duringDeformIgnored(Action action) {
+        return new AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                if (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.DeformPathButton.isDragging()) return;
+                action.actionPerformed(e);
+            }
+
+            @Override
+            public boolean isEnabled() { return action.isEnabled(); }
+        };
     }
 
     @SuppressWarnings("MagicConstant")

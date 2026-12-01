@@ -85,6 +85,33 @@ public final class CardGlyphs {
         g.draw(new Line2D.Float(19, 8.5f, 21, 7));
     };
 
+    /** A falloff shape: its curve from the grabbed node (top centre) down to the radius on each side. */
+    public static OptionCard.Glyph falloff(AutoDriveEditor.RoadNetwork.Falloff f) {
+        return (g, ink, onAccent) -> {
+            Path2D curve = new Path2D.Float();
+            int steps = 24;
+            for (int i = -steps; i <= steps; i++) {
+                double t = Math.abs(i) / (double) steps;
+                float x = 16 + 13f * i / steps, y = (float) (17 - 14 * f.weight(t));
+                if (i == -steps) curve.moveTo(x, y);
+                else curve.lineTo(x, y);
+            }
+            g.setColor(ink);
+            g.setStroke(INK);
+            g.draw(curve);
+            g.fill(new Ellipse2D.Float(13.6f, 0.6f, 4.8f, 4.8f));
+        };
+    }
+
+    /** The resample on release: a curve with evenly spaced ticks. */
+    public static final OptionCard.Glyph RESAMPLE = (g, ink, onAccent) -> {
+        g.setColor(ink);
+        g.setStroke(INK);
+        g.draw(new CubicCurve2D.Float(4, 16, 12, 16, 14, 4, 28, 4));
+        g.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        for (float[] p : new float[][]{{4, 16}, {10.5f, 14.4f}, {15, 10}, {20.5f, 5.6f}, {28, 4}}) g.fill(new Ellipse2D.Float(p[0] - 2, p[1] - 2, 4, 4));
+    };
+
     /**
      * A link type as the map draws it, in the map colours of the settings (read when painted):
      * the line, its direction triangles, and one faint contour around all of them together.

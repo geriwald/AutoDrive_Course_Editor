@@ -1,6 +1,7 @@
 package AutoDriveEditor.Listeners;
 
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.DeformPathButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.GUI.MapPanel;
 import AutoDriveEditor.Managers.MultiSelectManager;
@@ -31,6 +32,8 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
     private MouseEvent heldPanPress;
     private boolean heldPanPressDragged;
     private int swallowClickButton = MouseEvent.NOBUTTON;
+    // a press that cancelled a Deform drag: its release and click reach nobody
+    private int swallowPressButton = MouseEvent.NOBUTTON;
     // game-controls mode: decided on the right press, before the tools cancel their work on the press or release
     private boolean rightClickBackToSelect;
 
@@ -70,6 +73,13 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
     @Override
     public void mousePressed(MouseEvent e) {
         storeCurrentMousePos(e.getX(), e.getY());
+        // another button during a Deform drag cancels it, and does nothing else
+        if (e.getButton() != MouseEvent.BUTTON1 && DeformPathButton.cancelDrag()) {
+            swallowPressButton = e.getButton();
+            swallowClickButton = e.getButton();
+            storePreviousMousePos(e.getX(), e.getY());
+            return;
+        }
         // a right click that has nothing to cancel returns to the Select tool.
         // The tools cancel a line or a selection on the press or the release, so the state is read now.
         if (e.getButton() == MouseEvent.BUTTON3 && !controlPointDragger.isCapturing() && !nodeDragMover.isCapturing()) {
@@ -111,6 +121,10 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
 
     @Override
     public void mouseReleased(MouseEvent e) {
+        if (e.getButton() == swallowPressButton) {
+            swallowPressButton = MouseEvent.NOBUTTON;
+            return;
+        }
         if (controlPointDragger.isCapturing()) {
             // other buttons are ignored until the dragging button is released
             if (!controlPointDragger.isCapturedButton(e)) return;
@@ -215,6 +229,11 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
 
     @Override
     public void mouseWheelMoved(MouseWheelEvent e) {
+        // during a Deform drag the wheel changes its radius, the map does not zoom
+        if (DeformPathButton.isDragging()) {
+            buttonManager.mouseWheelMoved(e);
+            return;
+        }
         int num = Math.min(Math.max(e.getWheelRotation(), -1), 1);
         if (!e.isShiftDown() && pdaImage != null)  getMapPanel().setNewZoomLevel(num, e.getX(), e.getY());
         widgetManager.mouseWheelMoved(e);
