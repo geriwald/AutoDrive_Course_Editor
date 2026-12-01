@@ -1,6 +1,8 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
 import AutoDriveEditor.RoadNetwork.Connection;
+import AutoDriveEditor.RoadNetwork.LinkKinds;
+import AutoDriveEditor.RoadNetwork.LinkType;
 import AutoDriveEditor.RoadNetwork.MapNode;
 
 import java.util.*;
@@ -37,16 +39,7 @@ public class ConnectionTypeCycler {
 
     /** Makes the link from start to end the given kind. Links already there keep their place in the lists. */
     public static void setKind(MapNode start, MapNode end, Kind kind) {
-        boolean back = kind == Kind.DUAL_LINK;
-        set(start.outgoing, end, true);
-        set(end.incoming, start, kind != Kind.REVERSE_LINK);
-        set(end.outgoing, start, back);
-        set(start.incoming, end, back);
-    }
-
-    private static void set(List<MapNode> list, MapNode node, boolean present) {
-        if (present && !list.contains(node)) list.add(node);
-        if (!present) list.remove(node);
+        LinkKinds.set(start, end, kind == Kind.DUAL_LINK ? LinkType.TWO_WAY : kind == Kind.REVERSE_LINK ? LinkType.REVERSE : LinkType.ONE_WAY);
     }
 
     /** One planned change: the link from start to end becomes the next kind. */
