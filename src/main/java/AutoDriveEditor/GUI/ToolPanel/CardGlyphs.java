@@ -5,6 +5,7 @@ import AutoDriveEditor.RoadNetwork.LinkType;
 
 import java.awt.*;
 import java.awt.geom.Arc2D;
+import java.awt.geom.Area;
 import java.awt.geom.CubicCurve2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
@@ -21,7 +22,7 @@ public final class CardGlyphs {
 
     private static final Stroke INK = new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
     private static final Stroke DASHED = new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10f, new float[]{3f, 2.5f}, 0f);
-    // plain strokes, no outline; a little thicker on the accent card so they stay legible
+    // a little thicker on the accent card so they stay legible
     private static final float LINK_WIDTH = 2.2f, LINK_WIDTH_ON_ACCENT = 2.8f;
 
     /** A node dot in the node colour of the settings, read when painted. */
@@ -85,54 +86,71 @@ public final class CardGlyphs {
     };
 
     /**
-     * A link type as the map draws it, in the map colours of the settings (read when painted),
-     * drawn plain, without outlines. Reverse + one-way: one line in its own colour,
-     * the one-way and the reverse arrows base to base on it.
+     * A link type as the map draws it, in the map colours of the settings (read when painted):
+     * the line, its direction triangles, and one faint contour around all of them together.
+     * Reverse + one-way: one line in its own colour, the one-way and the reverse arrows base to
+     * base on it.
      */
     public static OptionCard.Glyph link(LinkType type) {
         return (g, ink, onAccent) -> {
             LegendColours c = LegendColours.fromEditorSettings();
+            float w = onAccent ? LINK_WIDTH_ON_ACCENT : LINK_WIDTH;
+            Shape line;
+            Shape[] arrows;
+            Color lineColour;
+            Color[] arrowColours;
             switch (type) {
                 case ONE_WAY:
-                    line(g, 3, 29, c.connectRegular, onAccent);
-                    arrow(g, 19.5f, 1, c.connectRegular, onAccent, 7, 4.5f);
+                    line = line(3, 29, w);
+                    arrows = new Shape[]{arrow(21, 1, 9, 6)};
+                    lineColour = c.connectRegular;
+                    arrowColours = new Color[]{c.connectRegular};
                     break;
                 case TWO_WAY:
-                    line(g, 6, 26, c.connectDual, onAccent);
-                    arrow(g, 30, 1, c.connectDual, onAccent, 6, 4);
-                    arrow(g, 2, -1, c.connectDual, onAccent, 6, 4);
+                    line = line(9, 23, w);
+                    arrows = new Shape[]{arrow(31, 1, 8, 5.5f), arrow(1, -1, 8, 5.5f)};
+                    lineColour = c.connectDual;
+                    arrowColours = new Color[]{c.connectDual, c.connectDual};
                     break;
                 case REVERSE:
-                    line(g, 3, 29, c.connectReverse, onAccent);
-                    arrow(g, 19.5f, 1, c.connectReverse, onAccent, 7, 4.5f);
+                    line = line(3, 29, w);
+                    arrows = new Shape[]{arrow(21, 1, 9, 6)};
+                    lineColour = c.connectReverse;
+                    arrowColours = new Color[]{c.connectReverse};
                     break;
                 default:
-                    line(g, 3, 29, c.connectReverseOneWay, onAccent);
-                    arrow(g, 23, 1, c.connectRegular, onAccent, 7, 4.5f);
-                    arrow(g, 9, -1, c.connectReverse, onAccent, 7, 4.5f);
+                    line = line(2, 30, w);
+                    arrows = new Shape[]{arrow(24.5f, 1, 8.5f, 6), arrow(7.5f, -1, 8.5f, 6)};
+                    lineColour = c.connectReverseOneWay;
+                    arrowColours = new Color[]{c.connectRegular, c.connectReverse};
+            }
+            // the contour of the union: one outline, never across the line where a triangle meets it
+            Area all = new Area(line);
+            for (Shape a : arrows) all.add(new Area(a));
+            g.setColor(OptionCard.isDark() || onAccent ? new Color(255, 255, 255, 95) : new Color(0, 0, 0, 70));
+            g.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.draw(all);
+            g.setColor(lineColour);
+            g.fill(line);
+            for (int i = 0; i < arrows.length; i++) {
+                g.setColor(arrowColours[i]);
+                g.fill(arrows[i]);
             }
         };
     }
 
-    private static void line(Graphics2D g, float x1, float x2, Color colour, boolean onAccent) {
-        g.setColor(colour);
-        g.setStroke(new BasicStroke(onAccent ? LINK_WIDTH_ON_ACCENT : LINK_WIDTH, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.draw(new Line2D.Float(x1, 10, x2, 10));
+    private static Shape line(float x1, float x2, float width) {
+        return new BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND).createStrokedShape(new Line2D.Float(x1, 10, x2, 10));
     }
 
-    // a filled triangle, tip at (tip, 10), pointing right (dir 1) or left (dir -1); a little larger on the accent card
-    private static void arrow(Graphics2D g, float tip, int dir, Color colour, boolean onAccent, float depth, float half) {
-        if (onAccent) {
-            depth += 0.8f;
-            half += 0.6f;
-        }
+    // a triangle, tip at (tip, 10), pointing right (dir 1) or left (dir -1)
+    private static Shape arrow(float tip, int dir, float depth, float half) {
         float base = tip - dir * depth;
         Path2D t = new Path2D.Float();
         t.moveTo(tip, 10);
         t.lineTo(base, 10 - half);
         t.lineTo(base, 10 + half);
         t.closePath();
-        g.setColor(colour);
-        g.fill(t);
+        return t;
     }
 }

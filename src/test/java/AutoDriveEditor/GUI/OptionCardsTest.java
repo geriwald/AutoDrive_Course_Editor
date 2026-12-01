@@ -222,30 +222,50 @@ public class OptionCardsTest {
     }
 
     @Test
-    public void linkIconsAreDrawnPlainWithoutAnyOutlineOrHalo() {
+    public void linkIconsHaveOneLightContourAroundLineAndTrianglesTogether() {
         EditorXML.colourConnectRegular = new Color(0x10, 0xE0, 0x20);
         EditorXML.colourConnectDual = new Color(0x20, 0x30, 0xD0);
         EditorXML.colourConnectReverse = new Color(0x30, 0xD0, 0xE0);
         EditorXML.colourConnectReverseOneWay = new Color(0xA0, 0x50, 0xF0);
+        Color[] links = {EditorXML.colourConnectRegular, EditorXML.colourConnectDual, EditorXML.colourConnectReverse, EditorXML.colourConnectReverseOneWay};
         for (LinkType t : LinkType.values()) {
             for (boolean onAccent : new boolean[]{false, true}) {
-                for (Color ink : new Color[]{Color.BLACK, Color.WHITE}) {
-                    BufferedImage img = new BufferedImage(OptionCard.Glyph.WIDTH, OptionCard.Glyph.HEIGHT, BufferedImage.TYPE_INT_ARGB);
-                    Graphics2D g = img.createGraphics();
-                    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                    CardGlyphs.link(t).paint(g, ink, onAccent);
-                    g.dispose();
-                    for (int x = 0; x < img.getWidth(); x++)
-                        for (int y = 0; y < img.getHeight(); y++) {
-                            int argb = img.getRGB(x, y);
-                            if ((argb >>> 24) == 0) continue;
-                            Color c = new Color(argb);
-                            assertFalse(t + " has an outline at " + x + "," + y, near(c, Color.BLACK) || near(c, Color.WHITE)
-                                    || near(c, new Color(0x303030)) || near(c, new Color(0xd8d8d8)));
-                        }
+                BufferedImage img = new BufferedImage(OptionCard.Glyph.WIDTH, OptionCard.Glyph.HEIGHT, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D g = img.createGraphics();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                CardGlyphs.link(t).paint(g, Color.BLACK, onAccent);
+                g.dispose();
+                // along the line, where triangle bases meet it, only link colours: no contour of a part crosses the union
+                int from = t == LinkType.TWO_WAY ? 8 : t == LinkType.REVERSE_PLUS_ONE_WAY ? 10 : 5;
+                int to = t == LinkType.TWO_WAY ? 24 : t == LinkType.REVERSE_PLUS_ONE_WAY ? 22 : 27;
+                for (int x = from; x <= to; x++) {
+                    Color c = new Color(img.getRGB(x, 10), true);
+                    boolean linkColour = false;
+                    for (Color l : links) linkColour |= near(new Color(c.getRGB()), l);
+                    assertTrue(t + " at " + x + ": " + c, c.getAlpha() == 255 && linkColour);
                 }
+                // and a faint contour around it all
+                int faint = 0;
+                for (int x = 0; x < img.getWidth(); x++)
+                    for (int y = 0; y < img.getHeight(); y++) {
+                        int alpha = img.getRGB(x, y) >>> 24;
+                        if (alpha > 0 && alpha < 160 && Math.abs(y - 10) > 4) faint++;
+                    }
+                assertTrue(t + " contour", faint > 0);
             }
         }
+    }
+
+    @Test
+    public void linkTrianglesAreBiggerThanBefore() {
+        EditorXML.colourConnectRegular = new Color(0x10, 0xE0, 0x20);
+        BufferedImage img = new BufferedImage(OptionCard.Glyph.WIDTH, OptionCard.Glyph.HEIGHT, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        CardGlyphs.link(LinkType.ONE_WAY).paint(g, Color.BLACK, false);
+        g.dispose();
+        int top = 20;
+        for (int y = 0; y < 20; y++) for (int x = 0; x < 32; x++) if (near(new Color(img.getRGB(x, y)), EditorXML.colourConnectRegular) && (img.getRGB(x, y) >>> 24) == 255) top = Math.min(top, y);
+        assertTrue("triangle half height 6 px, was 4.5: top row " + top, top <= 5);
     }
 
     // --- text one step smaller, like the Help panel ---
