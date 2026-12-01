@@ -25,9 +25,9 @@ public class SpacingSliderTest {
 
     @Test
     public void theSliderShowsTheSpacingAndFollowsTheWheel() {
-        ToolSettings.setSpacing(12);
+        ToolSettings.setSpacing(8);
         SpacingSlider slider = new SpacingSlider();
-        assertEquals("12.0 m", slider.getValueText());
+        assertEquals("8.0 m", slider.getValueText());
         ToolSettings.setSpacing(3.5);
         assertEquals("3.5 m", slider.getValueText());
         assertEquals(5, slider.getSlider().getValue());
@@ -48,17 +48,24 @@ public class SpacingSliderTest {
     @Test
     public void movingTheSliderSetsTheSpacing() {
         SpacingSlider slider = new SpacingSlider();
-        slider.getSlider().setValue(9);
+        slider.getSlider().setValue(10);
         assertEquals(6.0, EditorXML.linearLineNodeDistance, 1e-9);
         assertEquals("6.0 m", slider.getValueText());
     }
 
     @Test
-    public void theSliderShowsATickAtEachStop() {
+    public void theSliderShowsATickAtEveryWholeMetre() {
         javax.swing.JSlider s = new SpacingSlider().getSlider();
         assertTrue(s.getPaintTicks());
-        assertEquals("one tick per stop", 1, s.getMinorTickSpacing());
-        assertTrue(s.getSnapToTicks());
+        assertEquals("no tick between whole metres", 0, s.getMinorTickSpacing());
+        int ticks = 0;
+        for (int i = s.getMinimum(); i <= s.getMaximum(); i += s.getMajorTickSpacing()) {
+            double metres = AutoDriveEditor.Classes.Util_Classes.NodeSpacing.fromSliderIndex(i);
+            assertEquals("tick at " + metres, Math.rint(metres), metres, 1e-9);
+            ticks++;
+        }
+        assertEquals("1 to 10 m", 10, ticks);
+        assertFalse("half metres stay reachable", s.getSnapToTicks());
     }
 
     @Test

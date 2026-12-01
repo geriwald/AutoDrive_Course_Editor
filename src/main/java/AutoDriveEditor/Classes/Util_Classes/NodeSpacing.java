@@ -9,7 +9,7 @@ import java.util.Locale;
 public final class NodeSpacing {
 
     public static final double MIN = 1.0;
-    public static final double MAX = 50.0;
+    public static final double MAX = 10.0;
     /** Below this spacing (and when going down from it) the wheel moves in {@link #FINE_STEP}s. */
     public static final double FINE_LIMIT = 5.0;
     public static final double FINE_STEP = 0.5;
@@ -53,20 +53,18 @@ public final class NodeSpacing {
         return Math.min(MAX, Math.max(MIN, value));
     }
 
-    // slider positions: half metres from MIN to FINE_LIMIT, then whole metres up to MAX
-    private static final int FINE_POSITIONS = (int) Math.round((FINE_LIMIT - MIN) / FINE_STEP);
-    public static final int SLIDER_MAX_INDEX = FINE_POSITIONS + (int) Math.round((MAX - FINE_LIMIT) / COARSE_STEP);
+    // slider positions: every half metre from MIN to MAX
+    public static final int SLIDER_MAX_INDEX = (int) Math.round((MAX - MIN) / FINE_STEP);
+    /** Slider positions between two whole metres, the slider's tick spacing. */
+    public static final int SLIDER_POSITIONS_PER_METRE = (int) Math.round(1 / FINE_STEP);
 
     /** The slider position of a spacing, the nearest step for a value between steps. */
     public static int toSliderIndex(double spacing) {
-        double v = clamp(spacing);
-        if (v <= FINE_LIMIT) return (int) Math.round((v - MIN) / FINE_STEP);
-        return FINE_POSITIONS + (int) Math.round((v - FINE_LIMIT) / COARSE_STEP);
+        return (int) Math.round((clamp(spacing) - MIN) / FINE_STEP);
     }
 
     public static double fromSliderIndex(int index) {
-        if (index <= FINE_POSITIONS) return clamp(MIN + index * FINE_STEP);
-        return clamp(FINE_LIMIT + (index - FINE_POSITIONS) * COARSE_STEP);
+        return clamp(MIN + index * FINE_STEP);
     }
 
     public static String format(double spacing) {

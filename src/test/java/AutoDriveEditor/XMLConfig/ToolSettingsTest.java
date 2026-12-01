@@ -130,7 +130,7 @@ public class ToolSettingsTest {
             ToolSettings.setLinkType(ToolSettings.getLinkType() == LinkType.TWO_WAY ? LinkType.REVERSE : LinkType.TWO_WAY);
             ToolSettings.setShape(ToolSettings.getShape() == CURVE ? STRAIGHT : CURVE);
             ToolSettings.setSpacing(99);
-            assertEquals(50.0, EditorXML.linearLineNodeDistance, 1e-9);
+            assertEquals(10.0, EditorXML.linearLineNodeDistance, 1e-9);
             assertEquals(4, heard.size());
         } finally {
             ToolSettings.removeListener(l);

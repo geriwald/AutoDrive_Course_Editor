@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI;
 
+import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.Classes.Links.PendingPath;
 import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
@@ -55,10 +56,12 @@ public class PendingPathsTest {
         savedSpacing = ToolSettings.getSpacing();
         EditorXML.bGridSnapEnabled = false;
         EditorXML.bNodeSnapEnabled = false;
-        ToolSettings.setSpacing(50);
+        ToolSettings.setSpacing(NodeSpacing.MAX);
         MapImage.pdaImage = new BufferedImage(2048, 2048, BufferedImage.TYPE_INT_RGB);
         MapPanel.roadMap = new RoadMap();
-        MapPanel.zoomLevel = 4;
+        // node spacing is at most 10 m: the scene is drawn small (world = test units x SCALE) and seen
+        // closer, so a link between two test nodes stays shorter than the spacing and the screen is as before
+        MapPanel.zoomLevel = 4 / SCALE;
         MapPanel.nodeSizeScaledHalf = 4;
         MapPanel.stale = true;
         AutoDriveEditor.changeManager.clear();
@@ -89,8 +92,10 @@ public class PendingPathsTest {
         ConnectionSelectBaseButton.connectionsList.clear();
     }
 
+    static final double SCALE = 0.2;
+
     private static MapNode node(int id, double x, double z) {
-        MapNode n = new MapNode(id, x, 0, z, MapNode.NODE_FLAG_REGULAR, false);
+        MapNode n = new MapNode(id, x * SCALE, 0, z * SCALE, MapNode.NODE_FLAG_REGULAR, false);
         RoadMap.networkNodesList.add(n);
         return n;
     }
@@ -103,14 +108,14 @@ public class PendingPathsTest {
         mouse.mouseClicked(new MouseEvent(c, MouseEvent.MOUSE_CLICKED, 0, 0, p.x, p.y, 1, false, button));
     }
 
-    private void leftClick(MapNode n) { leftClickAt(n.x, n.z); }
+    private void leftClick(MapNode n) { leftClickAt(n.x / SCALE, n.z / SCALE); }
 
     private void leftClickAt(double x, double z) {
-        click(MapPanel.worldPosToScreenPos(x, z), MouseEvent.BUTTON1, InputEvent.BUTTON1_DOWN_MASK);
+        click(MapPanel.worldPosToScreenPos(x * SCALE, z * SCALE), MouseEvent.BUTTON1, InputEvent.BUTTON1_DOWN_MASK);
     }
 
     private void rightClickAt(double x, double z) {
-        click(MapPanel.worldPosToScreenPos(x, z), MouseEvent.BUTTON3, InputEvent.BUTTON3_DOWN_MASK);
+        click(MapPanel.worldPosToScreenPos(x * SCALE, z * SCALE), MouseEvent.BUTTON3, InputEvent.BUTTON3_DOWN_MASK);
     }
 
     private MapNode c() { return node(3, 0, 40); }
