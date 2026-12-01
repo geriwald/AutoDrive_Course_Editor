@@ -25,6 +25,21 @@ public final class CurveTurns {
      */
     public static double[] turns(List<? extends Point2D> curve, List<? extends Point2D> startIns, List<? extends Point2D> startOuts,
                                  List<? extends Point2D> endIns, List<? extends Point2D> endOuts, boolean twoWay) {
+        return measure(curve, startIns, startOuts, endIns, endOuts, twoWay, false);
+    }
+
+    /**
+     * The same network as {@link #turns}, measured like the speed view
+     * ({@link NetworkChecks#sharpestTurnAngles}, as {@link NodeSpeeds}): each node, the end nodes
+     * included, takes the sharpest turn it can be driven through once the curve is built.
+     */
+    public static double[] sharpestTurns(List<? extends Point2D> curve, List<? extends Point2D> startIns, List<? extends Point2D> startOuts,
+                                         List<? extends Point2D> endIns, List<? extends Point2D> endOuts, boolean twoWay) {
+        return measure(curve, startIns, startOuts, endIns, endOuts, twoWay, true);
+    }
+
+    private static double[] measure(List<? extends Point2D> curve, List<? extends Point2D> startIns, List<? extends Point2D> startOuts,
+                                    List<? extends Point2D> endIns, List<? extends Point2D> endOuts, boolean twoWay, boolean sharpest) {
         int m = curve.size();
         if (m < 2) return new double[m];
         List<Point2D> points = new ArrayList<>(curve);
@@ -51,7 +66,8 @@ public final class CurveTurns {
         int[] fill = new int[n];
         for (int[] l : links) out[l[0]][fill[l[0]]++] = l[1];
 
-        double[] all = NetworkChecks.turnAngles(NetworkSnapshot.ofPoints(x, z, out));
+        NetworkSnapshot snapshot = NetworkSnapshot.ofPoints(x, z, out);
+        double[] all = sharpest ? NetworkChecks.sharpestTurnAngles(snapshot) : NetworkChecks.turnAngles(snapshot);
         double[] turns = new double[m];
         System.arraycopy(all, 0, turns, 0, m);
         return turns;

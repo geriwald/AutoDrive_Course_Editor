@@ -7,6 +7,8 @@ import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview;
 import AutoDriveEditor.GUI.RenderThreads.SelectionHighlight;
+import AutoDriveEditor.GUI.Checks.NodeSpeed;
+import AutoDriveEditor.GUI.Speed.SpeedView;
 import AutoDriveEditor.Managers.MultiSelectManager;
 import AutoDriveEditor.Managers.NodeDragMover;
 import AutoDriveEditor.RoadNetwork.*;
@@ -136,5 +138,34 @@ public class ResamplePreviewDrawingTest {
         Graphics2D g = img.createGraphics();
         ResamplePreview.draw(g);
         g.dispose();
+    }
+
+    @Test
+    public void inTheSpeedViewTheNewNodesTakeTheirSpeedColour() {
+        boolean saved = EditorXML.bSpeedView;
+        EditorXML.bSpeedView = true;
+        try {
+            ResamplePlan.Span s = ResamplePreview.plan().spans.get(0);
+            double[] turns = ResamplePreview.speedTurns(s);
+            assertEquals(s.created.size() + 2, turns.length);
+            BufferedImage img = new BufferedImage(4000, 4000, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = img.createGraphics();
+            g.translate(2000, 2000);
+            ResamplePreview.draw(g);
+            g.dispose();
+            int checked = 0;
+            for (int i = 0; i < s.created.size(); i++) {
+                double[] q = s.created.get(i);
+                Point at = MapPanel.worldPosToScreenPos(q[0], q[2]);
+                int x = at.x + 2000, y = at.y + 2000;
+                if (x < 0 || y < 0 || x >= img.getWidth() || y >= img.getHeight()) continue;
+                Color expected = SpeedView.colourOf(new NodeSpeed(turns[i + 1]));
+                assertEquals("new node " + i, expected, new Color(img.getRGB(x, y)));
+                checked++;
+            }
+            assertTrue(checked > 0);
+        } finally {
+            EditorXML.bSpeedView = saved;
+        }
     }
 }

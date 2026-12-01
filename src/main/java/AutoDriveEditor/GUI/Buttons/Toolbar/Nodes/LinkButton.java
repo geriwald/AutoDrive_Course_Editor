@@ -6,6 +6,8 @@ import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.Links.LinkEdit;
 import AutoDriveEditor.Classes.Links.LinkEnd;
+import AutoDriveEditor.GUI.Speed.PreviewSpeeds;
+import AutoDriveEditor.GUI.Speed.SpeedView;
 import AutoDriveEditor.Classes.Links.LinkRetype;
 import AutoDriveEditor.Classes.Links.PendingPath;
 import AutoDriveEditor.Classes.Links.PendingPathSet;
@@ -660,17 +662,21 @@ public class LinkButton extends ConnectionSelectBaseButton {
         if (link.getStart().sameAs(link.getEnd())) return;
         LinkType type = ToolSettings.getLinkType();
         int flag = ToolSettings.getNodeType().flag();
-        List<Point2D> chain = new ArrayList<>();
-        chain.add(worldPosToScreenPos(link.getStart().getX(), link.getStart().getZ()));
+        List<Point2D> world = new ArrayList<>();
+        world.add(new Point2D.Double(link.getStart().getX(), link.getStart().getZ()));
         List<Point2D> points = link.intermediates(spacing);
         for (int i = 0; i < points.size(); i++) {
             if (dropped != null && i < dropped.length && dropped[i]) continue;
-            chain.add(worldPosToScreenPos(points.get(i).getX(), points.get(i).getY()));
+            world.add(points.get(i));
         }
-        chain.add(worldPosToScreenPos(link.getEnd().getX(), link.getEnd().getZ()));
-        drawPreviewChain(g2, chain, type, flag);
-        if (link.getStart().isNew()) drawNewNode(g2, link.getStart());
-        if (link.getEnd().isNew()) drawNewNode(g2, link.getEnd());
+        world.add(new Point2D.Double(link.getEnd().getX(), link.getEnd().getZ()));
+        List<Point2D> chain = new ArrayList<>();
+        for (Point2D q : world) chain.add(worldPosToScreenPos(q.getX(), q.getY()));
+        // the speed view: every node of the path, its ends included, as it will be once built
+        double[] turns = SpeedView.isOn() ? PreviewSpeeds.turns(world, junction(link.getStart()), junction(link.getEnd()), type) : null;
+        drawPreviewChain(g2, chain, type, flag, turns);
+        if (turns == null && link.getStart().isNew()) drawNewNode(g2, link.getStart());
+        if (turns == null && link.getEnd().isNew()) drawNewNode(g2, link.getEnd());
         if (isActiveEnd(link.getStart())) drawEndRing(g2, link.getStart());
         else if (isActiveEnd(link.getEnd())) drawEndRing(g2, link.getEnd());
         if (link.isCurve()) {
@@ -687,6 +693,21 @@ public class LinkButton extends ConnectionSelectBaseButton {
      * The Link tool's pending paths and the Select tool's resample preview look the same.
      */
     public static void drawPreviewChain(Graphics2D g2, List<Point2D> chain, LinkType type, int flag) {
+        drawPreviewChain(g2, chain, type, flag, null);
+    }
+
+    // the existing links at an end of a pending path: none for a new node, the split link's for an end on a link
+    private static PreviewSpeeds.Junction junction(LinkEnd end) {
+        if (end.getNode() != null) return PreviewSpeeds.of(end.getNode(), PreviewSpeeds.none());
+        if (end.getLink() != null) return PreviewSpeeds.split(end.getLink().start, end.getLink().end);
+        return null;
+    }
+
+    /**
+     * The same, with the speed view's turn at every node of the chain (its ends included), or null:
+     * with the view on, every node is drawn in its speed colour instead of the flag's.
+     */
+    public static void drawPreviewChain(Graphics2D g2, List<Point2D> chain, LinkType type, int flag, double[] turns) {
         Color forward = forwardColour(type, flag);
         for (int i = 0; i + 1 < chain.size(); i++) {
             if (type == LinkType.REVERSE_PLUS_ONE_WAY) {
@@ -699,7 +720,22 @@ public class LinkButton extends ConnectionSelectBaseButton {
                 drawArrowBetween(g2, chain.get(i), chain.get(i + 1), type == LinkType.TWO_WAY, forward);
             }
         }
-        for (int i = 1; i + 1 < chain.size(); i++) drawDot(g2, chain.get(i), flag);
+        if (turns != null && SpeedView.isOn() && turns.length == chain.size()) {
+            for (int i = 0; i < chain.size(); i++) drawSpeedDot(g2, chain.get(i), turns[i]);
+        } else {
+            for (int i = 1; i + 1 < chain.size(); i++) drawDot(g2, chain.get(i), flag);
+        }
+    }
+
+    /** A preview node in the speed view's colour for its turn, the map's speed node image. */
+    public static void drawSpeedDot(Graphics2D g2, Point2D p, double turnDegrees) {
+        int d = (int) Math.max(4, nodeSizeScaled);
+        Color colour = SpeedView.colourOf(new AutoDriveEditor.GUI.Checks.NodeSpeed(turnDegrees));
+        // opaque, even on a translucent pending path: a blended colour would read as another speed
+        Graphics2D g = (Graphics2D) g2.create();
+        g.setComposite(AlphaComposite.SrcOver);
+        g.drawImage(SpeedView.nodeImage(colour, d), (int) Math.round(p.getX() - d / 2.0), (int) Math.round(p.getY() - d / 2.0), null);
+        g.dispose();
     }
 
     // the hover of a draggable end: a ring in the colour of a hovered curve handle, on a dark edge

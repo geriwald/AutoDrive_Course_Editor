@@ -209,6 +209,27 @@ public final class ResamplePreview {
                 : String.format(Locale.ROOT, getLocaleString("panel_curve_slowest"), speed, turn);
     }
 
+    /**
+     * The speed view's turn at every node of a span once resampled, its anchors included, in the
+     * order of {@link ResamplePlan.Span#chain}: measured forwards, without the old nodes that go.
+     */
+    public static double[] speedTurns(ResamplePlan.Span s) {
+        List<Point2D> chain = new ArrayList<>(s.chain());
+        if (!s.forward) java.util.Collections.reverse(chain);
+        java.util.Set<MapNode> gone = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        gone.addAll(s.removed);
+        MapNode from = s.forward ? s.first : s.last, to = s.forward ? s.last : s.first;
+        double[] turns = AutoDriveEditor.GUI.Speed.PreviewSpeeds.turns(chain, from, to, s.type, gone);
+        if (!s.forward) {
+            for (int i = 0, j = turns.length - 1; i < j; i++, j--) {
+                double t = turns[i];
+                turns[i] = turns[j];
+                turns[j] = t;
+            }
+        }
+        return turns;
+    }
+
     // the turn at each new node of a span (the chain's inner points)
     static double[] turns(List<Point2D> chain) {
         if (chain.size() < 3) return new double[0];
@@ -383,7 +404,9 @@ public final class ResamplePreview {
         if (accent == null) accent = new Color(0x3574f0);
         Stroke edge = new BasicStroke(4.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
         Stroke core = new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
-        for (java.awt.geom.Line2D tick : layout.ticks) {
+        // the speed view marks the new nodes with their speed dots instead of ticks
+        boolean speedView = AutoDriveEditor.GUI.Speed.SpeedView.isOn();
+        for (java.awt.geom.Line2D tick : speedView ? java.util.Collections.<java.awt.geom.Line2D>emptyList() : layout.ticks) {
             g2.setStroke(edge);
             g2.setColor(new Color(20, 20, 20, 170));
             g2.draw(tick);
@@ -397,6 +420,15 @@ public final class ResamplePreview {
             g2.fill(new java.awt.geom.Ellipse2D.Double(q.getX() - d / 2.0 - 1, q.getY() - d / 2.0 - 1, d + 2, d + 2));
             g2.setColor(new Color(170, 170, 170));
             g2.fill(new java.awt.geom.Ellipse2D.Double(q.getX() - d / 2.0, q.getY() - d / 2.0, d, d));
+        }
+        if (speedView) {
+            for (ResamplePlan.Span s : p.spans) {
+                double[] speedTurns = speedTurns(s);
+                List<Point2D> chain = s.chain();
+                for (int i = 0; i < chain.size(); i++) {
+                    LinkButton.drawSpeedDot(g2, worldPosToScreenPos(chain.get(i).getX(), chain.get(i).getY()), speedTurns[i]);
+                }
+            }
         }
         for (ResamplePlan.Span s : p.spans) {
             List<Point2D> chain = s.chain();
