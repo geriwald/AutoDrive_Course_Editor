@@ -33,6 +33,7 @@ public class NodeToolTest {
 
     private RoadMap savedMap;
     private boolean savedGrid, savedNodeSnap;
+    private float savedSpacingX, savedSpacingY;
     private ToolSettings.NodeType savedType;
     private NodeButton tool;
     private MouseListener mouse;
@@ -44,6 +45,8 @@ public class NodeToolTest {
         savedGrid = EditorXML.bGridSnapEnabled;
         savedNodeSnap = EditorXML.bNodeSnapEnabled;
         savedType = ToolSettings.getNodeType();
+        savedSpacingX = MapPanel.gridSpacingX;
+        savedSpacingY = MapPanel.gridSpacingY;
         EditorXML.bGridSnapEnabled = false;
         EditorXML.bNodeSnapEnabled = false;
         MapImage.pdaImage = new BufferedImage(2048, 2048, BufferedImage.TYPE_INT_RGB);
@@ -56,6 +59,8 @@ public class NodeToolTest {
         if (AutoDriveEditor.gameControlsManager == null) AutoDriveEditor.gameControlsManager = new GameControlsManager();
         mouse = new MouseListener();
         tool = (NodeButton) SharedToolbar.byId("NodeButton");
+        // the buttons are enabled once a config is loaded
+        tool.getButton().setEnabled(true);
         AutoDriveEditor.buttonManager.makeCurrent(tool.buttonNode);
     }
 
@@ -69,6 +74,8 @@ public class NodeToolTest {
         EditorXML.bGridSnapEnabled = savedGrid;
         EditorXML.bNodeSnapEnabled = savedNodeSnap;
         ToolSettings.setNodeType(savedType);
+        MapPanel.gridSpacingX = savedSpacingX;
+        MapPanel.gridSpacingY = savedSpacingY;
         MultiSelectManager.clearMultiSelection();
     }
 
@@ -113,6 +120,75 @@ public class NodeToolTest {
         AutoDriveEditor.changeManager.undo();
         assertFalse(MapNode.isSubprio(n.flag));
         assertEquals(4, n.flag & 4);
+    }
+
+    @Test
+    public void withGridSnappingOnAClickOnAnOffGridNodeStillRetypesIt() {
+        EditorXML.bGridSnapEnabled = true;
+        EditorXML.bNodeSnapEnabled = true;
+        MapPanel.gridSpacingX = 10;
+        MapPanel.gridSpacingY = 10;
+        MapNode n = node(1, -51.3, MapNode.NODE_FLAG_REGULAR);
+        n.z = 3.7;
+        ToolSettings.setNodeType(SECONDARY);
+        clickAt(screen(n));
+        assertEquals("no node created on the grid", 1, RoadMap.networkNodesList.size());
+        assertTrue(MapNode.isSubprio(n.flag));
+    }
+
+    @Test
+    public void withGridSnappingOnAClickOnALinkInsertsOnTheLinkNotOnTheGrid() {
+        EditorXML.bGridSnapEnabled = true;
+        MapPanel.gridSpacingX = 10;
+        MapPanel.gridSpacingY = 10;
+        MapNode a = node(1, -60, MapNode.NODE_FLAG_REGULAR), b = node(2, 60, MapNode.NODE_FLAG_REGULAR);
+        a.z = 3.3;
+        b.z = 3.3;
+        MapNode.addConnection(new Connection(a, b, Connection.ConnectionType.REGULAR));
+        clickAt(MapPanel.worldPosToScreenPos(1.7, 3.3));
+        MapNode inserted = RoadMap.networkNodesList.getLast();
+        assertEquals(3, RoadMap.networkNodesList.size());
+        assertEquals(3.3, inserted.z, 0.2);
+        assertTrue(a.outgoing.contains(inserted));
+    }
+
+    @Test
+    public void aClickJustBesideANodeStillRetypesItInsteadOfMakingANodeNextToIt() {
+        EditorXML.bGridSnapEnabled = true;
+        MapPanel.gridSpacingX = 10;
+        MapPanel.gridSpacingY = 10;
+        MapNode n = node(1, -51.3, MapNode.NODE_FLAG_REGULAR);
+        ToolSettings.setNodeType(SECONDARY);
+        Point p = screen(n);
+        // outside the node's square, within a few pixels of it
+        clickAt(new Point(p.x + (int) MapPanel.nodeSizeScaledHalf + 3, p.y));
+        assertEquals(1, RoadMap.networkNodesList.size());
+        assertTrue(MapNode.isSubprio(n.flag));
+    }
+
+    @Test
+    public void overANodeThePreviewShowsNoNewNode() {
+        MapNode n = node(1, -51.3, MapNode.NODE_FLAG_REGULAR);
+        Point p = screen(n);
+        tool.mouseMoved(new MouseEvent(AutoDriveEditor.getMapPanel(), MouseEvent.MOUSE_MOVED, 0, 0, p.x, p.y, 0, false, MouseEvent.NOBUTTON));
+        assertSame(n, tool.getTargetNode());
+        assertFalse(tool.isPreviewingNewNode());
+        tool.mouseMoved(new MouseEvent(AutoDriveEditor.getMapPanel(), MouseEvent.MOUSE_MOVED, 0, 0, p.x + 200, p.y, 0, false, MouseEvent.NOBUTTON));
+        assertNull(tool.getTargetNode());
+        assertTrue(tool.isPreviewingNewNode());
+    }
+
+    @Test
+    public void aClickWhoseSnappedSpotFallsOnANodeRetypesThatNode() {
+        EditorXML.bGridSnapEnabled = true;
+        MapPanel.gridSpacingX = 10;
+        MapPanel.gridSpacingY = 10;
+        // a node on a grid point: a click a bit away snaps right onto it
+        MapNode n = node(1, -50, MapNode.NODE_FLAG_REGULAR);
+        ToolSettings.setNodeType(SECONDARY);
+        clickAt(MapPanel.worldPosToScreenPos(-48.6, 1.2));
+        assertEquals(1, RoadMap.networkNodesList.size());
+        assertTrue(MapNode.isSubprio(n.flag));
     }
 
     @Test

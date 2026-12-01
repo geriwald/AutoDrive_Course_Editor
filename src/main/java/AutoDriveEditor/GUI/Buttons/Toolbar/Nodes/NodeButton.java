@@ -92,6 +92,9 @@ public class NodeButton extends AddNodeBaseButton {
     }
 
     @Override
+    protected boolean actsOnNodes() { return true; }
+
+    @Override
     protected boolean nodeClicked(MapNode node) {
         if (node.flag == NODE_FLAG_CONTROL_NODE || !node.isSelectable()) return false;
         List<MapNode> one = new ArrayList<>();

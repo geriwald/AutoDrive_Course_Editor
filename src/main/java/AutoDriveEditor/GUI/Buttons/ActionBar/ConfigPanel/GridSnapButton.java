@@ -58,13 +58,15 @@ public class GridSnapButton extends OptionsBaseButton {
             }
         });
 
+        // whatever switched the button (click, key, mirror), the setting follows its state
+        button.addItemListener(e -> {
+            bGridSnapEnabled = button.isSelected();
+            updateTooltip();
+        });
         button.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseReleased(MouseEvent e) {
                 if (button.isEnabled()) {
-                    if (SwingUtilities.isLeftMouseButton(e)) {
-                        bGridSnapEnabled = button.isSelected();
-                    }
                     if (SwingUtilities.isRightMouseButton(e)) {
                         bGridSnapSubs = !bGridSnapSubs;
                         swapIcon();

@@ -45,6 +45,11 @@ public abstract class AddNodeBaseButton extends BaseButton {
     protected static NodeSnapper.SnapResult<MapNode> previewSnap;
     // the connection the node will be inserted on, null when the click creates a free node
     protected static ConnectionSplitter.Hit previewHit;
+    // the existing node a click acts on (tools that act on nodes), null when it creates one
+    protected static MapNode targetNode;
+
+    /** How far around a node, in screen pixels beyond its drawn size, the pointer still counts as on it. */
+    public static final int NODE_HIT_MARGIN_PIXELS = 4;
 
     /** How close to a connection, in screen pixels, a click inserts the node on it. */
     public static final int SPLIT_TOLERANCE_PIXELS = 6;
@@ -60,6 +65,37 @@ public abstract class AddNodeBaseButton extends BaseButton {
      * @return true when the click was used
      */
     protected boolean nodeClicked(MapNode node) { return false; }
+
+    /** True when a click on a node acts on it ({@link #nodeClicked}); such tools never create a node on or beside one. */
+    protected boolean actsOnNodes() { return false; }
+
+    /** The node a click would act on, or null when it creates a node. */
+    public MapNode getTargetNode() { return targetNode; }
+
+    /** True when a click would create a new node (the preview node is shown). */
+    public boolean isPreviewingNewNode() { return targetNode == null && previewWorldPos != null; }
+
+    /**
+     * The node under the pointer, measured on the raw pointer position, with a small margin around
+     * the node so a click on its edge still finds it; the nearest one when several are close.
+     */
+    public static MapNode nodeNear(int screenX, int screenY) {
+        MapNode exact = getNodeAtScreenPosition(screenX, screenY);
+        if (exact != null || roadMap == null || networkNodesList == null || AutoDriveEditor.GUI.MapImage.pdaImage == null) return exact;
+        double reach = nodeSizeScaledHalf + NODE_HIT_MARGIN_PIXELS;
+        MapNode best = null;
+        double bestDistance = reach;
+        for (MapNode node : networkNodesList) {
+            if (!node.isMapNode()) continue;
+            Point2D p = worldPosToScreenPos(node.x, node.z);
+            double d = Math.hypot(p.getX() - screenX, p.getY() - screenY);
+            if (d <= bestDistance) {
+                best = node;
+                bestDistance = d;
+            }
+        }
+        return best;
+    }
 
     @Override
     public void onButtonCreation() {
@@ -107,10 +143,9 @@ public abstract class AddNodeBaseButton extends BaseButton {
         if (e.getButton() == MouseEvent.BUTTON1) {
             // a release that ends an area drag is not a click
             if (isActive && !AutoDriveEditor.Managers.MultiSelectManager.releaseEndedAreaSelection()) {
-                MapNode onNode = getNodeAtScreenPosition(e.getX(), e.getY());
-                if (onNode != null && nodeClicked(onNode)) return;
                 // the preview may be stale if the mouse did not move since the last click
                 calcPosition(e.getX(), e.getY(), e.isAltDown(), e.isShiftDown());
+                if (targetNode != null && nodeClicked(targetNode)) return;
                 if (previewHit != null) {
                     insertNodeOnConnection(previewHit, newNodeFlag());
                 } else {
@@ -123,13 +158,11 @@ public abstract class AddNodeBaseButton extends BaseButton {
     }
 
     /**
-     * Shift held on the event swaps grid snapping for this placement. The event's own Shift state
-     * is used: the key-binding flag MapPanel.bIsShiftPressed stays set when Shift is released with
-     * Ctrl still held, or while another window has the focus, and then snapped to the grid with
-     * grid snapping off.
+     * The action bar's Snap to the grid toggle alone decides: Shift no longer swaps it, so a held
+     * or stuck Shift can never snap a node with the toggle off.
      */
     public static boolean snapsToGrid(boolean gridSnapEnabled, boolean shiftDown) {
-        return gridSnapEnabled != shiftDown;
+        return gridSnapEnabled;
     }
 
     /** Where a new node goes for a pointer position, and the node snap that placed it (null when none). */
@@ -172,6 +205,8 @@ public abstract class AddNodeBaseButton extends BaseButton {
     }
 
     private void calcPosition(int screenPosX, int screenPosY, boolean bypassNodeSnap, boolean shiftDown) {
+        // the pointer itself is tested first, before any snapping moves it
+        targetNode = actsOnNodes() ? nodeNear(screenPosX, screenPosY) : null;
         Placement placement = placeNewNode(screenPosX, screenPosY, bypassNodeSnap, shiftDown);
         previewSnap = placement.snap;
         previewWorldPos = placement.world;
@@ -191,6 +226,15 @@ public abstract class AddNodeBaseButton extends BaseButton {
                 }
                 previewWorldPos = new Point2D.Double(previewHit.x, previewHit.z);
             }
+        }
+        // a free node that would land on an existing one acts on that node instead
+        if (actsOnNodes() && targetNode == null && previewHit == null && previewWorldPos != null) {
+            MapNode under = getNodeAtWorldPosition(previewWorldPos.getX(), previewWorldPos.getY());
+            if (under != null && under.isMapNode()) targetNode = under;
+        }
+        if (targetNode != null) {
+            previewHit = null;
+            previewSnap = null;
         }
         getMapPanel().repaint();
     }
@@ -328,7 +372,17 @@ public abstract class AddNodeBaseButton extends BaseButton {
         if (isActive) {
             Graphics2D g2d = (Graphics2D) g.create();
             g2d.setComposite(AlphaComposite.SrcOver.derive(0.5f));
-            if (previewWorldPos != null) {
+            if (targetNode != null) {
+                // the click acts on this node: a ring in the colour of the type it gets
+                Point2D at = worldPosToScreenPos(targetNode.x, targetNode.z);
+                int r = (int) nodeSizeScaledHalf + 3;
+                g2d.setComposite(AlphaComposite.SrcOver);
+                g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2d.setStroke(new BasicStroke(2f));
+                g2d.setColor(newNodeFlag() == NODE_FLAG_REGULAR ? AutoDriveEditor.XMLConfig.EditorXML.colourNodeRegular : AutoDriveEditor.XMLConfig.EditorXML.colourNodeSubprio);
+                g2d.drawOval((int) at.getX() - r, (int) at.getY() - r, 2 * r, 2 * r);
+                g2d.dispose();
+            } else if (previewWorldPos != null) {
                 MapNodeSnapping.drawGuides(g, previewSnap);
                 drawInsertIndicator(g, previewHit);
                 Point2D screenPos = worldPosToScreenPos(previewWorldPos);

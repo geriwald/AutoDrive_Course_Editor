@@ -82,16 +82,14 @@ public class AddNodeGridSnapTest {
     }
 
     @Test
-    public void gridSnapOnSnapsAndShiftHeldOnTheClickPlacesFreely() {
+    public void gridSnapOnSnapsAndShiftChangesNothing() {
         EditorXML.bGridSnapEnabled = true;
-        MapPanel.bIsShiftPressed = false;
         Point p = new Point(103, 107);
-        Point2D world = MapPanel.screenPosToWorldPos(p.x, p.y);
 
         MapNode snapped = clickAt(p, 0);
         assertEquals(0, Math.IEEEremainder(snapped.x, 2), 1e-6);
 
-        MapNode free = clickAt(p, InputEvent.SHIFT_DOWN_MASK);
-        assertEquals(world.getX(), free.x, 1e-6);
+        MapNode shifted = clickAt(new Point(303, 107), InputEvent.SHIFT_DOWN_MASK);
+        assertEquals(0, Math.IEEEremainder(shifted.x, 2), 1e-6);
     }
 }
