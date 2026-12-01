@@ -26,6 +26,9 @@ public class ToolSettingsTest {
     private ToolSettings.Shape shape;
     private double spacing;
     private int targetSpeed;
+    private double deformRadius;
+    private AutoDriveEditor.RoadNetwork.Falloff deformFalloff;
+    private boolean deformResample;
 
     @Before
     public void save() {
@@ -34,6 +37,9 @@ public class ToolSettingsTest {
         shape = ToolSettings.getShape();
         spacing = EditorXML.linearLineNodeDistance;
         targetSpeed = ToolSettings.getTargetSpeed();
+        deformRadius = ToolSettings.getDeformRadius();
+        deformFalloff = ToolSettings.getDeformFalloff();
+        deformResample = ToolSettings.isDeformResample();
     }
 
     @After
@@ -43,6 +49,42 @@ public class ToolSettingsTest {
         ToolSettings.setShape(shape);
         EditorXML.linearLineNodeDistance = spacing;
         ToolSettings.setTargetSpeed(targetSpeed);
+        ToolSettings.setDeformRadius(deformRadius);
+        ToolSettings.setDeformFalloff(deformFalloff);
+        ToolSettings.setDeformResample(deformResample);
+    }
+
+    // ---- the Deform tool (spec 2026-12-01-path-deform-tool, 4.2)
+
+    @Test
+    public void theDeformDefaultsAreTwentyFiveMetresSmoothAndResample() throws Exception {
+        ToolSettings.setDeformRadius(80);
+        ToolSettings.setDeformFalloff(AutoDriveEditor.RoadNetwork.Falloff.SHARP);
+        ToolSettings.setDeformResample(false);
+        ToolSettings.read(root(""));
+        assertEquals(25, ToolSettings.getDeformRadius(), 0);
+        assertEquals(AutoDriveEditor.RoadNetwork.Falloff.SMOOTH, ToolSettings.getDeformFalloff());
+        assertTrue(ToolSettings.isDeformResample());
+    }
+
+    @Test
+    public void theDeformSettingsRoundTripAndTheRadiusIsClamped() throws Exception {
+        ToolSettings.setDeformRadius(63.5);
+        ToolSettings.setDeformFalloff(AutoDriveEditor.RoadNetwork.Falloff.LINEAR);
+        ToolSettings.setDeformResample(false);
+        Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+        Element r = doc.createElement("EditorConfig");
+        doc.appendChild(r);
+        ToolSettings.write(doc, r);
+        ToolSettings.read(root(""));
+        ToolSettings.read(r);
+        assertEquals(63.5, ToolSettings.getDeformRadius(), 1e-3);
+        assertEquals(AutoDriveEditor.RoadNetwork.Falloff.LINEAR, ToolSettings.getDeformFalloff());
+        assertFalse(ToolSettings.isDeformResample());
+        ToolSettings.setDeformRadius(1000);
+        assertEquals(200, ToolSettings.getDeformRadius(), 0);
+        ToolSettings.setDeformRadius(0);
+        assertEquals(2, ToolSettings.getDeformRadius(), 0);
     }
 
     @Test

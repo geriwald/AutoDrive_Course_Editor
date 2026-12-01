@@ -2,7 +2,9 @@ package AutoDriveEditor.XMLConfig;
 
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 import AutoDriveEditor.Classes.Util_Classes.TargetSpeed;
+import AutoDriveEditor.RoadNetwork.Falloff;
 import AutoDriveEditor.RoadNetwork.LinkType;
+import AutoDriveEditor.RoadNetwork.PathDeform;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -37,6 +39,10 @@ public final class ToolSettings {
     private static LinkType linkType = LinkType.ONE_WAY;
     private static Shape shape = Shape.STRAIGHT;
     private static int targetSpeed = TargetSpeed.DEFAULT;
+    // the Deform tool (spec 2026-12-01-path-deform-tool, 4.2): DeformRadius, DeformFalloff, DeformResample
+    private static double deformRadius = PathDeform.DEFAULT_RADIUS;
+    private static Falloff deformFalloff = Falloff.SMOOTH;
+    private static boolean deformResample = true;
     private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
 
     private ToolSettings() {}
@@ -56,6 +62,18 @@ public final class ToolSettings {
     public static double getMaxTurnDegrees() { return TargetSpeed.maxTurnDegrees(targetSpeed); }
 
     public static void setTargetSpeed(int kmh) { targetSpeed = TargetSpeed.snap(kmh); changed(); }
+
+    public static double getDeformRadius() { return deformRadius; }
+
+    public static void setDeformRadius(double metres) { deformRadius = PathDeform.clampRadius(metres); changed(); }
+
+    public static Falloff getDeformFalloff() { return deformFalloff; }
+
+    public static void setDeformFalloff(Falloff f) { deformFalloff = f; changed(); }
+
+    public static boolean isDeformResample() { return deformResample; }
+
+    public static void setDeformResample(boolean on) { deformResample = on; changed(); }
 
     public static void setNodeType(NodeType type) { nodeType = type; changed(); }
 
@@ -88,6 +106,9 @@ public final class ToolSettings {
         linkType = getEnumValue(LinkType.class, root, "ToolLinkType", seededLinkType(getStringValue(root, "CurveDefaultConnection", "")));
         shape = getEnumValue(Shape.class, root, "ToolLinkShape", Shape.STRAIGHT);
         targetSpeed = TargetSpeed.snap(getIntegerValue(root, "TargetSpeed", TargetSpeed.DEFAULT));
+        deformRadius = PathDeform.clampRadius(getFloatValue(root, "DeformRadius", (float) PathDeform.DEFAULT_RADIUS));
+        deformFalloff = getEnumValue(Falloff.class, root, "DeformFalloff", Falloff.SMOOTH);
+        deformResample = getBooleanValue(root, "DeformResample", true);
         changed();
     }
 
@@ -104,5 +125,8 @@ public final class ToolSettings {
         setEnumValue(doc, root, "ToolLinkType", linkType);
         setEnumValue(doc, root, "ToolLinkShape", shape);
         setIntegerValue(doc, root, "TargetSpeed", targetSpeed);
+        setFloatValue(doc, root, "DeformRadius", (float) deformRadius);
+        setEnumValue(doc, root, "DeformFalloff", deformFalloff);
+        setBooleanValue(doc, root, "DeformResample", deformResample);
     }
 }
