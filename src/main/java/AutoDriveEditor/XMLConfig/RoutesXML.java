@@ -25,6 +25,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Objects;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
@@ -268,25 +269,9 @@ public class RoutesXML {
                         nodes.add(mapNode);
                     }
 
-                    for (int i=0; i<wayPointIDs; i++) {
-                        MapNode mapNode = nodes.get(i);
-                        String[] outNodes = outValueArrays[i].split(",");
-                        for (String outNode : outNodes) {
-                            if (Integer.parseInt(outNode) != -1) {
-                                mapNode.outgoing.add(nodes.get(Integer.parseInt(outNode) - 1));
-                            }
-                        }
-                    }
-
-                    for (int i=0; i<wayPointIDs; i++) {
-                        MapNode mapNode = nodes.get(i);
-                        String[] incomingNodes = inValueArrays[i].split(",");
-                        for (String incomingNode : incomingNodes) {
-                            if (Integer.parseInt(incomingNode) != -1) {
-                                mapNode.incoming.add(nodes.get(Integer.parseInt(incomingNode)-1));
-                            }
-                        }
-                    }
+                    List<MapNode> linked = nodes.subList(0, wayPointIDs);
+                    WaypointLinksCodec.link(linked, outValueArrays, false);
+                    WaypointLinksCodec.link(linked, inValueArrays, true);
                     LOG.info("Finished creating all map nodes");
                     LOG.info("----------------------------");
                 }
@@ -396,45 +381,13 @@ public class RoutesXML {
 
         Element outElement = doc.createElement("out");
         waypoints.appendChild(outElement);
-        StringBuilder outElementString = new StringBuilder();
-        for (Iterator<MapNode> roadmapIterator = RoadMap.networkNodesList.iterator(); roadmapIterator.hasNext();) {
-            MapNode node = roadmapIterator.next();
-            StringBuilder outString = new StringBuilder();
-            for (Iterator<MapNode> outgoingIterator = node.outgoing.iterator(); outgoingIterator.hasNext();) {
-                MapNode n = outgoingIterator.next();
-                String ID = String.valueOf(n.id);
-                if (outgoingIterator.hasNext()) ID += ",";
-                outString.append(ID);
-            }
-            if (outString.toString().isEmpty()) {
-                outString = new StringBuilder("-1");
-            }
-            outElementString.append(outString);
-            if (roadmapIterator.hasNext()) outElementString.append(";");
-        }
-        outElement.setTextContent(outElementString.toString());
+        outElement.setTextContent(WaypointLinksCodec.format(RoadMap.networkNodesList, false));
 
         // create a child node for all incoming connections
 
         Element inElement = doc.createElement("in");
         waypoints.appendChild(inElement);
-        StringBuilder inElementString = new StringBuilder();
-        for (Iterator<MapNode> roadmapIterator = RoadMap.networkNodesList.iterator(); roadmapIterator.hasNext();) {
-            MapNode node = roadmapIterator.next();
-            StringBuilder inString = new StringBuilder();
-            for (Iterator<MapNode> incomingIterator = node.incoming.iterator(); incomingIterator.hasNext();) {
-                MapNode n = incomingIterator.next();
-                String ID = String.valueOf(n.id);
-                if (incomingIterator.hasNext()) ID += ",";
-                inString.append(ID);
-            }
-            if (inString.toString().isEmpty()) {
-                inString = new StringBuilder("-1");
-            }
-            inElementString.append(inString);
-            if (roadmapIterator.hasNext()) inElementString.append(";");
-        }
-        inElement.setTextContent(inElementString.toString());
+        inElement.setTextContent(WaypointLinksCodec.format(RoadMap.networkNodesList, true));
 
         // create a child node for all flags
 

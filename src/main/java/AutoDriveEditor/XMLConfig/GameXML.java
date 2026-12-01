@@ -352,29 +352,10 @@ public class GameXML {
                         LOG.info("Finished creating all map nodes");
 
                         LOG.info("Creating all incoming/outgoing connections");
-                        int conCount = 0;
-                        for (int i = 0; i < lastGoodID; i++) {
-                            MapNode mapNode = nodes.get(i);
-                            String[] outNodes = outValueArrays[i].split(",");
-                            for (String outNode : outNodes) {
-                                if (Integer.parseInt(outNode) != -1 && Integer.parseInt(outNode) <= lastGoodID) {
-                                    mapNode.outgoing.add(nodes.get(Integer.parseInt(outNode) - 1));
-                                    conCount++;
-                                }
-                            }
-                        }
+                        List<MapNode> linked = nodes.subList(0, lastGoodID);
+                        int conCount = WaypointLinksCodec.link(linked, outValueArrays, false);
                         LOG.info("Created {} outgoing connections", conCount);
-                        conCount = 0;
-                        for (int i = 0; i < lastGoodID; i++) {
-                            MapNode mapNode = nodes.get(i);
-                            String[] incomingNodes = incomingValueArrays[i].split(",");
-                            for (String incomingNode : incomingNodes) {
-                                if (Integer.parseInt(incomingNode) != -1 && Integer.parseInt(incomingNode) <= lastGoodID) {
-                                    mapNode.incoming.add(nodes.get(Integer.parseInt(incomingNode) - 1));
-                                    conCount++;
-                                }
-                            }
-                        }
+                        conCount = WaypointLinksCodec.link(linked, incomingValueArrays, true);
                         LOG.info("Created {} incoming connections", conCount);
                         LOG.info("----------------------------");
 
@@ -550,43 +531,11 @@ public class GameXML {
             }
 
             if ("incoming".equals(waypointNode.getNodeName())) {
-                StringBuilder incomingString = new StringBuilder();
-                for (Iterator<MapNode> inIterator = networkNodesList.iterator(); inIterator.hasNext();) {
-                    MapNode node = inIterator.next();
-                    StringBuilder nodeIncomingString = new StringBuilder();
-                    for (Iterator<MapNode> iter = node.incoming.iterator(); iter.hasNext();) {
-                        MapNode n = iter.next();
-                        String ID = String.valueOf(n.id);
-                        if (iter.hasNext()) ID += ",";
-                        nodeIncomingString.append(ID);
-                    }
-                    if (nodeIncomingString.toString().isEmpty()) {
-                        nodeIncomingString = new StringBuilder("-1");
-                    }
-                    incomingString.append(nodeIncomingString);
-                    if (inIterator.hasNext()) incomingString.append(";");
-                }
-                waypointNode.setTextContent(incomingString.toString());
+                waypointNode.setTextContent(WaypointLinksCodec.format(networkNodesList, true));
             }
 
             if ("out".equals(waypointNode.getNodeName())) {
-                StringBuilder outgoingString = new StringBuilder();
-                for (Iterator<MapNode> outIterator = networkNodesList.iterator(); outIterator.hasNext();) {
-                    MapNode node = outIterator.next();
-                    StringBuilder nodeOutgoingString = new StringBuilder();
-                    for (Iterator<MapNode> outgoingIterator = node.outgoing.iterator(); outgoingIterator.hasNext();) {
-                        MapNode n = outgoingIterator.next();
-                        String ID = String.valueOf(n.id);
-                        if (outgoingIterator.hasNext()) ID += ",";
-                        nodeOutgoingString.append(ID);
-                    }
-                    if (nodeOutgoingString.toString().isEmpty()) {
-                        nodeOutgoingString = new StringBuilder("-1");
-                    }
-                    outgoingString.append(nodeOutgoingString);
-                    if (outIterator.hasNext()) outgoingString.append(";");
-                }
-                waypointNode.setTextContent(outgoingString.toString());
+                waypointNode.setTextContent(WaypointLinksCodec.format(networkNodesList, false));
             }
 
             if ("flags".equals(waypointNode.getNodeName())) {
