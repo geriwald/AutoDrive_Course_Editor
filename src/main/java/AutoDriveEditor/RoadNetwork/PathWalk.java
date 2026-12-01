@@ -120,7 +120,7 @@ public final class PathWalk {
         for (MapNode n : from) if (n != self && !into.contains(n)) into.add(n);
     }
 
-    private static boolean isSimple(MapNode node, List<MapNode> around) {
+    static boolean isSimple(MapNode node, List<MapNode> around) {
         if (around.size() != 2) return false;
         boolean in = false, out = false;
         for (MapNode n : around) {
