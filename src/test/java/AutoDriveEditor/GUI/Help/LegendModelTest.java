@@ -110,9 +110,9 @@ public class LegendModelTest {
     }
 
     @Test
-    public void connectionsFormThreeRowsOfMainAndSecondary() {
+    public void connectionsFormFourRowsOfMainAndSecondary() {
         List<LegendModel.ConnectionRow> rows = LegendModel.connectionRows(COLOURS);
-        assertEquals(3, rows.size());
+        assertEquals(4, rows.size());
         assertEquals("help_legend_row_one_way", rows.get(0).labelKey);
         assertEquals(ConnectionKind.REGULAR, rows.get(0).main.kind);
         assertEquals(ConnectionKind.SUBPRIO, rows.get(0).secondary.kind);
@@ -122,6 +122,21 @@ public class LegendModelTest {
         assertEquals("help_legend_row_reverse", rows.get(2).labelKey);
         assertEquals(ConnectionKind.REVERSE, rows.get(2).main.kind);
         assertEquals(ConnectionKind.SUBPRIO_REVERSE, rows.get(2).secondary.kind);
+        assertEquals("help_legend_row_reverse_plus_one_way", rows.get(3).labelKey);
+        assertEquals(ConnectionKind.REVERSE_PLUS_ONE_WAY, rows.get(3).main.kind);
+        assertEquals(ConnectionKind.SUBPRIO_REVERSE_PLUS_ONE_WAY, rows.get(3).secondary.kind);
+    }
+
+    @Test
+    public void reversePlusOneWayIsAOneWayWithAReverseLinkBack() {
+        ConnectionEntry main = LegendModel.connectionRows(COLOURS).get(3).main;
+        assertFalse(main.dual);
+        assertEquals(COLOURS.connectRegular, main.colour);
+        assertEquals(COLOURS.connectReverse, main.backColour);
+        ConnectionEntry secondary = LegendModel.connectionRows(COLOURS).get(3).secondary;
+        assertEquals(COLOURS.connectSubprio, secondary.colour);
+        assertEquals(COLOURS.connectReverseSubprio, secondary.backColour);
+        assertNull(LegendModel.connectionRows(COLOURS).get(0).main.backColour);
     }
 
     @Test

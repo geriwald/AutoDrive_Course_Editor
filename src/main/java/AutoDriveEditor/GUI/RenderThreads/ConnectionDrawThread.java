@@ -257,6 +257,12 @@ public class ConnectionDrawThread implements Runnable{
      */
     public static boolean drawConnection(Graphics2D g, Polygon p, int sx, int sy, int ex, int ey, boolean isDual,
                                          double scaledNodeSize, double arrowBase, boolean filledArrows) {
+        return drawConnection(g, p, sx, sy, ex, ey, isDual, scaledNodeSize, arrowBase, filledArrows, false);
+    }
+
+    /** As above; {@code paired} puts a centred arrow beside the middle, base to base with a link coming back. */
+    public static boolean drawConnection(Graphics2D g, Polygon p, int sx, int sy, int ex, int ey, boolean isDual,
+                                         double scaledNodeSize, double arrowBase, boolean filledArrows, boolean paired) {
         double maxDistance = Math.hypot(ex - sx, ey - sy);
         if (maxDistance < 1) return false;
 
@@ -269,7 +275,7 @@ public class ConnectionDrawThread implements Runnable{
             // tip just outside the drawn node edge, wings measured from the tip;
             // the centred style puts it in the middle and leaves dual links without one
             double[] arrow = bCentredArrows
-                    ? (isDual ? null : ArrowHead.centred(sx, sy, ex, ey, scaledNodeSize * 0.5, arrowBase * 0.7, false))
+                    ? (isDual ? null : ArrowHead.centred(sx, sy, ex, ey, scaledNodeSize * 0.5, arrowBase * 0.7, paired))
                     : ArrowHead.compute(sx, sy, ex, ey, scaledNodeSize * 0.5, arrowBase * 0.7, isDual);
             if (arrow != null) {
                 if (filledArrows) {

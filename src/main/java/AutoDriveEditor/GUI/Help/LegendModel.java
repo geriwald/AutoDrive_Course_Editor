@@ -13,7 +13,7 @@ public final class LegendModel {
 
     public enum NodeKind { REGULAR, SUBPRIO, JUNCTION, SELECTED, HOVERED, DESTINATION, PARKING, CONTROL }
 
-    public enum ConnectionKind { REGULAR, DUAL, REVERSE, SUBPRIO, SUBPRIO_DUAL, SUBPRIO_REVERSE, DUAL_TO_SUBPRIO }
+    public enum ConnectionKind { REGULAR, DUAL, REVERSE, SUBPRIO, SUBPRIO_DUAL, SUBPRIO_REVERSE, DUAL_TO_SUBPRIO, REVERSE_PLUS_ONE_WAY, SUBPRIO_REVERSE_PLUS_ONE_WAY }
 
     /** One node symbol: a filled node, an optional selection ring and an optional badge. */
     public static final class NodeEntry {
@@ -38,8 +38,15 @@ public final class LegendModel {
         public final boolean dual;
         public final Color fromNode;
         public final Color toNode;
+        // the colour of a reverse link drawn back from toNode to fromNode, null when there is none
+        public final Color backColour;
 
         ConnectionEntry(ConnectionKind kind, String labelKey, Color colour, boolean dual, Color fromNode, Color toNode) {
+            this(kind, labelKey, colour, dual, fromNode, toNode, null);
+        }
+
+        ConnectionEntry(ConnectionKind kind, String labelKey, Color colour, boolean dual, Color fromNode, Color toNode, Color backColour) {
+            this.backColour = backColour;
             this.kind = kind;
             this.labelKey = labelKey;
             this.colour = colour;
@@ -64,13 +71,16 @@ public final class LegendModel {
 
     private LegendModel() {}
 
-    /** @return One-way, Two-way and Reverse, each with its main and its secondary look */
+    /** @return One-way, Two-way, Reverse and Reverse + one-way, each with its main and its secondary look */
     public static List<ConnectionRow> connectionRows(LegendColours c) {
         List<ConnectionEntry> e = connectionEntries(c);
         List<ConnectionRow> rows = new ArrayList<>();
         rows.add(new ConnectionRow("help_legend_row_one_way", e.get(0), e.get(3)));
         rows.add(new ConnectionRow("help_legend_row_two_way", e.get(1), e.get(4)));
         rows.add(new ConnectionRow("help_legend_row_reverse", e.get(2), e.get(5)));
+        rows.add(new ConnectionRow("help_legend_row_reverse_plus_one_way",
+                new ConnectionEntry(ConnectionKind.REVERSE_PLUS_ONE_WAY, "help_legend_row_reverse_plus_one_way", c.connectRegular, false, c.nodeRegular, c.nodeRegular, c.connectReverse),
+                new ConnectionEntry(ConnectionKind.SUBPRIO_REVERSE_PLUS_ONE_WAY, "help_legend_row_reverse_plus_one_way", c.connectSubprio, false, c.nodeSubprio, c.nodeSubprio, c.connectReverseSubprio)));
         return rows;
     }
 
