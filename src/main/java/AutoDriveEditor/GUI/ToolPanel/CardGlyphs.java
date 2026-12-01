@@ -118,6 +118,31 @@ public final class CardGlyphs {
         for (float[] p : new float[][]{{4, 16}, {10.5f, 14.4f}, {15, 10}, {20.5f, 5.6f}, {28, 4}}) g.fill(new Ellipse2D.Float(p[0] - 2, p[1] - 2, 4, 4));
     };
 
+    /** Two opposite one-way lanes joining into one two-way line: Merge to two-way. */
+    public static final OptionCard.Glyph MERGE_LANES = (g, ink, onAccent) -> {
+        g.setColor(ink);
+        g.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        Path2D lanes = new Path2D.Float();
+        lanes.moveTo(3, 4);
+        lanes.curveTo(9, 4, 11, 10, 16, 10);
+        lanes.moveTo(3, 16);
+        lanes.curveTo(9, 16, 11, 10, 16, 10);
+        lanes.lineTo(26, 10);
+        g.draw(lanes);
+        Path2D head = new Path2D.Float();
+        head.moveTo(30, 10);
+        head.lineTo(25, 6.5f);
+        head.lineTo(25, 13.5f);
+        head.closePath();
+        g.fill(head);
+        Path2D tail = new Path2D.Float();
+        tail.moveTo(16, 10);
+        tail.lineTo(21, 6.5f);
+        tail.lineTo(21, 13.5f);
+        tail.closePath();
+        g.fill(tail);
+    };
+
     /**
      * A link type as the map draws it, in the map colours of the settings (read when painted):
      * the line, its direction triangles, and one faint contour around all of them together.

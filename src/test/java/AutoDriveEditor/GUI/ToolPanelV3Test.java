@@ -248,15 +248,24 @@ public class ToolPanelV3Test {
     }
 
     @Test
-    public void theSelectPagePathIsARowWithResampleInTheCardsColumn() {
+    public void theSelectPageSmartToolsAreActionCardsThatFit() {
         ToolPanel p = panelFor("MultiSelectButton");
         Runnable refresh = (Runnable) p.getOptionsPage().getClientProperty("refresh");
         MultiSelectManager.addToMultiSelectList(node(31, 0, 0));
         refresh.run();
-        OptionRow path = row(p, "toolpanel_path_label");
+        OptionRow path = row(p, "toolpanel_smart_tools_label");
         assertNotNull(path);
-        assertEquals("Path", path.getLabel().getText());
-        assertTrue(all(path, JButton.class).contains((JButton) p.getOptionsPage().getClientProperty("resampleButton")));
+        assertEquals("Smart tools", path.getLabel().getText());
+        List<OptionCard> cards = all(path, OptionCard.class);
+        assertTrue(cards.contains(p.getOptionsPage().getClientProperty("resampleButton")));
+        assertTrue(cards.contains(p.getOptionsPage().getClientProperty("mergeButton")));
+        p.setSize(DockablePanel.DOCK_WIDTH, 2000);
+        layoutAll(p);
+        for (OptionCard c : cards) {
+            FontMetrics fm = c.getFontMetrics(c.labelFont());
+            for (String line : c.getText().split("\n"))
+                assertTrue("\"" + line + "\" fits: " + fm.stringWidth(line) + " in " + c.getWidth(), fm.stringWidth(line) <= c.getWidth() - 6);
+        }
         assertTrue("no heading rule", all(p.getOptionsPage(), JSeparator.class).isEmpty());
         assertTrue(shown(path, p));
     }

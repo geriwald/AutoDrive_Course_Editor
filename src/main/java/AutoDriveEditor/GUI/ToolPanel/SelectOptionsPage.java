@@ -18,17 +18,16 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
  * The Select tool's page: the selection shape cards (key UseRectangularSelection), the number of
- * selected nodes, and the Path section: Resample when the selection holds a path to resample, and
- * Merge into two-way beside it when the selection holds two opposite one-way lanes (disabled
- * otherwise, its tooltip saying why), then, while a preview is shown, the summary, the slowest
- * corner, Cancel and Apply.
+ * selected nodes, the Speed row, and the Smart tools row: one action card per tool, Resample and
+ * Merge to two-way, greyed out with the reason in its tooltip when the selection does not suit it;
+ * then, while a preview is shown, the summary, the slowest corner, Cancel and Apply.
  */
 public class SelectOptionsPage extends JPanel {
 
     private final JLabel count = new JLabel();
     private final SpeedRow speedRow = new SpeedRow();
     private final JPanel pathSection = new JPanel(new MigLayout("wrap 1, insets 0, gap 0 6, hidemode 3", "[grow, fill]"));
-    private final JButton resample, merge;
+    private final ActionCard resample, merge;
     private JButton apply;
     private final OptionRow pathRow;
     private final JPanel pendingSection = new JPanel(new MigLayout("wrap 1, insets 0, gap 0 4, hidemode 3", "[grow, fill]"));
@@ -53,22 +52,17 @@ public class SelectOptionsPage extends JPanel {
 
         refresh.setRepeats(false);
         pathSection.setOpaque(false);
-        resample = new ToolToolTip.Button(ResamplePreview.buttonText(1), null);
-        ToolToolTip.install(resample, getLocaleString("toolpanel_name_Resample"), getLocaleString("help_action_Resample_what"),
-                shortcutOf(ShortcutManager.ShortcutID.RESAMPLE_PATH_SHORTCUT), null);
-        resample.addActionListener(e -> ResamplePreview.start());
-        // a row like the others: "Path" in the label column, Resample in the cards' column
-        JPanel resampleCell = new JPanel(new MigLayout("insets 0, gap 0", "[]push", "[center]"));
+        // one action card per smart tool, as the option cards; the count and any refusal go in its tooltip
+        resample = new ActionCard(getLocaleString("toolpanel_card_resample"), CardGlyphs.RESAMPLE, ResamplePreview::start);
+        merge = new ActionCard(getLocaleString("toolpanel_card_merge_lanes"), CardGlyphs.MERGE_LANES, ResamplePreview::startMerge);
+        JPanel resampleCell = new JPanel(new GridLayout(1, 2, 4, 0));
         resampleCell.setOpaque(false);
         resampleCell.add(resample);
-        merge = new ToolToolTip.Button(ResamplePreview.mergeButtonText(), null);
-        ToolToolTip.install(merge, getLocaleString("toolpanel_name_MergeLanes"), getLocaleString("help_action_MergeLanes_what"),
-                shortcutOf(ShortcutManager.ShortcutID.MERGE_LANES_SHORTCUT), null);
-        merge.addActionListener(e -> ResamplePreview.startMerge());
-        merge.setRequestFocusEnabled(false);
-        merge.setFont(ToolPanel.textFont());
-        resampleCell.add(merge, "gapleft 6");
-        pathRow = new OptionRow("toolpanel_path_label", () -> -1, resampleCell);
+        resampleCell.add(merge);
+        int lines = Math.max(resample.textLines(), merge.textLines());
+        resample.setRowLines(lines);
+        merge.setRowLines(lines);
+        pathRow = new OptionRow("toolpanel_smart_tools_label", () -> -1, resampleCell);
         pathSection.add(pathRow);
 
         pendingSection.setOpaque(false);
@@ -79,8 +73,6 @@ public class SelectOptionsPage extends JPanel {
         pendingSection.add(slowest, "wmin 0");
         ApplyCancel applyCancel = new ApplyCancel(null, "help_action_ResampleCancel_what", ResamplePreview::cancel,
                 "help_action_ResampleApply_what", ResamplePreview::apply);
-        resample.setRequestFocusEnabled(false);
-        resample.setFont(ToolPanel.textFont());
         JButton cancel = applyCancel.cancel;
         apply = applyCancel.apply;
         JPanel actions = applyCancel.row;
@@ -140,10 +132,9 @@ public class SelectOptionsPage extends JPanel {
         ToolToolTip.install(merge, getLocaleString("toolpanel_name_MergeLanes"),
                 canMerge || lanes == null ? getLocaleString("help_action_MergeLanes_what") : ResamplePreview.refusalText(lanes),
                 shortcutOf(ShortcutManager.ShortcutID.MERGE_LANES_SHORTCUT), null);
-        resample.setText(ResamplePreview.buttonText(Math.max(1, paths)));
         resample.setEnabled(paths > 0);
-        // disabled, the tooltip says what the selection lacks
-        ToolToolTip.install(resample, getLocaleString("toolpanel_name_Resample"),
+        // the tooltip names the count ("Resample (2 paths)"); disabled, it says what the selection lacks
+        ToolToolTip.install(resample, ResamplePreview.buttonText(Math.max(1, paths)),
                 getLocaleString(paths > 0 ? "help_action_Resample_what" : "toolpanel_resample_none_tip"),
                 shortcutOf(ShortcutManager.ShortcutID.RESAMPLE_PATH_SHORTCUT), null);
         pathSection.setVisible(!MultiSelectManager.multiSelectList.isEmpty());
