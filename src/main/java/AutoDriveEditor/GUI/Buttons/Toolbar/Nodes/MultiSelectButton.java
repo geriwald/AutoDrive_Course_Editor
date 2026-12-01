@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
+import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.GUI.Help.GestureRow;
 import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
@@ -88,7 +89,5 @@ public class MultiSelectButton extends BaseButton {
     }
 
     @Override
-    public String buildToolTip() {
-        return getLocaleString("toolbar_nodes_select_name_tooltip");
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.SELECT_SHORTCUT; }
 }

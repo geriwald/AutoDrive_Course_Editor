@@ -116,12 +116,5 @@ public class LineAlignButton extends AlignBaseButton {
     }
 
     @Override
-    public String buildToolTip() {
-        Shortcut s = ShortcutManager.getUserShortcutByID(ALIGN_NODES_ON_LINE_SHORTCUT);
-        if (s != null) {
-            return getLocaleString("toolbar_align_line_tooltip") + "\n\n( Shortcut: " + s.getShortcutString() + " )";
-        } else {
-            return getLocaleString("toolbar_align_line_tooltip");
-        }
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.ALIGN_NODES_ON_LINE_SHORTCUT; }
 }

@@ -153,16 +153,6 @@ public class MapInfoButton extends OptionsBaseButton{
         }
     }
 
-    @Override
-    public String buildToolTip() {
-        String mapImageText = mapImageLabel.getTooltipText();
-        String heightmapImageText = heightmapImageLabel.getTooltipText();
-        String mapScaleText = mapScaleLabel.getText();
-        if (RoadMap.isMapLoaded()) {
-            return String.format("<html>%s<br>%s<br>%s</html>", mapImageText, heightmapImageText, mapScaleText);
-        }
-        return String.format("<html>%s<br>%s</html>", mapImageText, heightmapImageText);
-    }
 }
 
 

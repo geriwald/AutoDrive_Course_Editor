@@ -84,11 +84,4 @@ public class NodeSnapButton extends OptionsBaseButton {
     @Override
     public void setModelState(boolean on) { bNodeSnapEnabled = on; }
 
-    @Override
-    public String buildToolTip() {
-        String current = bNodeSnapEnabled ? getLocaleString("actionbar_tooltip_common_on") : getLocaleString("actionbar_tooltip_common_off");
-        String next = bNodeSnapEnabled ? getLocaleString("actionbar_tooltip_common_off").toLowerCase() : getLocaleString("actionbar_tooltip_common_on").toLowerCase();
-        String statusLine = getLocaleString("actionbar_options_node_snap_status_tooltip").replace("{current}", current).replace("{next}", next);
-        return String.format("<html>%s<hr>%s</html>", statusLine, getLocaleString("actionbar_options_node_snap_help_tooltip"));
-    }
 }

@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.ToolPanel;
 
+import AutoDriveEditor.GUI.Buttons.ToolToolTip;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.GUI.Help.LegendColours;
 import AutoDriveEditor.GUI.Help.LegendModel;
@@ -93,18 +94,24 @@ public class LinkOptionsPage extends JPanel {
         pendingSection.setOpaque(false);
         pendingSection.add(pendingLabel, "span, wrap");
         // the same word and icon as the Flip tool
-        JButton reverse = new JButton(getLocaleString("toolpanel_pending_reverse"),
+        JButton reverse = new ToolToolTip.Button(getLocaleString("toolpanel_pending_reverse"),
                 AutoDriveEditor.Managers.IconManager.getSVGIcon(AutoDriveEditor.Managers.IconManager.BUTTON_FLIP_CONNECTION_ICON, 16, 16));
         reverse.setFocusable(false);
+        // one description per action, the same as the Help's where it has one
+        ToolToolTip.install(reverse, getLocaleString("toolpanel_name_PendingFlip"), getLocaleString("help_action_PendingFlip_what"), "", null);
         reverse.addActionListener(e -> LinkButton.reversePending());
         pendingSection.add(reverse, "span, split 1, wrap");
         putClientProperty("reverseButton", reverse);
         pendingSection.add(slowest, "span, wrap");
-        JButton cancel = new JButton(getLocaleString("toolpanel_pending_cancel"));
+        JButton cancel = new ToolToolTip.Button(getLocaleString("toolpanel_pending_cancel"), null);
         cancel.setFocusable(false);
+        ToolToolTip.install(cancel, getLocaleString("toolpanel_name_PendingCancel"), getLocaleString("help_action_PendingCancel_what"),
+                shortcutOf(AutoDriveEditor.Managers.ShortcutManager.ShortcutID.CANCEL_SHORTCUT), null);
         cancel.addActionListener(e -> LinkButton.cancelPending());
-        JButton apply = new JButton(getLocaleString("toolpanel_pending_apply"));
+        JButton apply = new ToolToolTip.Button(getLocaleString("toolpanel_pending_apply"), null);
         apply.setFocusable(false);
+        ToolToolTip.install(apply, getLocaleString("toolpanel_name_PendingApply"), getLocaleString("controls_link_enter"),
+                shortcutOf(AutoDriveEditor.Managers.ShortcutManager.ShortcutID.APPLY_CURVE_SHORTCUT), null);
         apply.addActionListener(e -> LinkButton.applyPending());
         pendingSection.add(cancel, "skip 1");
         pendingSection.add(apply);
@@ -161,5 +168,10 @@ public class LinkOptionsPage extends JPanel {
         pendingSection.setVisible(n > 0);
         revalidate();
         repaint();
+    }
+
+    private static String shortcutOf(AutoDriveEditor.Managers.ShortcutManager.ShortcutID id) {
+        AutoDriveEditor.Classes.KeyBinds.Shortcut s = AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID(id);
+        return s == null ? "" : s.getShortcutString();
     }
 }

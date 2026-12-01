@@ -40,12 +40,10 @@ public class ToolbarSelectionTest {
     }
 
     @Test
-    public void tooltipExplainsTheGestures() {
-        String tooltip = selectButton.buildToolTip();
+    public void tooltipIsTheHelpDescription() {
+        String tooltip = selectButton.rawToolTip();
         assertFalse(tooltip, tooltip.contains("{"));
-        assertTrue(tooltip, tooltip.contains("click a node"));
-        assertTrue(tooltip, tooltip.contains("drag an area"));
-        assertTrue("the shape is chosen in the Tool panel", tooltip.contains("Tool panel"));
+        assertTrue(tooltip, tooltip.contains(selectButton.toolTipDescription()));
     }
 
     @Test

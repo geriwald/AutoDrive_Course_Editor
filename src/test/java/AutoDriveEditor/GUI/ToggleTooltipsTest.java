@@ -8,7 +8,10 @@ import java.util.regex.Pattern;
 
 import static org.junit.Assert.*;
 
-/** Every on/off toggle shows a tooltip and a state that match its model, whatever changed it. */
+/**
+ * Every on/off toggle shows a state that matches its model, whatever changed it. Its tooltip is its
+ * one description (ToolTooltipsTest), so the state shows on the button, not in the tooltip.
+ */
 public class ToggleTooltipsTest {
 
     private static final Pattern ON = Pattern.compile(":\\s*On\\b");
@@ -20,11 +23,7 @@ public class ToggleTooltipsTest {
     }
 
     private static void assertShows(BaseButton b, boolean on) {
-        String tip = b.getToolTip();
         assertEquals(b.getButtonID() + " button state", on, b.getButton().isSelected());
-        assertTrue(b.getButtonID() + " tooltip should say " + (on ? "On" : "Off") + ": " + tip, (on ? ON : OFF).matcher(tip).find());
-        assertFalse(b.getButtonID() + " tooltip says both: " + tip, (on ? OFF : ON).matcher(tip).find());
-        assertTrue(b.getButtonID() + " tooltip should offer the other state: " + tip, tip.contains("turn " + (on ? "off" : "on")));
     }
 
     @Test

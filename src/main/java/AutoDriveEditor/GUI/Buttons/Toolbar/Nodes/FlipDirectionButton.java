@@ -276,14 +276,7 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
     }
 
     @Override
-    public String buildToolTip() {
-        Shortcut s = ShortcutManager.getUserShortcutByID(FLIP_CONNECTION_SHORTCUT);
-        if (s != null) {
-            return getLocaleString("toolbar_nodes_flip_tooltip") + "\n\n( Shortcut: " + s.getShortcutString() + " )";
-        } else {
-            return getLocaleString("toolbar_nodes_flip_tooltip");
-        }
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.FLIP_CONNECTION_SHORTCUT; }
 
     //
     // TODO: Make the undo/redo process swap the hidden state of the connection.

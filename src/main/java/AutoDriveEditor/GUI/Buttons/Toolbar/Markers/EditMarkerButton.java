@@ -199,14 +199,7 @@ public class EditMarkerButton extends MarkerBaseButton {
     }
 
     @Override
-    public String buildToolTip() {
-        Shortcut s = ShortcutManager.getUserShortcutByID(EDIT_MARKER_SHORTCUT);
-        if (s != null) {
-            return getLocaleString("toolbar_markers_edit_tooltip") + "\n\n( Shortcut: " + s.getShortcutString() + " )";
-        } else {
-            return getLocaleString("toolbar_markers_edit_tooltip");
-        }
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.EDIT_MARKER_SHORTCUT; }
 
     public static class MarkerEditChanger implements ChangeManager.Changeable {
         private final Boolean isStale;

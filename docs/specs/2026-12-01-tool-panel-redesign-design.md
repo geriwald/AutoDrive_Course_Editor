@@ -639,6 +639,11 @@ gestures.
   "empty" and "selected". Delete (its area deletes at once), Flip and Cut (their areas pick
   links), Node (its area gives a type), Edit location and the marker tools (a click on one node)
   do not build a selection.
+  Tooltips (amended 2026-12-01, Géraud): every toolbar, action-bar and Tool panel button has one
+  description, shown by its tooltip and, where it appears, by the Help. A tool's is its Help
+  "what" sentence; an action's is `help_action_<ID>_what`. The tooltip (`GUI/Buttons/ToolToolTip`)
+  is the short name in bold, that description, and "Shortcut:" with the SVG key caps; no
+  settings-dependent words, no On/Off state (the button shows it).
 - `help_tool_*` keys of removed tools (`SwapNodePriorityButton`, `CycleConnectionTypeButton`,
   `BezierCurveButton`, the three connection buttons, `MoveNodeButton`) are deleted; new keys
   `help_tool_NodeButton_*` and `help_tool_LinkButton_*` are added. `HelpLocaleKeysTest` guards it.

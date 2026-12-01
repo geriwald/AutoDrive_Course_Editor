@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
+import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
@@ -121,11 +122,7 @@ public final class CutLinkButton extends ConnectionSelectBaseButton {
     }
 
     @Override
-    public String buildToolTip() {
-        Shortcut s = getUserShortcutByID(CUT_LINK_SHORTCUT);
-        String tooltip = getLocaleString("toolbar_nodes_cut_link_tooltip");
-        return s != null ? tooltip + "\n\n( Shortcut: " + s.getShortcutString() + " )" : tooltip;
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.CUT_LINK_SHORTCUT; }
 
     public static class CutLinkChanger implements ChangeManager.Changeable {
         @Override

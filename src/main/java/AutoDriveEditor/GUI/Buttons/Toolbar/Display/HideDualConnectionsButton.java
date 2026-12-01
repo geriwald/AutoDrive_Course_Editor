@@ -62,9 +62,4 @@ public class HideDualConnectionsButton extends ConnectionSelectBaseButton {
 //        }
 //    }
 
-    @Override
-    public String buildToolTip() {
-        String current = getLocaleString("toolbar_nodes_connection_type_dual");
-        return getLocaleString("toolbar_display_tooltip").replace("{current}", current);
-    }
 }

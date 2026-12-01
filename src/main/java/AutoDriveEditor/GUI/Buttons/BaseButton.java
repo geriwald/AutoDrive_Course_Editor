@@ -270,8 +270,54 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
      * (2) Can be called at any time.
     **/
     public void updateTooltip() {
-        setTooltip(buildToolTip());
+        String description = toolTipDescription();
+        if (description == null) {
+            button.putClientProperty(ToolToolTip.FACTORY, null);
+            setTooltip(buildToolTip());
+            return;
+        }
+        // one source: the name, the description the Help shows, the shortcut; nothing else
+        String name = toolTipName(), shortcut = toolTipShortcutText(), alt = toolTipAltKey();
+        setTooltip(name + "\n" + description + (shortcut.isEmpty() ? "" : "\n\n( Shortcut: " + shortcut + (alt != null ? " / " + alt : "") + " )"));
+        button.putClientProperty(ToolToolTip.FACTORY, (java.util.function.Supplier<javax.swing.JToolTip>) () -> new ToolToolTip(name, description, shortcut, alt));
     }
+
+    /**
+     * The button's one description, shown by its tooltip and by the Help: a tool's Help "what"
+     * sentence, or the action's {@code help_action_<ID>_what}; null for a button without one.
+     */
+    public String toolTipDescription() {
+        AutoDriveEditor.GUI.Help.ToolGuides.Guide guide = AutoDriveEditor.GUI.Help.ToolGuides.forButton(getButtonID());
+        if (guide != null) return getLocaleString(guide.whatKey);
+        return getLocaleStringOrEnglish("help_action_" + getButtonID() + "_what");
+    }
+
+    /** The button's short name: {@code toolpanel_name_<ID>}, else its toolbar label. */
+    public String toolTipName() {
+        String own = getLocaleStringOrEnglish("toolpanel_name_" + getButtonID());
+        if (own != null) return own;
+        String bar = getLocaleStringOrEnglish("actionbar_label_" + getButtonID());
+        return bar != null ? bar : getToolbarLabel();
+    }
+
+    /** The shortcut the tooltip shows, null for none. */
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return null; }
+
+    /** Another key that does the same as the shortcut, e.g. Backspace for Delete; null for none. */
+    protected String toolTipAltKey() { return null; }
+
+    private String toolTipShortcutText() {
+        ShortcutManager.ShortcutID id = toolTipShortcut();
+        Shortcut s = id == null ? null : ShortcutManager.getUserShortcutByID(id);
+        return s == null ? "" : s.getShortcutString();
+    }
+
+    /** The tooltip of a button without a description of its own; buttons with one never use it. */
+    @Override
+    public String buildToolTip() { return toolTipName(); }
+
+    /** The tooltip as plain text, before styling. */
+    public String rawToolTip() { return rawTooltip; }
 
     /** setToolTip() - Manually set the tooltip, can be called anytime
      * @param tooltip - The tooltip text to set

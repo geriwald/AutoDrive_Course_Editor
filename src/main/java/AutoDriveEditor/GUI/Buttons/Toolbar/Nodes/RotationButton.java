@@ -211,14 +211,7 @@ public final class RotationButton extends BaseButton {
     }
 
     @Override
-    public String buildToolTip() {
-        Shortcut s = ShortcutManager.getUserShortcutByID(ROTATE_NODES_SHORTCUT);
-        if (s != null) {
-            return getLocaleString("toolbar_nodes_rotate_tooltip") + "\n\n( Shortcut: " + s.getShortcutString() + " )";
-        } else {
-            return getLocaleString("toolbar_nodes_rotate_tooltip");
-        }
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.ROTATE_NODES_SHORTCUT; }
 
     public static class RotateNodeChanger implements ChangeManager.Changeable {
 

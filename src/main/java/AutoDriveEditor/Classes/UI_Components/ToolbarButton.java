@@ -64,4 +64,10 @@ public class ToolbarButton extends JToggleButton {
         Icon iconToPaint = isSelected() ? this.rotatedDropdownIcon : this.dropdownIcon;
         iconToPaint.paintIcon(this, g, getWidth() - this.borderInsets.left - iconToPaint.getIconWidth() - (this.borderInsets.right / 2), this.borderInsets.top);
     }
+
+    @Override
+    public JToolTip createToolTip() {
+        JToolTip tip = AutoDriveEditor.GUI.Buttons.ToolToolTip.createFor(this);
+        return tip != null ? tip : super.createToolTip();
+    }
 }

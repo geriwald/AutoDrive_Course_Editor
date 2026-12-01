@@ -122,4 +122,10 @@ public class JToggleStateButton extends JToggleButton {
     public String getCurrentStateTooltip() {
         return (stateList.isEmpty()) ? "" : stateList.get().getTooltip();
     }
+
+    @Override
+    public JToolTip createToolTip() {
+        JToolTip tip = AutoDriveEditor.GUI.Buttons.ToolToolTip.createFor(this);
+        return tip != null ? tip : super.createToolTip();
+    }
 }

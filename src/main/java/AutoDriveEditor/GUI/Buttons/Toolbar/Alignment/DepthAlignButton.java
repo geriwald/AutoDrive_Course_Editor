@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Alignment;
 
+import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.GUI.Help.GestureRow;
 import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
@@ -56,7 +57,5 @@ public class DepthAlignButton extends AlignBaseButton {
     }
 
     @Override
-    public String buildToolTip() {
-        return getLocaleString("toolbar_align_depth_tooltip");
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return null; }
 }

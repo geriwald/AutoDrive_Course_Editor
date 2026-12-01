@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.ActionBar.ConfigPanel;
 
+import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.OptionsBaseButton;
@@ -81,7 +82,5 @@ public class SelectHiddenButton extends OptionsBaseButton {
     public void setModelState(boolean on) { bSelectHidden = on; }
 
     @Override
-    public String buildToolTip() {
-        return String.format("<html>%s</html>", onOffLine("actionbar_options_display_hidden_tooltip", bSelectHidden));
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.TOGGLE_SELECT_HIDDEN_SHORTCUT; }
 }

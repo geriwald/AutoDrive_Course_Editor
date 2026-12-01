@@ -46,8 +46,4 @@ public class ConfigButton extends OptionsBaseButton {
     }
 
 
-    @Override
-    public String buildToolTip() {
-        return getLocaleString("actionbar_options_config_open_tooltip");
-    }
 }

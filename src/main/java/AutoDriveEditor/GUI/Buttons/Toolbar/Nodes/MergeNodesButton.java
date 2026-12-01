@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
+import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
@@ -106,9 +107,5 @@ public final class MergeNodesButton extends BaseButton implements MultiSelectMan
     }
 
     @Override
-    public String buildToolTip() {
-        Shortcut s = getUserShortcutByID(MERGE_NODES_SHORTCUT);
-        String text = getLocaleString("toolbar_nodes_merge_tooltip");
-        return s != null ? text + "\n\n( Shortcut: " + s.getShortcutString() + " )" : text;
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.MERGE_NODES_SHORTCUT; }
 }

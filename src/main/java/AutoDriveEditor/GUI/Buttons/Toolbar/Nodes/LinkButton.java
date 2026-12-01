@@ -176,7 +176,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
     }
 
     // L (straight) and B (curve) turn the tool on in their shape; the key of the current shape cycles the link types
-    private void shapeKey(AutoDriveEditor.Managers.ShortcutManager.ShortcutID id, ToolSettings.Shape shape) {
+    private void shapeKey(ShortcutManager.ShortcutID id, ToolSettings.Shape shape) {
         Shortcut key = getUserShortcutByID(id);
         if (key == null) return;
         Action action = new AbstractAction() {
@@ -527,9 +527,5 @@ public class LinkButton extends ConnectionSelectBaseButton {
     public JComponent createToolOptions() { return new LinkOptionsPage(); }
 
     @Override
-    public String buildToolTip() {
-        String tooltip = getLocaleString("toolbar_link_tooltip").replace("{type}", typeName());
-        Shortcut s = ShortcutManager.getUserShortcutByID(NEW_LINEAR_LINE_SHORTCUT);
-        return s != null ? tooltip + "\n\n( Shortcut: " + s.getShortcutString() + " )" : tooltip;
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.NEW_LINEAR_LINE_SHORTCUT; }
 }

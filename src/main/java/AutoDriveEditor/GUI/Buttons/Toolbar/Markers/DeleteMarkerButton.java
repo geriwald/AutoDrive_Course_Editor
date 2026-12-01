@@ -83,14 +83,7 @@ public class DeleteMarkerButton extends MarkerBaseButton {
     }
 
     @Override
-    public String buildToolTip() {
-        Shortcut s = ShortcutManager.getUserShortcutByID(DELETE_MARKER_SHORTCUT);
-        if (s != null) {
-            return getLocaleString("toolbar_markers_delete_tooltip") + "\n\n( Shortcut: " + s.getShortcutString() + " )";
-        } else {
-            return getLocaleString("toolbar_markers_delete_tooltip");
-        }
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.DELETE_MARKER_SHORTCUT; }
 
     public static class MarkerRemoveChanger implements ChangeManager.Changeable {
         private final MapNode markerNode;

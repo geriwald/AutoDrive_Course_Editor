@@ -36,7 +36,6 @@ public class SnapDropdownMirrorTest {
                 boolean on = mirror.isSelected();
                 assertEquals(snap[0], on, b.modelState());
                 assertEquals(snap[0], on, b.getButton().isSelected());
-                assertTrue(snap[0] + ": " + b.getToolTip(), b.getToolTip().contains("turn " + (on ? "off" : "on")));
             }
         }
     }

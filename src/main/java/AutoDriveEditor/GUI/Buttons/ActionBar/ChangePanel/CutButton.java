@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.ActionBar.ChangePanel;
 
+import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.Classes.SnapShot;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
@@ -42,7 +43,5 @@ public class CutButton extends BaseButton {
         }
     }
     @Override
-    public String buildToolTip() {
-        return getLocaleString("actionbar_copypaste_tooltip").replace("{current}", getLocaleString("actionbar_copypaste_cut"));
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.CUT_SHORTCUT; }
 }

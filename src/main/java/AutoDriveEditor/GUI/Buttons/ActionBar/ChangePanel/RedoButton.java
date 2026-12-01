@@ -38,8 +38,4 @@ public class RedoButton extends BaseButton {
         changeManager.redo();
     }
 
-    @Override
-    public String buildToolTip() {
-        return getLocaleString("actionbar_change_panel_tooltip").replace("{current}", getLocaleString("actionbar_change_panel_redo"));
-    }
 }

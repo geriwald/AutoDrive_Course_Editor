@@ -81,8 +81,4 @@ public class HideNodeButton extends BaseButton {
         }
     }
 
-    @Override
-    public String buildToolTip() {
-        return getLocaleString("toolbar_display_nodes_tooltip");
-    }
 }

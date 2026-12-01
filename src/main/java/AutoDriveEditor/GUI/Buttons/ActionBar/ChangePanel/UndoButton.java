@@ -38,8 +38,4 @@ public class UndoButton extends BaseButton {
         changeManager.undo();
     }
 
-    @Override
-    public String buildToolTip() {
-        return getLocaleString("actionbar_change_panel_tooltip").replace("{current}", getLocaleString("actionbar_change_panel_undo"));
-    }
 }

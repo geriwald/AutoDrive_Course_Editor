@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Alignment;
 
+import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.Classes.UI_Components.LabelNumberFilter;
@@ -88,7 +89,5 @@ public class EditLocationButton extends BaseButton {
     }
 
     @Override
-    public String buildToolTip() {
-        return getLocaleString("toolbar_align_edit_tooltip");
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return null; }
 }

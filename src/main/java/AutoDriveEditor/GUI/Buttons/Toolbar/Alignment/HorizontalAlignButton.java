@@ -72,12 +72,5 @@ public class HorizontalAlignButton extends AlignBaseButton {
     }
 
     @Override
-    public String buildToolTip() {
-        Shortcut s = ShortcutManager.getUserShortcutByID(ALIGN_NODES_HORIZONTALLY_SHORTCUT);
-        if (s != null) {
-            return getLocaleString("toolbar_align_horizontal_tooltip") + "\n\n( Shortcut: " + s.getShortcutString() + " )";
-        } else {
-            return getLocaleString("toolbar_align_horizontal_tooltip");
-        }
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.ALIGN_NODES_HORIZONTALLY_SHORTCUT; }
 }

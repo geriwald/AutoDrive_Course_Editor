@@ -506,7 +506,7 @@ public class IconManager {
     }
 
     public static JToggleButton createAnimToggleButton(ScaleAnimIcon animIcon, JPanel panel, String toolTipText, String altText, boolean isSelected, boolean enabled, ActionListener actionListener) {
-        return (JToggleButton) createButton(new JToggleButton(), animIcon, panel, toolTipText, altText, isSelected, enabled, actionListener);
+        return (JToggleButton) createButton(new AutoDriveEditor.GUI.Buttons.ToolToolTip.Toggle(), animIcon, panel, toolTipText, altText, isSelected, enabled, actionListener);
     }
 
     public static JToggleStateButton createAnimToggleStateButton(ScaleAnimIcon animIcon, JPanel panel, String toolTipText, String altText, boolean isSelected, boolean enabled, ActionListener actionListener) {
@@ -514,7 +514,7 @@ public class IconManager {
     }
 
     public static JButton createAnimButton(ScaleAnimIcon animIcon, JPanel panel, String toolTipText, String altText, boolean isSelected, boolean enabled, ActionListener actionListener) {
-        return (JButton) createButton(new JButton(), animIcon, panel, toolTipText, altText, isSelected, enabled, actionListener);
+        return (JButton) createButton(new AutoDriveEditor.GUI.Buttons.ToolToolTip.Button(), animIcon, panel, toolTipText, altText, isSelected, enabled, actionListener);
     }
 
     public static AbstractButton createButton(AbstractButton button, Icon icon, JPanel panel, String toolTipText, String altText, boolean isSelected, boolean enabled, ActionListener actionListener) {

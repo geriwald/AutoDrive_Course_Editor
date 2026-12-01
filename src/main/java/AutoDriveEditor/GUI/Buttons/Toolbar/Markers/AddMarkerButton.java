@@ -185,14 +185,7 @@ public class AddMarkerButton extends MarkerBaseButton {
     }
 
     @Override
-    public String buildToolTip() {
-        Shortcut s = ShortcutManager.getUserShortcutByID(ADD_MARKER_SHORTCUT);
-        if (s != null) {
-            return getLocaleString("toolbar_markers_add_tooltip") + "\n\n( Shortcut: " + s.getShortcutString() + " )";
-        } else {
-            return getLocaleString("toolbar_markers_add_tooltip");
-        }
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.ADD_MARKER_SHORTCUT; }
 
     public static class MarkerAddChanger implements ChangeManager.Changeable {
         private final MapNode markerNode;

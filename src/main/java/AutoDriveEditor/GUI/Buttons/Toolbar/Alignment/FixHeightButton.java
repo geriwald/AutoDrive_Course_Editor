@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Alignment;
 
+import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
@@ -95,9 +96,5 @@ public class FixHeightButton extends BaseButton {
     }
 
     @Override
-    public String buildToolTip() {
-        Shortcut s = getUserShortcutByID(FIX_HEIGHT_SHORTCUT);
-        String tooltip = getLocaleString("toolbar_align_fix_height_tooltip");
-        return s != null ? tooltip + "\n\n( Shortcut: " + s.getShortcutString() + " )" : tooltip;
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.FIX_HEIGHT_SHORTCUT; }
 }

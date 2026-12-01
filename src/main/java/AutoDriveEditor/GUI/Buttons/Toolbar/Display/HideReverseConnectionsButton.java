@@ -66,9 +66,4 @@ public class HideReverseConnectionsButton extends ConnectionSelectBaseButton {
 //        }
 //    }
 
-    @Override
-    public String buildToolTip() {
-        String current = getLocaleString("toolbar_nodes_connection_type_reverse");
-        return getLocaleString("toolbar_display_tooltip").replace("{current}", current);
-    }
 }

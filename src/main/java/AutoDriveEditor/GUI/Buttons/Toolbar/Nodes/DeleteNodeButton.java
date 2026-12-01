@@ -141,14 +141,7 @@ public class DeleteNodeButton extends BaseButton {
     }
 
     @Override
-    public String buildToolTip() {
-        Shortcut s = ShortcutManager.getUserShortcutByID(DELETE_SHORTCUT);
-        if (s != null) {
-            return getLocaleString("toolbar_nodes_remove_tooltip") + "\n\n( Shortcut: " + s.getShortcutString() + " / Backspace )";
-        } else {
-            return getLocaleString("toolbar_nodes_remove_tooltip");
-        }
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.DELETE_SHORTCUT; }
 
     public static class DeleteNodeChanger implements ChangeManager.Changeable {
 

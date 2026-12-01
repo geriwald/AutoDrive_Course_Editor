@@ -62,9 +62,4 @@ public class HideRegularConnectionsButton extends ConnectionSelectBaseButton {
         }
     }
 
-    @Override
-    public String buildToolTip() {
-        String current = getLocaleString("toolbar_nodes_connection_type_oneway");
-        return getLocaleString("toolbar_display_tooltip").replace("{current}", current);
-    }
 }

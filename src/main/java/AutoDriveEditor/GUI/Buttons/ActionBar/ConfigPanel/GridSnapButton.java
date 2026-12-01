@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.ActionBar.ConfigPanel;
 
+import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.Classes.UI_Components.DropdownToggleButton;
@@ -143,15 +144,5 @@ public class GridSnapButton extends OptionsBaseButton {
     public void setModelState(boolean on) { bGridSnapEnabled = on; }
 
     @Override
-    public String buildToolTip() {
-        String snapCurrent = bGridSnapEnabled ? getLocaleString("actionbar_tooltip_common_on") : getLocaleString("actionbar_tooltip_common_off");
-        String snapNext = bGridSnapEnabled ? getLocaleString("actionbar_tooltip_common_off").toLowerCase() : getLocaleString("actionbar_tooltip_common_on").toLowerCase();
-        String modeCurrent = bGridSnapSubs ? getLocaleString("snapping_tooltip_status_snap_sub") : getLocaleString("snapping_tooltip_status_snap_grid");
-        String nodeNext = bGridSnapSubs ? getLocaleString("snapping_tooltip_status_snap_grid") : getLocaleString("snapping_tooltip_status_snap_sub");
-
-        String statusLine = getLocaleString("actionbar_options_grid_snap_status_tooltip").replace("{current}", snapCurrent).replace("{next}", snapNext);
-        String changeLine = getLocaleString("actionbar_options_sub_snap_status_tooltip").replace("{current}", modeCurrent).replace("{next}", nodeNext);
-
-        return String.format("<html>%s<hr>%s</html>", statusLine, changeLine);
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.TOGGLE_GRID_SNAPPING_SHORTCUT; }
 }

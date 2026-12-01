@@ -191,11 +191,7 @@ public class NodeButton extends AddNodeBaseButton {
     public JComponent createToolOptions() { return new NodeTypeChooser("toolpanel_node_type_label"); }
 
     @Override
-    public String buildToolTip() {
-        String tooltip = getLocaleString("toolbar_nodes_node_tooltip").replace("{type}", typeName());
-        Shortcut s = ShortcutManager.getUserShortcutByID(NEW_NODE_SHORTCUT);
-        return s != null ? tooltip + "\n\n( Shortcut: " + s.getShortcutString() + " )" : tooltip;
-    }
+    protected ShortcutManager.ShortcutID toolTipShortcut() { return ShortcutManager.ShortcutID.NEW_NODE_SHORTCUT; }
 
     /** Removes a node from its path (A-N-B becomes A-B); undo puts the node and both links back. */
     public static class RemoveFromPathChanger implements ChangeManager.Changeable {

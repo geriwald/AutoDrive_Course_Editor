@@ -128,4 +128,10 @@ public class DropdownToggleButton extends JToggleButton {
             super.setPressed(b);
         }
     }
+
+    @Override
+    public JToolTip createToolTip() {
+        JToolTip tip = AutoDriveEditor.GUI.Buttons.ToolToolTip.createFor(this);
+        return tip != null ? tip : super.createToolTip();
+    }
 }
