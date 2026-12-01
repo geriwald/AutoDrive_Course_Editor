@@ -141,6 +141,8 @@ public class RoutesXML {
         // links still pending in the Link tool are written before the file
         if (!isAutoSave && !isBackup) {
             AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton.applyPending();
+            // a valid pending manoeuvre too; an invalid one stays pending
+            AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ManoeuvreButton.applyPending();
             AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview.apply();
         }
         if (isAutoSave) {

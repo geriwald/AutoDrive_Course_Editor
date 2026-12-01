@@ -2,6 +2,7 @@ package AutoDriveEditor.Managers;
 
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ManoeuvreButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview;
 
 import javax.swing.*;
@@ -22,7 +23,7 @@ public final class EditorKeyActions {
     public static void install(JComponent panel) {
         register(panel, SELECT_SHORTCUT, () -> { if (buttonManager != null) buttonManager.selectDefaultTool(); });
         register(panel, CANCEL_SHORTCUT, NodeDragMover::escape);
-        register(panel, APPLY_CURVE_SHORTCUT, () -> { if (!ResamplePreview.applyKey()) LinkButton.applyKey(); });
+        register(panel, APPLY_CURVE_SHORTCUT, () -> { if (!ResamplePreview.applyKey() && !ManoeuvreButton.applyKey()) LinkButton.applyKey(); });
         register(panel, RESAMPLE_PATH_SHORTCUT, EditorKeyActions::resample);
         register(panel, MERGE_LANES_SHORTCUT, EditorKeyActions::mergeLanes);
         register(panel, SPEED_VIEW_SHORTCUT, EditorKeyActions::toggleSpeedView);
