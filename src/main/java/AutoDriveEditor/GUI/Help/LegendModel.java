@@ -40,13 +40,16 @@ public final class LegendModel {
         public final Color toNode;
         // the colour of a reverse link drawn back from toNode to fromNode, null when there is none
         public final Color backColour;
+        // the line colour: the link's own colour, or the Reverse + one-way colour for that pair
+        public final Color lineColour;
 
         ConnectionEntry(ConnectionKind kind, String labelKey, Color colour, boolean dual, Color fromNode, Color toNode) {
-            this(kind, labelKey, colour, dual, fromNode, toNode, null);
+            this(kind, labelKey, colour, dual, fromNode, toNode, null, colour);
         }
 
-        ConnectionEntry(ConnectionKind kind, String labelKey, Color colour, boolean dual, Color fromNode, Color toNode, Color backColour) {
+        ConnectionEntry(ConnectionKind kind, String labelKey, Color colour, boolean dual, Color fromNode, Color toNode, Color backColour, Color lineColour) {
             this.backColour = backColour;
+            this.lineColour = lineColour;
             this.kind = kind;
             this.labelKey = labelKey;
             this.colour = colour;
@@ -79,8 +82,8 @@ public final class LegendModel {
         rows.add(new ConnectionRow("help_legend_row_two_way", e.get(1), e.get(4)));
         rows.add(new ConnectionRow("help_legend_row_reverse", e.get(2), e.get(5)));
         rows.add(new ConnectionRow("help_legend_row_reverse_plus_one_way",
-                new ConnectionEntry(ConnectionKind.REVERSE_PLUS_ONE_WAY, "help_legend_row_reverse_plus_one_way", c.connectRegular, false, c.nodeRegular, c.nodeRegular, c.connectReverse),
-                new ConnectionEntry(ConnectionKind.SUBPRIO_REVERSE_PLUS_ONE_WAY, "help_legend_row_reverse_plus_one_way", c.connectSubprio, false, c.nodeSubprio, c.nodeSubprio, c.connectReverseSubprio)));
+                new ConnectionEntry(ConnectionKind.REVERSE_PLUS_ONE_WAY, "help_legend_row_reverse_plus_one_way", c.connectRegular, false, c.nodeRegular, c.nodeRegular, c.connectReverse, c.connectReverseOneWay),
+                new ConnectionEntry(ConnectionKind.SUBPRIO_REVERSE_PLUS_ONE_WAY, "help_legend_row_reverse_plus_one_way", c.connectSubprio, false, c.nodeSubprio, c.nodeSubprio, c.connectReverseSubprio, c.connectReverseOneWay)));
         return rows;
     }
 

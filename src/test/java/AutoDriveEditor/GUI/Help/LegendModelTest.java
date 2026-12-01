@@ -14,11 +14,11 @@ import static org.junit.Assert.*;
 
 public class LegendModelTest {
 
-    // ten distinct colours, so a swapped colour cannot go unnoticed
+    // eleven distinct colours, so a swapped colour cannot go unnoticed
     private static final LegendColours COLOURS = new LegendColours(
             new Color(1, 0, 0), new Color(2, 0, 0), new Color(3, 0, 0), new Color(4, 0, 0),
             new Color(5, 0, 0), new Color(6, 0, 0), new Color(7, 0, 0), new Color(8, 0, 0),
-            new Color(9, 0, 0), new Color(10, 0, 0));
+            new Color(9, 0, 0), new Color(10, 0, 0), new Color(11, 0, 0));
 
     private static NodeEntry node(NodeKind kind) {
         for (NodeEntry e : LegendModel.nodeEntries(COLOURS)) if (e.kind == kind) return e;
@@ -137,6 +137,17 @@ public class LegendModelTest {
         assertEquals(COLOURS.connectSubprio, secondary.colour);
         assertEquals(COLOURS.connectReverseSubprio, secondary.backColour);
         assertNull(LegendModel.connectionRows(COLOURS).get(0).main.backColour);
+    }
+
+    @Test
+    public void reversePlusOneWayIsOneLineInItsOwnColour() {
+        List<LegendModel.ConnectionRow> rows = LegendModel.connectionRows(COLOURS);
+        assertEquals(COLOURS.connectReverseOneWay, rows.get(3).main.lineColour);
+        assertEquals(COLOURS.connectReverseOneWay, rows.get(3).secondary.lineColour);
+        for (int i = 0; i < 3; i++) {
+            assertEquals(rows.get(i).main.colour, rows.get(i).main.lineColour);
+            assertEquals(rows.get(i).secondary.colour, rows.get(i).secondary.lineColour);
+        }
     }
 
     @Test

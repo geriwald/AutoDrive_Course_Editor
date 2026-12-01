@@ -20,11 +20,12 @@ public final class LegendColours {
     public final Color connectDualSubprio;
     public final Color connectReverse;
     public final Color connectReverseSubprio;
+    public final Color connectReverseOneWay;
     public final Color nodeJunction; // null when junction nodes are not shown
 
     public LegendColours(Color nodeRegular, Color nodeSubprio, Color nodeSelected, Color nodeControl,
                          Color connectRegular, Color connectSubprio, Color connectDual, Color connectDualSubprio,
-                         Color connectReverse, Color connectReverseSubprio) {
+                         Color connectReverse, Color connectReverseSubprio, Color connectReverseOneWay) {
         this.nodeRegular = nodeRegular;
         this.nodeSubprio = nodeSubprio;
         this.nodeSelected = nodeSelected;
@@ -35,6 +36,7 @@ public final class LegendColours {
         this.connectDualSubprio = connectDualSubprio;
         this.connectReverse = connectReverse;
         this.connectReverseSubprio = connectReverseSubprio;
+        this.connectReverseOneWay = connectReverseOneWay;
         this.nodeJunction = null;
     }
 
@@ -49,6 +51,7 @@ public final class LegendColours {
         this.connectDualSubprio = c.connectDualSubprio;
         this.connectReverse = c.connectReverse;
         this.connectReverseSubprio = c.connectReverseSubprio;
+        this.connectReverseOneWay = c.connectReverseOneWay;
         this.nodeJunction = nodeJunction;
     }
 
@@ -61,7 +64,7 @@ public final class LegendColours {
     public static LegendColours fromEditorSettings() {
         return new LegendColours(colourNodeRegular, colourNodeSubprio, colourNodeSelected, colourNodeControl,
                 colourConnectRegular, colourConnectSubprio, colourConnectDual, colourConnectDualSubprio,
-                colourConnectReverse, colourConnectReverseSubprio).withJunction(bShowJunctionNodes ? colourNodeJunction : null);
+                colourConnectReverse, colourConnectReverseSubprio, colourConnectReverseOneWay).withJunction(bShowJunctionNodes ? colourNodeJunction : null);
     }
 
     @Override
@@ -74,12 +77,12 @@ public final class LegendColours {
                 && Objects.equals(connectRegular, c.connectRegular) && Objects.equals(connectSubprio, c.connectSubprio)
                 && Objects.equals(connectDual, c.connectDual) && Objects.equals(connectDualSubprio, c.connectDualSubprio)
                 && Objects.equals(connectReverse, c.connectReverse) && Objects.equals(connectReverseSubprio, c.connectReverseSubprio)
-                && Objects.equals(nodeJunction, c.nodeJunction);
+                && Objects.equals(connectReverseOneWay, c.connectReverseOneWay) && Objects.equals(nodeJunction, c.nodeJunction);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(nodeRegular, nodeSubprio, nodeSelected, nodeControl, connectRegular, connectSubprio,
-                connectDual, connectDualSubprio, connectReverse, connectReverseSubprio, nodeJunction);
+                connectDual, connectDualSubprio, connectReverse, connectReverseSubprio, connectReverseOneWay, nodeJunction);
     }
 }

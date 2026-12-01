@@ -154,13 +154,13 @@ public final class LegendSymbols {
                 g2.setColor(entry.colour);
                 Polygon p = new Polygon();
                 // the map draws connections first, then the nodes on top
-                boolean paired = entry.backColour != null;
-                ConnectionDrawThread.drawConnection(g2, p, ax, cy, bx, cy, entry.dual, NODE, NODE * 2, bFilledArrows, paired);
-                if (entry.dual) ConnectionDrawThread.drawConnection(g2, p, bx, cy, ax, cy, true, NODE, NODE * 2, bFilledArrows);
-                if (paired) {
-                    // a reverse link back, its centred arrow base to base with the forward one, as on the map
-                    g2.setColor(entry.backColour);
-                    ConnectionDrawThread.drawConnection(g2, p, bx, cy, ax, cy, false, NODE, NODE * 2, bFilledArrows, true);
+                if (entry.backColour != null) {
+                    // Reverse + one-way: one line in its own colour, the two arrows base to base, as on the map
+                    ConnectionDrawThread.drawReverseOneWayPair(g2, p, ax, cy, bx, cy, NODE, NODE * 2, bFilledArrows, true,
+                            entry.lineColour, entry.colour, entry.backColour);
+                } else {
+                    ConnectionDrawThread.drawConnection(g2, p, ax, cy, bx, cy, entry.dual, NODE, NODE * 2, bFilledArrows);
+                    if (entry.dual) ConnectionDrawThread.drawConnection(g2, p, bx, cy, ax, cy, true, NODE, NODE * 2, bFilledArrows);
                 }
                 drawNode(g2, entry.fromNode, ax, cy);
                 drawNode(g2, entry.toNode, bx, cy);
