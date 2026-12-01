@@ -47,7 +47,6 @@ public class LinkOptionsPage extends JPanel {
         add(curveSection);
         putClientProperty("curveSection", curveSection);
 
-        add(new SpacingSlider());
 
         pendingSection.setOpaque(false);
         JPanel head = new JPanel(new MigLayout("insets 0, gap 6 0", "[][grow, fill]", "[center]"));

@@ -539,8 +539,6 @@ public class LinearLine extends RenderManager.Drawable implements MouseMotionLis
             }
             // dispose of the graphics context
             g2d.dispose();
-            // shown only for a moment after Ctrl + wheel changed the spacing
-            AutoDriveEditor.GUI.SpacingOverlay.drawIfShown(g, NodeSpacing.format(linearLineNodeDistance), currentMouseX, currentMouseY);
         }
     }
 

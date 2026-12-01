@@ -6,7 +6,6 @@ import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.GUI.Buttons.ToolToolTip;
 import AutoDriveEditor.GUI.Help.GuidePanel;
 import AutoDriveEditor.GUI.ToolPanel.CardGlyphs;
-import AutoDriveEditor.GUI.ToolPanel.SpacingSlider;
 import AutoDriveEditor.GUI.View.DockablePanel;
 import AutoDriveEditor.GUI.ToolPanel.OptionCard;
 import AutoDriveEditor.GUI.ToolPanel.OptionRow;
@@ -275,9 +274,6 @@ public class OptionCardsTest {
         assertEquals("pending header", body, ((JLabel) page.getClientProperty("pendingLabel")).getFont().getSize2D(), 0.01f);
         for (String key : new String[]{"reverseButton", "cancelButton", "applyButton"})
             assertEquals(key, body, ((JComponent) page.getClientProperty(key)).getFont().getSize2D(), 0.01f);
-        SpacingSlider slider = all(page, SpacingSlider.class).get(0);
-        assertEquals("slider value", body, slider.getValueLabel().getFont().getSize2D(), 0.01f);
-        for (JLabel l : all(slider, JLabel.class)) if (l.getText() != null && !l.getText().isEmpty()) assertTrue("slider labels " + l.getText(), l.getFont().getSize2D() <= body + 0.01f);
         assertTrue("state line", p.getStateLine().getFont().getSize2D() <= body + 0.01f);
         assertTrue("commands title", p.getCommandsTitle().getFont().getSize2D() <= body + 0.01f);
         assertTrue("card labels", row(p, "toolpanel_link_type_label").getCards().get(0).labelFont().getSize2D() < body);

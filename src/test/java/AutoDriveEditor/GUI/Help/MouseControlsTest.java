@@ -39,13 +39,13 @@ public class MouseControlsTest {
     }
 
     @Test
-    public void rightClickCancelsThenReturnsToSelectAndTheWheelZoomsOrSpaces() {
+    public void rightClickCancelsThenReturnsToSelectAndTheWheelZooms() {
         for (boolean middle : new boolean[]{false, true}) {
             List<GestureRow> rows = MouseControls.rows(middle);
             assertEquals("help_mouse_right_click", meaningOf(rows, RIGHT_CLICK));
             assertTrue(EN.getString("help_mouse_right_click").contains("Select tool"));
             assertEquals("help_mouse_wheel_zoom", meaningOf(rows, WHEEL));
-            assertEquals("help_mouse_ctrl_wheel_spacing", meaningOf(rows, WHEEL, "Ctrl"));
+            assertNull("Ctrl + wheel no longer sets the node spacing", meaningOf(rows, WHEEL, "Ctrl"));
         }
     }
 

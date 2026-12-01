@@ -1,11 +1,15 @@
 package AutoDriveEditor.GUI.Config.Tabs;
 
 import AutoDriveEditor.Classes.UI_Components.SliderTicks;
+import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
+import AutoDriveEditor.XMLConfig.ToolSettings;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
+import java.awt.*;
 import java.awt.event.ItemEvent;
+import java.util.Hashtable;
 
 
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
@@ -20,7 +24,7 @@ public class ConnectionsTab extends JPanel {
 
     public ConnectionsTab() {
 
-        setLayout(new MigLayout("center, insets 10 30 0 30", "[]", "[]10[]20[]10[]10[]"));
+        setLayout(new MigLayout("center, insets 10 30 0 30", "[]", "[]10[]20[]10[]20[]10[]10[]"));
 
         // Autosave Label
 
@@ -49,6 +53,12 @@ public class ConnectionsTab extends JPanel {
 
 
         add(connectPanel, "center, grow, wrap");
+
+        // Max node spacing: the most a link of a new path may span; curves get closer nodes where they bend
+
+        JLabel spacingTitle = new JLabel(getLocaleString("toolpanel_spacing_label"));
+        add(spacingTitle, "center, span, wrap, gapbottom 10");
+        add(spacingPanel(), "center, grow, wrap");
 
         // Hidden Connections Transparency slider
 
@@ -92,5 +102,33 @@ public class ConnectionsTab extends JPanel {
 
         add(transparencyPanel, "center, grow");
 
+    }
+
+    // 1 to 12 m, half metres up to 5 m then whole metres, shared with the pending paths through ToolSettings
+    private static JPanel spacingPanel() {
+        JPanel panel = new JPanel(new MigLayout());
+        panel.putClientProperty("FlatLaf.style", "border: 0,0,0,0,@disabledForeground,1,16; background: darken($Panel.background,5%)");
+        JLabel label = new JLabel(getLocaleString("toolpanel_spacing_label"), JLabel.TRAILING);
+        JSlider slider = new JSlider(SwingConstants.HORIZONTAL, 0, NodeSpacing.SLIDER_MAX_INDEX, NodeSpacing.toSliderIndex(ToolSettings.getSpacing()));
+        JLabel value = new JLabel(NodeSpacing.format(ToolSettings.getSpacing()));
+        value.setFont(value.getFont().deriveFont(Font.BOLD));
+        slider.setOpaque(false);
+        slider.setSnapToTicks(true);
+        Hashtable<Integer, JComponent> labels = new Hashtable<>();
+        for (double metres : new double[]{NodeSpacing.MIN, NodeSpacing.FINE_LIMIT, NodeSpacing.MAX}) {
+            JLabel tick = new JLabel((int) metres + " m");
+            tick.putClientProperty("FlatLaf.styleClass", "small");
+            labels.put(NodeSpacing.toSliderIndex(metres), tick);
+        }
+        SliderTicks.apply(slider, 1, 0, labels);
+        slider.addChangeListener(e -> {
+            // live: the pending paths respace and the map repaints through the ToolSettings listeners
+            ToolSettings.setSpacing(NodeSpacing.fromSliderIndex(slider.getValue()));
+            value.setText(NodeSpacing.format(ToolSettings.getSpacing()));
+        });
+        panel.add(label, "center, span, wrap");
+        panel.add(slider, "center, w 260!");
+        panel.add(value, "wmin 52");
+        return panel;
     }
 }

@@ -35,7 +35,8 @@ public class SettingsMovedToToolPanelTest {
         assertFalse(labels.toString(), labels.contains("Create End Node"));
         assertFalse(labels.toString(), labels.contains("Linear Line Spacing"));
         assertTrue(labels.toString(), labels.contains("Display Solid Arrows"));
-        assertEquals("only the transparency slider is left", 1, all(tab, JSlider.class, new ArrayList<>()).size());
+        assertTrue("Max node spacing is back here: " + labels, labels.contains("Max node spacing"));
+        assertEquals("the spacing and the transparency sliders", 2, all(tab, JSlider.class, new ArrayList<>()).size());
     }
 
     @Test

@@ -95,7 +95,7 @@ public class ToolControlsTest {
         assertNull("no area while a link is drawn", row(drawing, LEFT_DRAG));
         assertNotNull(row(pending, null, "Enter"));
         assertNotNull(row(pending, null, "Esc"));
-        assertNotNull(row(pending, WHEEL, "Ctrl"));
+        assertNull("no spacing gesture any more", row(pending, WHEEL, "Ctrl"));
         assertNull("a right click keeps pending links", row(pending, RIGHT_CLICK));
         assertEquals(LinkButton.STATE_IDLE, LinkButton.controlState(false, false));
         assertEquals(LinkButton.STATE_DRAWING, LinkButton.controlState(true, false));

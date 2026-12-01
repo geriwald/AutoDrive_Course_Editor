@@ -3,7 +3,6 @@ package AutoDriveEditor.Listeners;
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.GUI.MapPanel;
-import AutoDriveEditor.GUI.SpacingOverlay;
 import AutoDriveEditor.Managers.MultiSelectManager;
 
 import java.awt.event.MouseEvent;
@@ -216,7 +215,6 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
 
     @Override
     public void mouseWheelMoved(MouseWheelEvent e) {
-        if (adjustNodeSpacing(e)) return;
         int num = Math.min(Math.max(e.getWheelRotation(), -1), 1);
         if (!e.isShiftDown() && pdaImage != null)  getMapPanel().setNewZoomLevel(num, e.getX(), e.getY());
         widgetManager.mouseWheelMoved(e);
@@ -224,27 +222,6 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         curveManager.mouseWheelMoved(e);
     }
 
-
-    /**
-     * Ctrl + wheel while a line or curve is being drawn changes the node spacing instead of zooming.
-     * Curves use the same spacing as lines and re-spread their nodes at once.
-     * Returns true when the event was consumed.
-     */
-    private boolean adjustNodeSpacing(MouseWheelEvent e) {
-        // while drawing to the end node the wheel zooms; once links are pending it sets their spacing
-        NodeSpacing.Target target = NodeSpacing.decide(e.isControlDown(),
-                LinkButton.hasPendingPaths(), curveManager.isCurvePreviewCreated());
-        int rotation = e.getWheelRotation();
-        if (target == NodeSpacing.Target.NONE || rotation == 0) return false;
-        if (target == NodeSpacing.Target.CURVE && curveManager.getCurrentCurve() == null) return false;
-        // through ToolSettings, so the Tool panel's spacing slider follows
-        ToolSettings.setSpacing(NodeSpacing.adjust(ToolSettings.getSpacing(), rotation));
-        if (target == NodeSpacing.Target.CURVE) curveManager.updateAllCurves();
-        // the spacing label shows for a moment after the change, for lines and curves alike
-        SpacingOverlay.flash();
-        getMapPanel().repaint();
-        return true;
-    }
 
     private void storeCurrentMousePos(int x, int y) {
         currentMouseX = x;

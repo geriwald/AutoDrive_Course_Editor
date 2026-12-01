@@ -37,7 +37,6 @@ public final class MouseControls {
         if (middlePans) rows.add(new GestureRow(MIDDLE_DRAG, "help_mouse_pan"));
         rows.add(new GestureRow(RIGHT_CLICK, "help_mouse_right_click"));
         rows.add(new GestureRow(WHEEL, "help_mouse_wheel_zoom"));
-        rows.add(new GestureRow(WHEEL, "help_mouse_ctrl_wheel_spacing", "Ctrl"));
         return rows;
     }
 
