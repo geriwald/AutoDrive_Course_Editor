@@ -179,7 +179,7 @@ public class EditMarkerButton extends MarkerBaseButton {
                     getLocaleString("dialog_marker_group_change"), comboBox};
         }
 
-        option = JOptionPane.showConfirmDialog(AutoDriveEditor.editor, inputFields, getLocaleString("dialog_marker_edit_title") + " ( Node ID " + nodeMarkerToEdit.id + " )", JOptionPane.OK_CANCEL_OPTION, JOptionPane.INFORMATION_MESSAGE, getMarkerIcon());
+        option = MarkerNameDialog.show(AutoDriveEditor.editor, inputFields, getLocaleString("dialog_marker_edit_title") + " ( Node ID " + nodeMarkerToEdit.id + " )", getMarkerIcon(), destName);
 
         if (option == JOptionPane.OK_OPTION) {
 

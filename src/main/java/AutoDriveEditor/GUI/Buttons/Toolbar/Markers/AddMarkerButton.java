@@ -143,7 +143,7 @@ public class AddMarkerButton extends MarkerBaseButton {
         Object[] inputFields = {getLocaleString("dialog_marker_select_name"), destName,
                 getLocaleString("dialog_marker_add_select_group"), comboBox};
 
-        int option = JOptionPane.showConfirmDialog(AutoDriveEditor.editor, inputFields, getLocaleString("dialog_marker_add_title") + " ( Node ID " + selectedNode.id +" )", JOptionPane.OK_CANCEL_OPTION, JOptionPane.INFORMATION_MESSAGE, getMarkerIcon());
+        int option = MarkerNameDialog.show(AutoDriveEditor.editor, inputFields, getLocaleString("dialog_marker_add_title") + " ( Node ID " + selectedNode.id +" )", getMarkerIcon(), destName);
 
         if (option == JOptionPane.OK_OPTION) {
 
