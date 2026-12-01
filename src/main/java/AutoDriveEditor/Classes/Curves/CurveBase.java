@@ -355,24 +355,19 @@ abstract class CurveBase implements CurveInterface {
 
     /**
      * Sets the number of control points used by the curve.<br>
-     * Will also trigger a preview updateWidget.
+     * Will also trigger a preview updateWidget. The curve knows no widget: a curve of the curve
+     * tool has its widget anchor moved by {@link CurveManager#setNumControlPoints(int)}, a
+     * pending curve of the Link tool has none.
      * @param numControlPoints Integer of the number of control points.
      * @see CurveManager
      * @see CurvePanel
      */
     @Override
     public void setNumCurrentControlPoints(int numControlPoints) {
-        if (numControlPoints < numCurrentControlPoints) {
-            MapNode controlNode = curveManager.getCurrentCurveWidget().getCurrentAnchor();
-            if (controlNode != null && controlNode == controlPointsMap.get(numControlPoints)) {
-                controlNode.setSelected(false);
-                curveManager.getCurrentCurveWidget().setCurrentAnchor(controlPointsMap.get(numControlPoints-1));
-            }
-        } else if (numControlPoints > numCurrentControlPoints) {
-            if (curveManager.getCurrentCurveWidget() != null && curveManager.getCurrentCurveWidget().getCurrentAnchor() != null) {
-                //curveManager.getCurrentCurveWidget().getCurrentAnchor().setSelected(false);
-                curveManager.getCurrentCurveWidget().setCurrentAnchor(controlPointsMap.get(numControlPoints-1));
-            }
+        // a handle that is no longer shown cannot stay selected
+        for (int i = numControlPoints; i < numCurrentControlPoints; i++) {
+            MapNode hidden = controlPointsMap.get(i);
+            if (hidden != null) hidden.setSelected(false);
         }
         this.numCurrentControlPoints = numControlPoints;
         updateCurve();

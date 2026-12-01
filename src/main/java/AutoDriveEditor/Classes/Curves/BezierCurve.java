@@ -278,7 +278,6 @@ public class BezierCurve extends CurveBase {
         changeManager.addChangeable( new CurveChanger(new SnapShot(networkNodes)));
         committing = false;
         resumeAutoSaving();
-        curveManager.getCurrentCurveWidget().setCurrentAnchor(null);
 
         if (bDebugLogCurveInfo) LOG.info("## {}.commitCurve() ## Created {} nodes", instanceName, getCurvePreviewNodesList().size());
     }
@@ -331,7 +330,6 @@ public class BezierCurve extends CurveBase {
             nodeBVirtual.setLocation(tempPoint.getX(), tempPoint.getY());
         }
         updateCurve();
-        widgetManager.updateAllWidgets();
     }
 
     /**

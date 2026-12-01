@@ -264,6 +264,7 @@ public class CurveManager extends RenderManager.Drawable {
      */
     public void commitActiveCurve() {
         currentCurve.getCurve().commitCurve();
+        currentCurve.getWidget().setCurrentAnchor(null);
         removeActiveCurve(currentCurve);
         CurveInfo nextCurve = getNextActiveCurve();
         if (nextCurve != null) {
@@ -557,12 +558,27 @@ public class CurveManager extends RenderManager.Drawable {
      * @param value The number of control points to set.
      * @see CurvePanel
      */
-    public void setNumControlPoints(int value) { currentCurve.getCurve().setNumCurrentControlPoints(value); }
+    public void setNumControlPoints(int value) {
+        CurveInterface curve = currentCurve.getCurve();
+        WidgetInterface widget = currentCurve.getWidget();
+        int before = curve.getNumCurrentControlPoints();
+        MapNode anchor = widget.getCurrentAnchor();
+        curve.setNumCurrentControlPoints(value);
+        // the widget follows the last handle: when one is added, or when its handle was removed
+        ArrayList<MapNode> shown = curve.getActiveControlPoints();
+        if (anchor == null || shown.isEmpty()) return;
+        if (value > before || !shown.contains(anchor)) widget.setCurrentAnchor(shown.get(shown.size() - 1));
+    }
 
     /**
      * Swaps the direction of the current curve
      */
-    public void swapCurveDirection() { if (currentCurve != null ) currentCurve.getCurve().swapCurveDirection(); }
+    public void swapCurveDirection() {
+        if (currentCurve == null) return;
+        currentCurve.getCurve().swapCurveDirection();
+        // a widget anchored on a handle follows it to its new place
+        widgetManager.updateAllWidgets();
+    }
 
     //
     // Mouse event handlers

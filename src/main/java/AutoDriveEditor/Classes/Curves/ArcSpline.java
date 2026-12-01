@@ -501,7 +501,6 @@ public class ArcSpline extends CurveBase implements ArcSplineInterface {
         connectNodes(networkNodes);
         changeManager.addChangeable(new CurveChanger(new SnapShot(networkNodes)));
         resumeAutoSaving();
-        curveManager.getCurrentCurveWidget().setCurrentAnchor(null);
 
         if (bDebugLogCurveInfo)
             LOG.info("## {}.commitCurve() ## Created {} nodes", instanceName, getCurvePreviewNodesList().size());
