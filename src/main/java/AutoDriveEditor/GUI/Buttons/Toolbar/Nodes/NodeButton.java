@@ -79,7 +79,7 @@ public class NodeButton extends AddNodeBaseButton {
     public Boolean useMultiSelection() { return true; }
 
     @Override
-    public Boolean previewNodeSelectionChange() { return false; }
+    public Boolean previewNodeSelectionChange() { return true; }
 
     @Override
     public Boolean addSelectedToMultiSelectList() { return false; }
