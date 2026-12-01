@@ -80,6 +80,43 @@ public class CurveTurnsTest {
         assertEquals(90, twoWay[0], 1e-9);
     }
 
+    // a gentle one-way bend from S (0,0) to E (40,0), bulging north
+    private static List<Point2D> gentleBend() {
+        return Arrays.asList(p(0, 0), p(10, 3), p(20, 4), p(30, 3), p(40, 0));
+    }
+
+    @Test
+    public void aGentleBendBetweenTwoNodesOfAStraightTwoWayRoadIsNotAUTurn() {
+        // the two-way road runs along X through S and E: each end has two two-way neighbours
+        List<Point2D> sNeighbours = Arrays.asList(p(-10, 0), p(10, 0));
+        List<Point2D> eNeighbours = Arrays.asList(p(30, 0), p(50, 0));
+        double[] turns = CurveTurns.turns(gentleBend(), sNeighbours, sNeighbours, eNeighbours, eNeighbours, false);
+        int slowest = CurveTurns.slowestIndex(turns);
+        assertTrue("slowest turn " + (slowest < 0 ? 0 : turns[slowest]), slowest < 0 || turns[slowest] < 50);
+    }
+
+    @Test
+    public void aTwoWayRoadEndingAtTheCurveEndIsNotAUTurn() {
+        // the road ends at E: arriving along it, the only way on is the curve back, which AutoDrive
+        // never takes as a turn there (the same node it came from); the real network has no way on
+        List<Point2D> sNeighbours = Arrays.asList(p(-10, 0), p(10, 0));
+        List<Point2D> eNeighbours = Collections.singletonList(p(50, 0));
+        double[] turns = CurveTurns.turns(gentleBend(), sNeighbours, sNeighbours, eNeighbours, eNeighbours, false);
+        int slowest = CurveTurns.slowestIndex(turns);
+        assertTrue("slowest turn " + (slowest < 0 ? 0 : turns[slowest]), slowest < 0 || turns[slowest] < 50);
+    }
+
+    @Test
+    public void aRealHairpinAtTheCurveEndIsStillFlagged() {
+        // the curve arrives at E heading east; the road's only way on goes back west, beside the curve
+        List<Point2D> curve = Arrays.asList(p(0, 0), p(10, 0), p(20, 0));
+        List<Point2D> eNeighbours = Collections.singletonList(p(10, 2));
+        double[] turns = CurveTurns.turns(curve, NONE, NONE, eNeighbours, eNeighbours, false);
+        int slowest = CurveTurns.slowestIndex(turns);
+        assertEquals(2, slowest);
+        assertTrue(turns[2] > 160);
+    }
+
     @Test
     public void theSlowestNodeIsTheSharpestTurn() {
         double[] turns = {0, 8, 38, 12, 0};

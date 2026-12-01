@@ -33,10 +33,10 @@ public final class CurveTurns {
             links.add(new int[]{i, i + 1});
             if (twoWay) links.add(new int[]{i + 1, i});
         }
-        neighbours(points, links, startIns, 0, true);
-        neighbours(points, links, startOuts, 0, false);
-        neighbours(points, links, endIns, m - 1, true);
-        neighbours(points, links, endOuts, m - 1, false);
+        neighbours(points, links, m, startIns, 0, true);
+        neighbours(points, links, m, startOuts, 0, false);
+        neighbours(points, links, m, endIns, m - 1, true);
+        neighbours(points, links, m, endOuts, m - 1, false);
 
         int n = points.size();
         double[] x = new double[n], z = new double[n];
@@ -57,12 +57,33 @@ public final class CurveTurns {
         return turns;
     }
 
-    private static void neighbours(List<Point2D> points, List<int[]> links, List<? extends Point2D> others, int node, boolean into) {
+    // A two-way neighbour comes in both as an arrival and as a way on: it must be one node, or going
+    // straight back to it would count as a 180 degree way on (a road ending at the curve end).
+    // The same goes for a neighbour that is the curve's other end node, or a neighbour of both ends.
+    private static void neighbours(List<Point2D> points, List<int[]> links, int curveSize, List<? extends Point2D> others, int node, boolean into) {
         for (Point2D p : others) {
-            int k = points.size();
-            points.add(p);
-            links.add(into ? new int[]{k, node} : new int[]{node, k});
+            int k = junctionIndex(points, curveSize, p);
+            if (k < 0) {
+                k = points.size();
+                points.add(p);
+            }
+            if (k == node) continue;
+            int[] link = into ? new int[]{k, node} : new int[]{node, k};
+            if (!hasLink(links, link)) links.add(link);
         }
+    }
+
+    // only the curve's end nodes and the neighbours are junction nodes: inner curve nodes are new
+    private static int junctionIndex(List<Point2D> points, int curveSize, Point2D p) {
+        if (points.get(0).equals(p)) return 0;
+        if (points.get(curveSize - 1).equals(p)) return curveSize - 1;
+        for (int i = curveSize; i < points.size(); i++) if (points.get(i).equals(p)) return i;
+        return -1;
+    }
+
+    private static boolean hasLink(List<int[]> links, int[] link) {
+        for (int[] l : links) if (l[0] == link[0] && l[1] == link[1]) return true;
+        return false;
     }
 
     /** @return AutoDrive's corner speed at each node, infinite where it does not slow down */
