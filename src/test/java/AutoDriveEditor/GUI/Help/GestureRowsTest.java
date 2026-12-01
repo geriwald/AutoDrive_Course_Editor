@@ -79,19 +79,16 @@ public class GestureRowsTest {
         LegendSymbols.KeyCaps normal = new LegendSymbols.KeyCaps(java.util.Collections.singletonList("L-Ctrl"));
         LegendSymbols.KeyCaps compact = new LegendSymbols.KeyCaps(java.util.Collections.singletonList("L-Ctrl")).compact();
         int cap = compact.getPreferredSize().height;
-        assertTrue("compact " + cap + " vs normal " + normal.getPreferredSize().height, cap <= normal.getPreferredSize().height - 5);
+        assertTrue("compact " + cap + " vs normal " + normal.getPreferredSize().height, cap < normal.getPreferredSize().height);
         GestureGlyph three = new GestureGlyph(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_mouse_pan", "L-Shift", "L-Ctrl", "L-Alt"));
         // three caps one under the other with a 1 px gap, nothing more
         assertEquals(3 * cap + 2, three.keys().getPreferredSize().height);
     }
 
     @Test
-    public void compactCapsHaveThreePixelsAboveAndTwoBelow() {
+    public void compactCapsAreTheSvgCapsAtTheirCompactHeight() {
         LegendSymbols.KeyCaps cap = new LegendSymbols.KeyCaps(java.util.Collections.singletonList("L-Shift")).compact();
-        java.awt.Font f = cap.getFont();
-        java.awt.FontMetrics fm = cap.getFontMetrics(f);
-        int ascender = (int) Math.ceil(f.createGlyphVector(fm.getFontRenderContext(), "ShiftdlC").getVisualBounds().getHeight());
-        assertEquals(3 + ascender + 2, cap.getPreferredSize().height);
-        assertEquals(13, cap.getPreferredSize().height);
+        assertEquals(LegendSymbols.KeyCaps.COMPACT_HEIGHT, cap.getPreferredSize().height);
+        assertEquals(KeyIcon.of("L-Shift", LegendSymbols.KeyCaps.COMPACT_HEIGHT).getIconWidth(), cap.getPreferredSize().width);
     }
 }

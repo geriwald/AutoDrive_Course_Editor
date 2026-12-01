@@ -169,17 +169,17 @@ public final class LegendSymbols {
         };
     }
 
-    /** A mouse with the used button highlighted; drags get a four-way arrow. */
     /**
      * The mouse with the used button coloured, and nothing else to read: a click is the mouse
-     * alone, a drag has motion lines trailing it, the wheel has small up and down chevrons.
+     * alone, a drag has speed lines trailing it, leaning up like a slash; the wheel gesture draws
+     * the wheel itself as a blue up and down arrow.
      */
     public static Icon mouse(GestureRow.Mouse mouse) {
         boolean drag = mouse.name().endsWith("DRAG");
         boolean wheelGesture = mouse == GestureRow.Mouse.WHEEL;
-        // room on the left for the motion lines, on the right for the chevrons
+        // room on the left for the speed lines
         int lead = drag ? 11 : 0;
-        int width = lead + 18 + (wheelGesture ? 9 : 0);
+        int width = lead + 18;
         return new Icon() {
             @Override public int getIconWidth() { return width; }
             @Override public int getIconHeight() { return 24; }
@@ -189,87 +189,100 @@ public final class LegendSymbols {
                 Graphics2D g2 = prepare(g);
                 Color line = UIManager.getColor("Label.foreground");
                 if (line == null) line = Color.DARK_GRAY;
-                Color accent = UIManager.getColor("Component.accentColor");
-                if (accent == null) accent = new Color(38, 117, 191);
-                float mx = x + lead + 1.5f, my = y + 1.5f, w = 15, h = 21;
+                Color accent = mouseAccent();
+                float mx = x + lead + 1.5f, my = y + 1.5f, w = 15, h = MOUSE_BODY;
+                float split = h * MOUSE_BUTTONS;
                 RoundRectangle2D body = new RoundRectangle2D.Float(mx, my, w, h, 12, 12);
                 Shape oldClip = g2.getClip();
                 g2.clip(body);
-                g2.setColor(accent);
                 String name = mouse.name();
                 // left and right read at a glance: blue left, orange right
-                if (name.startsWith("LEFT")) g2.fill(new Rectangle.Float(mx, my, w / 2, h * 0.42f));
+                if (name.startsWith("LEFT")) {
+                    g2.setColor(accent);
+                    g2.fill(new Rectangle.Float(mx, my, w / 2, split));
+                }
                 if (name.startsWith("RIGHT")) {
                     g2.setColor(RIGHT_BUTTON);
-                    g2.fill(new Rectangle.Float(mx + w / 2, my, w / 2, h * 0.42f));
+                    g2.fill(new Rectangle.Float(mx + w / 2, my, w / 2, split));
                 }
                 g2.setClip(oldClip);
                 g2.setStroke(new BasicStroke(1.1f));
                 g2.setColor(line);
                 g2.draw(body);
-                g2.draw(new java.awt.geom.Line2D.Float(mx, my + h * 0.42f, mx + w, my + h * 0.42f));
-                g2.draw(new java.awt.geom.Line2D.Float(mx + w / 2, my, mx + w / 2, my + h * 0.42f));
-                // wheel / middle button
-                boolean middle = name.startsWith("MIDDLE") || mouse == GestureRow.Mouse.WHEEL;
-                RoundRectangle2D wheel = new RoundRectangle2D.Float(mx + w / 2 - 1.8f, my + 2, 3.6f, 5.5f, 3, 3);
-                g2.setColor(middle ? accent : UIManager.getColor("Panel.background"));
-                g2.fill(wheel);
-                g2.setColor(line);
-                g2.draw(wheel);
+                g2.draw(new java.awt.geom.Line2D.Float(mx, my + split, mx + w, my + split));
+                float cx = mx + w / 2;
+                g2.draw(new java.awt.geom.Line2D.Float(cx, my, cx, my + split));
+                Color bg = UIManager.getColor("Panel.background");
+                if (bg == null) bg = Color.WHITE;
+                RoundRectangle2D wheel = new RoundRectangle2D.Float(cx - 2.4f, my + 2.2f, 4.8f, split - 4.4f, 4f, 4f);
+                if (wheelGesture) {
+                    // the wheel is the gesture: its slot holds a blue up and down arrow instead
+                    g2.setColor(bg);
+                    g2.fill(new Rectangle.Float(cx - 3.6f, my + 0.6f, 7.2f, split - 1.2f));
+                    // the tips stay clear of the top outline and of the buttons' bottom line
+                    wheelArrow(g2, accent, line, cx, my + 2.7f, my + split - 2.7f);
+                } else {
+                    // wheel / middle button
+                    g2.setColor(name.startsWith("MIDDLE") ? accent : bg);
+                    g2.fill(wheel);
+                    g2.setColor(line);
+                    g2.draw(wheel);
+                }
                 if (drag) motionLines(g2, line, x, y);
-                if (wheelGesture) wheelArrows(g2, line, x + lead + 22, y + 12);
                 g2.dispose();
             }
         };
     }
 
-    // short speed strokes trailing the mouse: it is moving while the button is held
+    // the mouse body height, and the share of it the buttons take: a short palm, big buttons
+    static final float MOUSE_BODY = 21f, MOUSE_BUTTONS = 0.6f;
+    // the speed lines lean up like a slash, at this angle
+    static final double SPEED_LINE_ANGLE = Math.toRadians(20);
+
+    private static Color mouseAccent() {
+        Color accent = UIManager.getColor("Component.accentColor");
+        return accent != null ? accent : new Color(38, 117, 191);
+    }
+
+    // short speed strokes trailing the mouse, leaning up like "/": it is moving while the button is held
     private static void motionLines(Graphics2D g, Color c, int x, int y) {
         g.setColor(c);
         g.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.draw(new java.awt.geom.Line2D.Float(x + 2, y + 8, x + 9, y + 8));
-        g.draw(new java.awt.geom.Line2D.Float(x + 0.5f, y + 12.5f, x + 9, y + 12.5f));
-        g.draw(new java.awt.geom.Line2D.Float(x + 3, y + 17, x + 9, y + 17));
-    }
-
-    private static void moveArrows(Graphics2D g, Color c, float cx, float cy) {
-        g.setColor(c);
-        g.setStroke(new BasicStroke(1.1f));
-        float r = 5.5f, a = 2.2f;
-        g.draw(new java.awt.geom.Line2D.Float(cx - r, cy, cx + r, cy));
-        g.draw(new java.awt.geom.Line2D.Float(cx, cy - r, cx, cy + r));
-        for (int i = 0; i < 4; i++) {
-            Graphics2D r2 = (Graphics2D) g.create();
-            r2.rotate(Math.PI / 2 * i, cx, cy);
-            Path2D head = new Path2D.Float();
-            head.moveTo(cx + r - a, cy - a);
-            head.lineTo(cx + r, cy);
-            head.lineTo(cx + r - a, cy + a);
-            r2.draw(head);
-            r2.dispose();
+        float dx = (float) Math.cos(SPEED_LINE_ANGLE), dy = (float) Math.sin(SPEED_LINE_ANGLE);
+        float[][] lines = {{2f, 9f, 7f}, {0.5f, 13.5f, 8.5f}, {3f, 18f, 6f}};
+        for (float[] l : lines) {
+            float x0 = x + l[0], y0 = y + l[1], len = l[2];
+            g.draw(new java.awt.geom.Line2D.Float(x0, y0, x0 + len * dx, y0 - len * dy));
         }
     }
 
-    private static void wheelArrows(Graphics2D g, Color c, float cx, float cy) {
-        g.setColor(c);
-        g.setStroke(new BasicStroke(1.1f));
-        Path2D up = new Path2D.Float();
-        up.moveTo(cx - 3, cy - 3);
-        up.lineTo(cx, cy - 6);
-        up.lineTo(cx + 3, cy - 3);
-        g.draw(up);
-        Path2D down = new Path2D.Float();
-        down.moveTo(cx - 3, cy + 3);
-        down.lineTo(cx, cy + 6);
-        down.lineTo(cx + 3, cy + 3);
-        g.draw(down);
+    // a vertical arrow with a head at each end, standing where the wheel is, with a thin outline in
+    // the glyph's line colour so it reads on both themes
+    private static void wheelArrow(Graphics2D g, Color fill, Color outline, float cx, float top, float bottom) {
+        float a = 1.6f;
+        Path2D arrow = new Path2D.Float();
+        arrow.moveTo(cx, top);
+        arrow.lineTo(cx, bottom);
+        arrow.moveTo(cx - a, top + a);
+        arrow.lineTo(cx, top);
+        arrow.lineTo(cx + a, top + a);
+        arrow.moveTo(cx - a, bottom - a);
+        arrow.lineTo(cx, bottom);
+        arrow.lineTo(cx + a, bottom - a);
+        g.setColor(outline);
+        g.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.draw(arrow);
+        g.setColor(fill);
+        g.setStroke(new BasicStroke(1.1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.draw(arrow);
     }
 
-    /** Key caps for a key combination, e.g. [Ctrl] + [X]. */
+    /** Key caps for a key combination, e.g. [Ctrl] + [X], drawn with the SVG caps of {@link KeyIcon}. */
     public static final class KeyCaps extends JComponent {
+        // cap heights: the regular caps of headers and the Shortcuts view, the compact caps of gesture glyphs
+        static final int REGULAR_HEIGHT = 19, COMPACT_HEIGHT = 14;
         private final java.util.List<String> keys;
-        private int pad = 10;
-        private boolean sideMarks;
+        private int capHeight = REGULAR_HEIGHT;
         private boolean plus = true;
 
         public KeyCaps(java.util.List<String> keys) {
@@ -279,9 +292,7 @@ public final class LegendSymbols {
 
         /** Smaller caps, for gesture glyphs that share a narrow column with their text. */
         public KeyCaps compact() {
-            pad = 4;
-            sideMarks = true;
-            setFont(UIManager.getFont("Label.font").deriveFont(9.5f));
+            capHeight = COMPACT_HEIGHT;
             return this;
         }
 
@@ -291,35 +302,12 @@ public final class LegendSymbols {
             return this;
         }
 
-        // compact caps write "L-Ctrl" as "Ctrl" with a small L in the corner
-        private String label(String k) {
-            return sideMarks && k.matches("[LR]-.+") ? k.substring(2) : k;
-        }
+        public java.util.List<String> keys() { return keys; }
 
-        private String side(String k) {
-            return sideMarks && k.matches("[LR]-.+") ? k.substring(0, 1) : null;
-        }
-
-        private Font sideFont() { return getFont().deriveFont(Font.BOLD, 7f); }
-
-        // compact caps hug their letters: 3 px above the tallest ascender, 2 px below the baseline (option B)
-        private static final int COMPACT_TOP = 3, COMPACT_BOTTOM = 2;
-
-        private int ascender(FontMetrics fm) {
-            return (int) Math.ceil(getFont().createGlyphVector(fm.getFontRenderContext(), "ShiftdlC").getVisualBounds().getHeight());
-        }
-
-        private int capHeight(FontMetrics fm) {
-            return sideMarks ? COMPACT_TOP + ascender(fm) + COMPACT_BOTTOM : fm.getHeight() + 4;
-        }
-
-        private int baseline(Graphics2D g2, FontMetrics fm, int y, int h) {
-            return sideMarks ? y + COMPACT_TOP + ascender(fm) : y + 2 + fm.getAscent();
-        }
-
-        private int capWidth(FontMetrics fm, String k) {
-            int sideWidth = side(k) == null ? 0 : getFontMetrics(sideFont()).stringWidth(side(k)) + 1;
-            return Math.max(fm.stringWidth(label(k)) + pad + sideWidth, 16);
+        java.util.List<KeyIcon> icons() {
+            java.util.List<KeyIcon> icons = new java.util.ArrayList<>();
+            for (String k : keys) icons.add(KeyIcon.of(k, capHeight));
+            return icons;
         }
 
         private int separator(FontMetrics fm) { return plus ? fm.stringWidth("+") + 6 : 2; }
@@ -328,11 +316,12 @@ public final class LegendSymbols {
         public Dimension getPreferredSize() {
             FontMetrics fm = getFontMetrics(getFont());
             int w = 0;
-            for (int i = 0; i < keys.size(); i++) {
-                w += capWidth(fm, keys.get(i));
-                if (i < keys.size() - 1) w += separator(fm);
+            java.util.List<KeyIcon> icons = icons();
+            for (int i = 0; i < icons.size(); i++) {
+                w += icons.get(i).getIconWidth();
+                if (i < icons.size() - 1) w += separator(fm);
             }
-            return new Dimension(w + 1, sideMarks ? capHeight(fm) : fm.getHeight() + 6);
+            return new Dimension(w, capHeight);
         }
 
         // without this a layout short of room squeezes the caps to nothing
@@ -345,37 +334,17 @@ public final class LegendSymbols {
             g2.setFont(getFont());
             FontMetrics fm = g2.getFontMetrics();
             Color fg = UIManager.getColor("Label.foreground");
-            Color border = UIManager.getColor("Component.borderColor");
-            Color cap = UIManager.getColor("TextField.background");
-            if (border == null) border = Color.GRAY;
-            if (cap == null) cap = Color.WHITE;
-            int h = capHeight(fm), y = (getHeight() - h) / 2, x = 0;
-            int base = baseline(g2, fm, y, h);
-            for (int i = 0; i < keys.size(); i++) {
-                String k = keys.get(i);
-                int w = capWidth(fm, k);
-                g2.setColor(cap);
-                g2.fillRoundRect(x, y, w, h, 6, 6);
-                g2.setColor(border);
-                g2.drawRoundRect(x, y, w - 1, h - 1, 6, 6);
-                g2.drawLine(x + 2, y + h - 1, x + w - 3, y + h - 1);
-                g2.setColor(fg);
-                String label = label(k), side = side(k);
-                if (side == null) {
-                    g2.drawString(label, x + (w - fm.stringWidth(label)) / 2, base);
-                } else {
-                    // the small side letter on the label's baseline, just before the key name
-                    Font small = sideFont();
-                    int sideWidth = g2.getFontMetrics(small).stringWidth(side) + 1;
-                    int start = x + (w - sideWidth - fm.stringWidth(label)) / 2;
-                    g2.setFont(small);
-                    g2.drawString(side, start, base);
-                    g2.setFont(getFont());
-                    g2.drawString(label, start + sideWidth, base);
-                }
-                x += w;
-                if (i < keys.size() - 1) {
-                    if (plus) g2.drawString("+", x + 3, base);
+            int y = (getHeight() - capHeight) / 2, x = 0;
+            java.util.List<KeyIcon> icons = icons();
+            for (int i = 0; i < icons.size(); i++) {
+                KeyIcon icon = icons.get(i);
+                icon.paintIcon(this, g2, x, y);
+                x += icon.getIconWidth();
+                if (i < icons.size() - 1) {
+                    if (plus) {
+                        g2.setColor(fg != null ? fg : Color.DARK_GRAY);
+                        g2.drawString("+", x + 3, y + (capHeight + fm.getAscent() - fm.getDescent()) / 2 - 1);
+                    }
                     x += separator(fm);
                 }
             }

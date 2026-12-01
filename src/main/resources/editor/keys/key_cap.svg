@@ -1,0 +1,9 @@
+<!-- Key cap template, 14 px high, filled in by KeyIcon: {W} width, {W1} width - 1, {CONTENT} the
+     label (text) and/or symbol (path). The label sits 3 px under the face's top and 2 px over its
+     bottom. Colours are placeholders that KeyIcon maps to the theme at paint time:
+     #E6E8EC cap, #9AA0A6 border, #7F868D ledge, #202124 label. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="14" viewBox="0 0 {W} 14">
+  <rect x="0.5" y="1" width="{W1}" height="12.5" rx="3" fill="#7F868D"/>
+  <rect x="0.5" y="0.5" width="{W1}" height="12" rx="3" fill="#E6E8EC" stroke="#9AA0A6"/>
+  {CONTENT}
+</svg>
