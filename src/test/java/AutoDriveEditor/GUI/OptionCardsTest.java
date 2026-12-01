@@ -117,7 +117,7 @@ public class OptionCardsTest {
         assertEquals("Link: Shape first (2026-12-01)", Arrays.asList("toolpanel_shape_label", "toolpanel_node_type_label", "toolpanel_link_type_label"),
                 rowKeys(panelFor("LinkButton")).subList(0, 3));
         assertEquals(Arrays.asList("toolpanel_node_type_label"), rowKeys(panelFor("NodeButton")));
-        assertEquals(Arrays.asList("toolpanel_selection_shape", "toolpanel_speed_label"), rowKeys(panelFor("MultiSelectButton")));
+        assertEquals(Arrays.asList("toolpanel_selection_shape", "toolpanel_speed_label", "toolpanel_path_label"), rowKeys(panelFor("MultiSelectButton")));
         assertEquals(Arrays.asList("toolpanel_rotate_label"), rowKeys(panelFor("RotateButton")));
         assertEquals(Arrays.asList(), rowKeys(panelFor("CutLinkButton")));
         for (OptionRow r : all(panelFor("LinkButton"), OptionRow.class))
