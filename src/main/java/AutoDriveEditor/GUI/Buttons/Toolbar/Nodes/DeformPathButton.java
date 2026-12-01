@@ -406,7 +406,8 @@ public final class DeformPathButton extends BaseButton {
         if (session != null) {
             ResamplePreview.drawPlan(g2, preview);
             double[] at = session.grabbedPress();
-            drawInfluence(g2, session.grabbed(), session.weights(), at[0], at[1], session.radius(), preview == null);
+            // with the resample preview shown, its ticks are the result: the rings would hide them
+            drawInfluence(g2, session.grabbed(), preview == null ? session.weights() : Collections.emptyMap(), at[0], at[1], session.radius(), preview == null);
             if (preview == null) drawBadges(g2);
             drawRadiusLabel(g2, session.radius());
         } else if (hoverDeform != null) {
