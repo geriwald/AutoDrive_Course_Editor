@@ -21,7 +21,7 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
  */
 public class DockablePanel {
 
-    public static final int DOCK_WIDTH = 360;
+    public static final int DOCK_WIDTH = 400;
     /** The insets of every docked panel's content (top left bottom right): more on the right, so text keeps clear of the edge and the scrollbar. */
     public static final String CONTENT_INSETS = "6 8 8 14";
     static final String DOCK_LAYOUT = "wrap 1, insets 0 0 0 0, gap 0 4", DOCK_COLUMNS = "[" + DOCK_WIDTH + "!]";

@@ -311,6 +311,7 @@ public class ToolPanelV3Test {
             assertTrue(c.getClass().getSimpleName() + ": " + insets, insets.contains("insets " + DockablePanel.CONTENT_INSETS));
         }
         assertTrue(DockablePanel.CONTENT_INSETS.endsWith(" 14"));
+        assertEquals("a wider dock column (Géraud, 2026-12-01)", 400, DockablePanel.DOCK_WIDTH);
     }
 
     // --- 7. toolbar group title ---
