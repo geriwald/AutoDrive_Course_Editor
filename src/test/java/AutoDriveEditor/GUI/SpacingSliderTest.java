@@ -31,7 +31,18 @@ public class SpacingSliderTest {
         ToolSettings.setSpacing(3.5);
         assertEquals("3.5 m", slider.getValueText());
         assertEquals(5, slider.getSlider().getValue());
-        assertTrue(slider.getHintText().contains("Ctrl"));
+    }
+
+    @Test
+    public void theHintIsTheShortcutConventionWithACtrlCapAndTheWheel() {
+        javax.swing.JComponent hint = new SpacingSlider().getHint();
+        java.util.List<java.awt.Component> parts = java.util.Arrays.asList(hint.getComponents());
+        assertTrue(parts.get(0) instanceof javax.swing.JLabel);
+        assertEquals("Shortcut:", ((javax.swing.JLabel) parts.get(0)).getText());
+        AutoDriveEditor.GUI.Help.GestureGlyph glyph = (AutoDriveEditor.GUI.Help.GestureGlyph) parts.get(1);
+        assertEquals(java.util.Collections.singletonList("Ctrl"), glyph.getRow().keys);
+        assertEquals(AutoDriveEditor.GUI.Help.GestureRow.Mouse.WHEEL, glyph.getRow().mouse);
+        assertEquals(2, parts.size());
     }
 
     @Test
