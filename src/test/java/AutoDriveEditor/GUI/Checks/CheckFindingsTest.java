@@ -43,6 +43,19 @@ public class CheckFindingsTest {
     }
 
     @Test
+    public void eachNoteCarriesTheSeverityOfItsOwnCheck() {
+        // b is buried (a warning) and turns back sharply (information): the hover box colours each icon on its own
+        MapNode a = new MapNode(1, 0, GROUND, 0, 0, false), b = new MapNode(2, 10, GROUND, 0, 0, false), c = new MapNode(3, 1, GROUND, 3, 0, false);
+        b.y = GROUND - 3.2;
+        oneWay(a, b);
+        oneWay(b, c);
+        ChecksRunner.Report r = report(a, b, c);
+        NodeFindings f = CheckFindings.build(r).get(b);
+        assertEquals(f.notes.size(), f.severities.size());
+        for (int i = 0; i < f.checks.size(); i++) assertEquals(r.get(f.checks.get(i)).status, f.severities.get(i));
+    }
+
+    @Test
     public void aNodeOutsideTheMapIsAnError() {
         MapNode a = new MapNode(1, 0, GROUND, 0, 0, false), far = new MapNode(2, -1669, GROUND, 0, 0, false);
         oneWay(a, far);

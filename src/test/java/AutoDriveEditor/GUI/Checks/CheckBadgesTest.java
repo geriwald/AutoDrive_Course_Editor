@@ -17,13 +17,13 @@ public class CheckBadgesTest {
     private static NodeFindings findings(Check... checks) {
         List<NodeNote> notes = new ArrayList<>();
         for (Check c : checks) notes.add(new NodeNote("finding_" + c.name().toLowerCase(Locale.ROOT)));
-        return new NodeFindings(CheckStatus.WARNING, checks[0], notes, Arrays.asList(checks));
+        return new NodeFindings(CheckStatus.WARNING, checks[0], notes, Arrays.asList(checks), Collections.nCopies(checks.length, CheckStatus.WARNING));
     }
 
     private static NodeFindings findings(CheckStatus severity, Check worst, Check... checks) {
         List<NodeNote> notes = new ArrayList<>();
         for (Check ignored : checks) notes.add(new NodeNote("finding_x"));
-        return new NodeFindings(severity, worst, notes, Arrays.asList(checks));
+        return new NodeFindings(severity, worst, notes, Arrays.asList(checks), Collections.nCopies(checks.length, severity));
     }
 
     private static boolean near(Color expected, int argb, int tolerance) {

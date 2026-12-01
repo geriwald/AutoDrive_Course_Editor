@@ -145,6 +145,23 @@ public final class CheckBadges {
         return icon;
     }
 
+    /** A glyph on its severity disc drawn at exactly {@code size} px, for a line of text such as the hover box's. */
+    public static BufferedImage inlineImage(Glyph glyph, CheckStatus severity, int size) {
+        return IMAGES.computeIfAbsent("inline/" + glyph + "/" + severity + "/" + size, k -> {
+            BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = img.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            FlatSVGIcon icon = icon(glyph, severity, size);
+            // the icon may be sized for the UI scale: draw it at exactly size px
+            g.scale((double) size / icon.getIconWidth(), (double) size / icon.getIconHeight());
+            icon.paintIcon(null, g, 0, 0);
+            g.dispose();
+            return img;
+        });
+    }
+
     /** The map image of a badge, {@link #IMAGE} px square with the disc in its middle; grey and translucent when stale. */
     public static BufferedImage image(Badge badge, boolean stale) {
         int count = Math.min(badge.count, 10);

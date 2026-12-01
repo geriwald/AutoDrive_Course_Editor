@@ -220,7 +220,7 @@ public final class NetworkChecks {
             int root = find(parent, i);
             if (root == main || size[root] < 2) continue;
             chosen[i] = true;
-            notes.add(new NodeNote("finding_island", size[root]));
+            notes.add(new NodeNote("finding_island"));
             if (root == i) { islands++; largest = Math.max(largest, size[root]); }
         }
         List<MapNode> found = pick(s, chosen);

@@ -438,6 +438,8 @@ public class MapPanel extends JLayeredPane {
         // the box would hide the snapping guides while a node is dragged
         if (NodeDragLabelHider.hidesHoverBox()) return;
         ArrayList<NodeHoverTextList> infoList = new ArrayList<>();
+        java.util.List<HoverRow> findingRows = java.util.Collections.emptyList();
+        int findingsAt = 0;
 
         if (hoveredNode != null && nodeSizeScaled >= MIN_VISIBLE_NODE_SIZE) {
 
@@ -454,14 +456,10 @@ public class MapPanel extends JLayeredPane {
                 infoList.add(new NodeHoverTextList("Node Y is invalid ( -1 )", TYPE_HEADER, Color.BLACK, Color.RED, true, 1.0f));
             }
 
+            // the findings go in at this point of the list, each row led by its check's icon
+            findingsAt = infoList.size();
             AutoDriveEditor.GUI.Checks.NodeFindings findings = bShowCheckBadges ? AutoDriveEditor.GUI.Checks.ChecksRunner.findingsOf(hoveredNode) : null;
-            if (findings != null) {
-                Color accent = AutoDriveEditor.GUI.Checks.CheckBadges.colourOf(findings.severity);
-                infoList.add(new NodeHoverTextList(getLocaleString("checks_findings_header"), TYPE_HEADER, Color.BLACK, accent, true, 1.0f));
-                for (AutoDriveEditor.GUI.Checks.NodeNote note : findings.notes) {
-                    infoList.add(new NodeHoverTextList(String.format(getLocaleString(note.key), note.args), TYPE_FOOTER, Color.BLACK, new Color(255, 255, 170), false, 0.75f));
-                }
-            }
+            if (findings != null) findingRows = AutoDriveEditor.GUI.Checks.FindingRows.rows(findings, AutoDriveEditor.Locale.LocaleManager::getLocaleString);
 
             if (hoveredNode.hasWarning()) {
                 infoList.add(new NodeHoverTextList((hoveredNode.getWarningNodes().size()) + " Overlapping Nodes", TYPE_HEADER, Color.BLACK, Color.YELLOW, true, 1.0f));
@@ -539,7 +537,7 @@ public class MapPanel extends JLayeredPane {
 
             // a hovered destination shows its name here instead of in its own label
             boolean showsMarker = hoveredNode.hasMapMarker() && hoveredNode.getMarkerName() != null;
-            if (!infoList.isEmpty() || showsMarker) {
+            if (!infoList.isEmpty() || !findingRows.isEmpty() || showsMarker) {
                 // light card in the UI font: muted headers, bold values, and a colour
                 // stripe for the sections whose header colour carries a meaning
                 ArrayList<HoverRow> rows = new ArrayList<>();
@@ -548,7 +546,10 @@ public class MapPanel extends JLayeredPane {
                             Segment.strong(hoveredNode.getMarkerName()), Segment.muted(MapLabelLayout.groupSuffix(hoveredNode.getMarkerGroup()))));
                 }
                 Color sectionAccent = null;
-                for (NodeHoverTextList infoEntry : infoList) {
+                for (int i = 0; i <= infoList.size(); i++) {
+                    if (i == findingsAt) rows.addAll(findingRows);
+                    if (i == infoList.size()) break;
+                    NodeHoverTextList infoEntry = infoList.get(i);
                     boolean header = infoEntry.type == TYPE_HEADER;
                     if (header) sectionAccent = Color.WHITE.equals(infoEntry.bgColour) ? null : infoEntry.bgColour;
                     rows.add(new HoverRow(header, sectionAccent, MapLabelRenderer.hoverSegments(infoEntry.text, header)));

@@ -13,11 +13,14 @@ public final class NodeFindings {
     public final List<NodeNote> notes;
     /** the check of each note, in the order of {@link #notes} */
     public final List<ChecksRunner.Check> checks;
+    /** the status of each note's check, in the order of {@link #notes}: the colour of its icon in the hover box */
+    public final List<CheckStatus> severities;
 
-    NodeFindings(CheckStatus severity, ChecksRunner.Check worst, List<NodeNote> notes, List<ChecksRunner.Check> checks) {
+    NodeFindings(CheckStatus severity, ChecksRunner.Check worst, List<NodeNote> notes, List<ChecksRunner.Check> checks, List<CheckStatus> severities) {
         this.severity = severity;
         this.worst = worst;
         this.notes = Collections.unmodifiableList(new ArrayList<>(notes));
         this.checks = Collections.unmodifiableList(new ArrayList<>(checks));
+        this.severities = Collections.unmodifiableList(new ArrayList<>(severities));
     }
 }

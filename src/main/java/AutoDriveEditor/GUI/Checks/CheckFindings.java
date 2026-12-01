@@ -39,7 +39,9 @@ public final class CheckFindings {
         Map<MapNode, NodeFindings> map = new IdentityHashMap<>();
         for (Map.Entry<MapNode, List<NodeNote>> e : notes.entrySet()) {
             ChecksRunner.Check w = worst.get(e.getKey());
-            map.put(e.getKey(), new NodeFindings(report.get(w).status, w, e.getValue(), checks.get(e.getKey())));
+            List<CheckStatus> severities = new ArrayList<>();
+            for (ChecksRunner.Check c : checks.get(e.getKey())) severities.add(report.get(c).status);
+            map.put(e.getKey(), new NodeFindings(report.get(w).status, w, e.getValue(), checks.get(e.getKey()), severities));
         }
         return Collections.unmodifiableMap(map);
     }

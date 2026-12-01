@@ -6,6 +6,7 @@ import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.List;
+import java.util.function.IntFunction;
 
 import static AutoDriveEditor.GUI.Labels.MapLabelLayout.*;
 import static AutoDriveEditor.Managers.IconManager.PARKING_ICON;
@@ -45,24 +46,47 @@ public final class MapLabelRenderer {
         public static Segment plain(String text) { return new Segment(text, false, TEXT); }
     }
 
-    /** A hover box line; accent is the colour of its section, or null when it carries no meaning. */
+    /**
+     * A hover box line. A header starts a section, with a rule above it; accent is the colour of its
+     * section, or null when it carries no meaning.
+     */
     public static final class HoverRow {
         final Segment[] segments;
         final boolean header;
         final Color accent;
-        final boolean parking;
+        // the image the row starts with, asked for at the text height; null for none
+        final IntFunction<? extends Image> icon;
 
         public HoverRow(boolean header, Color accent, Segment... segments) {
-            this(header, accent, false, segments);
+            this(header, accent, (IntFunction<Image>) null, segments);
         }
 
         /** @param parking true to start the row with the parking badge */
         public HoverRow(boolean header, Color accent, boolean parking, Segment... segments) {
+            this(header, accent, parking ? MapLabelRenderer::parkingImage : null, segments);
+        }
+
+        /** @param icon the image the row starts with, given its side in px (the text height) */
+        public HoverRow(boolean header, Color accent, IntFunction<? extends Image> icon, Segment... segments) {
             this.header = header;
             this.accent = accent;
-            this.parking = parking;
+            this.icon = icon;
             this.segments = segments;
         }
+
+        public boolean header() { return header; }
+
+        public Color accent() { return accent; }
+
+        /** The row's text, all segments joined. */
+        public String text() {
+            StringBuilder sb = new StringBuilder();
+            for (Segment s : segments) sb.append(s.text);
+            return sb.toString();
+        }
+
+        /** The image the row starts with at this side, or null when it has none. */
+        public Image icon(int size) { return icon == null ? null : icon.apply(size); }
     }
 
     public static Font labelFont() {
@@ -190,7 +214,7 @@ public final class MapLabelRenderer {
         boolean anyAccent = false;
         double maxW = 0;
         for (HoverRow row : rows) {
-            maxW = Math.max(maxW, segmentsWidth(g, row.segments) + (row.parking ? iconSize + ICON_GAP : 0));
+            maxW = Math.max(maxW, segmentsWidth(g, row.segments) + (row.icon != null ? iconSize + ICON_GAP : 0));
             anyAccent |= row.accent != null;
         }
         double indent = anyAccent ? ACCENT_WIDTH + 5 : 0;
@@ -213,8 +237,8 @@ public final class MapLabelRenderer {
                 g.fillRect((int) (box.getX() + CHIP_PAD_X - 2), (int) y + 2, ACCENT_WIDTH, lineH - 4);
             }
             double rowX = textX;
-            if (row.parking) {
-                g.drawImage(parkingImage(iconSize), (int) Math.round(rowX), (int) Math.round(y + (lineH - iconSize) / 2.0), null);
+            if (row.icon != null) {
+                g.drawImage(row.icon(iconSize), (int) Math.round(rowX), (int) Math.round(y + (lineH - iconSize) / 2.0), null);
                 rowX += iconSize + ICON_GAP;
             }
             drawSegments(g, row.segments, (float) rowX, (float) (y + fm.getAscent()));
