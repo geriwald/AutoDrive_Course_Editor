@@ -18,6 +18,13 @@ public class HelpReadabilityTest {
     public static void locale() { AutoDriveEditor.Locale.LocaleManager.setLocale(); }
 
     @Test
+    public void noStepsTextJoinsTwoIdeasWithASemicolon() {
+        for (String key : EN.keySet()) {
+            if (key.startsWith("help_tool_") && key.endsWith("_steps")) assertFalse(key + ": " + EN.getString(key), EN.getString(key).contains(";"));
+        }
+    }
+
+    @Test
     public void noLineEndsWithAnOpeningBracketOrStartsWithAClosingOne() {
         String select = EN.getString("help_select_phrase");
         for (String key : EN.keySet()) {
