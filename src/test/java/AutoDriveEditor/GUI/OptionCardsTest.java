@@ -114,8 +114,8 @@ public class OptionCardsTest {
 
     @Test
     public void nodeAndLinkTypeRowsShowOnlyWhereTheyApplyThenTheToolsOwnOptions() {
-        assertEquals("Link: Shape first (2026-12-01)", Arrays.asList("toolpanel_shape_label", "toolpanel_node_type_label", "toolpanel_link_type_label"),
-                rowKeys(panelFor("LinkButton")).subList(0, 3));
+        assertEquals("Link: Shape and its control points first (2026-12-01)", Arrays.asList("toolpanel_shape_label", "panel_curve_label_control_points",
+                "toolpanel_node_type_label", "toolpanel_link_type_label"), rowKeys(panelFor("LinkButton")).subList(0, 4));
         assertEquals(Arrays.asList("toolpanel_node_type_label"), rowKeys(panelFor("NodeButton")));
         assertEquals(Arrays.asList("toolpanel_selection_shape", "toolpanel_speed_label", "toolpanel_path_label"), rowKeys(panelFor("MultiSelectButton")));
         assertEquals(Arrays.asList("toolpanel_rotate_label"), rowKeys(panelFor("RotateButton")));

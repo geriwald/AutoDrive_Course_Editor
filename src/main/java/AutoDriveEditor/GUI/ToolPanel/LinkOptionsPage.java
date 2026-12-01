@@ -12,7 +12,7 @@ import java.awt.*;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
- * The Link tool's page: Shape, Node type, Link type, then the control points of a curve; with
+ * The Link tool's page: Shape, the control points of a curve, then Node type and Link type; with
  * paths pending, a plain line with their count, the Actions row (Flip direction, Reset curve), the
  * Speed row of the pending curves, and Cancel and Apply. Everything on the page applies to the
  * pending paths, so nothing there is styled as a section of its own.
@@ -37,8 +37,6 @@ public class LinkOptionsPage extends JPanel {
                 new OptionCard(getLocaleString("toolpanel_shape_curve"), CardGlyphs.CURVE,
                         () -> ToolSettings.setShape(ToolSettings.Shape.CURVE)).describe("help_option_shape_curve_what"));
         add(shapeRow);
-        add(new NodeTypeChooser());
-        add(new LinkTypeChooser());
 
         OptionCard[] counts = new OptionCard[4];
         for (int i = 0; i < counts.length; i++) {
@@ -50,6 +48,8 @@ public class LinkOptionsPage extends JPanel {
                 () -> Math.max(1, Math.min(4, EditorXML.curveControlPointDefault)) - 1, counts);
         add(curveSection);
         putClientProperty("curveSection", curveSection);
+        add(new NodeTypeChooser());
+        add(new LinkTypeChooser());
 
         pendingSection.setOpaque(false);
         pendingLabel.setFont(ToolPanel.textFont());

@@ -148,10 +148,10 @@ public class ToolPanelV3Test {
     // --- 1. order, no separator ---
 
     @Test
-    public void theLinkPageStartsWithShapeThenTheTypesThenControlPointsWithoutARule() {
+    public void theLinkPageStartsWithShapeAndItsControlPointsThenTheTypesWithoutARule() {
         ToolPanel p = linkPanelWithTwoPendingPaths();
-        assertEquals(Arrays.asList("toolpanel_shape_label", "toolpanel_node_type_label", "toolpanel_link_type_label",
-                "panel_curve_label_control_points", "toolpanel_actions_label", "toolpanel_speed_label"), visibleRowKeys(p));
+        assertEquals("Shape, its control points, then the types", Arrays.asList("toolpanel_shape_label", "panel_curve_label_control_points",
+                "toolpanel_node_type_label", "toolpanel_link_type_label", "toolpanel_actions_label", "toolpanel_speed_label"), visibleRowKeys(p));
         for (Component ch : p.getComponents()) assertFalse("no rule between the rows", ch instanceof JSeparator);
         assertTrue(all(p.getOptionsPage(), JSeparator.class).isEmpty());
         assertEquals(Collections.singletonList("toolpanel_node_type_label"), visibleRowKeys(panelFor("NodeButton")));
@@ -249,14 +249,26 @@ public class ToolPanelV3Test {
         JButton cancel = (JButton) page.getClientProperty("cancelButton"), apply = (JButton) page.getClientProperty("applyButton");
         JButton plain = new JButton("Cancel");
         plain.setFont(ToolPanel.textFont());
+        p.setSize(DockablePanel.DOCK_WIDTH, 2000);
+        layoutAll(p);
         for (JButton b : new JButton[]{cancel, apply}) {
-            assertTrue(b.getIcon() instanceof KeyIcon);
-            assertEquals(SwingConstants.TOP, b.getVerticalTextPosition());
-            assertEquals(SwingConstants.CENTER, b.getHorizontalTextPosition());
-            assertTrue(b.getPreferredSize().height > plain.getPreferredSize().height + 10);
+            assertNull("the key cap is outside the button", b.getIcon());
+            assertTrue("bigger than a plain button", b.getPreferredSize().height > plain.getPreferredSize().height + 4);
+            JLabel cap = (JLabel) b.getClientProperty("keyCap");
+            assertTrue(cap.getIcon() instanceof KeyIcon);
+            Rectangle br = SwingUtilities.convertRectangle(b.getParent(), b.getBounds(), p);
+            Rectangle cr = SwingUtilities.convertRectangle(cap.getParent(), cap.getBounds(), p);
+            assertTrue("below the button", cr.y >= br.y + br.height);
+            assertEquals("centred under it", br.getCenterX(), cr.getCenterX(), 1.5);
         }
+        assertEquals("Esc", ((KeyIcon) ((JLabel) cancel.getClientProperty("keyCap")).getIcon()).label());
         assertEquals("Cancel", cancel.getText());
         assertEquals("Apply", apply.getText());
+    }
+
+    private static void layoutAll(Container c) {
+        c.doLayout();
+        for (Component ch : c.getComponents()) if (ch instanceof Container) layoutAll((Container) ch);
     }
 
     // --- 6. right margin of the docked panels ---
