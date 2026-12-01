@@ -126,7 +126,20 @@ public class ChangeManager {
 
      // Undoes the Changeable at the current index.
 
+    // tells why undo and redo must wait (links pending in the Link tool), or null when they may run
+    private static java.util.function.Supplier<String> undoBlocker = () -> null;
+
+    public static void setUndoBlocker(java.util.function.Supplier<String> blocker) { undoBlocker = blocker; }
+
+    private static boolean blocked() {
+        String why = undoBlocker.get();
+        if (why == null) return false;
+        AutoDriveEditor.GUI.TextPanel.showInTextArea(why, true, false);
+        return true;
+    }
+
     public void undo(){
+        if (blocked()) return;
         //validate
         if (!canUndo() ){
             LOG.info("Reached Beginning of Undo History.");
@@ -187,6 +200,7 @@ public class ChangeManager {
      */
 
     public void redo(){
+        if (blocked()) return;
         //validate
         if ( !canRedo() ){
             LOG.info("Reached End of Undo History.");
