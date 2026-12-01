@@ -1,6 +1,9 @@
 package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.AutoDriveEditor;
+import AutoDriveEditor.GUI.Buttons.ToolToolTip;
+import AutoDriveEditor.GUI.ToolPanel.OptionCard;
+import AutoDriveEditor.Locale.LocaleManager;
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.GUI.Help.GestureRow;
@@ -224,16 +227,22 @@ public class ResamplePreviewTest {
     @Test
     public void theSelectPageOffersResampleOnlyForAPath() {
         JComponent page = SharedToolbar.byId("MultiSelectButton").createToolOptions();
-        JButton resample = (JButton) page.getClientProperty("resampleButton");
+        AbstractButton resample = (AbstractButton) page.getClientProperty("resampleButton");
+        assertTrue("an action card like the option cards", resample instanceof OptionCard);
+        assertNotNull(((OptionCard) resample).getGlyph());
+        assertEquals("Resample", resample.getText());
         Runnable refresh = (Runnable) page.getClientProperty("refresh");
         MultiSelectManager.selectOnly(Collections.singletonList(n[4]));
         refresh.run();
         assertFalse("one node between two others is no path to resample", resample.isEnabled());
+        assertEquals("the refusal in the tooltip", LocaleManager.getLocaleString("toolpanel_resample_none_tip"),
+                resample.getClientProperty(ToolToolTip.DESCRIPTION));
         selectPath();
         refresh.run();
         assertTrue(resample.isEnabled());
-        assertEquals(ResamplePreview.buttonText(1), resample.getText());
+        assertEquals("the count in the tooltip", ResamplePreview.buttonText(1), resample.getClientProperty(ToolToolTip.NAME));
         resample.doClick();
+        assertFalse("an action, not a choice: it never stays selected", resample.isSelected());
         assertTrue(ResamplePreview.isActive());
         JLabel summary = (JLabel) page.getClientProperty("resampleSummary");
         assertTrue(summary.getText(), summary.getText().startsWith("1 path: 7 → "));

@@ -22,7 +22,7 @@ public class OptionRow extends JPanel {
     // label is left out, so it never narrows the cards
     private static final String[] LABEL_KEYS = {"toolpanel_node_type_label", "toolpanel_link_type_label", "toolpanel_shape_label",
             "panel_curve_label_control_points", "toolpanel_selection_shape", "toolpanel_rotate_label", "toolpanel_actions_label",
-            "toolpanel_speed_label", "toolpanel_path_label", "toolpanel_deform_falloff_label", "toolpanel_deform_radius_label",
+            "toolpanel_speed_label", "toolpanel_smart_tools_label", "toolpanel_deform_falloff_label", "toolpanel_deform_radius_label",
             "toolpanel_deform_resample_label", "toolpanel_manoeuvre_label", "toolpanel_vehicle_label"};
 
     private final String labelKey;

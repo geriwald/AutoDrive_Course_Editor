@@ -219,9 +219,10 @@ public class MergeLanesPreviewTest {
     @Test
     public void theSelectPageOffersMergeOnlyForTwoLanesAndSaysWhyOtherwise() {
         JComponent page = SharedToolbar.byId("MultiSelectButton").createToolOptions();
-        JButton merge = (JButton) page.getClientProperty("mergeButton");
-        JButton resample = (JButton) page.getClientProperty("resampleButton");
+        AbstractButton merge = (AbstractButton) page.getClientProperty("mergeButton");
+        AbstractButton resample = (AbstractButton) page.getClientProperty("resampleButton");
         assertSame("Merge sits in the row of Resample", resample.getParent(), merge.getParent());
+        assertEquals("Merge to\ntwo-way", merge.getText());
         Runnable refresh = (Runnable) page.getClientProperty("refresh");
         MultiSelectButton.selectPath(a[4], false);
         refresh.run();
