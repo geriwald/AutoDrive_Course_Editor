@@ -169,4 +169,63 @@ public class NetworkEditTest {
         assertTrue(resample(RoadMap.networkNodesList).isEmpty());
         assertEquals(original, state());
     }
+
+    // ---- merge into two-way (spec 2026-12-01-merge-parallel-one-ways, AC10)
+
+    private List<MapNode> row(double x0, double z, double step, int count) {
+        List<MapNode> l = new ArrayList<>();
+        for (int i = 0; i < count; i++) l.add(node(x0 + i * step, z));
+        return l;
+    }
+
+    @Test
+    public void mergeLanesUndoesAndRedoesExactlyWithMovesAndMerges() {
+        MapNode r1 = node(-10, -2.5), r2 = node(-10, 2.5), w = node(-30, -2.5), e = node(-30, 2.5);
+        link(LinkType.TWO_WAY, r1, w);
+        link(LinkType.TWO_WAY, r2, e);
+        MapNode far = node(110, 0), farRoad = node(130, 0);
+        link(LinkType.TWO_WAY, far, farRoad);
+        List<MapNode> a = row(0, 2.5, 10, 11), b = row(100, -2.5, -10, 11);
+        a.add(0, r2);
+        a.add(far);
+        b.add(0, far);
+        b.add(r1);
+        link(LinkType.ONE_WAY, a.toArray(new MapNode[0]));
+        link(LinkType.ONE_WAY, b.toArray(new MapNode[0]));
+        MapNode side = node(50, 40);
+        link(LinkType.TWO_WAY, a.get(6), side);
+        b.get(4).createMapMarker("Farm", "All");
+        List<MapNode> selection = new ArrayList<>(a.subList(1, a.size() - 1));
+        selection.addAll(b.subList(1, b.size() - 1));
+        List<Object> before = state();
+        LaneMergePlan plan = LaneMerger.plan(RoadMap.networkNodesList, selection, 12, null, 5);
+        assertNull(plan.refusalKey);
+        assertEquals(1, plan.endsMerged);
+        assertEquals(2, plan.moves.size());
+        NetworkEdit edit = NetworkEdit.mergeLanes(RoadMap.networkNodesList, plan);
+        List<Object> after = state();
+        assertNotEquals(before, after);
+        assertTrue(edit.getChangedNodes().containsAll(edit.getCreatedNodes()));
+        assertTrue(edit.getChangedNodes().containsAll(plan.moves.keySet()));
+        edit.undo();
+        assertEquals(before, state());
+        edit.redo();
+        assertEquals(after, state());
+        edit.undo();
+        assertEquals(before, state());
+    }
+
+    @Test
+    public void aRefusedMergeChangesNothing() {
+        List<MapNode> a = row(0, 2.5, 10, 6), b = row(0, -2.5, 10, 6);
+        link(LinkType.ONE_WAY, a.toArray(new MapNode[0]));
+        link(LinkType.ONE_WAY, b.toArray(new MapNode[0]));
+        List<Object> before = state();
+        List<MapNode> selection = new ArrayList<>(a);
+        selection.addAll(b);
+        LaneMergePlan plan = LaneMerger.plan(RoadMap.networkNodesList, selection, 12, null, 5);
+        assertEquals(LaneMatcher.SAME_DIRECTION, plan.refusalKey);
+        assertTrue(NetworkEdit.mergeLanes(RoadMap.networkNodesList, plan).isEmpty());
+        assertEquals(before, state());
+    }
 }
