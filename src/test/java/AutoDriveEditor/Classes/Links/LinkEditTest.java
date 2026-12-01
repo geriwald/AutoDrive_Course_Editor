@@ -54,12 +54,9 @@ public class LinkEditTest {
     }
 
     @Test
-    public void aLinkOnlyEditLeavesTheSelectionAloneANodeEditSelectsOnUndo() {
+    public void aLinkOnlyEditReportsTheEndsOfTheLinksItChanged() {
         LinkEdit.Builder links = new LinkEdit.Builder();
-        links.touch(a);
-        assertFalse(links.finish().selectsAffectedNodes());
-        LinkEdit.Builder nodes = new LinkEdit.Builder();
-        nodes.newNode(5, 0, 5, MapNode.NODE_FLAG_REGULAR);
-        assertTrue(nodes.finish().selectsAffectedNodes());
+        links.touch(a).touch(b);
+        assertEquals(new java.util.HashSet<>(Arrays.asList(a, b)), new java.util.HashSet<>(links.finish().getChangedNodes()));
     }
 }

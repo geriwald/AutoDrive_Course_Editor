@@ -84,10 +84,6 @@ public final class LinkEdit implements ChangeManager.Changeable {
         return nodes;
     }
 
-    // like Flip and Cut, a change of links only leaves the selection alone
-    @Override
-    public boolean selectsAffectedNodes() { return !created.isEmpty(); }
-
     /** Records an edit: touch() every existing node before changing its links, newNode() for every node it creates. */
     public static final class Builder {
         private final List<MapNode> created = new ArrayList<>();

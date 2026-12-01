@@ -101,7 +101,7 @@ public final class MergeNodesButton extends BaseButton implements MultiSelectMan
         int merged = plan.merge.getRemovedNodes().size() + 1;
         LOG.info("Merged {} nodes into node {}", merged, plan.keeper.id);
         showInTextArea(String.format(getLocaleString("toolbar_nodes_merge_done"), merged, plan.keeper.id), true, false);
-        // the merge is done: nothing stays selected (undo and redo still select what they change)
+        // the merge is done: nothing stays selected (undo still selects what it changed)
         clearMultiSelection();
         getMapPanel().repaint();
     }

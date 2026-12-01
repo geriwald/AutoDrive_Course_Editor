@@ -288,9 +288,6 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
         private final ArrayList<Connection> flippedList = new ArrayList<>();
         private final boolean isStale;
 
-        @Override
-        public boolean selectsAffectedNodes() { return false; }
-
         public FlipConnectionChanger(ArrayList<Connection> connectionList) {
             super();
             for (Connection connection : connectionList) {
