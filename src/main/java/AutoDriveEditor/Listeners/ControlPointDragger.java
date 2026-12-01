@@ -39,6 +39,7 @@ public class ControlPointDragger {
     /** @return what lies under the mouse, control points first */
     public static PressTarget targetAt(int x, int y) {
         if (curveManager.isCurvePreviewCreated() && curveManager.getControlNodeAt(x, y) != null) return PressTarget.CONTROL_POINT;
+        if (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton.pendingHandleAt(x, y) != null) return PressTarget.CONTROL_POINT;
         return (getNodeAtScreenPosition(x, y) != null) ? PressTarget.NODE : PressTarget.EMPTY;
     }
 
@@ -57,12 +58,22 @@ public class ControlPointDragger {
      */
     public boolean grab(MouseEvent e) {
         MapNode node = curveManager.getControlNodeAt(e.getX(), e.getY());
-        if (node == null) return false;
-        CurveManager.CurveInfo info = curveManager.getCurveNode(node);
-        if (info == null) return false;
+        CurveInterface grabbed = null;
+        if (node != null) {
+            CurveManager.CurveInfo info = curveManager.getCurveNode(node);
+            if (info != null) grabbed = info.getCurve();
+        } else {
+            // a handle of a curve pending in the Link tool
+            Object[] pending = AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton.pendingHandleAt(e.getX(), e.getY());
+            if (pending != null) {
+                grabbed = (CurveInterface) pending[0];
+                node = (MapNode) pending[1];
+            }
+        }
+        if (grabbed == null) return false;
         press = e;
         point = node;
-        curve = info.getCurve();
+        curve = grabbed;
         Point2D mouseWorld = screenPosToWorldPos(e.getX(), e.getY());
         grabOffsetX = node.getX() - mouseWorld.getX();
         grabOffsetZ = node.getZ() - mouseWorld.getY();
@@ -99,6 +110,7 @@ public class ControlPointDragger {
     public MouseEvent mouseReleased(MouseEvent e) {
         if (press == null) return null;
         MouseEvent click = dragging ? null : press;
+        if (dragging) AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton.handleMoved();
         press = null;
         point = null;
         curve = null;
@@ -110,7 +122,7 @@ public class ControlPointDragger {
     /** Hover feedback: a move cursor over a control point. */
     public void mouseMoved(MouseEvent e) {
         if (press != null) return;
-        showMoveCursor(curveManager.isCurvePreviewCreated() && curveManager.getControlNodeAt(e.getX(), e.getY()) != null);
+        showMoveCursor(targetAt(e.getX(), e.getY()) == PressTarget.CONTROL_POINT);
     }
 
     private void showMoveCursor(boolean show) {

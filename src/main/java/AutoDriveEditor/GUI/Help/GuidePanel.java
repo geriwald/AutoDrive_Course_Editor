@@ -53,7 +53,7 @@ public class GuidePanel extends JPanel implements Scrollable {
     String signature(ButtonManager.ButtonInterface tool) {
         StringBuilder sb = new StringBuilder();
         sb.append(showShortcuts).append(tool == null ? "-" : tool.getButtonID())
-                .append(bMiddleMouseMove).append(GameControlRows.isOn()).append(isChainActive());
+                .append(bMiddleMouseMove);
         List<Shortcut> shortcuts = ShortcutManager.getAllShortcuts();
         if (showShortcuts && shortcuts != null) for (Shortcut s : shortcuts) sb.append(s.getKeyCode()).append(':').append(s.getModifier()).append(';');
         return sb.toString();
@@ -68,8 +68,6 @@ public class GuidePanel extends JPanel implements Scrollable {
         removeAll();
         if (showShortcuts) {
             buildShortcuts();
-        } else if (isChainActive()) {
-            buildChain();
         } else if (tool != null) {
             buildTool(tool);
         } else {
@@ -77,20 +75,6 @@ public class GuidePanel extends JPanel implements Scrollable {
         }
         revalidate();
         repaint();
-    }
-
-    private static boolean isChainActive() {
-        return AutoDriveEditor.AutoDriveEditor.gameControlsManager != null && AutoDriveEditor.AutoDriveEditor.gameControlsManager.isChainActive();
-    }
-
-    /** While a chain is under way: how to grow it, connect it and end it. */
-    private void buildChain() {
-        JLabel chainTitle = new JLabel(getLocaleString("help_chain_title"), AutoDriveEditor.Managers.IconManager.getSVGIcon(AutoDriveEditor.Managers.IconManager.CHAIN_GUIDE_ICON, 24, 24), SwingConstants.LEFT);
-        chainTitle.setIconTextGap(8);
-        chainTitle.setFont(chainTitle.getFont().deriveFont(Font.BOLD, chainTitle.getFont().getSize2D() * 1.2f));
-        add(chainTitle);
-        add(wrapped(getLocaleString("help_chain_what")), "gaptop 2");
-        add(gestureRows(GameControlRows.chainRows()), "gaptop 12");
     }
 
     private static ButtonManager.ButtonInterface currentTool() {

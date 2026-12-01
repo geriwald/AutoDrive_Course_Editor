@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import static AutoDriveEditor.XMLConfig.EditorXML.bGameControls;
 import static AutoDriveEditor.AutoDriveEditor.curveManager;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogButtonManagerInfoMenu.bDebugLogButtonManagerInfo;
@@ -404,8 +403,8 @@ public class ButtonManager implements MultiSelectManager.MultiSelectEventListene
         }
         currentButton = null;
         if (bDebugLogButtonManagerInfo) LOG.info("## ButtonManager.deSelectAll() ##  Deselecting all");
-        // game-controls mode has no "no tool" state: turning a tool off returns to the Select tool
-        if (DefaultToolRules.selectWhenNoTool(bGameControls, true)) selectDefaultTool();
+        // there is no "no tool" state: turning a tool off returns to the Select tool
+        if (DefaultToolRules.selectWhenNoTool(true)) selectDefaultTool();
 
     }
 

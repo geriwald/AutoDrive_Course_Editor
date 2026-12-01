@@ -14,7 +14,7 @@ import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.AddMarkerButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.DeleteMarkerButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.EditMarkerButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.*;
-import AutoDriveEditor.Managers.GameControlsManager;
+import AutoDriveEditor.Managers.NodeDragMover;
 import AutoDriveEditor.GUI.View.ViewItem;
 import AutoDriveEditor.GUI.View.ViewState;
 import net.miginfocom.swing.MigLayout;
@@ -136,7 +136,7 @@ public class Toolbar extends JPanel {
         // every shortcut group is complete now: rebuild the tooltips that name it
         for (BaseButton toolbarButton : toolbarButtons) toolbarButton.updateTooltip();
         setLabelsShown(bToolbarLabels);
-        GameControlsManager.updateToolbar();
+        NodeDragMover.updateToolbar();
         instance = this;
         // hiding the Tool Bar keeps its shortcuts: they are registered on the map panel
         ViewState.setApplier(ViewItem.TOOL_BAR, this::setVisible);

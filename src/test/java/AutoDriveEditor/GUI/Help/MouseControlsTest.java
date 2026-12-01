@@ -96,18 +96,14 @@ public class MouseControlsTest {
 
     @Test
     public void currentRowsFollowTheSettings() {
-        boolean middle = EditorXML.bMiddleMouseMove, game = EditorXML.bGameControls;
+        boolean middle = EditorXML.bMiddleMouseMove;
         try {
             for (boolean m : new boolean[]{false, true}) {
-                for (boolean g : new boolean[]{false, true}) {
-                    EditorXML.bMiddleMouseMove = m;
-                    EditorXML.bGameControls = g;
-                    assertEquals(MouseControls.rows(m, g).toString(), MouseControls.currentRows().toString());
-                }
+                EditorXML.bMiddleMouseMove = m;
+                assertEquals(MouseControls.rows(m, true).toString(), MouseControls.currentRows().toString());
             }
         } finally {
             EditorXML.bMiddleMouseMove = middle;
-            EditorXML.bGameControls = game;
         }
     }
 }

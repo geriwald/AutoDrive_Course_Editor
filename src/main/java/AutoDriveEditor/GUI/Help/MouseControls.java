@@ -18,7 +18,7 @@ public final class MouseControls {
 
     /** @return the rows for the current settings; the Help panel shows these */
     public static List<GestureRow> currentRows() {
-        return rows(EditorXML.bMiddleMouseMove, EditorXML.bGameControls);
+        return rows(EditorXML.bMiddleMouseMove, true);
     }
 
     /**

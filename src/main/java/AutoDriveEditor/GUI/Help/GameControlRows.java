@@ -5,7 +5,6 @@ import java.util.Collections;
 import java.util.List;
 
 import static AutoDriveEditor.GUI.Help.GestureRow.Mouse.*;
-import static AutoDriveEditor.XMLConfig.EditorXML.bGameControls;
 
 /**
  * The gestures of AutoDrive's in-game editor, available in the Select tool (the default tool of the mode), condensed from the gesture table in
@@ -17,14 +16,15 @@ public final class GameControlRows {
 
     private GameControlRows() {}
 
-    /** @return true on builds that have the game controls mode */
+    /** @return false: the single control model has no game gestures (the rows go with the Help cleanup) */
     public static boolean isSupported() {
-        return true;
+        return false;
     }
 
     /** @return the Game Controls setting */
     public static boolean isOn() {
-        return bGameControls;
+        // one control model: the in-game gestures are gone
+        return false;
     }
 
     /** The Select tool guide in game-controls mode: selecting, moving, and how to start a chain. */

@@ -1,6 +1,5 @@
 package AutoDriveEditor.GUI.Help;
 
-import AutoDriveEditor.GUI.StartPage.GameControlsPromo;
 import org.junit.Test;
 
 import java.util.*;
@@ -28,6 +27,5 @@ public class GestureListsTest {
         assertNoTwin("destination rows", GameControlRows.destinationRows());
         assertNoTwin("game rows", GameControlRows.rows(true));
         for (ToolGuides.Guide g : ToolGuides.all()) assertNoTwin(g.buttonId, ToolGuides.gameRows(g.buttonId));
-        for (boolean on : new boolean[]{false, true}) assertNoTwin("start card", GameControlsPromo.content(on).gestures);
     }
 }

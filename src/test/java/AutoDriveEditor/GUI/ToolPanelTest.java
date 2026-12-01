@@ -4,6 +4,7 @@ import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.GUI.Help.LegendSymbols;
 import AutoDriveEditor.GUI.ToolPanel.ToolPanel;
+import AutoDriveEditor.Managers.ButtonManager;
 import org.junit.After;
 import org.junit.Test;
 
@@ -76,7 +77,8 @@ public class ToolPanelTest {
     @Test
     public void withoutToolThePanelIsEmpty() {
         SharedToolbar.get();
-        AutoDriveEditor.buttonManager.deSelectAll();
+        // only during start-up is there no tool
+        ButtonManager.currentButton = null;
         ToolPanel panel = new ToolPanel();
         panel.refresh(true);
         assertEquals(0, panel.getComponentCount());

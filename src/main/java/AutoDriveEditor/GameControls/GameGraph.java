@@ -1,45 +1,14 @@
 package AutoDriveEditor.GameControls;
 
-import java.util.List;
-
 /**
- * The road network as seen by the game-controls mode.
- * <p>
- * {@link #outgoing} and {@link #incoming} return the live, ordered connection
- * lists of a node, like AutoDrive's {@code out} and {@code incoming} tables.
- * Every other method changes the network and is expected to record its own
- * undo step, so that one game gesture is one undo step.
+ * The network as the node drag sees it: a node moves, alone or with the selection it belongs to.
  *
  * @param <N> the node type
  */
 public interface GameGraph<N> {
 
-    List<N> outgoing(N node);
-
-    List<N> incoming(N node);
-
     /** False once the node has been removed from the network (for example by an undo). */
     boolean exists(N node);
-
-    /** Toggles the connection start to end, with AutoDrive's toggleConnectionBetween() rules. */
-    void toggleConnection(N start, N end, boolean reverse, boolean dual);
-
-    /**
-     * Creates a node at the given world position. When {@code connectFrom} is not null,
-     * the new node is connected from it with AutoDrive's toggleConnectionBetween() rules.
-     */
-    N createNode(double worldX, double worldZ, boolean subprio, N connectFrom, boolean reverse, boolean dual);
-
-    void deleteNodes(List<N> nodes);
-
-    /** Switches to the Select tool and adds the nodes to its selection. */
-    void selectNodes(List<N> nodes);
-
-
-    /** Opens the destination dialog: create one when the node has none, edit it otherwise. */
-    void addOrEditMarker(N node);
-
-    void deleteMarker(N node);
 
     void startMove(N node);
 

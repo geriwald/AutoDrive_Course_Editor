@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.Locale;
 
 import static AutoDriveEditor.AutoDriveEditor.curveManager;
-import static AutoDriveEditor.AutoDriveEditor.gameControlsManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Classes.Util_Classes.GUIUtils.makeRadioButton;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
@@ -280,7 +279,7 @@ public class CurvePanel extends JPanel implements ActionListener, ItemListener {
         if (e.getID() != KeyEvent.KEY_PRESSED) return false;
         if (curveOptionsPanel == null || !curveOptionsPanel.isVisible() || curveManager.getCurrentCurve() == null) return false;
         if (!inEditorWindow(e.getComponent())) return false;
-        boolean chainPending = gameControlsManager != null && gameControlsManager.hasPendingNode();
+        boolean chainPending = false;
         KeyAction action = CurvePanelRules.keyAction(e.getKeyCode(), true, chainPending, e.getComponent() instanceof JTextComponent);
         if (action == KeyAction.APPLY) {
             applyCurve();

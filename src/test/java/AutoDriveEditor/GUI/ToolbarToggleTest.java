@@ -30,18 +30,18 @@ public class ToolbarToggleTest {
     }
 
     @Test
-    public void clickingTheActiveToolTurnsItOff() {
+    public void clickingTheActiveToolReturnsToSelect() {
         StringBuilder failures = new StringBuilder();
         for (BaseButton b : SharedToolbar.get().getToolbarButtons()) {
             // the Move tool builds its widget on a loaded map; it toggles through the same code
             if (b.getButtonID().equals("MoveNodeButton")) continue;
-            // plain buttons (Merge nodes) are actions, not tools
-            if (!(b.getButton() instanceof JToggleButton)) continue;
+            // plain buttons (Merge nodes) are actions, not tools; Select is the default tool itself
+            if (!(b.getButton() instanceof JToggleButton) || b.getButtonID().equals("MultiSelectButton")) continue;
             try {
                 b.getButton().doClick();
                 if (buttonManager.getCurrentButton() != b) failures.append(b.getButtonID()).append(" not on; ");
                 b.getButton().doClick();
-                if (buttonManager.getCurrentButton() != null) failures.append(b.getButtonID()).append(" still on; ");
+                if (buttonManager.getCurrentButton() != SharedToolbar.byId("MultiSelectButton")) failures.append(b.getButtonID()).append(" did not return to Select; ");
                 if (b.getButton().isSelected()) failures.append(b.getButtonID()).append(" still pressed; ");
             } catch (RuntimeException e) {
                 failures.append(b.getButtonID()).append(" threw ").append(e).append("; ");
@@ -58,7 +58,7 @@ public class ToolbarToggleTest {
     }
 
     @Test
-    public void pressingTheShortcutOfTheActiveToolTurnsItOff() {
+    public void pressingTheShortcutOfTheActiveToolReturnsToSelect() {
         for (Object[] tool : new Object[][]{
                 {FLIP_CONNECTION_SHORTCUT, "FlipDirectionButton"}, {CUT_LINK_SHORTCUT, "CutLinkButton"},
                 {ROTATE_NODES_SHORTCUT, "RotateButton"},
@@ -67,7 +67,7 @@ public class ToolbarToggleTest {
             press((ShortcutID) tool[0]);
             assertSame(tool[1].toString(), SharedToolbar.byId((String) tool[1]), buttonManager.getCurrentButton());
             press((ShortcutID) tool[0]);
-            assertNull(tool[1].toString(), buttonManager.getCurrentButton());
+            assertSame(tool[1].toString(), SharedToolbar.byId("MultiSelectButton"), buttonManager.getCurrentButton());
         }
     }
 
@@ -77,7 +77,7 @@ public class ToolbarToggleTest {
         press(DELETE_SHORTCUT);
         assertSame(SharedToolbar.byId("DeleteNodeButton"), buttonManager.getCurrentButton());
         press(DELETE_SHORTCUT);
-        assertNull(buttonManager.getCurrentButton());
+        assertSame(SharedToolbar.byId("MultiSelectButton"), buttonManager.getCurrentButton());
     }
 
     @Test

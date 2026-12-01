@@ -929,7 +929,7 @@ public class MapPanel extends JLayeredPane {
         // a click on a node keeps its usual meaning, even where the pin overlaps it
         // (in game-controls mode the Select tool stands for "no tool")
         boolean noTool = ButtonManager.currentButton == null
-                || (bGameControls && ButtonManager.currentButton.buttonInterface instanceof MultiSelectButton);
+                || ButtonManager.currentButton.buttonInterface instanceof MultiSelectButton;
         if (e.getButton() != MouseEvent.BUTTON1 || e.getClickCount() != 1 || !noTool) return;
         if (getNodeAtScreenPosition(e.getX(), e.getY()) != null) return;
         MapNode marker = MapLabelLayout.markerAt(NodeDrawThread.getMarkerHits(), e.getX(), e.getY());

@@ -64,10 +64,10 @@ public class ToolbarSimplifiedAlignmentTest {
     }
 
     @Test
-    public void hidingTheActiveAxisToolDeselectsIt() {
+    public void hidingTheActiveAxisToolReturnsToSelect() {
         ButtonManager.currentButton = byId("VerticalAlignButton").buttonNode;
         Toolbar.setSimplifiedAlignment(true);
-        assertNull(AutoDriveEditor.buttonManager.getCurrentButton());
+        assertSame(byId("MultiSelectButton"), AutoDriveEditor.buttonManager.getCurrentButton());
     }
 
     @Test

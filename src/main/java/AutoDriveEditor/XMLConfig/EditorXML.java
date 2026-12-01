@@ -90,7 +90,6 @@ public class EditorXML {
 
     public static boolean bUseOnlineMapImages = true;
     public static boolean bMiddleMouseMove = false;
-    public static boolean bGameControls = true;
     public static boolean bInterpolateZoom = true;
     public static int maxZoomLevel = 30;
 
@@ -272,7 +271,6 @@ public class EditorXML {
             bUseOnlineMapImages = getBooleanValue(rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
             bContinuousConnections = getBooleanValue(rootElement, "Continuous_Connection", bContinuousConnections);
             bMiddleMouseMove = getBooleanValue(rootElement, "MiddleMouseMove", bMiddleMouseMove);
-            bGameControls = getBooleanValue(rootElement, "GameControls", bGameControls);
             controlPointMoveScaler = getIntegerValue(rootElement, "ControlPointMoveScaler", controlPointMoveScaler);
             curveControlPointDefault = getIntegerValue(rootElement, "NumControlPoints", curveControlPointDefault);
             maxControlPoints = getIntegerValue(rootElement, "MaxControlPoints", maxControlPoints);
@@ -598,7 +596,6 @@ public class EditorXML {
         setBooleanValue(doc, rootElement, "Check_Online_MapImages", bUseOnlineMapImages);
         setBooleanValue(doc, rootElement, "Continuous_Connection", bContinuousConnections);
         setBooleanValue(doc, rootElement, "MiddleMouseMove", bMiddleMouseMove);
-        setBooleanValue(doc, rootElement, "GameControls", bGameControls);
         ToolSettings.write(doc, rootElement);
         setIntegerValue(doc, rootElement, "ControlPointMoveScaler", controlPointMoveScaler);
         setIntegerValue(doc, rootElement, "NumControlPoints", curveControlPointDefault);

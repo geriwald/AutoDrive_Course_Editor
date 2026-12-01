@@ -1,7 +1,6 @@
 package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.GUI.Buttons.BaseButton;
-import AutoDriveEditor.Managers.GameControlsManager;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -9,14 +8,14 @@ import org.junit.Test;
 import static AutoDriveEditor.AutoDriveEditor.buttonManager;
 import static org.junit.Assert.assertSame;
 
-/** In game-controls mode the Select tool is the default tool: there is no "no tool" state. */
+/** The Select tool is the default tool: there is no "no tool" state (spec 6.1). */
 public class DefaultSelectToolTest {
 
     @Before
-    public void gameControlsOn() {
+    public void setUp() {
         SharedToolbar.reset();
         buttonManager.enableAllButtons();
-        GameControlsManager.setGameControls(true);
+        buttonManager.deSelectAll();
     }
 
     @After
@@ -28,7 +27,7 @@ public class DefaultSelectToolTest {
     private static BaseButton select() { return SharedToolbar.byId("MultiSelectButton"); }
 
     @Test
-    public void turningGameControlsOnSelectsTheSelectTool() {
+    public void theSelectToolIsTheDefaultTool() {
         assertSame(select(), buttonManager.getCurrentButton());
     }
 

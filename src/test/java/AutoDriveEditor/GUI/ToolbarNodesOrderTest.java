@@ -1,7 +1,7 @@
 package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.GUI.Buttons.BaseButton;
-import AutoDriveEditor.Managers.GameControlsManager;
+import AutoDriveEditor.Managers.NodeDragMover;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -68,12 +68,10 @@ public class ToolbarNodesOrderTest {
     }
 
     @Test
-    public void hidingMoveInGameControlsModeLeavesNoHole() {
-        Point move = place("MoveNodeButton");
-        List<Point> before = new ArrayList<>();
-        for (String id : NODES_ORDER.subList(0, 2)) before.add(place(id));
-        GameControlsManager.setGameControls(true);
-        for (int i = 0; i < 2; i++) assertEquals(NODES_ORDER.get(i), before.get(i), place(NODES_ORDER.get(i)));
-        assertEquals(move, place("RotateButton"));
+    public void theMoveToolIsHiddenAndLeavesNoHole() {
+        assertFalse(SharedToolbar.byId("MoveNodeButton").getButton().isVisible());
+        Point node = place("NodeButton");
+        assertTrue("Rotate sits right after Node", place("RotateButton").x > node.x);
+        assertEquals(node.y, place("RotateButton").y);
     }
 }

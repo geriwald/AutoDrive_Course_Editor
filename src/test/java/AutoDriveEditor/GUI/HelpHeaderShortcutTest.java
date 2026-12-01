@@ -37,9 +37,8 @@ public class HelpHeaderShortcutTest {
             for (WrappedText t : all(guide, WrappedText.class, new ArrayList<>())) {
                 assertFalse(id + ": " + t.getText(), t.getText().contains("Shortcut"));
             }
-            ModeChip chip = all(guide, ModeChip.class, new ArrayList<>()).get(0);
-            List<LegendSymbols.KeyCaps> caps = all(chip.getParent(), LegendSymbols.KeyCaps.class, new ArrayList<>());
-            assertEquals(id + " shortcut caps next to the chip", 1, caps.size());
+            List<LegendSymbols.KeyCaps> caps = all(guide, LegendSymbols.KeyCaps.class, new ArrayList<>());
+            assertTrue(id + " shortcut caps under the header", caps.size() >= 1);
             assertTrue(id + ": " + tool.getShortcutKey(), tool.getShortcutKey().matches("[A-Za-z0-9 +]+"));
         }
         AutoDriveEditor.buttonManager.deSelectAll();

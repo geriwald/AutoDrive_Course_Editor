@@ -3,7 +3,7 @@ package AutoDriveEditor.GUI;
 import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.Managers.ButtonManager;
-import AutoDriveEditor.Managers.GameControlsManager;
+import AutoDriveEditor.Managers.NodeDragMover;
 import AutoDriveEditor.Managers.MultiSelectManager;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import org.junit.After;
@@ -14,14 +14,13 @@ import java.awt.event.MouseEvent;
 
 import static org.junit.Assert.*;
 
-/** Game-controls mode: a plain right click with nothing to cancel closes the tool and returns to Select. */
+/** A right click with nothing to cancel closes the tool and returns to Select (spec 6.1). */
 public class RightClickBackToSelectTest {
 
     @Before
     public void setUp() {
         SharedToolbar.get();
-        if (AutoDriveEditor.gameControlsManager == null) AutoDriveEditor.gameControlsManager = new GameControlsManager();
-        GameControlsManager.setGameControls(true);
+        if (AutoDriveEditor.nodeDragMover == null) AutoDriveEditor.nodeDragMover = new NodeDragMover();
         MultiSelectManager.clearMultiSelection();
     }
 
@@ -36,7 +35,7 @@ public class RightClickBackToSelectTest {
         // makeCurrent() could build widgets that need a loaded map: set the tool directly
         ButtonManager.currentButton = SharedToolbar.byId(toolId).buttonNode;
         MouseEvent click = new MouseEvent(AutoDriveEditor.getMapPanel(), MouseEvent.MOUSE_CLICKED, 0, 0, 5, 5, 1, false, MouseEvent.BUTTON3);
-        return AutoDriveEditor.gameControlsManager.rightClickReturnsToSelect(click);
+        return AutoDriveEditor.nodeDragMover.rightClickReturnsToSelect(click);
     }
 
     @Test

@@ -18,20 +18,6 @@ public class GameControlRowsTest {
     }
 
     @Test
-    public void followsTheGameControlsSetting() {
-        boolean saved = EditorXML.bGameControls;
-        try {
-            assertTrue(GameControlRows.isSupported());
-            EditorXML.bGameControls = false;
-            assertFalse(GameControlRows.isOn());
-            EditorXML.bGameControls = true;
-            assertTrue(GameControlRows.isOn());
-        } finally {
-            EditorXML.bGameControls = saved;
-        }
-    }
-
-    @Test
     public void emptyWhenGameControlsAreOff() {
         assertTrue(GameControlRows.rows(false).isEmpty());
     }

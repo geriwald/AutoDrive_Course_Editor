@@ -4,7 +4,7 @@ import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.Listeners.MouseListener;
-import AutoDriveEditor.Managers.GameControlsManager;
+import AutoDriveEditor.Managers.NodeDragMover;
 import AutoDriveEditor.Managers.MultiSelectManager;
 import AutoDriveEditor.Managers.ShortcutManager.ShortcutID;
 import AutoDriveEditor.RoadNetwork.Connection;
@@ -59,7 +59,7 @@ public class LinkToolTest {
         MapPanel.stale = true;
         AutoDriveEditor.changeManager.clear();
         MultiSelectManager.clearMultiSelection();
-        if (AutoDriveEditor.gameControlsManager == null) AutoDriveEditor.gameControlsManager = new GameControlsManager();
+        if (AutoDriveEditor.nodeDragMover == null) AutoDriveEditor.nodeDragMover = new NodeDragMover();
         mouse = new MouseListener();
         a = node(1, -20, 0);
         b = node(2, 20, 0);

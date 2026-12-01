@@ -71,18 +71,18 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
     @Override
     public void mousePressed(MouseEvent e) {
         storeCurrentMousePos(e.getX(), e.getY());
-        // game-controls mode: a right click that has nothing to cancel returns to the Select tool.
+        // a right click that has nothing to cancel returns to the Select tool.
         // The tools cancel a line or a selection on the press or the release, so the state is read now.
-        if (e.getButton() == MouseEvent.BUTTON3 && !controlPointDragger.isCapturing() && !gameControlsManager.isCapturing()) {
-            rightClickBackToSelect = gameControlsManager.rightClickReturnsToSelect(e);
+        if (e.getButton() == MouseEvent.BUTTON3 && !controlPointDragger.isCapturing() && !nodeDragMover.isCapturing()) {
+            rightClickBackToSelect = nodeDragMover.rightClickReturnsToSelect(e);
         }
         // a press on a curve control point drags it, whatever the tool; other presses wait for its release
         if (controlPointDragger.isCapturing() || controlPointDragger.mousePressed(e)) {
             storePreviousMousePos(e.getX(), e.getY());
             return;
         }
-        // game-controls mode: a right press on a node moves it, before the pan or a tool can take it
-        if (gameControlsManager.isCapturing() || gameControlsManager.captureMovePress(e)) {
+        // a right press on a node moves it, in every tool, before the pan or a tool can take it
+        if (nodeDragMover.isCapturing() || nodeDragMover.captureMovePress(e)) {
             storePreviousMousePos(e.getX(), e.getY());
             return;
         }
@@ -107,7 +107,7 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         widgetManager.mousePressed(e);
         buttonManager.mousePressed(e);
         curveManager.mousePressed(e);
-        return gameControlsManager.mousePressed(e);
+        return false;
     }
 
     @Override
@@ -127,9 +127,9 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
             storeCurrentMousePos(clickPress.getX(), clickPress.getY());
             if (!deliverPressedToTools(clickPress)) getMapPanel().mouseButtonPressed(clickPress);
         }
-        if (gameControlsManager.isCapturing()) {
-            if (!gameControlsManager.isCapturedButton(e)) return;
-            MouseEvent clickPress = gameControlsManager.releaseCapture(e);
+        if (nodeDragMover.isCapturing()) {
+            if (!nodeDragMover.isCapturedButton(e)) return;
+            MouseEvent clickPress = nodeDragMover.releaseCapture(e);
             if (clickPress == null) {
                 // the node move is over, nobody else saw it
                 swallowClickButton = e.getButton();
@@ -160,7 +160,6 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         widgetManager.mouseReleased(e);
         buttonManager.mouseReleased(e);
         curveManager.mouseReleased(e);
-        gameControlsManager.mouseReleased(e);
         getMapPanel().mouseButtonReleased(e);
         storePreviousMousePos(e.getX(), e.getY());
     }
@@ -183,8 +182,8 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
             storePreviousMousePos(e.getX(), e.getY());
             return;
         }
-        if (gameControlsManager.isCapturing()) {
-            gameControlsManager.capturedMouseDragged(e);
+        if (nodeDragMover.isCapturing()) {
+            nodeDragMover.capturedMouseDragged(e);
             storePreviousMousePos(e.getX(), e.getY());
             return;
         }
@@ -199,7 +198,6 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         widgetManager.mouseDragged(e);
         buttonManager.mouseDragged(e);
         curveManager.mouseDragged(e);
-        gameControlsManager.mouseDragged(e);
         getMapPanel().mouseDragged(e.getX(), e.getY());
         storePreviousMousePos(e.getX(), e.getY());
     }
@@ -211,7 +209,6 @@ public class MouseListener implements MouseMotionListener, MouseWheelListener, j
         widgetManager.mouseMoved(e);
         buttonManager.mouseMoved(e);
         curveManager.mouseMoved(e);
-        gameControlsManager.mouseMoved(e);
         controlPointDragger.mouseMoved(e);
         getMapPanel().mouseMoved(e.getX(), e.getY());
         storePreviousMousePos(e.getX(), e.getY());

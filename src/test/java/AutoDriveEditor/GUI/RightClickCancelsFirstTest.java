@@ -4,7 +4,7 @@ import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.Listeners.MouseListener;
 import AutoDriveEditor.Managers.ButtonManager;
-import AutoDriveEditor.Managers.GameControlsManager;
+import AutoDriveEditor.Managers.NodeDragMover;
 import AutoDriveEditor.Managers.MultiSelectManager;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.RoadMap;
@@ -23,7 +23,7 @@ import static org.junit.Assert.*;
 /**
  * Through the real mouse listener: a plain right click first cancels what the tool has under way
  * and keeps the tool; only a right click with nothing under way returns to the Select tool
- * (game-controls mode). The tools cancel on the press or the release, so the decision must be
+ * The tools cancel on the press or the release, so the decision must be
  * taken from the state before the click reached them.
  */
 public class RightClickCancelsFirstTest {
@@ -36,7 +36,7 @@ public class RightClickCancelsFirstTest {
     @Before
     public void setUp() {
         SharedToolbar.get();
-        if (AutoDriveEditor.gameControlsManager == null) AutoDriveEditor.gameControlsManager = new GameControlsManager();
+        if (AutoDriveEditor.nodeDragMover == null) AutoDriveEditor.nodeDragMover = new NodeDragMover();
         savedMap = MapPanel.roadMap;
         savedMiddleMove = EditorXML.bMiddleMouseMove;
         savedContinuous = EditorXML.bContinuousConnections;
@@ -70,7 +70,6 @@ public class RightClickCancelsFirstTest {
 
     private void use(String toolId, boolean gameControls, boolean middleMouseMove) {
         EditorXML.bMiddleMouseMove = middleMouseMove;
-        GameControlsManager.setGameControls(gameControls);
         AutoDriveEditor.buttonManager.makeCurrent(SharedToolbar.byId(toolId).buttonNode);
     }
 
@@ -108,8 +107,7 @@ public class RightClickCancelsFirstTest {
         assertTrue("the tool can start another link", LinkButton.isDrawing());
         rightClickOffNodes();
         rightClickOffNodes();
-        assertEquals("the second right click returns to Select only in game-controls mode",
-                gameControls ? "MultiSelectButton" : "LinkButton", currentTool());
+        assertEquals("the second right click returns to Select", "MultiSelectButton", currentTool());
     }
 
     @Test
@@ -117,12 +115,6 @@ public class RightClickCancelsFirstTest {
 
     @Test
     public void lineGameControlsMiddleButtonPans() { lineCancelledThenSelect(true, true); }
-
-    @Test
-    public void lineWithoutGameControlsNeverLeavesTheTool() {
-        lineCancelledThenSelect(false, false);
-        lineCancelledThenSelect(false, true);
-    }
 
     @Test
     public void aToolWhoseSelectionIsItsInputClearsItFirst() {

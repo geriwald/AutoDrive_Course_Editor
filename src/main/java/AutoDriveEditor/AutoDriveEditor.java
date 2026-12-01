@@ -53,7 +53,7 @@ public class AutoDriveEditor extends JFrame {
     public static ThemeManager themeManager;
     public static CurveManager curveManager;
     public static WidgetManager widgetManager;
-    public static GameControlsManager gameControlsManager;
+    public static NodeDragMover nodeDragMover;
     public static DebugDisplayManager debugDisplayManager;
 
 
@@ -98,7 +98,7 @@ public class AutoDriveEditor extends JFrame {
         changeManager = new ChangeManager();
         widgetManager = new WidgetManager();
         curveManager = new CurveManager();
-        gameControlsManager = new GameControlsManager();
+        nodeDragMover = new NodeDragMover();
 
         loadEditorXMLConfig();
 

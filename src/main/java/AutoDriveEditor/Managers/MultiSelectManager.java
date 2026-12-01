@@ -26,7 +26,6 @@ import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogMultiSelectManagerI
 import static AutoDriveEditor.GUI.Menus.EditorMenu.updateEditMenu;
 import static AutoDriveEditor.Listeners.MouseGestures.*;
 import static AutoDriveEditor.Listeners.MouseListener.currentPanButton;
-import static AutoDriveEditor.XMLConfig.EditorXML.bGameControls;
 import static AutoDriveEditor.XMLConfig.EditorXML.bShowSelectionBounds;
 
 @SuppressWarnings("unused")
@@ -87,8 +86,6 @@ public class MultiSelectManager extends RenderManager.Drawable implements MouseL
 
     @Override
     public void mouseClicked(MouseEvent e) {
-        // game-controls mode: left Ctrl / left Alt + right click edit or delete a destination, the selection stays
-        if (bGameControls && (e.isControlDown() || e.isAltDown())) return;
         if (e.getButton() == MouseEvent.BUTTON3) {
             if (buttonManager.getCurrentButton() != null) {
                 if (buttonManager.getCurrentButton().useMultiSelection()) {

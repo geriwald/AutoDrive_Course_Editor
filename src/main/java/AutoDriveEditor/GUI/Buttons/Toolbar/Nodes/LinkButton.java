@@ -58,10 +58,6 @@ public class LinkButton extends ConnectionSelectBaseButton {
     // where the end of the link being drawn would go now, for the preview
     private static LinkEnd pointerEnd;
     private static boolean keysInstalled;
-    // the handle of a pending curve being dragged, and its link
-    private static MapNode grabbedHandle;
-    private static PendingLink grabbedLink;
-    private static double grabOffsetX, grabOffsetZ;
 
     private final ScaleAnimIcon icon;
 
@@ -132,24 +128,27 @@ public class LinkButton extends ConnectionSelectBaseButton {
     @Override
     public String getButtonPanel() { return "Links"; }
 
-    // an area selects links only while no link is being drawn, and not from a curve handle
+    // an area selects links only while no link is being drawn
     @Override
-    public Boolean useMultiSelection() {
-        return drawStart == null && grabbedHandle == null
-                && handleAt(AutoDriveEditor.Listeners.MouseListener.currentMouseX, AutoDriveEditor.Listeners.MouseListener.currentMouseY) == null;
-    }
+    public Boolean useMultiSelection() { return drawStart == null; }
 
-    // the handle of a pending curve under the pointer, or null; its link is in grabbedLink's place
-    private static Object[] handleAt(int x, int y) {
+    /**
+     * The handle of a pending curve under the pointer, as {curve, handle}, or null. The control
+     * point dragger moves it with either button, like any curve handle.
+     */
+    public static Object[] pendingHandleAt(int x, int y) {
         List<PendingLink> links = pending.getLinks();
         for (int i = links.size() - 1; i >= 0; i--) {
             PendingLink link = links.get(i);
             if (!link.isCurve()) continue;
             MapNode node = link.getCurve().getControlPointAtScreenPosition(x, y);
-            if (node != null) return new Object[]{link, node};
+            if (node != null) return new Object[]{link.getCurve(), node};
         }
         return null;
     }
+
+    /** A pending curve's handle was dragged: the panel's slowest corner follows. */
+    public static void handleMoved() { pendingChanged(); }
 
     @Override
     public void onButtonCreation() {
@@ -179,7 +178,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
         registerShortcut(this, key, action, getMapPanel());
     }
 
-    // Enter applies and Esc cancels, while this tool is on and the key is not typed in a text field
+    // Enter applies, while this tool is on and the key is not typed in a text field
     private static void installKeys() {
         if (keysInstalled) return;
         keysInstalled = true;
@@ -188,11 +187,12 @@ public class LinkButton extends ConnectionSelectBaseButton {
             if (buttonManager.getCurrentButton() != instance) return false;
             if (e.getComponent() instanceof javax.swing.text.JTextComponent) return false;
             if (editor == null || e.getComponent() == null || SwingUtilities.getWindowAncestor(e.getComponent()) != editor) return false;
+            // Esc goes through the app-wide cancel rule (NodeDragMover.escape), which asks this tool first
             if (e.getKeyCode() == KeyEvent.VK_ENTER && !pending.isEmpty()) {
                 applyPending();
                 return true;
             }
-            return e.getKeyCode() == KeyEvent.VK_ESCAPE && escape();
+            return false;
         });
     }
 
@@ -295,29 +295,12 @@ public class LinkButton extends ConnectionSelectBaseButton {
 
     @Override
     public void mouseDragged(MouseEvent e) {
-        if (grabbedHandle != null) {
-            Point2D world = screenPosToWorldPos(e.getX(), e.getY());
-            grabbedLink.getCurve().dragControlPoint(grabbedHandle, world.getX() + grabOffsetX - grabbedHandle.x,
-                    world.getY() + grabOffsetZ - grabbedHandle.z, e.getX(), e.getY());
-            if (editorSplitPane != null) getMapPanel().repaint();
-            return;
-        }
         if (drawStart == null) super.mouseDragged(e);
     }
 
     @Override
     public void mousePressed(MouseEvent e) {
         if (e.getButton() == MouseEvent.BUTTON3) rightClick();
-        if (e.getButton() == MouseEvent.BUTTON1 && drawStart == null) {
-            Object[] hit = handleAt(e.getX(), e.getY());
-            if (hit != null) {
-                grabbedLink = (PendingLink) hit[0];
-                grabbedHandle = (MapNode) hit[1];
-                Point2D world = screenPosToWorldPos(e.getX(), e.getY());
-                grabOffsetX = grabbedHandle.x - world.getX();
-                grabOffsetZ = grabbedHandle.z - world.getY();
-            }
-        }
     }
 
     private void rightClick() {
@@ -331,14 +314,9 @@ public class LinkButton extends ConnectionSelectBaseButton {
     @Override
     public void mouseReleased(MouseEvent e) {
         if (e.getButton() != MouseEvent.BUTTON1 || buttonManager.getCurrentButton() != this) return;
-        if (grabbedHandle != null) {
-            // a handle was pressed: a drag moved it, a click does nothing else
-            grabbedHandle = null;
-            grabbedLink = null;
-            pendingChanged();
-            return;
-        }
         Point2D world = screenPosToWorldPos(e.getX(), e.getY());
+        // a click on a pending curve's handle does nothing else
+        if (drawStart == null && pendingHandleAt(e.getX(), e.getY()) != null) return;
         if (drawStart == null) {
             if (releaseEndedAreaSelection()) {
                 if (!connectionsList.isEmpty()) retype(new ArrayList<>(connectionsList), world.getX(), world.getY());

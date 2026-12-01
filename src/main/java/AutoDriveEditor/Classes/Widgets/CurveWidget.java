@@ -14,7 +14,6 @@ import static AutoDriveEditor.GUI.MapPanel.getNodeAtScreenPosition;
 import static AutoDriveEditor.GUI.MapPanel.setStale;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogCurveWidgetMenu.bDebugLogCurveWidget;
 import static AutoDriveEditor.Managers.MultiSelectManager.multiSelectList;
-import static AutoDriveEditor.XMLConfig.EditorXML.bGameControls;
 
 public class CurveWidget extends MoveWidget {
 
@@ -34,7 +33,7 @@ public class CurveWidget extends MoveWidget {
     public static boolean showsSelectorsIn(boolean gameControls) { return !gameControls; }
 
     @Override
-    public boolean showsSelectors() { return showsSelectorsIn(bGameControls); }
+    public boolean showsSelectors() { return showsSelectorsIn(true); }
 
     @Override
     public void mouseReleased(MouseEvent e) {

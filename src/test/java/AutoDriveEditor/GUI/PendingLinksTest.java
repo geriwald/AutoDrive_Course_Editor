@@ -5,7 +5,7 @@ import AutoDriveEditor.Classes.Links.PendingLink;
 import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.Listeners.MouseListener;
-import AutoDriveEditor.Managers.GameControlsManager;
+import AutoDriveEditor.Managers.NodeDragMover;
 import AutoDriveEditor.Managers.MultiSelectManager;
 import AutoDriveEditor.Managers.ShortcutManager.ShortcutID;
 import AutoDriveEditor.RoadNetwork.Connection;
@@ -65,7 +65,7 @@ public class PendingLinksTest {
         MapPanel.stale = true;
         AutoDriveEditor.changeManager.clear();
         MultiSelectManager.clearMultiSelection();
-        if (AutoDriveEditor.gameControlsManager == null) AutoDriveEditor.gameControlsManager = new GameControlsManager();
+        if (AutoDriveEditor.nodeDragMover == null) AutoDriveEditor.nodeDragMover = new NodeDragMover();
         mouse = new MouseListener();
         a = node(1, -20, 0);
         b = node(2, 20, 0);
@@ -274,5 +274,23 @@ public class PendingLinksTest {
         assertTrue(LinkButton.pendingLinks().get(0).getEnd().isNew());
         LinkButton.cancelPending();
         assertEquals("a cancelled curve leaves no node", 2, RoadMap.networkNodesList.size());
+    }
+
+    @Test
+    public void aRightDragAlsoMovesAPendingHandle() {
+        ToolSettings.setShape(ToolSettings.Shape.CURVE);
+        leftClick(a);
+        leftClick(b);
+        MapNode handle = LinkButton.pendingLinks().get(0).getCurve().getActiveControlPoints().get(0);
+        double x = handle.x;
+        Point grab = MapPanel.worldPosToScreenPos(handle.x, handle.z);
+        Component comp = AutoDriveEditor.getMapPanel();
+        mouse.mouseMoved(new MouseEvent(comp, MouseEvent.MOUSE_MOVED, 0, 0, grab.x, grab.y, 0, false, MouseEvent.NOBUTTON));
+        mouse.mousePressed(new MouseEvent(comp, MouseEvent.MOUSE_PRESSED, 0, InputEvent.BUTTON3_DOWN_MASK, grab.x, grab.y, 1, false, MouseEvent.BUTTON3));
+        mouse.mouseDragged(new MouseEvent(comp, MouseEvent.MOUSE_DRAGGED, 0, InputEvent.BUTTON3_DOWN_MASK, grab.x + 15, grab.y, 0, false, MouseEvent.NOBUTTON));
+        mouse.mouseDragged(new MouseEvent(comp, MouseEvent.MOUSE_DRAGGED, 0, InputEvent.BUTTON3_DOWN_MASK, grab.x + 30, grab.y, 0, false, MouseEvent.NOBUTTON));
+        mouse.mouseReleased(new MouseEvent(comp, MouseEvent.MOUSE_RELEASED, 0, 0, grab.x + 30, grab.y, 1, false, MouseEvent.BUTTON3));
+        assertTrue(handle.x > x + 1);
+        assertEquals("the right drag dropped nothing", 1, LinkButton.pendingCount());
     }
 }

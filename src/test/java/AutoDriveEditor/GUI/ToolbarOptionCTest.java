@@ -27,7 +27,7 @@ public class ToolbarOptionCTest {
     @BeforeClass
     public static void buildToolbar() {
         toolbar = SharedToolbar.get();
-        nodeButtons.addAll(toolbar.getToolbarButtons().subList(0, 11));
+        for (BaseButton b : toolbar.getToolbarButtons().subList(0, 11)) if (b.getButton().isVisible()) nodeButtons.add(b);
     }
 
     @Before

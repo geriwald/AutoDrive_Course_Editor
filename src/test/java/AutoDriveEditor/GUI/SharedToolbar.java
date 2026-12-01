@@ -34,7 +34,6 @@ final class SharedToolbar {
             EditorXML.loadEditorXMLConfig();
             EditorXML.bToolbarLabels = false;
             EditorXML.bSimplifiedAlignment = false;
-            EditorXML.bGameControls = false;
 
             JRootPane root = new JRootPane();
             AutoDriveEditor.editorSplitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
@@ -54,7 +53,6 @@ final class SharedToolbar {
         Toolbar t = get();
         if (t.getLabelToggle().isSelected()) t.getLabelToggle().doClick();
         Toolbar.setSimplifiedAlignment(false);
-        GameControlsManager.setGameControls(false);
     }
 
     static BaseButton byId(String id) {

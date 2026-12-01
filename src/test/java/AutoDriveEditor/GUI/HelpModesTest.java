@@ -20,11 +20,8 @@ import static org.junit.Assert.*;
 
 public class HelpModesTest {
 
-    private final boolean game = EditorXML.bGameControls;
-
     @After
     public void restore() {
-        EditorXML.bGameControls = game;
         AutoDriveEditor.buttonManager.deSelectAll();
     }
 
@@ -49,43 +46,10 @@ public class HelpModesTest {
 
     private GuidePanel guideFor(String id, boolean gameControls) {
         SharedToolbar.get();
-        EditorXML.bGameControls = gameControls;
         AutoDriveEditor.buttonManager.makeCurrent(SharedToolbar.byId(id).buttonNode);
         GuidePanel guide = new GuidePanel();
         guide.refresh(true);
         return guide;
-    }
-
-    @Test
-    public void theSelectToolShowsOneListInGameControls() {
-        GuidePanel guide = guideFor("MultiSelectButton", true);
-        for (JLabel l : all(guide, JLabel.class, new ArrayList<>())) {
-            assertFalse(l.getText(), String.valueOf(l.getText()).startsWith("With the"));
-        }
-        for (WrappedText t : all(guide, WrappedText.class, new ArrayList<>())) {
-            assertFalse(t.getText(), t.getText().contains("Right click the tool button"));
-        }
-    }
-
-    @Test
-    public void theModeSwitchComesRightUnderTheHeader() {
-        for (String id : new String[]{"MultiSelectButton"}) {
-            for (boolean gameControls : new boolean[]{true, false}) {
-                GuidePanel guide = guideFor(id, gameControls);
-                List<Component> order = new ArrayList<>();
-                for (Component c : guide.getComponents()) order.add(c);
-                int mode = -1, firstText = -1;
-                for (int i = 0; i < order.size(); i++) {
-                    if (mode < 0 && !all((Container) order.get(i), ModeSwitchLine.class, new ArrayList<>()).isEmpty() || order.get(i) instanceof ModeSwitchLine) mode = mode < 0 ? i : mode;
-                    if (firstText < 0 && order.get(i) instanceof WrappedText) firstText = i;
-                }
-                assertTrue(id + " has a mode switch", mode >= 0);
-                assertTrue(id + " mode switch before the description", mode < firstText);
-                for (WrappedText t : all(guide, WrappedText.class, new ArrayList<>())) {
-                    assertFalse(id + ": " + t.getText(), t.getText().contains("Right click the tool button"));
-                }
-            }
-        }
     }
 
     @Test
