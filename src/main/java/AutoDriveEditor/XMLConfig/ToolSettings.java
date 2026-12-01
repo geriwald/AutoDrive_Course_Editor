@@ -3,6 +3,7 @@ package AutoDriveEditor.XMLConfig;
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 import AutoDriveEditor.Classes.Util_Classes.TargetSpeed;
 import AutoDriveEditor.RoadNetwork.Falloff;
+import AutoDriveEditor.Classes.Manoeuvres.ManoeuvreVehicle;
 import AutoDriveEditor.RoadNetwork.LinkType;
 import AutoDriveEditor.RoadNetwork.PathDeform;
 import AutoDriveEditor.RoadNetwork.MapNode;
@@ -43,6 +44,9 @@ public final class ToolSettings {
     private static double deformRadius = PathDeform.DEFAULT_RADIUS;
     private static Falloff deformFalloff = Falloff.SMOOTH;
     private static boolean deformResample = true;
+    // the Manoeuvre tool's own node type (default Secondary, spec 4.8) and vehicle (spec 16.2)
+    private static NodeType manoeuvreNodeType = NodeType.SECONDARY;
+    private static ManoeuvreVehicle manoeuvreVehicle = ManoeuvreVehicle.TRACTOR;
     private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
 
     private ToolSettings() {}
@@ -81,6 +85,14 @@ public final class ToolSettings {
 
     public static void setShape(Shape s) { shape = s; changed(); }
 
+    public static NodeType getManoeuvreNodeType() { return manoeuvreNodeType; }
+
+    public static void setManoeuvreNodeType(NodeType type) { manoeuvreNodeType = type; changed(); }
+
+    public static ManoeuvreVehicle getManoeuvreVehicle() { return manoeuvreVehicle; }
+
+    public static void setManoeuvreVehicle(ManoeuvreVehicle vehicle) { manoeuvreVehicle = vehicle; changed(); }
+
     /** Sets the node spacing, clamped to the allowed range; the slider and Ctrl + wheel both come here. */
     public static void setSpacing(double spacing) {
         EditorXML.linearLineNodeDistance = NodeSpacing.clamp(spacing);
@@ -109,6 +121,8 @@ public final class ToolSettings {
         deformRadius = PathDeform.clampRadius(getFloatValue(root, "DeformRadius", (float) PathDeform.DEFAULT_RADIUS));
         deformFalloff = getEnumValue(Falloff.class, root, "DeformFalloff", Falloff.SMOOTH);
         deformResample = getBooleanValue(root, "DeformResample", true);
+        manoeuvreNodeType = getEnumValue(NodeType.class, root, "ManoeuvreNodeType", NodeType.SECONDARY);
+        manoeuvreVehicle = getEnumValue(ManoeuvreVehicle.class, root, "ManoeuvreVehicle", ManoeuvreVehicle.TRACTOR);
         changed();
     }
 
@@ -128,5 +142,7 @@ public final class ToolSettings {
         setFloatValue(doc, root, "DeformRadius", (float) deformRadius);
         setEnumValue(doc, root, "DeformFalloff", deformFalloff);
         setBooleanValue(doc, root, "DeformResample", deformResample);
+        setEnumValue(doc, root, "ManoeuvreNodeType", manoeuvreNodeType);
+        setEnumValue(doc, root, "ManoeuvreVehicle", manoeuvreVehicle);
     }
 }
