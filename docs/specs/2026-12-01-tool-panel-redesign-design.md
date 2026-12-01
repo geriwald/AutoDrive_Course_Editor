@@ -570,6 +570,12 @@ drawable but not creatable combination; the Link tool overwrites it like any oth
 Amended 2026-12-01 (Géraud, option cards variant A): every choice is a row of small separate
 bordered cards side by side, a simple icon on top and the label under it; the selected card is
 filled with the accent colour (white bold label). No radio buttons, checkboxes or legend images.
+Amended 2026-12-01 (Géraud, smart tools): on the Select page the Path row becomes **Smart tools**: one
+action card per tool (Resample, Merge to two-way), drawn like the option cards, never selected; the
+count ("Resample (2 paths)") is the card's tooltip name, and a card the selection does not suit is
+greyed out with the reason in its tooltip. The Speed row shows a short value ("55 km/h · 12°"), the
+full sentence in its tooltip.
+
 Amended 2026-12-01 (Géraud, final): the Link tool is called **Path** (`toolbar_label_LinkButton`) and its
 toolbar group **Paths** (`toolbar_links`); class names and link-type words stay. The Link page order is
 Shape, Control points (Curve, right after Shape), Node type, Link type. Cancel and Apply are larger
