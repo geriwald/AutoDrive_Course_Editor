@@ -20,7 +20,10 @@ import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.RoadNetwork.Connection;
 import AutoDriveEditor.RoadNetwork.ConnectionSplitter;
 import AutoDriveEditor.RoadNetwork.LinkType;
+import AutoDriveEditor.RoadNetwork.LinkKinds;
 import AutoDriveEditor.RoadNetwork.MapNode;
+import AutoDriveEditor.RoadNetwork.PathWalk;
+import AutoDriveEditor.RoadNetwork.RoadMap;
 import AutoDriveEditor.XMLConfig.ToolSettings;
 
 import javax.swing.*;
@@ -123,6 +126,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
         String move = ToolControls.moveRow().meaningKey;
         return ToolControls.builder()
                 .row(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "controls_link_click"))
+                .row(new GestureRow(GestureRow.Mouse.LEFT_DOUBLE_CLICK, "controls_link_double_click"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_link_drag"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_link_drag_end"))
                 .row(GestureRow.keys("controls_link_key_l", "L"))
@@ -131,13 +135,13 @@ public class LinkButton extends ConnectionSelectBaseButton {
                 .row(ToolControls.moveRow())
                 .row(new GestureRow(GestureRow.Mouse.RIGHT_CLICK, "controls_link_right_click"))
                 .row(GestureRow.keys("controls_link_esc", "Esc"))
-                .state(STATE_IDLE, "controls_link_click", "controls_link_drag", "controls_link_key_l", "controls_link_key_b", move,
+                .state(STATE_IDLE, "controls_link_click", "controls_link_double_click", "controls_link_drag", "controls_link_key_l", "controls_link_key_b", move,
                         "controls_link_right_click", "controls_link_esc")
                 .state(STATE_DRAWING, "controls_link_click", "controls_link_key_l", "controls_link_key_b",
                         "controls_link_right_click", "controls_link_esc")
                 .state(STATE_DRAWING_PENDING, "controls_link_click", "controls_link_drag_end", "controls_link_key_l", "controls_link_key_b",
                         "controls_link_right_click", "controls_link_esc")
-                .state(STATE_PENDING, "controls_link_click", "controls_link_drag", "controls_link_drag_end",
+                .state(STATE_PENDING, "controls_link_click", "controls_link_double_click", "controls_link_drag", "controls_link_drag_end",
                         "controls_link_key_l", "controls_link_key_b", "controls_link_enter", "controls_link_esc", move)
                 .stateFrom(() -> controlState(isDrawing(), hasPendingPaths()))
                 .build();
@@ -461,9 +465,13 @@ public class LinkButton extends ConnectionSelectBaseButton {
             if (start == null) {
                 ConnectionSplitter.Hit hit = AddNodeBaseButton.connectionHitAt(world.getX(), world.getY());
                 if (hit != null) {
+                    if (e.getClickCount() >= 2) {
+                        retypePath(hit.start, hit.end, world.getX(), world.getY());
+                        return;
+                    }
                     List<Connection> one = new ArrayList<>();
                     one.add(new Connection(hit.start, hit.end, AutoDriveEditor.RoadNetwork.RoadMap.getConnection(hit.start, hit.end)));
-                    retype(one, world.getX(), world.getY());
+                    lastClickEdit = retype(one, world.getX(), world.getY());
                     return;
                 }
                 // a click on the empty map starts the link from a new node, created with the link
@@ -522,26 +530,68 @@ public class LinkButton extends ConnectionSelectBaseButton {
         return freeEndAt(e);
     }
 
-    /** Gives every link of the list the Tool panel's type, as one undo step; see {@link LinkRetype}. */
-    public void retype(List<Connection> links, double clickX, double clickZ) {
+    // the undo step of the last single click on a link, taken back when that click becomes a double-click
+    private static LinkEdit lastClickEdit;
+
+    /**
+     * Gives every link of the list the Tool panel's type, as one undo step; see {@link LinkRetype}.
+     * @return the undo step, or null when every link had the type already
+     */
+    public LinkEdit retype(List<Connection> links, double clickX, double clickZ) {
+        List<MapNode[]> pairs = new ArrayList<>();
+        for (Connection c : links) pairs.add(new MapNode[]{c.getStartNode(), c.getEndNode()});
+        return retypePairs(pairs, pair -> new double[]{clickX, clickZ});
+    }
+
+    /**
+     * A double-click on the link between a and b: the whole path of the link (see {@link PathWalk}),
+     * the links to the junctions it stops at included, gets the Tool panel's type as one undo step,
+     * which replaces the one of the double-click's first click. A two-way link made one-way points
+     * the way the clicked link does, as a single click would point it.
+     */
+    public void retypePath(MapNode a, MapNode b, double clickX, double clickZ) {
+        changeManager.withdraw(lastClickEdit);
+        lastClickEdit = null;
+        PathWalk.Path path = new PathWalk(RoadMap.networkNodesList).fromLink(a, b);
+        MapNode[] oriented = LinkKinds.oriented(a, b);
+        LinkType now = oriented == null ? null : LinkKinds.kindOf(oriented[0], oriented[1]);
+        boolean towardB = oriented != null && now != LinkType.TWO_WAY ? oriented[1] == b
+                : Math.hypot(b.x - clickX, b.z - clickZ) <= Math.hypot(a.x - clickX, a.z - clickZ);
+        List<MapNode> chain = path.chain;
+        boolean aFirst = true;
+        for (int i = 0; i + 1 < chain.size(); i++) {
+            if (chain.get(i) == a && chain.get(i + 1) == b) break;
+            if (chain.get(i) == b && chain.get(i + 1) == a) { aFirst = false; break; }
+        }
+        // along the chain's order or against it: each link is "clicked" at the end it should point to
+        boolean along = towardB == aFirst;
+        retypePairs(path.links(), pair -> {
+            MapNode to = along ? pair[1] : pair[0];
+            return new double[]{to.x, to.z};
+        });
+    }
+
+    private LinkEdit retypePairs(List<MapNode[]> pairs, java.util.function.Function<MapNode[], double[]> clickFor) {
         LinkType type = ToolSettings.getLinkType();
         LinkEdit.Builder edit = new LinkEdit.Builder();
         Set<String> done = new HashSet<>();
-        for (Connection c : links) {
-            MapNode s = c.getStartNode(), t = c.getEndNode();
+        for (MapNode[] pair : pairs) {
+            MapNode s = pair[0], t = pair[1];
             String key = Math.min(s.id, t.id) + ":" + Math.max(s.id, t.id);
             if (!done.add(key) || !s.isSelectable() || !t.isSelectable()) continue;
             edit.touch(s).touch(t);
-            LinkRetype.apply(s, t, type, clickX, clickZ);
+            double[] click = clickFor.apply(pair);
+            LinkRetype.apply(s, t, type, click[0], click[1]);
         }
         LinkEdit result = edit.finish();
         if (result.isEmpty()) {
             showToolState(getLocaleString("toolbar_link_same_type_infotext"));
-            return;
+            return null;
         }
         changeManager.addChangeable(result);
         setStale(true);
         if (editorSplitPane != null) getMapPanel().repaint();
+        return result;
     }
 
     @Override
