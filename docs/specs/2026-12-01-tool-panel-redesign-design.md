@@ -570,6 +570,15 @@ drawable but not creatable combination; the Link tool overwrites it like any oth
 Amended 2026-12-01 (Géraud, option cards variant A): every choice is a row of small separate
 bordered cards side by side, a simple icon on top and the label under it; the selected card is
 filled with the accent colour (white bold label). No radio buttons, checkboxes or legend images.
+Amended 2026-12-01 (Géraud, final): the Link tool is called **Path** (`toolbar_label_LinkButton`) and its
+toolbar group **Paths** (`toolbar_links`); class names and link-type words stay. The Link page order is
+Shape, Control points (Curve, right after Shape), Node type, Link type. Cancel and Apply are larger
+plain buttons, each with its key cap (Esc, Enter) centred under it, outside the button. On the Select
+page, Path is a row like Actions: "Path" in the label column, Resample in the cards' column, no
+heading or rule. The link type icons have bigger triangles and one faint contour around the union of
+the line and its triangles (dark on light cards, light on dark and on the accent card). These
+supersede the corresponding points below.
+
 Amended 2026-12-01 (Géraud, third pass): the Link page starts with Shape, then Node type, Link type
 and the control points (Curve), with no rule between the type rows and the rest; the Select page
 shows the Speed row (slowest known corner among the selected nodes, Speed view toggle) from two
