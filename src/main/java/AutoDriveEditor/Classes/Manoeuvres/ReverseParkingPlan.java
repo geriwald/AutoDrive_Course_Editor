@@ -16,9 +16,12 @@ import java.util.List;
 public final class ReverseParkingPlan {
 
     /** The rules of spec section 4.6 that block Apply. */
-    public enum Problem { NO_ROAD, TURNAROUND_NOT_FREE, ON_ROAD, TOO_CLOSE, NOT_ENOUGH_ROAD }
+    public enum Problem { NO_ROAD, TURNAROUND_NOT_FREE, ON_ROAD, TOO_CLOSE, NOT_ENOUGH_ROAD, ALIGN_NO_ROOM }
 
-    /** Which curve: entries go from a joint to the turnaround, exits from the door to a joint. */
+    /** The Align–Turnaround measure against the rig length: green, amber (75 % or more), red (a warning). */
+    public enum Measure { LONG_ENOUGH, SHORT, TOO_SHORT }
+
+    /** Which curve: entries go from a joint to Align, exits from the door to a joint. */
     public enum Role {
         ENTRY_BEFORE, ENTRY_AFTER, EXIT_BEFORE, EXIT_AFTER;
 
@@ -66,7 +69,8 @@ public final class ReverseParkingPlan {
         }
     }
 
-    public final Point2D garage, door, turnaround;
+    public final Point2D garage, door, align, turnaround;
+    public final double rigLength;
     /** Where the axis crosses the road, or null without a road. */
     public final Point2D crossing;
     /** The road's path, or null. */
@@ -82,12 +86,14 @@ public final class ReverseParkingPlan {
     public final double tightest;
     public final EnumSet<Problem> problems;
 
-    ReverseParkingPlan(Point2D garage, Point2D door, Point2D turnaround, Point2D crossing, PathWalk.Path road,
+    ReverseParkingPlan(Point2D garage, Point2D door, Point2D align, Point2D turnaround, double rigLength, Point2D crossing, PathWalk.Path road,
                        MapNode[] crossingLink, boolean oneWay, double jointDistance, List<Joint> joints,
                        List<Curve> curves, EnumSet<Problem> problems) {
         this.garage = garage;
         this.door = door;
+        this.align = align;
         this.turnaround = turnaround;
+        this.rigLength = rigLength;
         this.crossing = crossing;
         this.road = road;
         this.crossingLink = crossingLink;
@@ -102,4 +108,13 @@ public final class ReverseParkingPlan {
     }
 
     public boolean isValid() { return problems.isEmpty(); }
+
+    /** The distance from Align to the turnaround, the straight the vehicle aligns on. */
+    public double alignSpan() { return align.distance(turnaround); }
+
+    public Measure measure() {
+        double span = alignSpan();
+        if (span >= rigLength - 1e-9) return Measure.LONG_ENOUGH;
+        return span >= 0.75 * rigLength - 1e-9 ? Measure.SHORT : Measure.TOO_SHORT;
+    }
 }

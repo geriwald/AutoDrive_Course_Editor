@@ -50,6 +50,7 @@ public class ReverseParkingApplyTest {
         in.garageNode = garage;
         in.turnaround = new Point2D.Double(50, 0);
         in.radius = 8;
+        in.rigLength = 8;
         in.overlap = 0.10;
         in.network = RoadMap.networkNodesList;
         return ReverseParkingPlanner.plan(in);
@@ -57,7 +58,7 @@ public class ReverseParkingApplyTest {
 
     private static final class Written {
         LinkEdit edit;
-        LinkEnd g, t, m;
+        LinkEnd g, t, m, a;
     }
 
     private Written write(MapNode garageNode, String marker) {
@@ -67,7 +68,8 @@ public class ReverseParkingApplyTest {
         w.g = garageNode == null ? LinkEnd.newAt(0, 0) : LinkEnd.at(garageNode);
         w.t = LinkEnd.newAt(50, 0);
         w.m = LinkEnd.newAt(plan.door.getX(), plan.door.getY());
-        w.edit = ReverseParkingWriter.paths(plan, w.g, w.t, w.m, marker).apply(SETTINGS, FLAT);
+        w.a = LinkEnd.newAt(plan.align.getX(), plan.align.getY());
+        w.edit = ReverseParkingWriter.paths(plan, w.g, w.t, w.m, w.a, marker).apply(SETTINGS, FLAT);
         return w;
     }
 
@@ -203,5 +205,29 @@ public class ReverseParkingApplyTest {
         assertEquals(after, new ArrayList<>(RoadMap.networkNodesList));
         assertTrue(g.hasMapMarker());
         assertTrue(w.edit.getChangedNodes().contains(g));
+    }
+
+    @Test
+    public void alignLeadsStraightToTheTurnaroundAndTheReverseLineAvoidsIt() {
+        write(null, "Garage");
+        MapNode t = nodeAt(50, 0), a = nodeAt(42, 0);
+        assertNotNull(a);
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(a, t));
+        assertEquals(1, a.outgoing.size());
+        for (MapNode n : RoadMap.networkNodesList) {
+            if (n == a || Math.abs(n.z) > 1e-9 || n.x <= 10 || n.x >= 50) continue;
+            // every other axis node between the door and T belongs to the reverse line
+            assertTrue("reverse node " + n.x + " too close to Align", Math.abs(n.x - 42) >= 1.4);
+            assertTrue("reverse node " + n.x + " on the road", Math.abs(n.x - 30) >= 2.9);
+            assertFalse(a.outgoing.contains(n) || n.outgoing.contains(a));
+        }
+    }
+
+    @Test
+    public void autoDriveNeverReversesFromAlign() {
+        write(null, "Garage");
+        MapNode g = nodeAt(0, 0), a = nodeAt(42, 0), t = nodeAt(50, 0);
+        List<MapNode> in = AutoDriveRouteRules.route(road.get(0), g);
+        assertTrue(in.indexOf(a) >= 0 && in.indexOf(t) == in.indexOf(a) + 1);
     }
 }

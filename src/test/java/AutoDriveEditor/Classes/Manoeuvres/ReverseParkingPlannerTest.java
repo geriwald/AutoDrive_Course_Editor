@@ -52,6 +52,7 @@ public class ReverseParkingPlannerTest {
         in.garage = g;
         in.turnaround = t;
         in.radius = radius;
+        in.rigLength = 8;
         in.overlap = 0.10;
         in.network = network;
         return in;
@@ -268,5 +269,51 @@ public class ReverseParkingPlannerTest {
         ReverseParkingPlan plan = ReverseParkingPlanner.plan(input(p(0, 0), p(50, 0), 8));
         assertTrue(plan.isValid());
         assertEquals(EnumSet.noneOf(Problem.class), plan.problems);
+    }
+
+    @Test
+    public void entryCurvesEndAtAlignWhichDefaultsToTheRigLengthBeforeTheTurnaround() {
+        road(30, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
+        ReverseParkingPlanner.Input in = input(p(0, 0), p(60, 0), 8);
+        in.rigLength = 18;
+        ReverseParkingPlan plan = ReverseParkingPlanner.plan(in);
+        assertEquals(42, plan.align.getX(), 1e-9);
+        assertEquals(0, plan.align.getY(), 1e-9);
+        for (Curve c : plan.curves) if (c.role.isEntry()) assertEquals(plan.align, c.to);
+        assertEquals(ReverseParkingPlan.Measure.LONG_ENOUGH, plan.measure());
+    }
+
+    @Test
+    public void alignIsClampedBetweenTheCrossingClearanceAndTheTurnaround() {
+        road(30, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
+        ReverseParkingPlanner.Input in = input(p(0, 0), p(50, 0), 8);
+        in.rigLength = 40; // would put Align across the road
+        assertEquals(33, ReverseParkingPlanner.plan(in).align.getX(), 1e-9);
+        in.align = p(49.8, 4); // a drag: projected on the axis, kept 1 m before T
+        assertEquals(49, ReverseParkingPlanner.plan(in).align.getX(), 1e-9);
+        assertEquals(0, ReverseParkingPlanner.plan(in).align.getY(), 1e-9);
+        in.align = p(40, 0);
+        assertEquals(40, ReverseParkingPlanner.plan(in).align.getX(), 1e-9);
+    }
+
+    @Test
+    public void alignNeedsRoomBetweenTheRoadAndTheTurnaround() {
+        road(30, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
+        assertTrue(ReverseParkingPlanner.plan(input(p(0, 0), p(33.5, 0), 8)).problems.contains(Problem.ALIGN_NO_ROOM));
+        assertFalse(ReverseParkingPlanner.plan(input(p(0, 0), p(34.5, 0), 8)).problems.contains(Problem.ALIGN_NO_ROOM));
+    }
+
+    @Test
+    public void theMeasureIsGreenAmberOrRedAgainstTheRigLength() {
+        road(30, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
+        ReverseParkingPlanner.Input in = input(p(0, 0), p(60, 0), 8);
+        in.rigLength = 20;
+        in.align = p(40, 0);
+        assertEquals(ReverseParkingPlan.Measure.LONG_ENOUGH, ReverseParkingPlanner.plan(in).measure());
+        in.align = p(45, 0);
+        assertEquals(ReverseParkingPlan.Measure.SHORT, ReverseParkingPlanner.plan(in).measure());
+        in.align = p(45.5, 0);
+        assertEquals(ReverseParkingPlan.Measure.TOO_SHORT, ReverseParkingPlanner.plan(in).measure());
+        assertTrue("a short measure does not block", ReverseParkingPlanner.plan(in).isValid());
     }
 }
