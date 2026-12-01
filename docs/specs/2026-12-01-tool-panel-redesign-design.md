@@ -539,6 +539,21 @@ drawable but not creatable combination; the Link tool overwrites it like any oth
 | Delete, Flip, Cut, Add / Edit / Delete destination, Align, Spread, Edit location, Align H / V / Z | Header, live state line and footer only. |
 | Merge, Fix height | No page (one-shot buttons). |
 
+Amended 2026-12-01 (Géraud, option cards variant A): every choice is a row of small separate
+bordered cards side by side, a simple icon on top and the label under it; the selected card is
+filled with the accent colour (white bold label). No radio buttons, checkboxes or legend images.
+Every tool page has the same order: 1) Node type (Main / Secondary, node dots in the node
+colours), 2) Link type (One-way / Two-way / Reverse / Reverse + one-way, drawn in the map link
+colours of the settings with a thin halo; Reverse + one-way as the map draws it, R2), 3) the
+tool's own options. Rows 1 and 2 are always shown and greyed out (38 % opacity, not clickable)
+where they do not apply: Link uses both, Node only Node type, every other tool neither. The Link
+tool calls row 1 "Node type" (not "New nodes"). Shape is Straight / Curve cards, Control points
+1–4 are number cards (Curve only), Rotate shows a row "Rotation" with a Snap to angle toggle card
+next to the step. In the Pending section Apply is the primary button (accent fill). Cards are
+focusable toggle buttons (Tab, then Left / Right along the row; a mouse click leaves the focus on
+the map), each row one button group; a card's tooltip is its label and its `help_option_*_what`
+description. A pick repaints the map at once.
+
 The wireframe `spikes/ui-1201/tool-panel-wireframe.png` shows W1 (Link tool, Curve shape, curve
 being edited) and W2 (Node tool), each above the Help panel.
 
