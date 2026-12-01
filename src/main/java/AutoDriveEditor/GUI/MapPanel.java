@@ -558,7 +558,9 @@ public class MapPanel extends JLayeredPane {
                 for (MarkerHit<MapNode> hit : NodeDrawThread.getMarkerHits()) {
                     if (hit.getLabel() != null) labels.add(hit.getLabel());
                 }
-                MapLabelRenderer.drawHoverBox(gLabel, rows, screenPos.getX(), screenPos.getY(), nodeSizeScaledHalf, getMapPanel().getWidth(), getMapPanel().getHeight(), labels);
+                MapNode node = hoveredNode;
+                MapLabelRenderer.HoverFigure figure = !cardRows.isEmpty() ? schema(() -> AutoDriveEditor.GUI.RenderThreads.HoverSchema.ringOf(node, networkNodesList), node, null) : null;
+                MapLabelRenderer.drawHoverBox(gLabel, rows, figure, screenPos.getX(), screenPos.getY(), nodeSizeScaledHalf, getMapPanel().getWidth(), getMapPanel().getHeight(), labels);
                 gLabel.dispose();
             }
         }
@@ -572,8 +574,17 @@ public class MapPanel extends JLayeredPane {
         for (MarkerHit<MapNode> hit : NodeDrawThread.getMarkerHits()) {
             if (hit.getLabel() != null) labels.add(hit.getLabel());
         }
-        MapLabelRenderer.drawHoverBox(gLabel, rows, hoverPointerX, hoverPointerY, LINK_BOX_CLEARANCE, getWidth(), getHeight(), labels);
+        MapLabelRenderer.HoverFigure figure = schema(() -> AutoDriveEditor.GUI.RenderThreads.HoverSchema.ringOf(link, networkNodesList), null, link);
+        MapLabelRenderer.drawHoverBox(gLabel, rows, figure, hoverPointerX, hoverPointerY, LINK_BOX_CLEARANCE, getWidth(), getHeight(), labels);
         gLabel.dispose();
+    }
+
+    // the Detailed tooltips' drawing of the hovered node or link with its neighbours; none in Simple
+    private static MapLabelRenderer.HoverFigure schema(java.util.function.Supplier<java.util.Set<MapNode>> ringOf, MapNode node, HoverHighlight.HoveredLink link) {
+        if (!AutoDriveEditor.GUI.Labels.MapTooltips.current().detailed()) return null;
+        java.util.Set<MapNode> ring = ringOf.get();
+        int w = AutoDriveEditor.GUI.RenderThreads.HoverSchema.WIDTH, h = AutoDriveEditor.GUI.RenderThreads.HoverSchema.HEIGHT;
+        return new MapLabelRenderer.HoverFigure(w, h, g -> AutoDriveEditor.GUI.RenderThreads.HoverSchema.paint(g, w, h, ring, node, link));
     }
 
     // half the room kept clear around the pointer for the link box, like a node's half size

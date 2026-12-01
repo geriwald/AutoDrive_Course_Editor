@@ -85,4 +85,33 @@ public class HoverBoxIconTest {
                 }
         assertEquals(2 * size, maxX - minX + 1);
     }
+
+    @Test
+    public void aFigureIsDrawnUnderTheRowsInsideTheBox() {
+        BufferedImage canvas = new BufferedImage(400, 300, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = canvas.createGraphics();
+        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        HoverRow row = new HoverRow(true, null, Segment.strong("Main node"));
+        MapLabelRenderer.HoverFigure figure = new MapLabelRenderer.HoverFigure(120, 80, fg -> {
+            fg.setColor(MARK);
+            fg.fillRect(0, 0, 120, 80);
+        });
+        MapLabelRenderer.drawHoverBox(g, Arrays.asList(row), figure, 200, 150, 5, 400, 300, Collections.emptyList());
+        g.dispose();
+        int minX = Integer.MAX_VALUE, maxX = -1, minY = Integer.MAX_VALUE, maxY = -1, textBottom = -1;
+        for (int y = 0; y < canvas.getHeight(); y++)
+            for (int x = 0; x < canvas.getWidth(); x++) {
+                int rgb = canvas.getRGB(x, y);
+                if ((rgb & 0xffffff) == (MARK.getRGB() & 0xffffff)) {
+                    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+                    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+                } else if ((rgb >>> 24) > 200 && ((rgb >> 16) & 0xff) < 80) textBottom = Math.max(textBottom, y);
+            }
+        assertEquals(120, maxX - minX + 1);
+        assertEquals(80, maxY - minY + 1);
+        assertTrue("the figure is under the text", minY > textBottom || textBottom > maxY);
+        // the card is white around it
+        assertEquals(0xff, (canvas.getRGB(minX - 2, minY + 40) >> 16) & 0xff, 20);
+        assertEquals(0xff, (canvas.getRGB(maxX + 2, minY + 40) >> 16) & 0xff, 20);
+    }
 }

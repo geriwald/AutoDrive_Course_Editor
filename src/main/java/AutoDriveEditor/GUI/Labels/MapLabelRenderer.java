@@ -207,6 +207,30 @@ public final class MapLabelRenderer {
      * @param avoid labels drawn in this frame; the box is placed so it does not cover them
      */
     public static void drawHoverBox(Graphics2D g, List<HoverRow> rows, double nodeX, double nodeY, double nodeHalf, int panelW, int panelH, List<Rectangle2D> avoid) {
+        drawHoverBox(g, rows, null, nodeX, nodeY, nodeHalf, panelW, panelH, avoid);
+    }
+
+    /** A drawing at the foot of a hover box, below a rule: the Detailed tooltips' schema. */
+    public static final class HoverFigure {
+        final int width, height;
+        final java.util.function.Consumer<Graphics2D> painter;
+
+        /** @param painter draws in a width x height frame at (0, 0) */
+        public HoverFigure(int width, int height, java.util.function.Consumer<Graphics2D> painter) {
+            this.width = width;
+            this.height = height;
+            this.painter = painter;
+        }
+    }
+
+    // the room above and below a figure
+    private static final int FIGURE_GAP = 4;
+
+    /**
+     * @param figure drawn under the rows, or null
+     * @param avoid labels drawn in this frame; the box is placed so it does not cover them
+     */
+    public static void drawHoverBox(Graphics2D g, List<HoverRow> rows, HoverFigure figure, double nodeX, double nodeY, double nodeHalf, int panelW, int panelH, List<Rectangle2D> avoid) {
         if (rows.isEmpty()) return;
         FontMetrics fm = g.getFontMetrics();
         int lineH = fm.getHeight();
@@ -222,8 +246,8 @@ public final class MapLabelRenderer {
             anyAccent |= row.accent != null;
         }
         double indent = anyAccent ? ACCENT_WIDTH + 5 : 0;
-        double w = chipWidth(maxW + indent);
-        double h = lineH * rows.size() + 2 * CHIP_PAD_Y;
+        double w = chipWidth(Math.max(maxW + indent, figure != null ? figure.width : 0));
+        double h = lineH * rows.size() + 2 * CHIP_PAD_Y + (figure != null ? figure.height + 2 * FIGURE_GAP : 0);
         Rectangle2D box = hoverBoxBounds(nodeX, nodeY, nodeHalf, w, h, panelW, panelH, avoid);
         drawCard(g, box);
 
@@ -248,6 +272,14 @@ public final class MapLabelRenderer {
             drawSegments(g, row.segments, (float) rowX, (float) (y + fm.getAscent()));
             g.setFont(base);
             y += lineH;
+        }
+        if (figure != null) {
+            g.setColor(SEPARATOR);
+            g.drawLine((int) box.getX() + 1, (int) y, (int) box.getMaxX() - 1, (int) y);
+            Graphics2D f = (Graphics2D) g.create();
+            f.translate((int) Math.round(box.getX() + (box.getWidth() - figure.width) / 2), (int) Math.round(y + FIGURE_GAP));
+            figure.painter.accept(f);
+            f.dispose();
         }
     }
 }
