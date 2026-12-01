@@ -98,6 +98,9 @@ apart, and 8 m leaves room for wide roads without pairing two different roads.
   curvature give a smooth sequence of midpoints.
 - The midline is decimated to one midpoint every 2 m. Midpoints within `2 × gap` of a lane end node
   are dropped, so the curve eases into the end node instead of bending at it.
+  Amended 2026-12-01 (bug on short lanes, Les Alpes): the easing takes at most a quarter of the
+  midline's length, and the middle of the midline always stays on the curve. Otherwise lanes shorter
+  than about 32 m lost every midpoint, and the path became the straight chord between the end nodes.
 - The merged curve is one centripetal Catmull–Rom spline through the start end node, the inner
   anchors (3.5) at their new positions, the kept midpoints, and the final end node. The phantom
   points continue the outer road within 30° when one exists, as in the resample spec (Q3 there).
@@ -145,6 +148,9 @@ junction would become a crawl. Merging gives the same connections without that t
 
 A dead end (a lane that stops at a field, say) is handled the same way. Both dead ends are lane
 nodes, so the one that is not kept is removed with the lanes, unless it carries a marker.
+Amended 2026-12-01: when both end nodes of an end are dead ends (no road outside the lanes) and the
+kept one carries no marker, the kept node moves halfway between the two, where the midline starts.
+No road holds it in place, and keeping it on one lane pulled the whole path towards that lane.
 
 ### 3.5 Inner anchors: side roads, destinations, parking
 
