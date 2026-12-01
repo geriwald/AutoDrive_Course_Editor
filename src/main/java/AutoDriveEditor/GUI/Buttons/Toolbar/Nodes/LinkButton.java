@@ -346,17 +346,30 @@ public class LinkButton extends ConnectionSelectBaseButton {
         if (editorSplitPane != null) getMapPanel().repaint();
     }
 
+    // the Tool panel's settings, and the Checks overlap distance under which intermediate nodes are left out
+    private static PendingPathSet.Settings applySettings() {
+        return new PendingPathSet.Settings(ToolSettings.getLinkType(), ToolSettings.getNodeType().flag(),
+                ToolSettings.getSpacing(), AutoDriveEditor.XMLConfig.EditorXML.overlapScanDistance);
+    }
+
     /** Writes every pending path, with the Tool panel's settings, as one undo step. */
     public static void applyPending() {
         if (pending.isEmpty()) return;
-        PendingPathSet.Settings settings = new PendingPathSet.Settings(ToolSettings.getLinkType(),
-                ToolSettings.getNodeType().flag(), ToolSettings.getSpacing());
-        LinkEdit edit = pending.apply(settings, AutoDriveEditor.GUI.MapPanel::getYValueFromHeightMap);
+        LinkEdit edit = pending.apply(applySettings(), AutoDriveEditor.GUI.MapPanel::getYValueFromHeightMap);
         changeManager.addChangeable(edit);
         for (MapNode n : edit.getCreatedNodes()) checkAreaForNodeOverlap(n);
         setStale(true);
         showToolState(getLocaleString("toolbar_link_applied_infotext"));
+        String dropped = droppedMessage(pending.droppedByLastApply());
+        if (dropped != null) AutoDriveEditor.GUI.TextPanel.showInTextArea(dropped, false, false);
         pendingChanged();
+    }
+
+    /** "Dropped N intermediate nodes too close to other nodes.", or null when none was dropped. */
+    public static String droppedMessage(int n) {
+        if (n <= 0) return null;
+        return n == 1 ? getLocaleString("toolbar_link_close_nodes_dropped_one")
+                : getLocaleString("toolbar_link_close_nodes_dropped").replace("{n}", String.valueOf(n));
     }
 
     /** Drops the path being drawn and every pending path; nothing is written. */
@@ -620,27 +633,33 @@ public class LinkButton extends ConnectionSelectBaseButton {
         }
         g2.setComposite(AlphaComposite.SrcOver.derive(0.6f));
         double spacing = ToolSettings.getSpacing();
-        for (PendingPath link : pending.getLinks()) drawLink(g2, link, spacing);
+        // the intermediate nodes Apply leaves out for being too close to another node are not drawn
+        java.util.Map<PendingPath, boolean[]> dropped = pending.droppedIntermediates(applySettings(), AutoDriveEditor.GUI.MapPanel::getYValueFromHeightMap);
+        for (PendingPath link : pending.getLinks()) drawLink(g2, link, spacing, dropped.get(link));
         if (drawStart != null) {
             LinkEnd end = pointerEnd;
             if (end == null) {
                 Point2D world = screenPosToWorldPos(AutoDriveEditor.Listeners.MouseListener.currentMouseX, AutoDriveEditor.Listeners.MouseListener.currentMouseY);
                 end = LinkEnd.newAt(world.getX(), world.getY());
             }
-            if (!end.sameAs(drawStart)) drawLink(g2, new PendingPath(drawStart, end), spacing);
+            if (!end.sameAs(drawStart)) drawLink(g2, new PendingPath(drawStart, end), spacing, null);
             else drawNewNode(g2, drawStart);
         }
         g2.dispose();
     }
 
-    private static void drawLink(Graphics2D g2, PendingPath link, double spacing) {
+    private static void drawLink(Graphics2D g2, PendingPath link, double spacing, boolean[] dropped) {
         // an end dragged onto the other end of its path: nothing to draw until it moves on
         if (link.getStart().sameAs(link.getEnd())) return;
         LinkType type = ToolSettings.getLinkType();
         int flag = ToolSettings.getNodeType().flag();
         List<Point2D> chain = new ArrayList<>();
         chain.add(worldPosToScreenPos(link.getStart().getX(), link.getStart().getZ()));
-        for (Point2D p : link.intermediates(spacing)) chain.add(worldPosToScreenPos(p.getX(), p.getY()));
+        List<Point2D> points = link.intermediates(spacing);
+        for (int i = 0; i < points.size(); i++) {
+            if (dropped != null && i < dropped.length && dropped[i]) continue;
+            chain.add(worldPosToScreenPos(points.get(i).getX(), points.get(i).getY()));
+        }
         chain.add(worldPosToScreenPos(link.getEnd().getX(), link.getEnd().getZ()));
         drawPreviewChain(g2, chain, type, flag);
         if (link.getStart().isNew()) drawNewNode(g2, link.getStart());

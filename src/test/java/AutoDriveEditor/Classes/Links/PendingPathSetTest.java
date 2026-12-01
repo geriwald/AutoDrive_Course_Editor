@@ -8,8 +8,14 @@ import AutoDriveEditor.RoadNetwork.RoadMap;
 import org.junit.Before;
 import org.junit.Test;
 
+import AutoDriveEditor.GUI.Checks.CheckStatus;
+import AutoDriveEditor.GUI.Checks.NetworkChecks;
+import AutoDriveEditor.GUI.Checks.NetworkSnapshot;
+
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedList;
+import java.util.List;
 
 import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_REGULAR;
 import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_SUBPRIO;
@@ -34,7 +40,39 @@ public class PendingPathSetTest {
     }
 
     private static PendingPathSet.Settings settings(LinkType type, int flag, double spacing) {
-        return new PendingPathSet.Settings(type, flag, spacing);
+        return new PendingPathSet.Settings(type, flag, spacing, 0);
+    }
+
+    private static final double OVERLAP = 0.10;
+
+    private static PendingPathSet.Settings dropping(LinkType type, double spacing) {
+        return new PendingPathSet.Settings(type, NODE_FLAG_REGULAR, spacing, OVERLAP);
+    }
+
+    private static MapNode node(int id, double x, double y, double z) {
+        MapNode n = new MapNode(id, x, y, z, NODE_FLAG_REGULAR, false);
+        RoadMap.networkNodesList.add(n);
+        return n;
+    }
+
+    // the nodes from start to end along links of the given type, in their forward direction
+    private static List<MapNode> chain(MapNode from, MapNode to, LinkType type) {
+        List<MapNode> chain = new ArrayList<>();
+        chain.add(from);
+        assertTrue("no " + type + " chain from " + from.id + " to " + to.id, extend(chain, to, type));
+        return chain;
+    }
+
+    private static boolean extend(List<MapNode> chain, MapNode to, LinkType type) {
+        MapNode at = chain.get(chain.size() - 1);
+        if (at == to) return true;
+        for (MapNode n : new ArrayList<>(at.outgoing)) {
+            if (chain.contains(n) || LinkKinds.kindOf(at, n) != type) continue;
+            chain.add(n);
+            if (extend(chain, to, type)) return true;
+            chain.remove(chain.size() - 1);
+        }
+        return false;
     }
 
     @Test
@@ -134,5 +172,134 @@ public class PendingPathSetTest {
         assertFalse(b.outgoing.contains(c));
         // the junction takes the link's height
         assertEquals(2.5, j.y, 1e-9);
+    }
+
+    // Intermediate nodes closer than the Checks overlap distance to another node are dropped on Apply
+
+    @Test
+    public void fourPathsConvergingOnARoadEndLeaveNoOverlapAfterApply() {
+        // road end r, both lanes of a dual road 30 m away, two paths into r and two out of it
+        RoadMap.networkNodesList = new LinkedList<>();
+        MapNode r = node(1, 0, 0, 0);
+        MapNode p = node(2, 30, 0, 1), q = node(3, 30, 0, -1), s = node(4, 30, 0, 3), t = node(5, 30, 0, -3);
+        set.add(new PendingPath(LinkEnd.at(r), LinkEnd.at(p)));
+        set.add(new PendingPath(LinkEnd.at(q), LinkEnd.at(r)));
+        set.add(new PendingPath(LinkEnd.at(s), LinkEnd.at(r)));
+        set.add(new PendingPath(LinkEnd.at(r), LinkEnd.at(t)));
+        assertEquals(CheckStatus.WARNING, NetworkChecks.overlaps(NetworkSnapshot.of(previewNetwork(1)), OVERLAP).status);
+
+        set.apply(dropping(LinkType.ONE_WAY, 1), FLAT);
+
+        assertTrue(set.droppedByLastApply() > 0);
+        assertEquals(CheckStatus.OK, NetworkChecks.overlaps(NetworkSnapshot.of(RoadMap.networkNodesList), OVERLAP).status);
+        // every path still runs from its start to its end, one way, in its own direction
+        chain(r, p, LinkType.ONE_WAY);
+        chain(q, r, LinkType.ONE_WAY);
+        chain(s, r, LinkType.ONE_WAY);
+        chain(r, t, LinkType.ONE_WAY);
+    }
+
+    // the network as Apply without dropping would leave it, for the red check above
+    private List<MapNode> previewNetwork(double spacing) {
+        List<MapNode> all = new ArrayList<>(RoadMap.networkNodesList);
+        for (PendingPath link : set.getLinks()) {
+            for (java.awt.geom.Point2D pt : link.intermediates(spacing)) all.add(new MapNode(0, pt.getX(), 0, pt.getY(), NODE_FLAG_REGULAR, false));
+        }
+        return all;
+    }
+
+    @Test
+    public void endNodesAreNeverDroppedEvenNextToAnotherNode() {
+        // a new end 5 cm from c, and a path starting on b: both ends are created / linked
+        set.add(new PendingPath(LinkEnd.at(b), LinkEnd.newAt(0.05, 40)));
+        set.apply(dropping(LinkType.ONE_WAY, 100), FLAT);
+        assertEquals(4, RoadMap.networkNodesList.size());
+        MapNode end = RoadMap.networkNodesList.getLast();
+        assertEquals(0.05, end.x, 1e-9);
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(b, end));
+        assertEquals(0, set.droppedByLastApply());
+    }
+
+    @Test
+    public void anIntermediateNextToAnExistingNodeIsDroppedAndTheExistingNodeIsUntouched() {
+        // d sits 4 cm off the chord a -> b, where its middle intermediate node would land
+        MapNode d = node(4, 15, 3.5, 0.04);
+        set.add(new PendingPath(LinkEnd.at(a), LinkEnd.at(b)));
+        LinkEdit edit = set.apply(dropping(LinkType.TWO_WAY, 7.5), FLAT);
+        assertEquals(1, set.droppedByLastApply());
+        assertEquals(15, d.x, 0);
+        assertEquals(0.04, d.z, 0);
+        assertTrue(d.incoming.isEmpty() && d.outgoing.isEmpty());
+        assertEquals(4 + 2, RoadMap.networkNodesList.size());
+        List<MapNode> path = chain(a, b, LinkType.TWO_WAY);
+        assertEquals(4, path.size());
+        assertEquals(7.5, path.get(1).x, 1e-9);
+        assertEquals(22.5, path.get(2).x, 1e-9);
+        // the heights stay where they were on the full path
+        assertEquals(2.75, path.get(1).y, 1e-9);
+        assertEquals(4.25, path.get(2).y, 1e-9);
+        assertEquals(2, edit.getCreatedNodes().size());
+    }
+
+    @Test
+    public void nearDuplicatesOnTheSamePathAreDroppedEarlierOnesKept() {
+        RoadMap.networkNodesList = new LinkedList<>();
+        MapNode s = node(1, 0, 0, 0), e = node(2, 1, 0, 0);
+        set.add(new PendingPath(LinkEnd.at(s), LinkEnd.at(e)));
+        // 24 intermediates 4 cm apart: kept every 12 cm, from 12 cm to 84 cm
+        set.apply(dropping(LinkType.ONE_WAY, 0.04), FLAT);
+        assertEquals(17, set.droppedByLastApply());
+        List<MapNode> path = chain(s, e, LinkType.ONE_WAY);
+        assertEquals(9, path.size());
+        assertEquals(0.12, path.get(1).x, 1e-9);
+        assertEquals(0.84, path.get(7).x, 1e-9);
+        assertEquals(CheckStatus.OK, NetworkChecks.overlaps(NetworkSnapshot.of(RoadMap.networkNodesList), OVERLAP).status);
+    }
+
+    @Test
+    public void reverseLinksKeepTheirTypeAndDirectionOverADroppedNode() {
+        node(4, 15, 3.5, 0);
+        set.add(new PendingPath(LinkEnd.at(b), LinkEnd.at(a)));
+        set.apply(dropping(LinkType.REVERSE_PLUS_ONE_WAY, 7.5), FLAT);
+        assertEquals(1, set.droppedByLastApply());
+        List<MapNode> path = chain(b, a, LinkType.REVERSE_PLUS_ONE_WAY);
+        assertEquals(4, path.size());
+    }
+
+    @Test
+    public void oneUndoRestoresEverythingAfterDropping() {
+        RoadMap.networkNodesList = new LinkedList<>();
+        MapNode r = node(1, 0, 0, 0);
+        MapNode p = node(2, 30, 0, 1), q = node(3, 30, 0, -1);
+        LinkKinds.set(q, p, LinkType.TWO_WAY);
+        set.add(new PendingPath(LinkEnd.at(r), LinkEnd.at(p)));
+        set.add(new PendingPath(LinkEnd.at(q), LinkEnd.at(r)));
+        set.add(new PendingPath(LinkEnd.newAt(-10, 0.02), LinkEnd.at(r)));
+        LinkEdit edit = set.apply(dropping(LinkType.ONE_WAY, 1), FLAT);
+        assertTrue(set.droppedByLastApply() > 0);
+        edit.undo();
+        assertEquals(3, RoadMap.networkNodesList.size());
+        assertTrue(r.incoming.isEmpty() && r.outgoing.isEmpty());
+        assertEquals(LinkType.TWO_WAY, LinkKinds.kindOf(q, p));
+        assertEquals(1, p.incoming.size());
+        assertEquals(1, q.outgoing.size());
+    }
+
+    @Test
+    public void thePreviewMarksTheNodesApplyWillDrop() {
+        node(4, 15, 3.5, 0);
+        PendingPath link = new PendingPath(LinkEnd.at(a), LinkEnd.at(b));
+        set.add(link);
+        boolean[] dropped = set.droppedIntermediates(dropping(LinkType.ONE_WAY, 7.5), FLAT).get(link);
+        assertArrayEquals(new boolean[]{false, true, false}, dropped);
+    }
+
+    @Test
+    public void nothingIsDroppedWhenTheOverlapDistanceIsZero() {
+        node(4, 15, 3.5, 0);
+        set.add(new PendingPath(LinkEnd.at(a), LinkEnd.at(b)));
+        set.apply(settings(LinkType.ONE_WAY, NODE_FLAG_REGULAR, 7.5), FLAT);
+        assertEquals(0, set.droppedByLastApply());
+        assertEquals(4 + 3, RoadMap.networkNodesList.size());
     }
 }

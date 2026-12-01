@@ -287,6 +287,32 @@ public class LinkToolTest {
     }
 
     @Test
+    public void theDroppedCountUsesTheRightPluralAndSaysNothingForNone() {
+        assertNull(LinkButton.droppedMessage(0));
+        assertEquals("Dropped 1 intermediate node too close to other nodes.", LinkButton.droppedMessage(1));
+        assertEquals("Dropped 3 intermediate nodes too close to other nodes.", LinkButton.droppedMessage(3));
+    }
+
+    @Test
+    public void applyDropsAnIntermediateNodeOnTopOfAnotherAndSaysSo() {
+        double savedDistance = EditorXML.overlapScanDistance;
+        try {
+            EditorXML.overlapScanDistance = 0.10;
+            ToolSettings.setSpacing(2);
+            // 2 cm off the middle of a -> b, where the middle intermediate node would land
+            MapNode c = node(3, 0, 0.1);
+            leftClick(a);
+            leftClick(b);
+            LinkButton.applyPending();
+            assertEquals("a, b, c and two of the three intermediate nodes", 5, RoadMap.networkNodesList.size());
+            assertTrue(c.incoming.isEmpty() && c.outgoing.isEmpty());
+            assertTrue(TextPanel.getMessage(), TextPanel.getMessage().endsWith("Dropped 1 intermediate node too close to other nodes."));
+        } finally {
+            EditorXML.overlapScanDistance = savedDistance;
+        }
+    }
+
+    @Test
     public void thePendingSectionHasNoHintLineUnderItsButtons() {
         leftClick(a);
         leftClick(b);
