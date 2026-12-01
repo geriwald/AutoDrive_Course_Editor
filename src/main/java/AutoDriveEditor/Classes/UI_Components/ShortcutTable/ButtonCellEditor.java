@@ -1,6 +1,7 @@
 package AutoDriveEditor.Classes.UI_Components.ShortcutTable;
 
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
+import AutoDriveEditor.GUI.Config.Tabs.KeyBindsTab;
 import AutoDriveEditor.Managers.ShortcutManager;
 
 import javax.swing.*;
@@ -12,6 +13,7 @@ import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
 import static AutoDriveEditor.GUI.Config.Tabs.KeyBindsTab.getCellBGColour;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogShortcutInfoMenu.bDebugLogShortcutInfo;
 import static AutoDriveEditor.Managers.IconManager.*;
+import static AutoDriveEditor.Managers.ShortcutManager.updateAltShortcut;
 import static AutoDriveEditor.Managers.ShortcutManager.updateShortcut;
 
 /**
@@ -48,7 +50,8 @@ public class ButtonCellEditor extends AbstractCellEditor implements TableCellEdi
                 String rowName = (String) table.getModel().getValueAt(row, 0);
                 Shortcut shortcut = ShortcutManager.getUserShortcutByName(rowName);
                 updateShortcut(shortcut.getId(), 0, 0);
-                table.getModel().setValueAt(shortcut.getShortcutString(), row, 1);
+                updateAltShortcut(shortcut.getId(), 0, 0);
+                KeyBindsTab.refreshRows();
             }
         });
 
@@ -62,8 +65,9 @@ public class ButtonCellEditor extends AbstractCellEditor implements TableCellEdi
                 Shortcut shortcut = ShortcutManager.getDefaultShortcutByName(actionName);
                 LOG.info("Resetting keybinding for action: {} to default: {Key: {} Modifier: {}}", actionName, shortcut.getKeyCodeString(), shortcut.getModifierString());
                 updateShortcut(shortcut.getId(), shortcut.getKeyCode(), shortcut.getModifier());
+                updateAltShortcut(shortcut.getId(), shortcut.getAltKeyCode(), shortcut.getAltModifier());
                 if (bDebugLogShortcutInfo) LOG.info("ActionListener: Reset keybinding {} to default: {Key: {} Modifier: {}}", actionName, shortcut.getKeyCodeString(), shortcut.getModifierString());
-                table.getModel().setValueAt(shortcut.getShortcutString(), row, 1);
+                KeyBindsTab.refreshRows();
             }
         });
 

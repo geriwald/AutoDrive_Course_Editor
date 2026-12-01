@@ -24,9 +24,14 @@ import static AutoDriveEditor.GUI.Config.ConfigGUI.configGUI;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogShortcutInfoMenu.bDebugLogShortcutInfo;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.ShortcutManager.checkIfShortcutInUse;
+import static AutoDriveEditor.Managers.ShortcutManager.updateAltShortcut;
 import static AutoDriveEditor.Managers.ShortcutManager.updateShortcut;
 
 public class KeyBindsTab extends JPanel {
+
+    public static final int KEY_COLUMN = 1;
+    public static final int ALT_COLUMN = 2;
+    public static final int BUTTON_COLUMN = 3;
 
     private static FlatTable table;
     private static JPanel keyBindsPanel;
@@ -48,6 +53,7 @@ public class KeyBindsTab extends JPanel {
         String[] columnNames = {
                 getLocaleString("panel_config_tab_keybinds_table_action"),
                 getLocaleString("panel_config_tab_keybinds_table_shortcut"),
+                getLocaleString("panel_config_tab_keybinds_table_alt_key"),
                 ""};
 
         // Create table model with non-editable columns
@@ -55,16 +61,13 @@ public class KeyBindsTab extends JPanel {
             @Override
             public boolean isCellEditable(int row, int column) {
                 // Make all but the button cell non-editable
-                return (column == 2);
+                return (column == BUTTON_COLUMN);
             }
         };
 
         // Retrieve shortcuts from ShortcutManager
         for (Shortcut shortcut : ShortcutManager.getAllShortcuts()) {
-            String functionName = shortcut.getLocalizedString();
-            String keyCodeString = shortcut.getKeyCodeString();
-            String modifierString = shortcut.getModifierString();
-            tableModel.addRow(new Object[]{functionName, (modifierString.isEmpty()) ? keyCodeString : modifierString + " + " + keyCodeString});
+            tableModel.addRow(new Object[]{shortcut.getLocalizedString(), shortcut.getPrimaryString(), shortcut.getAltString()});
         }
 
         // Create JTable
@@ -75,11 +78,11 @@ public class KeyBindsTab extends JPanel {
 
         // add the button cell editor and renderer to the third column
         table.setModel(tableModel);
-        table.getColumnModel().getColumn(2).setCellEditor(new ButtonCellEditor(table));
-        table.getColumnModel().getColumn(2).setCellRenderer(new ButtonCellRenderer(table));
+        table.getColumnModel().getColumn(BUTTON_COLUMN).setCellEditor(new ButtonCellEditor(table));
+        table.getColumnModel().getColumn(BUTTON_COLUMN).setCellRenderer(new ButtonCellRenderer(table));
 
-        // Set fixed width for the third column
-        TableColumn thirdColumn = table.getColumnModel().getColumn(2);
+        // Set fixed width for the button column
+        TableColumn thirdColumn = table.getColumnModel().getColumn(BUTTON_COLUMN);
         int fixedWidth = 50;
         thirdColumn.setPreferredWidth(fixedWidth);
         thirdColumn.setMinWidth(fixedWidth);
@@ -95,10 +98,9 @@ public class KeyBindsTab extends JPanel {
                 if (bDebugLogShortcutInfo) {
                     LOG.info("Mouse clicked on row: {} ( {} ) , column: {} ( {} )", row, table.getValueAt(row, 0) , column, table.getColumnName(column));
                 }
-                // Only respond if the clicked column is column 2
-                if (table.getColumnName(column).equals("Shortcut")) {  // Column index 1 is "Column 2"
-                    // Open the popup window when the cell is clicked
-                    openPopupWindow(tableModel, row);
+                // a click on the Key or the Alternate key asks for the new key
+                if (row >= 0 && (column == KEY_COLUMN || column == ALT_COLUMN)) {
+                    openPopupWindow(tableModel, row, column == ALT_COLUMN);
                 }
             }
         });
@@ -122,15 +124,7 @@ public class KeyBindsTab extends JPanel {
         clearAllButton.addActionListener(e -> {
             LOG.info("Clearing all shortcuts");
             ShortcutManager.clearAllShortcuts();
-            // Clear the shortcuts in the table model
-            for (int row = 0; row < table.getRowCount(); row++) {
-                String rowName = (String) table.getModel().getValueAt(row, 0);
-                for(Shortcut shortcut : ShortcutManager.getAllShortcuts()) {
-                    if (rowName.equals(shortcut.getLocalizedString())) {
-                        table.getModel().setValueAt(shortcut.getShortcutString(), row, 1);
-                    }
-                }
-            }
+            refreshRows();
         });
 
         // Create and add the 'Reset All' button
@@ -138,14 +132,7 @@ public class KeyBindsTab extends JPanel {
         resetAllButton.addActionListener(e -> {
             LOG.info("Resetting all shortcuts");
             ShortcutManager.resetAllToDefault();
-            for (int row = 0; row < table.getRowCount(); row++) {
-                String rowName = (String) table.getModel().getValueAt(row, 0);
-                for(Shortcut shortcut : ShortcutManager.getAllShortcuts()) {
-                    if (rowName.equals(shortcut.getLocalizedString())) {
-                        table.getModel().setValueAt(shortcut.getShortcutString(), row, 1);
-                    }
-                }
-            }
+            refreshRows();
         });
 
         // Add the buttons to the button panel
@@ -157,6 +144,16 @@ public class KeyBindsTab extends JPanel {
         add(buttonPanel, "grow");
 
 
+    }
+
+    /** Shows the current Key and Alternate key of every row. */
+    public static void refreshRows() {
+        for (int row = 0; row < table.getRowCount(); row++) {
+            Shortcut shortcut = ShortcutManager.getUserShortcutByName((String) table.getModel().getValueAt(row, 0));
+            if (shortcut == null) continue;
+            table.getModel().setValueAt(shortcut.getPrimaryString(), row, KEY_COLUMN);
+            table.getModel().setValueAt(shortcut.getAltString(), row, ALT_COLUMN);
+        }
     }
 
     // get the background colour for a table cell
@@ -182,7 +179,7 @@ public class KeyBindsTab extends JPanel {
 
 
     // open a popup window for key detection
-    private static void openPopupWindow(DefaultTableModel tableModel, int row) {
+    private static void openPopupWindow(DefaultTableModel tableModel, int row, boolean alternate) {
 
         // Create a JDialog as a popup window
         JDialog popup = new JDialog(configGUI, getLocaleString("panel_config_tab_keybinds_popup_title"), true);
@@ -191,6 +188,17 @@ public class KeyBindsTab extends JPanel {
         popup.setLayout(new BorderLayout());
         keyPressLabel = new JLabel(getLocaleString("panel_config_tab_keybinds_popup_keypress"), JLabel.CENTER);
         popup.add(keyPressLabel, BorderLayout.CENTER);
+        // not focusable: the keys keep going to the dialog
+        JButton clearButton = new JButton(getLocaleString("panel_config_tab_keybinds_button_remove"));
+        clearButton.setFocusable(false);
+        clearButton.addActionListener(e -> {
+            bind(tableModel, row, alternate, 0, 0);
+            popup.dispose();
+        });
+        JPanel south = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        south.add(clearButton);
+        popup.add(south, BorderLayout.SOUTH);
+        popup.setSize(300, 130);
 
         // Center the dialog relative to the table
         popup.setLocationRelativeTo(keyBindsPanel);
@@ -205,6 +213,11 @@ public class KeyBindsTab extends JPanel {
                     String keyText = KeyEvent.getKeyText(e.getKeyCode());
                     String modifiersText = KeyEvent.getModifiersExText(e.getModifiersEx());
 
+                    // Esc closes the dialog, even though it is the Cancel key
+                    if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
+                        popup.dispose();
+                        return;
+                    }
                     if (checkIfShortcutInUse(e.getKeyCode(), e.getModifiersEx())) {
                         dialogFGColor = keyPressLabel.getForeground();
                         keyPressLabel.setForeground(Color.RED);
@@ -214,23 +227,8 @@ public class KeyBindsTab extends JPanel {
                         return;
                     }
 
-                    if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
-                        popup.dispose();
-                        return;
-                    }
-
-                    // Display key and modifier information in the clicked cell
-                    String result = modifiersText.isEmpty() ? keyText : modifiersText + " + " + keyText;
-                    tableModel.setValueAt(result, row, 1);
-                    String actionName = (String) tableModel.getValueAt(row, 0);
-                    if (bDebugLogShortcutInfo) LOG.info("Detected new shortcut for '{}' : keyCode '{}' , modifier '{}'",actionName, e.getKeyCode(), e.getModifiersEx());
-                    for (Shortcut shortcut : ShortcutManager.getAllShortcuts()) {
-                        if (actionName.equals(shortcut.getLocalizedString())) {
-                            if (bDebugLogShortcutInfo) LOG.info("Updating shortcut '{}' to '{}'", actionName, result);
-                            updateShortcut(shortcut.getId(), e.getKeyCode(), e.getModifiersEx());
-
-                        }
-                    }
+                    if (bDebugLogShortcutInfo) LOG.info("Detected new key for '{}' : keyCode '{}' , modifier '{}'", tableModel.getValueAt(row, 0), e.getKeyCode(), e.getModifiersEx());
+                    bind(tableModel, row, alternate, e.getKeyCode(), e.getModifiersEx());
                     // Close the dialog
                     popup.dispose();
                 }
@@ -241,6 +239,19 @@ public class KeyBindsTab extends JPanel {
         popup.setFocusable(true);
         popup.setFocusableWindowState(true);
         popup.setVisible(true);
+    }
+
+    // sets the Key or the Alternate key of the row; key code 0 clears it
+    private static void bind(DefaultTableModel tableModel, int row, boolean alternate, int keyCode, int modifiers) {
+        Shortcut shortcut = ShortcutManager.getUserShortcutByName((String) tableModel.getValueAt(row, 0));
+        if (shortcut == null) return;
+        if (alternate) {
+            updateAltShortcut(shortcut.getId(), keyCode, modifiers);
+        } else {
+            updateShortcut(shortcut.getId(), keyCode, modifiers);
+        }
+        tableModel.setValueAt(shortcut.getPrimaryString(), row, KEY_COLUMN);
+        tableModel.setValueAt(shortcut.getAltString(), row, ALT_COLUMN);
     }
 
     private static void startResetTimer() {
