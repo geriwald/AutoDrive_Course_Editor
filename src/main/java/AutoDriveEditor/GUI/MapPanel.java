@@ -771,6 +771,19 @@ public class MapPanel extends JLayeredPane {
         return worldPosToScreenPos(worldPos.getX(), worldPos.getY());
     }
 
+    /**
+     * The screen position of a world position without rounding to whole pixels, for geometry
+     * drawn over long distances (a line's direction) where rounding would tilt it.
+     */
+    public static Point2D worldPosToScreenPos2D(Point2D world) {
+        int centerPointOffset = 1024 * mapScale;
+        double scaledX = ((world.getX() + centerPointOffset) / mapScale) * zoomLevel;
+        double scaledY = ((world.getY() + centerPointOffset) / mapScale) * zoomLevel;
+        int topLeftX = (int) (relativeCentreX * (pdaImage.getWidth() * zoomLevel)) - (getMapPanel().getWidth() / 2);
+        int topLeftY = (int) (relativeCentreY * (pdaImage.getHeight() * zoomLevel)) - (getMapPanel().getHeight() / 2);
+        return new Point2D.Double(scaledX - topLeftX, scaledY - topLeftY);
+    }
+
     public static Point worldPosToScreenPos(double worldX, double worldZ) {
 
         int centerPointOffset = 1024 * mapScale;

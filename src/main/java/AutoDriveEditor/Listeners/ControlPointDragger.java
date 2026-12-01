@@ -8,6 +8,7 @@ import AutoDriveEditor.Classes.Interfaces.WidgetInterface;
 import AutoDriveEditor.Classes.Links.LinkEnd;
 import AutoDriveEditor.Classes.Links.PendingPath;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
+import AutoDriveEditor.GUI.MapPanel;
 import AutoDriveEditor.Listeners.ControlPointGestures.PressAction;
 import AutoDriveEditor.Listeners.ControlPointGestures.PressTarget;
 import AutoDriveEditor.Managers.CurveManager;
@@ -15,6 +16,7 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 
 import java.awt.*;
 import java.awt.event.MouseEvent;
+import java.awt.geom.Line2D;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
 import java.util.List;
@@ -222,15 +224,31 @@ public class ControlPointDragger {
      */
     public static void drawConstraint(Graphics2D g, CurveInterface owner) {
         if (owner == null || owner != constrainedCurve || draggedHandle == null) return;
-        Point handle = worldPosToScreenPos(draggedHandle.getX(), draggedHandle.getZ());
         for (HandleConstraint.Line line : constraintLines) {
-            Point o = worldPosToScreenPos(line.origin.getX(), line.origin.getY());
-            Point d = worldPosToScreenPos(line.origin.getX() + line.direction.getX(), line.origin.getY() + line.direction.getY());
-            double dx = d.x - o.x, dy = d.y - o.y, len = Math.hypot(dx, dy);
-            if (len < 1e-9) continue;
-            double reach = Math.max(handle.distance(o) + 60, 160);
-            CurveHandleDisplay.drawConstraintLine(g, o, new Point2D.Double(o.x + dx / len * reach, o.y + dy / len * reach));
+            Line2D segment = constraintSegment(line, draggedHandle.getWorldPosition2D(), MapPanel::worldPosToScreenPos2D);
+            if (segment != null) CurveHandleDisplay.drawConstraintLine(g, segment.getP1(), segment.getP2());
         }
+    }
+
+    private static final double DIRECTION_BASELINE = 1000;
+
+    /**
+     * The screen segment drawn for a constraint line: from the end node along the line, past the handle.
+     *
+     * @param toScreen the world to screen mapping
+     * @return the segment, or null when the line has no length on screen
+     */
+    public static Line2D constraintSegment(HandleConstraint.Line line, Point2D handle, java.util.function.Function<Point2D, Point2D> toScreen) {
+        // the direction is taken over a long baseline in double precision: a 1 m step rounded to
+        // whole pixels tilts the drawn line by degrees at low zoom, or collapses it
+        Point2D o = toScreen.apply(line.origin);
+        Point2D d = toScreen.apply(new Point2D.Double(line.origin.getX() + DIRECTION_BASELINE * line.direction.getX(),
+                line.origin.getY() + DIRECTION_BASELINE * line.direction.getY()));
+        Point2D h = toScreen.apply(handle);
+        double dx = d.getX() - o.getX(), dy = d.getY() - o.getY(), len = Math.hypot(dx, dy);
+        if (len < 1e-9) return null;
+        double reach = Math.max(h.distance(o) + 60, 160);
+        return new Line2D.Double(o, new Point2D.Double(o.getX() + dx / len * reach, o.getY() + dy / len * reach));
     }
 
     /** Hover feedback: a move cursor over a control point, and the point in the accent colour. */
