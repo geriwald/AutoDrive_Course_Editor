@@ -112,16 +112,10 @@ public class ManoeuvreOptionsPage extends JPanel {
 
         Runnable follow = this::showState;
         ToolPanelListeners.followToolSettings(this, follow);
-        Runnable flash = this::flash;
         ManoeuvreButton.addListener(follow);
-        ManoeuvreButton.addFlashListener(flash);
         addHierarchyListener(e -> {
             ManoeuvreButton.removeListener(follow);
-            ManoeuvreButton.removeFlashListener(flash);
-            if (getParent() != null) {
-                ManoeuvreButton.addListener(follow);
-                ManoeuvreButton.addFlashListener(flash);
-            }
+            if (getParent() != null) ManoeuvreButton.addListener(follow);
         });
         showState();
     }
@@ -218,21 +212,4 @@ public class ManoeuvreOptionsPage extends JPanel {
     }
 
     private static String metres(double m) { return String.format(Locale.ROOT, "%.1f", m).replace(".0", ""); }
-
-    // a right click that keeps the pending manoeuvre lights the Pending section for a moment
-    private void flash() {
-        Color accent = UIManager.getColor("Component.accentColor");
-        Color bg = UIManager.getColor("Panel.background");
-        if (accent == null || bg == null) return;
-        pendingSection.setOpaque(true);
-        pendingSection.setBackground(new Color((accent.getRed() + 2 * bg.getRed()) / 3, (accent.getGreen() + 2 * bg.getGreen()) / 3,
-                (accent.getBlue() + 2 * bg.getBlue()) / 3));
-        pendingSection.repaint();
-        Timer off = new Timer(700, e -> {
-            pendingSection.setOpaque(false);
-            pendingSection.repaint();
-        });
-        off.setRepeats(false);
-        off.start();
-    }
 }

@@ -75,7 +75,6 @@ public class ManoeuvreButton extends BaseButton {
 
     private static ManoeuvreButton instance;
     private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
-    private static final List<Runnable> flashListeners = new CopyOnWriteArrayList<>();
 
     // the manoeuvre: the picked ends, the door and Align where the user slid them (null: default),
     // the road the user picked (null: the road nearest the garage)
@@ -191,10 +190,6 @@ public class ManoeuvreButton extends BaseButton {
     public static void addListener(Runnable r) { listeners.add(r); }
 
     public static void removeListener(Runnable r) { listeners.remove(r); }
-
-    public static void addFlashListener(Runnable r) { flashListeners.add(r); }
-
-    public static void removeFlashListener(Runnable r) { flashListeners.remove(r); }
 
     private static void changed() {
         for (Runnable r : listeners) r.run();
@@ -456,7 +451,6 @@ public class ManoeuvreButton extends BaseButton {
             showToolState(getLocaleString("toolbar_manoeuvre_dropped"));
         } else if (isPending()) {
             TextPanel.showInTextArea(pendingHint(), true, false);
-            for (Runnable r : flashListeners) r.run();
         }
     }
 

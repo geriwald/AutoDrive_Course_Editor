@@ -155,8 +155,8 @@ reverse is not a road for this tool (validation).
 
 - One manoeuvre is pending at a time.
 - **Right click and Esc** follow the Link tool ladder (tool panel spec, 6.1): with G picked and no
-  T, both drop G; with a manoeuvre pending, a right click changes nothing and flashes the Pending
-  section, and Esc cancels; with nothing in progress, both return to Select.
+  T, both drop G; with a manoeuvre pending, a right click changes nothing and the text-panel message
+  alone says why (no flash of the Pending section, revised 2026-12-01), and Esc cancels; with nothing in progress, both return to Select.
 - **Undo** does nothing while the manoeuvre is pending, as with pending paths.
 - **Picking another tool or saving** applies a valid manoeuvre first, as one undo step (Q19 of
   the tool panel spec). An invalid one is dropped, and the text panel says why (Q10).

@@ -257,21 +257,24 @@ public class LinkToolTest {
     }
 
     @Test
-    public void thePendingPathsHintGoesToTheTextPanelOnlyAndFlashesThePendingSection() {
-        ToolPanel panel = new ToolPanel();
-        java.util.concurrent.atomic.AtomicInteger flashes = new java.util.concurrent.atomic.AtomicInteger();
-        Runnable flash = flashes::incrementAndGet;
-        LinkButton.addPendingFlashListener(flash);
+    public void thePendingPathsHintGoesToTheTextPanelOnlyAndLeavesTheToolPanelAsItWas() throws Exception {
+        LookAndFeel savedLaf = UIManager.getLookAndFeel();
         try {
+            com.formdev.flatlaf.FlatLightLaf.setup();
             leftClick(a);
             leftClick(b);
             rightClickAt(0, 40);
+            assertEquals(1, LinkButton.pendingCount());
+            ToolPanel panel = ToolPanelRender.panel();
+            BufferedImage before = ToolPanelRender.render(panel);
             rightClickAt(0, 40);
+            BufferedImage after = ToolPanelRender.render(panel);
+            ToolPanelRender.saveIfAsked("rightclick.png", after);
             assertEquals("1 path pending: Apply (Enter) or Cancel (Esc)", TextPanel.getMessage());
             assertFalse("not in the Tool panel: " + panel.getStateText(), panel.getStateText().contains("Apply (Enter)"));
-            assertEquals("the Pending section flashes", 1, flashes.get());
+            assertEquals("no highlight in the Tool panel", 0, ToolPanelRender.differingPixels(before, after));
         } finally {
-            LinkButton.removePendingFlashListener(flash);
+            UIManager.setLookAndFeel(savedLaf);
         }
     }
 
