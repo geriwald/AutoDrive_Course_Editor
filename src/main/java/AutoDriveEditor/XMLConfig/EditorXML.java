@@ -241,8 +241,12 @@ public class EditorXML {
         setColorValue(doc, colours, "Colour_Connection_Reverse_One_Way", colour);
     }
 
+    // the former default, saved into every config; read as the new default, other choices are kept
+    private static final Color OLD_DEFAULT_COLOUR_NODE_CONTROL = new Color(216, 0, 255);
+
     static Color readControlNodeColour(Element root) {
-        return getColorValue(root, "Colour_Node_Control", DEFAULT_COLOUR_NODE_CONTROL);
+        Color saved = getColorValue(root, "Colour_Node_Control", DEFAULT_COLOUR_NODE_CONTROL);
+        return OLD_DEFAULT_COLOUR_NODE_CONTROL.equals(saved) ? DEFAULT_COLOUR_NODE_CONTROL : saved;
     }
 
     static void writeControlNodeColour(Document doc, Element colours, Color colour) {
