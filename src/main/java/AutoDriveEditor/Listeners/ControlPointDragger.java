@@ -1,9 +1,12 @@
 package AutoDriveEditor.Listeners;
 
+import AutoDriveEditor.Classes.Curves.BezierCurve;
 import AutoDriveEditor.Classes.Curves.CurveHandleDisplay;
+import AutoDriveEditor.Classes.Curves.HandleConstraint;
 import AutoDriveEditor.Classes.Interfaces.CurveInterface;
 import AutoDriveEditor.Classes.Interfaces.WidgetInterface;
 import AutoDriveEditor.Classes.Links.LinkEnd;
+import AutoDriveEditor.Classes.Links.PendingPath;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.Listeners.ControlPointGestures.PressAction;
 import AutoDriveEditor.Listeners.ControlPointGestures.PressTarget;
@@ -13,11 +16,14 @@ import AutoDriveEditor.RoadNetwork.MapNode;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
+import java.util.ArrayList;
+import java.util.List;
 
 import static AutoDriveEditor.AutoDriveEditor.curveManager;
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.GUI.MapPanel.getNodeAtScreenPosition;
 import static AutoDriveEditor.GUI.MapPanel.screenPosToWorldPos;
+import static AutoDriveEditor.GUI.MapPanel.worldPosToScreenPos;
 
 /**
  * Drags a curve control point directly: press on it and move, no prior
@@ -35,8 +41,7 @@ public class ControlPointDragger {
     private MouseEvent press;
     private MapNode point;
     private CurveInterface curve;
-    private double grabOffsetX;
-    private double grabOffsetZ;
+    private ConstrainedHandleDrag handleDrag;
     private boolean dragging;
     private boolean moveCursorShown;
     // set instead of point and curve when the press grabbed the end of a pending path
@@ -44,6 +49,12 @@ public class ControlPointDragger {
 
     private static MapNode hoveredHandle;
     private static MapNode draggedHandle;
+    // the line(s) a Ctrl-dragged handle slides along, drawn while Ctrl holds it
+    private static CurveInterface constrainedCurve;
+    private static List<HandleConstraint.Line> constraintLines = new ArrayList<>();
+
+    /** With Ctrl, a single handle near the crossing of both outer lines snaps to it within this many pixels. */
+    public static final int CROSSING_SNAP_PX = 12;
 
     /** @return true when the handle is the one being dragged, or, when none is, the one under the mouse */
     public static boolean isActiveHandle(MapNode handle) {
@@ -111,9 +122,7 @@ public class ControlPointDragger {
         press = e;
         point = node;
         curve = grabbed;
-        Point2D mouseWorld = screenPosToWorldPos(e.getX(), e.getY());
-        grabOffsetX = node.getX() - mouseWorld.getX();
-        grabOffsetZ = node.getZ() - mouseWorld.getY();
+        handleDrag = new ConstrainedHandleDrag(node.getWorldPosition2D(), screenPosToWorldPos(e.getX(), e.getY()));
         dragging = false;
         draggedHandle = node;
         showMoveCursor(true);
@@ -137,9 +146,14 @@ public class ControlPointDragger {
         }
         dragging = true;
         Point2D mouseWorld = screenPosToWorldPos(e.getX(), e.getY());
-        double diffX = mouseWorld.getX() + grabOffsetX - point.getX();
-        double diffZ = mouseWorld.getY() + grabOffsetZ - point.getZ();
-        curve.dragControlPoint(point, diffX, diffZ, e.getX(), e.getY());
+        double snap = screenPosToWorldPos(e.getX() + CROSSING_SNAP_PX, e.getY()).distance(mouseWorld);
+        CurveInterface dragged = curve;
+        MapNode handle = point;
+        Point2D target = handleDrag.next(mouseWorld, e.isControlDown(), d -> constrain(dragged, handle, d, snap), point.getWorldPosition2D());
+        HandleConstraint.Result held = handleDrag.getActiveConstraint();
+        constrainedCurve = held != null ? curve : null;
+        constraintLines = held != null ? held.lines : new ArrayList<>();
+        curve.dragControlPoint(point, target.getX() - point.getX(), target.getY() - point.getZ(), e.getX(), e.getY());
         // a move widget anchored on this point follows it
         WidgetInterface widget = curveManager.getCurrentCurveWidget(curve);
         if (widget != null && widget.isEnabled() && widget.getCurrentAnchor() == point) widget.setCurrentAnchor(point);
@@ -161,11 +175,62 @@ public class ControlPointDragger {
         pathEnd = null;
         point = null;
         curve = null;
+        handleDrag = null;
         dragging = false;
         draggedHandle = null;
+        constrainedCurve = null;
+        constraintLines = new ArrayList<>();
         getMapPanel().repaint();
         mouseMoved(e);
         return click;
+    }
+
+    /**
+     * Where a handle goes with Ctrl held (see {@link HandleConstraint}): on the outer line of the
+     * end it belongs to. Only Bézier curves have such ends.
+     *
+     * @return the constrained position, or null when Ctrl does nothing for this handle
+     */
+    public static HandleConstraint.Result constrain(CurveInterface curve, MapNode handle, Point2D desired, double snapRadius) {
+        if (!(curve instanceof BezierCurve)) return null;
+        List<MapNode> active = curve.getActiveControlPoints();
+        int index = active.indexOf(handle);
+        if (index < 0) return null;
+        HandleConstraint.Line[] lines = endLines((BezierCurve) curve);
+        return HandleConstraint.constrain(desired, index, active.size(), lines[0], lines[1], snapRadius);
+    }
+
+    // a pending curve's ends may be new nodes on a link: the pending path knows their roads
+    private static HandleConstraint.Line[] endLines(BezierCurve curve) {
+        for (PendingPath path : LinkButton.pendingPaths()) {
+            if (path.getCurve() == curve) return new HandleConstraint.Line[]{path.outerLine(true), path.outerLine(false)};
+        }
+        MapNode start = curve.getStartNode(), end = curve.getEndNode();
+        return new HandleConstraint.Line[]{lineOf(start, end), lineOf(end, start)};
+    }
+
+    private static HandleConstraint.Line lineOf(MapNode node, MapNode other) {
+        List<Point2D> links = new ArrayList<>();
+        for (MapNode n : node.incoming) links.add(n.getWorldPosition2D());
+        for (MapNode n : node.outgoing) links.add(n.getWorldPosition2D());
+        return HandleConstraint.outerLine(node.getWorldPosition2D(), links, other.getWorldPosition2D());
+    }
+
+    /**
+     * While Ctrl holds a handle of this curve on its end's line, draws that line: thin, dashed,
+     * from the end node along the road's direction, past the handle.
+     */
+    public static void drawConstraint(Graphics2D g, CurveInterface owner) {
+        if (owner == null || owner != constrainedCurve || draggedHandle == null) return;
+        Point handle = worldPosToScreenPos(draggedHandle.getX(), draggedHandle.getZ());
+        for (HandleConstraint.Line line : constraintLines) {
+            Point o = worldPosToScreenPos(line.origin.getX(), line.origin.getY());
+            Point d = worldPosToScreenPos(line.origin.getX() + line.direction.getX(), line.origin.getY() + line.direction.getY());
+            double dx = d.x - o.x, dy = d.y - o.y, len = Math.hypot(dx, dy);
+            if (len < 1e-9) continue;
+            double reach = Math.max(handle.distance(o) + 60, 160);
+            CurveHandleDisplay.drawConstraintLine(g, o, new Point2D.Double(o.x + dx / len * reach, o.y + dy / len * reach));
+        }
     }
 
     /** Hover feedback: a move cursor over a control point, and the point in the accent colour. */

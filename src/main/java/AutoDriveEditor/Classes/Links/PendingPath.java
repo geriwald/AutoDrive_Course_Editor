@@ -2,6 +2,7 @@ package AutoDriveEditor.Classes.Links;
 
 import AutoDriveEditor.Classes.Curves.AdaptiveSpacing;
 import AutoDriveEditor.Classes.Curves.BezierCurve;
+import AutoDriveEditor.Classes.Curves.HandleConstraint;
 import AutoDriveEditor.Classes.Curves.TangentJunction;
 import AutoDriveEditor.RoadNetwork.ConnectionSplitter;
 import AutoDriveEditor.RoadNetwork.MapNode;
@@ -70,6 +71,15 @@ public final class PendingPath {
     public void resetHandles() {
         savedHandles = null;
         if (curve != null) curve.resetHandles(junction());
+    }
+
+    /**
+     * The outer line of one end: its road extended beyond it, the line a Ctrl-dragged handle of
+     * that end slides along ({@link HandleConstraint}). Null for an end without links.
+     */
+    public HandleConstraint.Line outerLine(boolean atStart) {
+        LinkEnd e = atStart ? start : end;
+        return HandleConstraint.outerLine(position(e), linksOf(e), position(atStart ? end : start));
     }
 
     private static Point2D position(LinkEnd e) { return new Point2D.Double(e.getX(), e.getZ()); }

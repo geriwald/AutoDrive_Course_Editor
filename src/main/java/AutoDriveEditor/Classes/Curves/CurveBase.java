@@ -162,6 +162,7 @@ abstract class CurveBase implements CurveInterface {
     public void drawEditAids(Graphics g) {
         Graphics2D g2d = (Graphics2D) g.create();
         drawControlPolygon(g2d);
+        ControlPointDragger.drawConstraint(g2d, this);
         drawTurnBadges(g2d);
         controlPointsMap.entrySet().stream().limit(numCurrentControlPoints).forEach(entry -> {
             MapNode controlNode = entry.getValue();
@@ -399,6 +400,7 @@ abstract class CurveBase implements CurveInterface {
             Graphics2D g2d = (Graphics2D) g.create();
             g2d.setComposite(AlphaComposite.SrcOver.derive(0.55f));
             drawControlPolygon(g2d);
+            ControlPointDragger.drawConstraint(g2d, this);
             // draw the preview nodes
             for (MapNode node : curvePreviewNodesList) {
                 Point2D nodeScreenPos = worldPosToScreenPos(node.getX(), node.getZ());

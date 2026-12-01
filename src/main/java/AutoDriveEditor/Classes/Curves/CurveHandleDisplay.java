@@ -71,6 +71,25 @@ public final class CurveHandleDisplay {
         g2d.dispose();
     }
 
+    private static final float[] DASH = {6f, 4f};
+    private static final BasicStroke DASH_STROKE = new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 10f, DASH, 0f);
+    private static final BasicStroke DASH_OUTLINE_STROKE = new BasicStroke(3f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 10f, DASH, 0f);
+
+    /** Draws the line a Ctrl-dragged handle slides along: thin white dashes on a dark edge. */
+    public static void drawConstraintLine(Graphics2D g, Point2D from, Point2D to) {
+        Graphics2D g2d = (Graphics2D) g.create();
+        g2d.setComposite(AlphaComposite.SrcOver);
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        java.awt.geom.Line2D line = new java.awt.geom.Line2D.Double(from, to);
+        g2d.setColor(HANDLE_OUTLINE);
+        g2d.setStroke(DASH_OUTLINE_STROKE);
+        g2d.draw(line);
+        g2d.setColor(HANDLE_LINE);
+        g2d.setStroke(DASH_STROKE);
+        g2d.draw(line);
+        g2d.dispose();
+    }
+
     /**
      * @return the icon one pixel larger on each side, ringed by a {@link #HANDLE_OUTLINE} edge
      *         that follows its shape
