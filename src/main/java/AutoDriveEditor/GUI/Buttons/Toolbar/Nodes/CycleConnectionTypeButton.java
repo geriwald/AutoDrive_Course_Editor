@@ -20,7 +20,6 @@ import java.util.Set;
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
-import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
 import static AutoDriveEditor.Managers.IconManager.*;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.CYCLE_CONNECTION_TYPE_SHORTCUT;
 import static AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID;
@@ -93,8 +92,6 @@ public final class CycleConnectionTypeButton extends ConnectionSelectBaseButton 
         resetConnectionList();
         if (!changed.isEmpty()) {
             changeManager.addChangeable(new CycleConnectionChanger(before, new ConnectionTypeCycler.LinkSnapshot(nodes)));
-            // the cycled connections' nodes become the selection, as after Flip
-            selectOnly(new ArrayList<>(changed));
             setStale(true);
         }
         getMapPanel().repaint();
@@ -138,6 +135,9 @@ public final class CycleConnectionTypeButton extends ConnectionSelectBaseButton 
     }
 
     public static class CycleConnectionChanger implements ChangeManager.Changeable {
+        @Override
+        public boolean selectsAffectedNodes() { return false; }
+
         private final ConnectionTypeCycler.LinkSnapshot before;
         private final ConnectionTypeCycler.LinkSnapshot after;
         private final boolean isStale;

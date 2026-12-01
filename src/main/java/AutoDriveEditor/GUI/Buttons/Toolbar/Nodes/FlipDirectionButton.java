@@ -24,7 +24,6 @@ import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.DebugMenu.Logging.LogFlipConnectionMenu.bDebugLogFlipConnection;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.IconManager.*;
-import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
 import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.FLIP_CONNECTION_SHORTCUT;
 import static AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID;
 import static AutoDriveEditor.Managers.ShortcutManager.registerShortcut;
@@ -116,8 +115,6 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
             flipConnections(connectionsList);
 
             resetConnectionList();
-            // the flipped connections' nodes become the selection, so the change stays visible
-            selectOnly(new ArrayList<>(changer.getChangedNodes()));
             setStale(true);
             getMapPanel().repaint();
         }
@@ -293,6 +290,9 @@ public final class FlipDirectionButton extends ConnectionSelectBaseButton {
     public static class FlipConnectionChanger implements ChangeManager.Changeable {
         private final ArrayList<Connection> flippedList = new ArrayList<>();
         private final boolean isStale;
+
+        @Override
+        public boolean selectsAffectedNodes() { return false; }
 
         public FlipConnectionChanger(ArrayList<Connection> connectionList) {
             super();

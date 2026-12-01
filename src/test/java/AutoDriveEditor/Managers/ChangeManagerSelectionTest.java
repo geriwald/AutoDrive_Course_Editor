@@ -60,6 +60,33 @@ public class ChangeManagerSelectionTest {
     }
 
     @Test
+    public void undoAndRedoOfALinkActionLeaveTheSelectionAlone() {
+        MapNode a = node(1), b = node(2);
+        RoadMap.networkNodesList.addAll(Arrays.asList(a, b));
+        ChangeManager.Changeable linkChange = new ChangeManager.Changeable() {
+            public void undo() {}
+            public void redo() {}
+            public Collection<MapNode> getChangedNodes() { return Arrays.asList(a, b); }
+            public boolean selectsAffectedNodes() { return false; }
+        };
+        manager.addChangeable(linkChange);
+
+        manager.undo();
+        manager.redo();
+
+        assertTrue(selections.isEmpty());
+    }
+
+    @Test
+    public void flipCycleAndCutChangesDoNotSelectOnUndo() {
+        AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ConnectionTypeCycler.LinkSnapshot links = new AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ConnectionTypeCycler.LinkSnapshot(Collections.emptyList());
+        AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ConnectionCutter.LinkSnapshot cut = new AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ConnectionCutter.LinkSnapshot(Collections.emptyList());
+        assertFalse(new AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.FlipDirectionButton.FlipConnectionChanger(new ArrayList<>()).selectsAffectedNodes());
+        assertFalse(new AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.CycleConnectionTypeButton.CycleConnectionChanger(links, links).selectsAffectedNodes());
+        assertFalse(new AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.CutLinkButton.CutLinkChanger(cut, cut).selectsAffectedNodes());
+    }
+
+    @Test
     public void undoAndRedoSelectTheMovedNodes() {
         MapNode a = node(1), b = node(2);
         RoadMap.networkNodesList.addAll(Arrays.asList(a, b));

@@ -46,6 +46,12 @@ public class ChangeManager {
          * undo or redo (an undone add, a redone delete), so the user still sees where the change was.
          */
         default Collection<MapNode> getNeighbourNodes() { return Collections.emptyList(); }
+
+        /**
+         * False for changes to links only (Flip, Cycle type, Cut): their undo and redo leave the
+         * selection as it is. The changed nodes still tell the checks what to re-run.
+         */
+        default boolean selectsAffectedNodes() { return true; }
     }
 
     // told of every change added, undone or redone (null when the history is cleared), after the menus
@@ -204,6 +210,7 @@ public class ChangeManager {
     }
 
     private static void selectAffectedNodes(Changeable changeable) {
+        if (!changeable.selectsAffectedNodes()) return;
         Collection<MapNode> changed = changeable.getChangedNodes();
         Collection<MapNode> neighbours = changeable.getNeighbourNodes();
         if (changed.isEmpty() && neighbours.isEmpty()) return;

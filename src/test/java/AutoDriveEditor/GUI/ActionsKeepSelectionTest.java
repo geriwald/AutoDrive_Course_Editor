@@ -22,7 +22,7 @@ import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.Managers.MultiSelectManager.multiSelectList;
 import static org.junit.Assert.*;
 
-/** After a one-shot action, the nodes it acted on are the selection, ready for the next action. */
+/** After a one-shot node action, the nodes it acted on are the selection; link actions (Flip, Cycle type, Cut) leave the selection as it was. */
 public class ActionsKeepSelectionTest {
 
     private MapNode a, b, c, far;
@@ -95,14 +95,37 @@ public class ActionsKeepSelectionTest {
         assertSelected(a, b);
     }
 
+    private static MouseEvent release() {
+        return new MouseEvent(getMapPanel(), MouseEvent.MOUSE_RELEASED, 0, 0, 0, 0, 1, false, MouseEvent.BUTTON1);
+    }
+
     @Test
-    public void flipSelectsTheEndsOfTheFlippedConnections() {
+    public void flipLeavesTheSelectionUnchanged() {
         MapNode.addConnection(new Connection(a, b, Connection.ConnectionType.REGULAR));
         ConnectionSelectBaseButton.connectionsList.add(new Connection(a, b, Connection.ConnectionType.REGULAR));
         select(far);
-        FlipDirectionButton flip = (FlipDirectionButton) SharedToolbar.byId("FlipDirectionButton");
-        flip.mouseReleased(new MouseEvent(getMapPanel(), MouseEvent.MOUSE_RELEASED, 0, 0, 0, 0, 1, false, MouseEvent.BUTTON1));
-        assertSelected(a, b);
+        ((FlipDirectionButton) SharedToolbar.byId("FlipDirectionButton")).mouseReleased(release());
+        assertSelected(far);
         assertTrue(b.outgoing.contains(a));
+    }
+
+    @Test
+    public void cycleTypeLeavesTheSelectionUnchanged() {
+        MapNode.addConnection(new Connection(a, b, Connection.ConnectionType.REGULAR));
+        ConnectionSelectBaseButton.connectionsList.add(new Connection(a, b, Connection.ConnectionType.REGULAR));
+        select(far);
+        SharedToolbar.byId("CycleConnectionTypeButton").mouseReleased(release());
+        assertSelected(far);
+        assertTrue(RoadMap.isDual(a, b));
+    }
+
+    @Test
+    public void cutLeavesTheSelectionUnchanged() {
+        MapNode.addConnection(new Connection(a, b, Connection.ConnectionType.REGULAR));
+        ConnectionSelectBaseButton.connectionsList.add(new Connection(a, b, Connection.ConnectionType.REGULAR));
+        select(far);
+        SharedToolbar.byId("CutLinkButton").mouseReleased(release());
+        assertSelected(far);
+        assertFalse(a.outgoing.contains(b));
     }
 }
