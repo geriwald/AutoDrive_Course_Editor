@@ -73,6 +73,10 @@ public class LaneMergerTest {
 
     // AC1: away from the ends, each new node is the mean of its closest points on the two lanes' curves
     private static void assertOnMidline(LaneMergePlan p, List<MapNode> laneA, List<MapNode> laneB, double margin) {
+        assertOnMidline(p, laneA, laneB, margin, 0.10);
+    }
+
+    private static void assertOnMidline(LaneMergePlan p, List<MapNode> laneA, List<MapNode> laneB, double margin, double tolerance) {
         LaneMatcher.Samples sa = LaneMatcher.sample(laneA, null), sb = LaneMatcher.sample(laneB, null);
         MapNode[] ends = {laneA.get(0), laneA.get(laneA.size() - 1), laneB.get(0), laneB.get(laneB.size() - 1)};
         int checked = 0;
@@ -83,7 +87,7 @@ public class LaneMergerTest {
                 if (nearEnd) continue;
                 Point2D a = closest(sa, q), b = closest(sb, q);
                 double mx = (a.getX() + b.getX()) / 2, mz = (a.getY() + b.getY()) / 2;
-                assertEquals("node at " + q[0] + ", " + q[2], 0, Math.hypot(q[0] - mx, q[2] - mz), 0.10);
+                assertEquals("node at " + q[0] + ", " + q[2], 0, Math.hypot(q[0] - mx, q[2] - mz), tolerance);
                 checked++;
             }
         }
@@ -423,5 +427,49 @@ public class LaneMergerTest {
                 assertTrue(AdaptiveSpacing.turnDegrees(chain.get(i - 1), chain.get(i), chain.get(i + 1)) < 10.2);
             }
         }
+    }
+
+    // ---- a straight two-node lane against a dense arc (bug, Les Alpes, 2026-12-01)
+
+    // lane A: one straight one-way link from (0, 0) to (length, 0); lane B: 20 nodes back, bowing out to 3 + bulge metres
+    private List<List<MapNode>> straightAndArc(double length, double bulge) {
+        List<MapNode> a = Arrays.asList(node(0, 0), node(length, 0));
+        List<MapNode> b = new ArrayList<>();
+        for (int i = 0; i < 20; i++) b.add(node(length - length * i / 19, -3 - bulge * Math.sin(Math.PI * i / 19)));
+        link(LinkType.ONE_WAY, a);
+        link(LinkType.ONE_WAY, b);
+        return Arrays.asList(a, b);
+    }
+
+    @Test
+    public void aShortStraightLaneAndAnArcMergeOnTheirMidlineNotOnAChord() {
+        for (double length : new double[]{25, 35, 60}) {
+            network.clear();
+            List<List<MapNode>> lanes = straightAndArc(length, 4);
+            // the straight lane first: its end nodes are the ones kept, as in the reported case
+            LaneMergePlan p = plan(all(lanes.get(0), lanes.get(1)));
+            assertNull(p.refusalKey);
+            assertTrue("length " + length + ": " + p.createdCount() + " new nodes", p.createdCount() >= 3);
+            // in the middle the path runs halfway between the lanes, 3.5 m from the straight one
+            double best = Double.MAX_VALUE, z = 0;
+            for (LaneMergePlan.Span s : p.spans) {
+                for (Point2D q : s.chain()) {
+                    if (Math.abs(q.getX() - length / 2) < best) {
+                        best = Math.abs(q.getX() - length / 2);
+                        z = q.getY();
+                    }
+                }
+            }
+            assertEquals("length " + length, -3.5, z, 0.4);
+            // past the easing at each end (a quarter of a short midline) and the step to the first midpoint
+        }
+    }
+
+    @Test
+    public void anArcBowingMoreThanTheGapAwayIsRefusedWithTheGap() {
+        List<List<MapNode>> lanes = straightAndArc(35, 7);
+        LaneMergePlan p = plan(all(lanes.get(0), lanes.get(1)));
+        assertEquals(LaneMatcher.TOO_FAR, p.refusalKey);
+        assertEquals("10.0", p.refusalArgs.get("{gap}"));
     }
 }

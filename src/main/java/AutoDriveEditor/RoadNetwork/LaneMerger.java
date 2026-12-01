@@ -35,6 +35,8 @@ public final class LaneMerger {
     public static final double MID_STEP = 2.0;
     /** Near an end, midpoints within this distance of the end node are dropped, so the curve eases into it (2 x the gap). */
     public static final double BLEND = 2 * LaneMatcher.MAX_GAP;
+    /** On short lanes the easing at each end takes at most this share of the midline, so the middle keeps its shape. */
+    public static final double BLEND_SHARE = 0.25;
     /** A route between the two end nodes of one end, outside the lanes: at most this many links. */
     public static final int ROUTE_LINKS = 3;
 
@@ -224,16 +226,28 @@ public final class LaneMerger {
             knots.addAll(corners);
 
             // the midline, one point every MID_STEP, none near the end nodes or corners
+            // the easing at each end: 2 x the gap, but never more than a quarter of a short midline,
+            // else every midpoint would be dropped and the path would be the chord between the end nodes
+            double blend = Math.min(BLEND, BLEND_SHARE * cum[cum.length - 1]);
             double next = 0;
             for (int i = 0; i < mids.size(); i++) {
                 if (cum[i] < next) continue;
                 next = cum[i] + MID_STEP;
                 double[] m = mids.get(i);
-                if (Math.hypot(m[0] - startKeeper.x, m[2] - startKeeper.z) < BLEND) continue;
-                if (Math.hypot(m[0] - endKeeper.x, m[2] - endKeeper.z) < BLEND) continue;
+                if (Math.hypot(m[0] - startKeeper.x, m[2] - startKeeper.z) < blend) continue;
+                if (Math.hypot(m[0] - endKeeper.x, m[2] - endKeeper.z) < blend) continue;
                 boolean near = false;
                 for (Knot k : corners) if (Math.abs(k.s - cum[i]) < Math.max(MID_STEP, match.width(i))) near = true;
                 if (near) continue;
+                knots.add(new Knot(cum[i], m[0], height(m[0], m[2], m[1], match.onGround(i)), m[2], match.onGround(i), null, false));
+            }
+            // never a bare chord between the two end nodes: the middle of the midline stays on the curve
+            boolean anyMid = false;
+            for (Knot k : knots) anyMid |= k.node == null && !k.corner;
+            if (!anyMid && corners.isEmpty() && anchorKnots.isEmpty()) {
+                int i = 0;
+                while (i + 1 < mids.size() && cum[i] < cum[cum.length - 1] / 2) i++;
+                double[] m = mids.get(i);
                 knots.add(new Knot(cum[i], m[0], height(m[0], m[2], m[1], match.onGround(i)), m[2], match.onGround(i), null, false));
             }
             knots.sort(Comparator.comparingDouble(k -> k.s));
