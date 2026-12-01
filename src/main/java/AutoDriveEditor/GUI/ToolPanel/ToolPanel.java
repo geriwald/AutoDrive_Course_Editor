@@ -62,6 +62,7 @@ public class ToolPanel extends JPanel implements Scrollable {
         return stop > 0 ? name.substring(0, stop) : name;
     }
 
+
     private static ButtonManager.ButtonInterface currentTool() {
         return AutoDriveEditor.AutoDriveEditor.buttonManager == null ? null : AutoDriveEditor.AutoDriveEditor.buttonManager.getCurrentButton();
     }
@@ -102,7 +103,7 @@ public class ToolPanel extends JPanel implements Scrollable {
         title.setFont(title.getFont().deriveFont(Font.BOLD, title.getFont().getSize2D() * 0.9f));
         title.setForeground(UIManager.getColor("Label.disabledForeground"));
         gesturesBar.add(title, "gaptop 2");
-        JPanel icons = new JPanel(new MigLayout("insets 0, gap 3 4", "", "[center]"));
+        JPanel icons = new JPanel(new MigLayout("insets 0, gap 0 4", "", "[center]"));
         icons.setOpaque(false);
         // a glyph shows once: the first row with it (e.g. Rotate's handle drag before Select's area drag)
         java.util.Set<String> shown = new java.util.HashSet<>();
@@ -144,23 +145,27 @@ public class ToolPanel extends JPanel implements Scrollable {
         return cell;
     }
 
-    /** A thin, very light line between two commands. */
+    /** A thin, very light vertical line between two commands, with a little air on each side. */
     public static final class CommandDivider extends JComponent {
-        @Override public Dimension getPreferredSize() { return new Dimension(1, 18); }
+        private static final int PAD = 5;
+
+        @Override public Dimension getPreferredSize() { return new Dimension(PAD * 2 + 1, 18); }
 
         @Override
         protected void paintComponent(Graphics g) {
             g.setColor(getForeground());
-            g.fillRect(0, 3, 1, getHeight() - 6);
+            g.fillRect(PAD, 2, 1, getHeight() - 4);
         }
     }
 
-    // halfway from the rule above the list to the background: present, lighter than that rule
-    private static Color dividerColour(Color rule) {
-        Color bg = UIManager.getColor("Panel.background");
-        if (rule == null) rule = UIManager.getColor("Separator.foreground");
-        if (rule == null || bg == null) return new Color(0xE0E0E0);
-        return new Color((rule.getRed() + bg.getRed()) / 2, (rule.getGreen() + bg.getGreen()) / 2, (rule.getBlue() + bg.getBlue()) / 2);
+    // a light grey at about 28 % of the text's contrast: clearly visible, never louder than the commands
+    private static Color dividerColour() {
+        Color bg = UIManager.getColor("Panel.background"), fg = UIManager.getColor("Label.foreground");
+        if (bg == null || fg == null) return new Color(0xC8C8C8);
+        float t = 0.28f;
+        return new Color(Math.round(bg.getRed() + (fg.getRed() - bg.getRed()) * t),
+                Math.round(bg.getGreen() + (fg.getGreen() - bg.getGreen()) * t),
+                Math.round(bg.getBlue() + (fg.getBlue() - bg.getBlue()) * t));
     }
 
     // a tooltip would take the mouse events of its component, and the bar has no text at all

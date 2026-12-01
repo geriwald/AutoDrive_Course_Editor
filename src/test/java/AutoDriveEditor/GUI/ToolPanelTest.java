@@ -125,10 +125,11 @@ public class ToolPanelTest {
         int glyphs = all(bar, GestureGlyph.class, new ArrayList<>()).size();
         List<ToolPanel.CommandDivider> dividers = all(bar, ToolPanel.CommandDivider.class, new ArrayList<>());
         assertEquals("a divider between two commands", glyphs - 1, dividers.size());
-        Color bg = UIManager.getColor("Panel.background"), rule = all(bar, JSeparator.class, new ArrayList<>()).get(0).getForeground();
+        Color bg = UIManager.getColor("Panel.background"), fg = UIManager.getColor("Label.foreground");
         Color line = dividers.get(0).getForeground();
-        assertTrue("lighter than the rule above the list: " + line + " vs " + rule, distance(line, bg) < distance(rule, bg));
-        assertNotEquals(bg, line);
+        double share = distance(line, bg) / (double) distance(fg, bg);
+        assertTrue("very light but clearly visible: " + share, share >= 0.2 && share <= 0.35);
+        assertTrue("padding on each side", dividers.get(0).getPreferredSize().width >= 9);
     }
 
     private static int distance(Color a, Color b) {
