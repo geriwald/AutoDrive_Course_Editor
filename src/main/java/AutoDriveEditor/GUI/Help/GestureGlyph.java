@@ -14,21 +14,29 @@ public class GestureGlyph extends JPanel {
 
     private static final int KEYS_GAP = 3;
 
-    private final boolean mouseOnly;
+    private final boolean mouseOnly, keysOnly;
     private final JComponent keys;
     private final JLabel mouse;
 
     public GestureGlyph(GestureRow row) {
         setOpaque(false);
         mouseOnly = row.keys.isEmpty();
-        keys = new JPanel(new MigLayout("wrap 1, insets 0, gap 0 1", "[center]"));
+        keysOnly = row.isKeysOnly();
+        // keys held with the mouse stack one under the other; keys alone sit side by side
+        keys = new JPanel(keysOnly ? new MigLayout("insets 0, gap 2 0", "", "[center]") : new MigLayout("wrap 1, insets 0, gap 0 1", "[center]"));
         keys.setOpaque(false);
         for (String k : row.keys) {
-            keys.add(new LegendSymbols.KeyCaps(java.util.Collections.singletonList(k)).compact().withoutPlus());
+            // keys alone stand as tall as a mouse would; keys held with the mouse stack compact
+            LegendSymbols.KeyCaps cap = new LegendSymbols.KeyCaps(java.util.Collections.singletonList(k)).withoutPlus();
+            keys.add(keysOnly ? cap : cap.compact());
         }
-        mouse = new JLabel(row.alsoMouse == null ? LegendSymbols.mouse(row.mouse) : new PairIcon(LegendSymbols.mouse(row.mouse), LegendSymbols.mouse(row.alsoMouse)));
-        mouse.setToolTipText(row.mouse.name().toLowerCase().replace('_', ' ')
-                + (row.alsoMouse != null ? " or " + row.alsoMouse.name().toLowerCase().replace('_', ' ') : ""));
+        if (keysOnly) {
+            mouse = new JLabel();
+        } else {
+            mouse = new JLabel(row.alsoMouse == null ? LegendSymbols.mouse(row.mouse) : new PairIcon(LegendSymbols.mouse(row.mouse), LegendSymbols.mouse(row.alsoMouse)));
+            mouse.setToolTipText(row.mouse.name().toLowerCase().replace('_', ' ')
+                    + (row.alsoMouse != null ? " or " + row.alsoMouse.name().toLowerCase().replace('_', ' ') : ""));
+        }
         setColumns(keys.getPreferredSize().width, mouse.getPreferredSize().width);
     }
 
@@ -38,6 +46,13 @@ public class GestureGlyph extends JPanel {
      */
     public void setColumns(int keysWidth, int mouseWidth) {
         removeAll();
+        if (keysOnly) {
+            // keys alone stand where the mice of the other rows are, left-aligned in the glyph column
+            setLayout(new MigLayout("insets 0, gap 0", "[]", "[center]"));
+            add(keys);
+            revalidate();
+            return;
+        }
         String mouseColumn = "[" + mouseWidth + "!, center]";
         if (keysWidth <= 0) {
             setLayout(new MigLayout("insets 0, gap 0", mouseColumn, "[center]"));
@@ -54,11 +69,15 @@ public class GestureGlyph extends JPanel {
     public static void alignMice(java.util.List<GestureGlyph> glyphs) {
         int keysWidth = 0, mouseWidth = 0;
         for (GestureGlyph g : glyphs) {
+            if (g.keysOnly) continue;
             if (!g.mouseOnly) keysWidth = Math.max(keysWidth, g.keys.getPreferredSize().width);
             mouseWidth = Math.max(mouseWidth, g.mouse.getPreferredSize().width);
         }
         for (GestureGlyph g : glyphs) g.setColumns(keysWidth, mouseWidth);
     }
+
+    /** @return true when the glyph is keys alone */
+    public boolean isKeysOnly() { return keysOnly; }
 
     /** @return true when the glyph is the mouse alone */
     public boolean isMouseOnly() { return mouseOnly; }

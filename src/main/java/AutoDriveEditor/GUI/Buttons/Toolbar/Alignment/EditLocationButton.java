@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Alignment;
 
+import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.Classes.UI_Components.LabelNumberFilter;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
@@ -24,6 +25,9 @@ public class EditLocationButton extends BaseButton {
         ScaleAnimIcon animEditLocationIcon = createScaleAnimIcon(BUTTON_ALIGN_EDIT_ICON, false);
         button = createAnimToggleButton(animEditLocationIcon, panel, null, null,  false, false, this);
     }
+
+    @Override
+    public ToolControls controls() { return ToolControls.simple("controls_edit_location_click", null, false); }
 
     @Override
     public String getButtonID() { return "EditLocationButton"; }

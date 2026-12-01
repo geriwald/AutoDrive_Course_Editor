@@ -5,8 +5,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * One mouse row of the Controls &amp; Legend panel: the keys held, the mouse action, and what it does.
- * Used by the Mouse section and by the Game controls section.
+ * One row of a Controls table: the keys held, the mouse action (none for a key alone), and what it
+ * does. The meaning key is also the row's id in its tool's {@link ToolControls}.
  */
 public final class GestureRow {
 
@@ -28,6 +28,14 @@ public final class GestureRow {
         this.alsoMouse = alsoMouse;
         this.meaningKey = meaningKey;
     }
+
+    /** A gesture made of keys only, e.g. Esc or Delete: no mouse. */
+    public static GestureRow keys(String meaningKey, String... keys) {
+        return new GestureRow(null, null, meaningKey, keys);
+    }
+
+    /** @return true when the gesture is keys alone */
+    public boolean isKeysOnly() { return mouse == null; }
 
     /** One row for two mouse gestures that mean the same, e.g. a left click and a right click. */
     public static GestureRow either(Mouse mouse, Mouse alsoMouse, String meaningKey, String... keys) {

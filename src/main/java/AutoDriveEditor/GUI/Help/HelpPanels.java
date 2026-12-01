@@ -23,6 +23,7 @@ public final class HelpPanels {
     public static final List<ViewItem> DOCK_ORDER = Arrays.asList(ViewItem.TOOL_PANEL, ViewItem.HELP_PANEL, ViewItem.LEGEND_PANEL, ViewItem.CHECKS_PANEL);
 
     private static DockablePanel tool, help, legend, checks;
+    private static GuidePanel guide;
 
     private HelpPanels() {}
 
@@ -32,9 +33,16 @@ public final class HelpPanels {
         return item == ViewItem.HELP_PANEL || item == ViewItem.CHECKS_PANEL;
     }
 
+    /** Opens the Help panel if it is hidden and highlights the Controls row of this gesture. */
+    public static void showControl(String meaningKey) {
+        if (guide == null) return;
+        if (!ViewState.isShown(ViewItem.HELP_PANEL)) ViewState.setShown(ViewItem.HELP_PANEL, true);
+        guide.showControl(meaningKey);
+    }
+
     public static void install() {
         tool = new DockablePanel(ViewItem.TOOL_PANEL, "panel_tool_title", toolPanelState, fillsDock(ViewItem.TOOL_PANEL), new ToolPanel());
-        GuidePanel guide = new GuidePanel();
+        guide = new GuidePanel();
         help = new DockablePanel(ViewItem.HELP_PANEL, "panel_help_title", helpPanelState, fillsDock(ViewItem.HELP_PANEL), guide, guide.createShortcutsToggle());
         legend = new DockablePanel(ViewItem.LEGEND_PANEL, "panel_legend_title", legendPanelState, fillsDock(ViewItem.LEGEND_PANEL), new LegendPanel());
         ChecksPanel checksPanel = new ChecksPanel();

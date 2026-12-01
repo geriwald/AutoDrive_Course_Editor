@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
+import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.Interfaces.WidgetInterface;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
@@ -36,6 +37,9 @@ import static AutoDriveEditor.XMLConfig.EditorXML.*;
 public final class RotationButton extends BaseButton {
 
 //    private WidgetInterface rotateWidget;
+
+    @Override
+    public ToolControls controls() { return ToolControls.simple(null, "controls_rotate_drag", true); }
 
     @Override
     public String getButtonID() { return "RotateButton"; }

@@ -1,5 +1,7 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
+import AutoDriveEditor.GUI.Help.GestureRow;
+import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.SnapShot;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
@@ -38,6 +40,9 @@ import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
 
 public class DeleteNodeButton extends BaseButton {
 
+
+    @Override
+    public ToolControls controls() { return ToolControls.simple("controls_delete_click", "controls_delete_drag", true, GestureRow.keys("controls_delete_key", "Delete")); }
 
     @Override
     public String getButtonID() { return "DeleteNodeButton"; }

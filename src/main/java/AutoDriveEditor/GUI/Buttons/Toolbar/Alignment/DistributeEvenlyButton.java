@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Alignment;
 
+import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.AlignBaseButton;
@@ -57,6 +58,9 @@ public class DistributeEvenlyButton extends AlignBaseButton {
             registerShortcut(this, shortcut, buttonAction, getMapPanel());
         }
     }
+
+    @Override
+    public ToolControls controls() { return ToolControls.simple("controls_spread_click", "help_mouse_left_drag_select", true); }
 
     @Override
     public String getButtonID() { return "DistributeEvenlyButton"; }

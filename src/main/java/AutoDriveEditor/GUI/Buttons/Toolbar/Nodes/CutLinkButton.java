@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
+import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
@@ -52,6 +53,9 @@ public final class CutLinkButton extends ConnectionSelectBaseButton {
             registerShortcut(this, cutShortcut, cutButtonAction, getMapPanel());
         }
     }
+
+    @Override
+    public ToolControls controls() { return ToolControls.simple("controls_cut_click", "controls_cut_drag", true); }
 
     @Override
     public String getButtonID() { return "CutLinkButton"; }

@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Markers;
 
+import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
@@ -57,6 +58,9 @@ public class AddMarkerButton extends MarkerBaseButton {
             registerShortcut(this, addMarkerShortcut, addMarkerButtonAction, getMapPanel());
         }
     }
+
+    @Override
+    public ToolControls controls() { return ToolControls.simple("controls_marker_add_click", null, false); }
 
     @Override
     public String getButtonID() { return "AddMarkerButton"; }

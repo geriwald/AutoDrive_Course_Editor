@@ -1,5 +1,6 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Alignment;
 
+import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.AlignBaseButton;
@@ -43,6 +44,9 @@ public class HorizontalAlignButton extends AlignBaseButton {
             registerShortcut(this, horizontalAlignShortcut, horizontalAlignButtonAction, getMapPanel());
         }
     }
+
+    @Override
+    public ToolControls controls() { return ToolControls.simple("controls_align_line_click", "help_mouse_left_drag_select", true); }
 
     @Override
     public String getButtonID() { return "HorizontalAlignButton"; }

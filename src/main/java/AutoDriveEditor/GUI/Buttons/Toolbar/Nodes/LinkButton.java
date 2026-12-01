@@ -1,5 +1,7 @@
 package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
 
+import AutoDriveEditor.GUI.Help.GestureRow;
+import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.Links.LinkEdit;
 import AutoDriveEditor.Classes.Links.LinkEnd;
@@ -105,6 +107,36 @@ public class LinkButton extends ConnectionSelectBaseButton {
     }
 
     public static List<PendingLink> pendingLinks() { return pending.getLinks(); }
+
+    public static final String STATE_IDLE = "idle", STATE_DRAWING = "drawing", STATE_PENDING = "pending";
+
+    /** The Controls state: a link being drawn wins over pending links. */
+    public static String controlState(boolean drawing, boolean pending) {
+        return drawing ? STATE_DRAWING : pending ? STATE_PENDING : STATE_IDLE;
+    }
+
+    @Override
+    public ToolControls controls() {
+        String move = ToolControls.moveRow().meaningKey;
+        return ToolControls.builder()
+                .row(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "controls_link_click"))
+                .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_link_drag"))
+                .row(new GestureRow(GestureRow.Mouse.WHEEL, "controls_link_ctrl_wheel", "Ctrl"))
+                .row(GestureRow.keys("controls_link_key_l", "L"))
+                .row(GestureRow.keys("controls_link_key_b", "B"))
+                .row(GestureRow.keys("controls_link_enter", "Enter"))
+                .row(ToolControls.moveRow())
+                .row(new GestureRow(GestureRow.Mouse.RIGHT_CLICK, "controls_link_right_click"))
+                .row(GestureRow.keys("controls_link_esc", "Esc"))
+                .state(STATE_IDLE, "controls_link_click", "controls_link_drag", "controls_link_key_l", "controls_link_key_b", move,
+                        "controls_link_right_click", "controls_link_esc")
+                .state(STATE_DRAWING, "controls_link_click", "controls_link_key_l", "controls_link_key_b",
+                        "controls_link_right_click", "controls_link_esc")
+                .state(STATE_PENDING, "controls_link_click", "controls_link_drag", "controls_link_ctrl_wheel",
+                        "controls_link_key_l", "controls_link_key_b", "controls_link_enter", "controls_link_esc", move)
+                .stateFrom(() -> controlState(isDrawing(), hasPendingLinks()))
+                .build();
+    }
 
     @Override
     public String getButtonID() { return "LinkButton"; }
