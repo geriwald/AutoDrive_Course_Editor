@@ -117,6 +117,7 @@ public class WrappedText extends JComponent {
         ControlText.Kind previous = ControlText.Kind.PLAIN;
         boolean pendingSpace = false, pendingBreak = false;
         int x = 0, line = 0;
+        List<Piece> all = new ArrayList<>();
         for (ControlText.Token t : ControlText.tokens(text)) {
             List<Piece> parts = new ArrayList<>();
             if (t.kind == ControlText.Kind.PLAIN) {
@@ -135,22 +136,54 @@ public class WrappedText extends JComponent {
                 parts.add(new Piece(t.text, t.kind, pendingSpace));
                 pendingSpace = false;
             }
-            for (Piece p : parts) {
-                if (p.text.equals("\n")) { line++; x = 0; continue; }
-                int w = pieceWidth(p, plain, bold);
-                // a little more air around key caps and mouse words
-                boolean control = p.kind != ControlText.Kind.PLAIN || previous != ControlText.Kind.PLAIN;
-                int gap = x == 0 || !p.spaceBefore ? 0 : space + (control ? 2 : 0);
-                if (x > 0 && x + gap + w > width) { line++; x = 0; gap = 0; }
-                p.x = x + gap;
+            all.addAll(parts);
+        }
+        // a run of pieces with no space between them, e.g. "(", a key cap and ")", never breaks
+        for (int i = 0; i < all.size(); ) {
+            Piece first = all.get(i);
+            if (first.text.equals("\n")) { line++; x = 0; i++; continue; }
+            int end = i + 1;
+            while (end < all.size() && !all.get(end).spaceBefore && !all.get(end).text.equals("\n")) end++;
+            int runWidth = 0;
+            for (int k = i; k < end; k++) runWidth += pieceWidth(all.get(k), plain, bold);
+            // a little more air around key caps and mouse words
+            boolean control = first.kind != ControlText.Kind.PLAIN || previous != ControlText.Kind.PLAIN;
+            int gap = x == 0 || !first.spaceBefore ? 0 : space + (control ? 2 : 0);
+            if (x > 0 && x + gap + runWidth > width) { line++; x = 0; gap = 0; }
+            x += gap;
+            for (int k = i; k < end; k++) {
+                Piece p = all.get(k);
+                p.x = x;
                 p.line = line;
-                x = p.x + w;
+                x += pieceWidth(p, plain, bold);
                 pieces.add(p);
                 previous = p.kind;
             }
+            i = end;
         }
         return pieces;
     }
+
+    /** The text of each laid-out line, pieces joined as shown; for the tests. */
+    List<String> renderedLines() {
+        List<String> lines = new ArrayList<>();
+        for (Piece p : placePieces()) {
+            while (lines.size() <= p.line) lines.add("");
+            String l = lines.get(p.line);
+            lines.set(p.line, l.isEmpty() ? p.text : l + (p.spaceBefore ? " " : "") + p.text);
+        }
+        return lines;
+    }
+
+    /** Each laid-out piece as {x, width, line}; for the tests. */
+    List<int[]> placedPieces() {
+        FontMetrics plain = getFontMetrics(getFont()), bold = getFontMetrics(boldFont());
+        List<int[]> out = new ArrayList<>();
+        for (Piece p : placePieces()) out.add(new int[]{p.x, pieceWidth(p, plain, bold), p.line});
+        return out;
+    }
+
+    int pieceEnd(int[] placed) { return placed[0] + placed[1]; }
 
     private int lineCount() {
         int max = 0;
