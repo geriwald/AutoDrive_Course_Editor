@@ -520,7 +520,9 @@ drawable but not creatable combination; the Link tool overwrites it like any oth
 - Footer (amended 2026-12-01, Géraud): no sentence. Under a separator line, the gestures
   available in the tool's **current state** (`ToolControls.available()`), as glyphs only (keys
   and mouse, no text). A click on one opens the Help panel if hidden and highlights its row of
-  the Controls table (section 8). The header shows "Shortcut:" before the shortcut key cap.
+  the Controls table (section 8). The header shows "Shortcut:" before the shortcut key cap. The
+  list has a small title, "Available commands", and very light thin dividers between commands.
+  The Tool panel holds only the state line, the options and this list: no explanation prose.
 - Without a current tool (only during start-up and on the start page) the panel is hidden.
 
 ### 5.2 Page per tool
