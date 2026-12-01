@@ -220,7 +220,7 @@ final class WhatsNewArt {
         Font f = baseFont().deriveFont(Font.BOLD, 10.5f);
         g.setFont(f);
         FontMetrics fm = g.getFontMetrics();
-        String text = getLocaleString("toolbar_label_FixHeightButton");
+        String text = getLocaleString("toolpanel_card_fix_height");
         int bw = fm.stringWidth(text) + 18, bh = 20, bx = WIDTH - bw - 12, by = 68;
         RoundRectangle2D button = new RoundRectangle2D.Float(bx, by, bw, bh, 8, 8);
         g.setColor(new Color(0, 0, 0, 70));

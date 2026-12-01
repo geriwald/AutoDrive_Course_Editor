@@ -57,8 +57,8 @@ public class RightClickBackToSelectTest {
     }
 
     @Test
-    public void anAlignToolClearsItsSelectionFirst() {
+    public void aSelectionToolClearsItsSelectionFirst() {
         MultiSelectManager.addToMultiSelectList(new MapNode(1, 0, 0, 0, MapNode.NODE_FLAG_REGULAR, false));
-        assertFalse(rightClickReturnsToSelect("HorizontalAlignButton"));
+        assertFalse(rightClickReturnsToSelect("RotateButton"));
     }
 }

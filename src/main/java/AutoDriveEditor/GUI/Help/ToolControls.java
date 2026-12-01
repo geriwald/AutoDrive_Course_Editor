@@ -132,8 +132,7 @@ public final class ToolControls {
     }
 
     /**
-     * A tool that acts on a selection it builds with Select's gestures (Rotate, the Align tools,
-     * Spread): its action, then Select's selection rows and the right drag that moves nodes. With
+     * A tool that acts on a selection it builds with Select's gestures (Rotate): its action, then Select's selection rows and the right drag that moves nodes. With
      * nothing selected only the selection gestures apply.
      */
     public static ToolControls onSelection(GestureRow action) {

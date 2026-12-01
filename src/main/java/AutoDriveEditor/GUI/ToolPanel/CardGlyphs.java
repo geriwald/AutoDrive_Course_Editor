@@ -31,6 +31,15 @@ public final class CardGlyphs {
         return (g, ink, onAccent) -> icon.paintIcon(null, g, 0, 0);
     }
 
+    /** A toolbar icon (IconManager name), 20 x 20 in the middle of the box: the Tools cards keep their toolbar look. */
+    public static OptionCard.Glyph icon(String iconName) {
+        return (g, ink, onAccent) -> {
+            // looked up when painted: a user icon set replaces the default one
+            com.formdev.flatlaf.extras.FlatSVGIcon icon = AutoDriveEditor.Managers.IconManager.getSVGIcon(iconName, OptionCard.Glyph.HEIGHT, OptionCard.Glyph.HEIGHT);
+            if (icon != null) icon.paintIcon(null, g, (OptionCard.Glyph.WIDTH - OptionCard.Glyph.HEIGHT) / 2, 0);
+        };
+    }
+
     /** A node dot in the node colour of the settings, read when painted. */
     public static OptionCard.Glyph node(boolean main) {
         return (g, ink, onAccent) -> {

@@ -4,6 +4,7 @@ import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ManoeuvreButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SelectionTools;
 
 import javax.swing.*;
 import javax.swing.text.JTextComponent;
@@ -15,7 +16,7 @@ import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.*;
 import static AutoDriveEditor.Managers.ShortcutManager.getUserShortcutByID;
 import static AutoDriveEditor.Managers.ShortcutManager.registerShortcut;
 
-/** The keybinds that belong to no tool button: Select, Cancel, Apply curve, Resample and Speed View. */
+/** The keybinds that belong to no tool button: Select, Cancel, Apply curve, Resample, Speed View and the Select page's Tools. */
 public final class EditorKeyActions {
 
     private EditorKeyActions() {}
@@ -27,6 +28,22 @@ public final class EditorKeyActions {
         register(panel, RESAMPLE_PATH_SHORTCUT, EditorKeyActions::resample);
         register(panel, MERGE_LANES_SHORTCUT, EditorKeyActions::mergeLanes);
         register(panel, SPEED_VIEW_SHORTCUT, EditorKeyActions::toggleSpeedView);
+        // the Tools section of the Select page: they act on the selection from any tool
+        register(panel, ALIGN_NODES_ON_LINE_SHORTCUT, EditorKeyActions::alignOnLine);
+        register(panel, DISTRIBUTE_NODES_EVENLY_SHORTCUT, () -> SelectionTools.run(SelectionTools.Tool.SPREAD));
+        register(panel, FIX_HEIGHT_SHORTCUT, () -> SelectionTools.run(SelectionTools.Tool.FIX_HEIGHT));
+        register(panel, ALIGN_NODES_HORIZONTALLY_SHORTCUT, () -> waitForReference(SelectionTools.Tool.ALIGN_H));
+        register(panel, ALIGN_NODES_VERTICALLY_SHORTCUT, () -> waitForReference(SelectionTools.Tool.ALIGN_V));
+    }
+
+    /** The Align key: the selection on the line between its ends. */
+    public static void alignOnLine() { SelectionTools.run(SelectionTools.Tool.ALIGN_LINE); }
+
+    // the reference node is clicked in the Select tool
+    private static void waitForReference(SelectionTools.Tool tool) {
+        if (buttonManager == null || SelectionTools.refusal(tool) != null) return;
+        if (!(buttonManager.getCurrentButton() instanceof AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton)) buttonManager.selectDefaultTool();
+        SelectionTools.run(tool);
     }
 
     /** The Speed View key: the same switch as View › Speed View. */

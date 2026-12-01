@@ -48,7 +48,7 @@ public class ToolPanelTest {
 
     @Test
     public void theHeaderShowsTheToolIconNameAndShortcut() {
-        for (String id : new String[]{"MultiSelectButton", "DeleteNodeButton", "FlipDirectionButton", "LineAlignButton"}) {
+        for (String id : new String[]{"MultiSelectButton", "DeleteNodeButton", "FlipDirectionButton", "EditLocationButton"}) {
             ToolPanel panel = panelFor(id);
             BaseButton tool = SharedToolbar.byId(id);
             JLabel name = panel.getNameLabel();
@@ -88,7 +88,6 @@ public class ToolPanelTest {
             String name = ToolPanel.toolName(b);
             assertTrue(b.getButtonID() + ": " + name, name.length() <= 20);
         }
-        assertEquals("Align on line", ToolPanel.toolName(SharedToolbar.byId("LineAlignButton")));
         assertEquals("Edit", ToolPanel.toolName(SharedToolbar.byId("EditLocationButton")));
     }
 

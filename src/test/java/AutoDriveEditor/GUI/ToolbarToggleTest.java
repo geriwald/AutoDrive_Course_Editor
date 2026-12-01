@@ -63,9 +63,7 @@ public class ToolbarToggleTest {
     public void pressingTheShortcutOfTheActiveToolReturnsToSelect() {
         for (Object[] tool : new Object[][]{
                 {FLIP_CONNECTION_SHORTCUT, "FlipDirectionButton"}, {CUT_LINK_SHORTCUT, "CutLinkButton"},
-                {ROTATE_NODES_SHORTCUT, "RotateButton"},
-                {ALIGN_NODES_HORIZONTALLY_SHORTCUT, "HorizontalAlignButton"}, {ALIGN_NODES_VERTICALLY_SHORTCUT, "VerticalAlignButton"},
-                {ALIGN_NODES_ON_LINE_SHORTCUT, "LineAlignButton"}, {DISTRIBUTE_NODES_EVENLY_SHORTCUT, "DistributeEvenlyButton"}}) {
+                {ROTATE_NODES_SHORTCUT, "RotateButton"}}) {
             press((ShortcutID) tool[0]);
             assertSame(tool[1].toString(), SharedToolbar.byId((String) tool[1]), buttonManager.getCurrentButton());
             press((ShortcutID) tool[0]);

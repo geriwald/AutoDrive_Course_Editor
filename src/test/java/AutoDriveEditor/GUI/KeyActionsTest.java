@@ -38,7 +38,7 @@ public class KeyActionsTest {
     @Test
     public void escIsTheCancelAction() {
         SharedToolbar.get();
-        AutoDriveEditor.buttonManager.makeCurrent(SharedToolbar.byId("HorizontalAlignButton").buttonNode);
+        AutoDriveEditor.buttonManager.makeCurrent(SharedToolbar.byId("RotateButton").buttonNode);
         MultiSelectManager.addToMultiSelectList(new MapNode(1, 0, 0, 0, MapNode.NODE_FLAG_REGULAR, false));
         action(ShortcutID.CANCEL_SHORTCUT).actionPerformed(null);
         assertTrue(MultiSelectManager.multiSelectList.isEmpty());

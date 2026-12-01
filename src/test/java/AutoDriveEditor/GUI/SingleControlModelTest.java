@@ -98,11 +98,11 @@ public class SingleControlModelTest {
 
     @Test
     public void escCancelsWhatIsUnderWayThenReturnsToSelect() {
-        use("HorizontalAlignButton");
+        use("RotateButton");
         MultiSelectManager.addToMultiSelectList(a);
         assertTrue(NodeDragMover.escape());
         assertTrue("the selection is cleared first", MultiSelectManager.multiSelectList.isEmpty());
-        assertEquals("HorizontalAlignButton", AutoDriveEditor.buttonManager.getCurrentButtonID());
+        assertEquals("RotateButton", AutoDriveEditor.buttonManager.getCurrentButtonID());
         assertTrue(NodeDragMover.escape());
         assertEquals("MultiSelectButton", AutoDriveEditor.buttonManager.getCurrentButtonID());
         MultiSelectManager.addToMultiSelectList(a);

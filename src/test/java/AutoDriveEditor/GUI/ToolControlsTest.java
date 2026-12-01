@@ -104,8 +104,7 @@ public class ToolControlsTest {
     }
 
     /** The tools that build a selection with Select's gestures before they act on it. */
-    static final String[] SELECTION_TOOLS = {"RotateButton", "HorizontalAlignButton", "VerticalAlignButton", "DepthAlignButton",
-            "LineAlignButton", "DistributeEvenlyButton"};
+    static final String[] SELECTION_TOOLS = {"RotateButton"};
 
     @Test
     public void selectionToolsShareSelectsSelectionRows() {

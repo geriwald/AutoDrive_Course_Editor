@@ -54,6 +54,6 @@ public class ToolPanelNoProseTest {
         assertTrue("Select: an area also removes nodes already selected",
                 EN.getString("help_tool_MultiSelectButton_steps").contains("already selected"));
         assertTrue("Spread: other nodes go on the line between the two farthest ones",
-                EN.getString("help_tool_DistributeEvenlyButton_steps").contains("two farthest"));
+                EN.getString("help_action_Spread_what").contains("two farthest"));
     }
 }

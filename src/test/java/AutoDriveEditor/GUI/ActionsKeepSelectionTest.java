@@ -1,6 +1,6 @@
 package AutoDriveEditor.GUI;
 
-import AutoDriveEditor.GUI.Buttons.AlignBaseButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SelectionTools;
 import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.FlipDirectionButton;
 import AutoDriveEditor.GUI.Menus.EditMenu.*;
@@ -62,21 +62,23 @@ public class ActionsKeepSelectionTest {
         for (MapNode node : nodes) assertTrue(node.isSelected());
     }
 
-    private void alignWith(String buttonId) {
+    // the Select page's Tools: the axis tools take the reference node, the others act at once
+    private void alignWith(SelectionTools.Tool tool) {
         select(a, b, c);
-        ((AlignBaseButton) SharedToolbar.byId(buttonId)).alignTo(b);
+        SelectionTools.run(tool);
+        if (tool.isLegacy()) SelectionTools.pickReference(far);
         assertSelected(a, b, c);
     }
 
-    @Test public void horizontalAlignKeepsTheSelection() { alignWith("HorizontalAlignButton"); }
+    @Test public void horizontalAlignKeepsTheSelection() { alignWith(SelectionTools.Tool.ALIGN_H); }
 
-    @Test public void verticalAlignKeepsTheSelection() { alignWith("VerticalAlignButton"); }
+    @Test public void verticalAlignKeepsTheSelection() { alignWith(SelectionTools.Tool.ALIGN_V); }
 
-    @Test public void depthAlignKeepsTheSelection() { alignWith("DepthAlignButton"); }
+    @Test public void depthAlignKeepsTheSelection() { alignWith(SelectionTools.Tool.ALIGN_Z); }
 
-    @Test public void lineAlignKeepsTheSelection() { alignWith("LineAlignButton"); }
+    @Test public void lineAlignKeepsTheSelection() { alignWith(SelectionTools.Tool.ALIGN_LINE); }
 
-    @Test public void distributeKeepsTheSelection() { alignWith("DistributeEvenlyButton"); }
+    @Test public void distributeKeepsTheSelection() { alignWith(SelectionTools.Tool.SPREAD); }
 
     @Test
     public void heightFixLeavesTheSelectionAsItWas() {

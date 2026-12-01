@@ -2,6 +2,7 @@ package AutoDriveEditor.GUI.ToolPanel;
 
 import AutoDriveEditor.GUI.Buttons.ToolToolTip;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SelectionTools;
 import AutoDriveEditor.Managers.MultiSelectManager;
 import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.RoadNetwork.LaneMergePlan;
@@ -18,9 +19,10 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
  * The Select tool's page: the selection shape cards (key UseRectangularSelection), the number of
- * selected nodes, the Speed row, and the Smart tools row: one action card per tool, Resample and
- * Merge to two-way, greyed out with the reason in its tooltip when the selection does not suit it;
- * then, while a preview is shown, the summary, the slowest corner, Cancel and Apply.
+ * selected nodes, the Speed row, the Tools row (Align, Spread, Fix height, and Align H, V, Z with
+ * the legacy alignment tools; {@link SelectionTools}) and the Smart tools row (Resample and Merge to
+ * two-way): one action card per tool, greyed out with the reason in its tooltip when the selection
+ * does not suit it; then, while a preview is shown, the summary, the slowest corner, Cancel and Apply.
  */
 public class SelectOptionsPage extends JPanel {
 
@@ -28,6 +30,8 @@ public class SelectOptionsPage extends JPanel {
     private final SpeedRow speedRow = new SpeedRow();
     private final JPanel pathSection = new JPanel(new MigLayout("wrap 1, insets 0, gap 0 6, hidemode 3", "[grow, fill]"));
     private final ActionCard resample, merge;
+    private final java.util.Map<SelectionTools.Tool, ActionCard> toolCards = new java.util.EnumMap<>(SelectionTools.Tool.class);
+    private final OptionRow toolsRow;
     private JButton apply;
     private final OptionRow pathRow;
     private final JPanel pendingSection = new JPanel(new MigLayout("wrap 1, insets 0, gap 0 4, hidemode 3", "[grow, fill]"));
@@ -52,6 +56,17 @@ public class SelectOptionsPage extends JPanel {
 
         refresh.setRepeats(false);
         pathSection.setOpaque(false);
+        // the actions on the selection, once toolbar tools: one card each, with the toolbar icon
+        JPanel toolsCell = new JPanel(new MigLayout("wrap 3, insets 0, gap 4 4, hidemode 3",
+                "[grow, fill, sizegroup tool][grow, fill, sizegroup tool][grow, fill, sizegroup tool]"));
+        toolsCell.setOpaque(false);
+        for (SelectionTools.Tool tool : SelectionTools.Tool.values()) {
+            ActionCard card = new ActionCard(getLocaleString(tool.labelKey()), CardGlyphs.icon(tool.iconName), () -> SelectionTools.run(tool));
+            toolCards.put(tool, card);
+            toolsCell.add(card);
+        }
+        toolsRow = new OptionRow("toolpanel_tools_label", () -> -1, toolsCell);
+        pathSection.add(toolsRow);
         // one action card per smart tool, as the option cards; the count and any refusal go in its tooltip
         resample = new ActionCard(getLocaleString("toolpanel_card_resample"), CardGlyphs.RESAMPLE, ResamplePreview::start);
         merge = new ActionCard(getLocaleString("toolpanel_card_merge_lanes"), CardGlyphs.MERGE_LANES, ResamplePreview::startMerge);
@@ -93,9 +108,15 @@ public class SelectOptionsPage extends JPanel {
         MultiSelectManager.onSelectionChanged(onSelection);
         Runnable follow = this::showPreview;
         ResamplePreview.addListener(follow);
+        Runnable tools = this::refreshNow;
+        SelectionTools.addListener(tools);
         addHierarchyListener(e -> {
             ResamplePreview.removeListener(follow);
-            if (getParent() != null) ResamplePreview.addListener(follow);
+            SelectionTools.removeListener(tools);
+            if (getParent() != null) {
+                ResamplePreview.addListener(follow);
+                SelectionTools.addListener(tools);
+            }
         });
         showCount();
         refreshNow();
@@ -137,11 +158,13 @@ public class SelectOptionsPage extends JPanel {
         ToolToolTip.install(resample, ResamplePreview.buttonText(Math.max(1, paths)),
                 getLocaleString(paths > 0 ? "help_action_Resample_what" : "toolpanel_resample_none_tip"),
                 shortcutOf(ShortcutManager.ShortcutID.RESAMPLE_PATH_SHORTCUT), null);
+        showTools();
         pathSection.setVisible(!MultiSelectManager.multiSelectList.isEmpty());
         showSpeed();
         pendingSection.setVisible(false);
         resample.setVisible(true);
         pathRow.setVisible(true);
+        toolsRow.setVisible(true);
         revalidate();
         repaint();
     }
@@ -157,6 +180,7 @@ public class SelectOptionsPage extends JPanel {
         pathSection.setVisible(true);
         resample.setVisible(false);
         pathRow.setVisible(false);
+        toolsRow.setVisible(false);
         pendingSection.setVisible(true);
         if (lanes != null) {
             // a refused selection shows its reason, and there is nothing to apply
@@ -170,6 +194,22 @@ public class SelectOptionsPage extends JPanel {
         }
         revalidate();
         repaint();
+    }
+
+    // each Tools card: its label, shown with the legacy setting, enabled by the selection, lit while it waits
+    private void showTools() {
+        for (java.util.Map.Entry<SelectionTools.Tool, ActionCard> e : toolCards.entrySet()) {
+            SelectionTools.Tool tool = e.getKey();
+            ActionCard card = e.getValue();
+            card.setText(getLocaleString(tool.labelKey()));
+            card.setVisible(!tool.isLegacy() || EditorXML.bLegacyAlignmentTools);
+            String refusal = SelectionTools.refusal(tool);
+            card.setEnabled(refusal == null);
+            card.setSelected(SelectionTools.armed() == tool);
+            ToolToolTip.install(card, getLocaleString("toolpanel_name_" + tool.id),
+                    getLocaleString(refusal == null ? "help_action_" + tool.id + "_what" : refusal),
+                    tool.shortcut == null ? "" : shortcutOf(tool.shortcut), null);
+        }
     }
 
     private void showSpeed() {

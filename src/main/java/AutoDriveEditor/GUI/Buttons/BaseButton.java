@@ -393,13 +393,8 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
         button.putClientProperty("FlatLaf.style", "toolbar.selectedBackground: #00000000" + (label != null ? "; font: -1" : ""));
     }
 
-    /** The short label of the button, from the locale key toolbar_label_[buttonID],
-     * or toolbar_label_simplified_[buttonID] while the legacy alignment tools are hidden. */
+    /** The short label of the button, from the locale key toolbar_label_[buttonID]. */
     public String getToolbarLabel() {
-        if (!bLegacyAlignmentTools) {
-            String simplified = getLocaleStringOrEnglish("toolbar_label_simplified_" + getButtonID());
-            if (simplified != null) return simplified;
-        }
         String label = getLocaleStringOrEnglish("toolbar_label_" + getButtonID());
         return label != null ? label : ToolbarLabel.fromTooltip(rawTooltip).getTitle();
     }

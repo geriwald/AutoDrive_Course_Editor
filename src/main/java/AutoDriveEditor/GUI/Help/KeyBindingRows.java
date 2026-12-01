@@ -59,24 +59,23 @@ public final class KeyBindingRows {
     public static final String GROUP_NODES = "toolbar_nodes";
     public static final String GROUP_LINKS = "toolbar_links";
     public static final String GROUP_MARKERS = "toolbar_markers";
-    public static final String GROUP_ALIGN = "toolbar_align";
     public static final String GROUP_EDIT = "help_keys_group_edit";
     public static final String GROUP_VIEW = "help_keys_group_view";
     public static final String GROUP_OTHER = "help_keys_group_other";
 
     private static final List<String> GROUP_ORDER = Arrays.asList(
-            GROUP_NODES, GROUP_LINKS, GROUP_MARKERS, GROUP_ALIGN, GROUP_EDIT, GROUP_VIEW, GROUP_OTHER);
+            GROUP_NODES, GROUP_LINKS, GROUP_MARKERS, GROUP_EDIT, GROUP_VIEW, GROUP_OTHER);
 
     // declared in toolbar order: rows are sorted by it
     static final Map<String, String> GROUP_OF = new LinkedHashMap<>();
     static {
-        for (String id : new String[]{"SELECT_SHORTCUT", "RESAMPLE_PATH_SHORTCUT", "MERGE_LANES_SHORTCUT", "NEW_NODE_SHORTCUT",
+        // the Select page's Tools (Align, Spread, Fix height, Align H, V), then its Smart tools
+        for (String id : new String[]{"SELECT_SHORTCUT", "ALIGN_NODES_ON_LINE_SHORTCUT", "DISTRIBUTE_NODES_EVENLY_SHORTCUT", "FIX_HEIGHT_SHORTCUT",
+                "ALIGN_NODES_HORIZONTALLY_SHORTCUT", "ALIGN_NODES_VERTICALLY_SHORTCUT", "RESAMPLE_PATH_SHORTCUT", "MERGE_LANES_SHORTCUT", "NEW_NODE_SHORTCUT",
                 "ROTATE_NODES_SHORTCUT", "MERGE_NODES_SHORTCUT", "DELETE_SHORTCUT", "TOGGLE_SELECT_HIDDEN_SHORTCUT"}) GROUP_OF.put(id, GROUP_NODES);
         for (String id : new String[]{"NEW_LINEAR_LINE_SHORTCUT", "DEFORM_PATH_SHORTCUT", "FLIP_CONNECTION_SHORTCUT",
                 "CUT_LINK_SHORTCUT", "MANOEUVRE_SHORTCUT", "BEZIER_CURVE_SHORTCUT", "APPLY_CURVE_SHORTCUT"}) GROUP_OF.put(id, GROUP_LINKS);
         for (String id : new String[]{"ADD_MARKER_SHORTCUT", "EDIT_MARKER_SHORTCUT", "DELETE_MARKER_SHORTCUT"}) GROUP_OF.put(id, GROUP_MARKERS);
-        for (String id : new String[]{"ALIGN_NODES_HORIZONTALLY_SHORTCUT", "ALIGN_NODES_VERTICALLY_SHORTCUT", "ALIGN_NODES_ON_LINE_SHORTCUT",
-                "DISTRIBUTE_NODES_EVENLY_SHORTCUT", "FIX_HEIGHT_SHORTCUT"}) GROUP_OF.put(id, GROUP_ALIGN);
         for (String id : new String[]{"CANCEL_SHORTCUT", "CUT_SHORTCUT", "COPY_SHORTCUT", "PASTE_SHORTCUT",
                 "PASTE_ORIGINAL_LOCATION_SHORTCUT"}) GROUP_OF.put(id, GROUP_EDIT);
         for (String id : new String[]{"FOCUS_NODE_SHORTCUT", "TOGGLE_SHOW_GRID_SHORTCUT", "TOGGLE_GRID_SNAPPING_SHORTCUT",

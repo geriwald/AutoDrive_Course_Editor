@@ -4,7 +4,6 @@ import AutoDriveEditor.Classes.LinearLine.LinearLineChanger;
 import AutoDriveEditor.Classes.SnapShot;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton.AddNodeChanger;
 import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton.InsertNodeChanger;
-import AutoDriveEditor.GUI.Buttons.AlignBaseButton.AlignmentChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.AddMarkerButton.MarkerAddChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.DeleteMarkerButton.MarkerRemoveChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.EditMarkerButton.MarkerEditChanger;
@@ -108,12 +107,6 @@ public class ChangerAffectedNodesTest {
         LinearLineChanger changer = new LinearLineChanger(a, b, CONNECTION_ONLY);
         assertTrue(changer.getChangedNodes().isEmpty());
         assertEquals(set(a, b), set(changer.getNeighbourNodes()));
-    }
-
-    @Test
-    public void alignedNodesAreChanged() {
-        AlignmentChanger changer = new AlignmentChanger(new ArrayList<>(Arrays.asList(a, d)), 5, 0, 0);
-        assertEquals(set(a, d), set(changer.getChangedNodes()));
     }
 
     @Test

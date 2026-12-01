@@ -43,7 +43,7 @@ public class ToolTooltipsTest {
     @Test
     public void theTooltipIsTheNameTheHelpDescriptionAndTheShortcut() {
         List<BaseButton> tools = guidedTools();
-        assertTrue(tools.size() >= 15);
+        assertTrue(tools.size() >= 14);
         for (BaseButton b : tools) {
             String id = b.getButtonID();
             String what = LocaleManager.getLocaleString(ToolGuides.forButton(id).whatKey);

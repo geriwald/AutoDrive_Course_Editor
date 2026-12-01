@@ -25,8 +25,7 @@ public final class ToolGuides {
     static {
         for (String id : new String[]{"LinkButton", "DeformPathButton", "NodeButton",
                 "FlipDirectionButton", "CutLinkButton", "ManoeuvreButton", "RotateButton", "MergeNodesButton", "DeleteNodeButton", "AddMarkerButton",
-                "EditMarkerButton", "DeleteMarkerButton", "HorizontalAlignButton", "VerticalAlignButton",
-                "DepthAlignButton", "FixHeightButton", "EditLocationButton", "MultiSelectButton", "LineAlignButton", "DistributeEvenlyButton"}) {
+                "EditMarkerButton", "DeleteMarkerButton", "EditLocationButton", "MultiSelectButton"}) {
             GUIDES.put(id, new Guide(id));
         }
     }

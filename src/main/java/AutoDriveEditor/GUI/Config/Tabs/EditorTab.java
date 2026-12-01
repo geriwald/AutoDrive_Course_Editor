@@ -4,7 +4,7 @@ import AutoDriveEditor.GUI.Labels.MapTooltips;
 
 import AutoDriveEditor.Managers.SessionManager;
 import AutoDriveEditor.GUI.StartPage.StartPage;
-import AutoDriveEditor.GUI.Toolbar;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SelectionTools;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import net.miginfocom.swing.MigLayout;
 
@@ -137,7 +137,7 @@ public class EditorTab extends JPanel {
         legacyAlignmentLabel.setToolTipText(getLocaleString("panel_config_tab_editor_legacy_alignment_tooltip"));
         JCheckBox cbLegacyAlignment = makeCheckBox(legacyAlignmentLabel, getLocaleString("panel_config_tab_editor_legacy_alignment"), null, true, bLegacyAlignmentTools);
         cbLegacyAlignment.setToolTipText(getLocaleString("panel_config_tab_editor_legacy_alignment_tooltip"));
-        cbLegacyAlignment.addItemListener(e -> Toolbar.setLegacyAlignmentTools(e.getStateChange() == ItemEvent.SELECTED));
+        cbLegacyAlignment.addItemListener(e -> SelectionTools.setLegacyShown(e.getStateChange() == ItemEvent.SELECTED));
         legacyAlignmentLabel.setLabelFor(cbLegacyAlignment);
         toolbarPanel.add(legacyAlignmentLabel);
         toolbarPanel.add(cbLegacyAlignment, "wrap");

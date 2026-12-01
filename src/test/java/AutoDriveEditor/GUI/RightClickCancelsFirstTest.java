@@ -116,11 +116,11 @@ public class RightClickCancelsFirstTest {
     @Test
     public void aToolWhoseSelectionIsItsInputClearsItFirst() {
         for (boolean middle : new boolean[]{false, true}) {
-            use("HorizontalAlignButton", true, middle);
+            use("RotateButton", true, middle);
             MultiSelectManager.addToMultiSelectList(a);
             rightClickOffNodes();
             assertTrue("the first right click clears the selection", MultiSelectManager.multiSelectList.isEmpty());
-            assertEquals("HorizontalAlignButton", currentTool());
+            assertEquals("RotateButton", currentTool());
             rightClickOffNodes();
             assertEquals("MultiSelectButton", currentTool());
         }

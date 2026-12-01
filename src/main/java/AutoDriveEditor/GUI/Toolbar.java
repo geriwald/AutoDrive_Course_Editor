@@ -1,12 +1,6 @@
 package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.GUI.Buttons.BaseButton;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.DepthAlignButton;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.DistributeEvenlyButton;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.FixHeightButton;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.HorizontalAlignButton;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.LineAlignButton;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Alignment.VerticalAlignButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Experimental.*;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Display.*;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Markers.AddMarkerButton;
@@ -22,11 +16,9 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
-import static AutoDriveEditor.XMLConfig.EditorXML.bLegacyAlignmentTools;
 import static AutoDriveEditor.XMLConfig.EditorXML.bToolbarLabels;
 import static AutoDriveEditor.XMLConfig.EditorXML.bToolBarVisible;
 
@@ -36,8 +28,6 @@ public class Toolbar extends JPanel {
     // gap between the map edges and the toolbar plate, so no window edge clips it
     private static final int MAP_MARGIN = 6;
 
-    // hidden when the simplified alignment tools are on: Align on line does their job
-    private static final Set<String> AXIS_ALIGN_TOOLS = Set.of("HorizontalAlignButton", "VerticalAlignButton", "DepthAlignButton");
     private static Toolbar instance;
 
     private final JToggleButton labelToggle;
@@ -70,7 +60,7 @@ public class Toolbar extends JPanel {
 
         JPanel nodePanel = addButtonPanel("toolbar_nodes");
         // select, place nodes (Normal or Secondary mode) and set their priority, rotate, edit one
-        // node's coordinates, merge, delete
+        // node's coordinates, merge, delete. Align, Spread and Fix height are in the Select page's Tools.
         addToolbarButton(new MultiSelectButton(nodePanel));
         addToolbarButton(new NodeButton(nodePanel));
         addToolbarButton(new RotationButton(nodePanel));
@@ -98,18 +88,6 @@ public class Toolbar extends JPanel {
         addToolbarButton(new AddMarkerButton(markerPanel));
         addToolbarButton(new EditMarkerButton(markerPanel));
         addToolbarButton(new DeleteMarkerButton(markerPanel));
-
-        //
-        // Alignment panel
-        //
-
-        JPanel alignPanel = addButtonPanel("toolbar_align");
-        addToolbarButton(new HorizontalAlignButton(alignPanel));
-        addToolbarButton(new VerticalAlignButton(alignPanel));
-        addToolbarButton(new DepthAlignButton(alignPanel));
-        addToolbarButton(new FixHeightButton(alignPanel));
-        addToolbarButton(new LineAlignButton(alignPanel));
-        addToolbarButton(new DistributeEvenlyButton(alignPanel));
 
         //
         // Node/Connection visibility panel
@@ -143,7 +121,6 @@ public class Toolbar extends JPanel {
         // hiding the Tool Bar keeps its shortcuts: they are registered on the map panel
         ViewState.setApplier(ViewItem.TOOL_BAR, this::setVisible);
         setVisible(bToolBarVisible);
-        applyLegacyAlignmentTools();
 
         // Calculate toolbar location
 
@@ -179,24 +156,6 @@ public class Toolbar extends JPanel {
         }
         for (BaseButton toolbarButton : toolbarButtons) toolbarButton.showLabel(shown);
         ActionBar.setLabelsShown(shown);
-        resizeToContent();
-    }
-
-    /** Shows or hides the legacy alignment tools (H, V, Z) and updates the toolbar at once. */
-    public static void setLegacyAlignmentTools(boolean shown) {
-        bLegacyAlignmentTools = shown;
-        instance.applyLegacyAlignmentTools();
-    }
-
-    private void applyLegacyAlignmentTools() {
-        for (BaseButton toolbarButton : toolbarButtons) {
-            if (AXIS_ALIGN_TOOLS.contains(toolbarButton.getButtonID())) {
-                if (!bLegacyAlignmentTools && buttonManager.getCurrentButton() == toolbarButton) buttonManager.deSelectAll();
-                toolbarButton.getButton().setVisible(bLegacyAlignmentTools);
-            }
-            // the short labels depend on the setting
-            toolbarButton.showLabel(bToolbarLabels);
-        }
         resizeToContent();
     }
 

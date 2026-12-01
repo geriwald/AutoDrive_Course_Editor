@@ -115,6 +115,25 @@ public final class LineAligner {
         return moves;
     }
 
+    /** The axis alignments (Align H, V, Z): each node takes one coordinate of the reference. */
+    public enum Axis { X, Y, Z }
+
+    /**
+     * Moves every node onto the reference's {@code axis} coordinate; the reference itself and the
+     * nodes already there are left out. Exact old positions are kept, so undo works whatever the value.
+     */
+    public static List<NodeMove> axisMoves(List<MapNode> nodes, Axis axis, MapNode reference) {
+        List<NodeMove> moves = new ArrayList<>();
+        for (MapNode node : nodes) {
+            if (node == reference) continue;
+            double x = axis == Axis.X ? reference.x : node.x;
+            double y = axis == Axis.Y ? reference.y : node.y;
+            double z = axis == Axis.Z ? reference.z : node.z;
+            if (x != node.x || y != node.y || z != node.z) moves.add(new NodeMove(node, x, y, z));
+        }
+        return moves;
+    }
+
     public static void apply(List<NodeMove> moves) {
         for (NodeMove move : moves) move.applyNew();
     }

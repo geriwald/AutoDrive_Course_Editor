@@ -2,6 +2,7 @@ package AutoDriveEditor.GUI;
 
 import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SelectionTools;
 import AutoDriveEditor.GUI.Menus.EditorMenu;
 import AutoDriveEditor.Locale.LocaleManager;
 import AutoDriveEditor.Managers.*;
@@ -52,7 +53,7 @@ final class SharedToolbar {
     static void reset() {
         Toolbar t = get();
         if (t.getLabelToggle().isSelected()) t.getLabelToggle().doClick();
-        Toolbar.setLegacyAlignmentTools(true);
+        SelectionTools.setLegacyShown(true);
     }
 
     static BaseButton byId(String id) {
