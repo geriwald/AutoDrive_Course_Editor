@@ -388,4 +388,40 @@ public class LaneMergerTest {
         link(LinkType.ONE_WAY, with(b, far, r2));
         assertConnectionsKept(all(a, b), Arrays.asList(r1, r2, w, e, far, far.outgoing.get(0)));
     }
+
+    // ---- a moved anchor lies on the curve, not on the recording's jitter
+
+    @Test
+    public void aSideRoadJunctionOnJitteredLanesLiesOnTheCurveAndLeavesTheSpacingAlone() {
+        Random r = new Random(5);
+        MapNode j1 = junction(-8, 0, -22, -4), j2 = junction(104, 0, 20, 0);
+        List<MapNode> a = new ArrayList<>(), b = new ArrayList<>();
+        for (double x = 2; x < 96; x += 3.5 + r.nextDouble()) a.add(node(x, 2.5 + (r.nextDouble() - 0.5) * 0.5));
+        for (double x = 95; x > 3; x -= 5.5 + r.nextDouble()) b.add(node(x, -2.5 + (r.nextDouble() - 0.5) * 0.5));
+        link(LinkType.ONE_WAY, with(a, j1, j2));
+        link(LinkType.ONE_WAY, with(b, j2, j1));
+        MapNode junction = a.get(a.size() / 3), side = node(junction.x - 8, junction.z + 22);
+        link(LinkType.TWO_WAY, junction, side);
+        List<MapNode> selection = all(a, b);
+        selection.remove(junction);
+        LaneMergePlan p = LaneMerger.plan(network, selection, MAX, null, 10.2);
+        assertNull(p.refusalKey);
+        double[] at = p.moves.get(junction);
+        // around it the links keep a road's spacing (no bunching to absorb a kink), and the turn
+        // at the junction stays under the Target speed's limit
+        List<Point2D> chain = new ArrayList<>();
+        for (LaneMergePlan.Span s : p.spans) {
+            List<Point2D> c = s.chain();
+            chain.addAll(chain.isEmpty() ? c : c.subList(1, c.size()));
+        }
+        for (int i = 0; i + 1 < chain.size(); i++) {
+            Point2D u = chain.get(i), v = chain.get(i + 1);
+            if (Math.abs(u.getX() - at[0]) < 10 && Math.abs(v.getX() - at[0]) < 10) assertTrue("link " + u.distance(v), u.distance(v) > 4);
+        }
+        for (int i = 1; i + 1 < chain.size(); i++) {
+            if (Math.abs(chain.get(i).getX() - at[0]) < 1e-9) {
+                assertTrue(AdaptiveSpacing.turnDegrees(chain.get(i - 1), chain.get(i), chain.get(i + 1)) < 10.2);
+            }
+        }
+    }
 }

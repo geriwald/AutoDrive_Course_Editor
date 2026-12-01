@@ -23,6 +23,12 @@ import java.util.*;
  */
 public final class LaneMerger {
 
+    /**
+     * The midline is averaged over this distance on each side (by arc length) before it is used:
+     * the jitter of a recording leaves the raw midpoints a few decimetres off, and a junction
+     * projected on them would sit off the curve, kink it and bunch the new nodes around it.
+     */
+    public static final double SMOOTHING = 3.0;
     /** Inner anchors closer than this along the midline become one node. */
     public static final double ANCHOR_MERGE = 1.0;
     /** The midline is kept as one midpoint every this many metres. */
@@ -122,11 +128,36 @@ public final class LaneMerger {
             for (List<MapNode> lane : Arrays.asList(a, b)) {
                 for (int i = 0; i + 1 < lane.size(); i++) laneLinks.computeIfAbsent(lane.get(i), k -> identitySet()).add(lane.get(i + 1));
             }
-            mids = match.midpoints();
-            cum = new double[mids.size()];
-            for (int i = 1; i < mids.size(); i++) {
-                cum[i] = cum[i - 1] + Math.hypot(mids.get(i)[0] - mids.get(i - 1)[0], mids.get(i)[2] - mids.get(i - 1)[2]);
+            mids = smooth(match.midpoints());
+            cum = arc(mids);
+        }
+
+        // each midpoint replaced by the mean of the midpoints within SMOOTHING of it along the midline
+        private static List<double[]> smooth(List<double[]> raw) {
+            int n = raw.size();
+            double[] c = arc(raw);
+            double[][] sum = new double[n + 1][3];
+            for (int i = 0; i < n; i++) for (int k = 0; k < 3; k++) sum[i + 1][k] = sum[i][k] + raw.get(i)[k];
+            List<double[]> out = new ArrayList<>(n);
+            int lo = 0, hi = 0;
+            for (int i = 0; i < n; i++) {
+                while (c[i] - c[lo] > SMOOTHING) lo++;
+                while (hi + 1 < n && c[hi + 1] - c[i] <= SMOOTHING) hi++;
+                // the window shrinks to stay centred near the ends, so the ends do not move inwards
+                int half = Math.min(i - lo, hi - i), from = i - half, to = i + half, count = to - from + 1;
+                double[] m = new double[3];
+                for (int k = 0; k < 3; k++) m[k] = (sum[to + 1][k] - sum[from][k]) / count;
+                out.add(m);
             }
+            return out;
+        }
+
+        private static double[] arc(List<double[]> points) {
+            double[] c = new double[points.size()];
+            for (int i = 1; i < points.size(); i++) {
+                c[i] = c[i - 1] + Math.hypot(points.get(i)[0] - points.get(i - 1)[0], points.get(i)[2] - points.get(i - 1)[2]);
+            }
+            return c;
         }
 
         LaneMergePlan plan() {
@@ -148,6 +179,7 @@ public final class LaneMerger {
             List<Knot> knots = new ArrayList<>();
             Set<MapNode> anchors = identitySet();
             Map<MapNode, double[]> moves = new LinkedHashMap<>();
+            List<Knot> anchorKnots = new ArrayList<>();
             int groups = 0;
             for (int i = 0; i < projected.size(); ) {
                 int j = i + 1;
@@ -160,9 +192,8 @@ public final class LaneMerger {
                 for (int k = i; k < j; k++) if (projected.get(k)[0] == keeper) at = (double[]) projected.get(k)[1];
                 for (MapNode n : group) if (n != keeper) merges.add(new MapNode[]{n, keeper});
                 anchors.addAll(group);
-                double y = height(at[0], at[2], at[1], at[4] > 0);
-                moves.put(keeper, new double[]{at[0], y, at[2]});
-                knots.add(new Knot(at[3], at[0], y, at[2], at[4] > 0, keeper, false));
+                // placed on the curve below, once the midpoints are known
+                anchorKnots.add(new Knot(at[3], at[0], at[1], at[2], at[4] > 0, keeper, false));
                 groups++;
                 i = j;
             }
@@ -184,7 +215,7 @@ public final class LaneMerger {
                 double x = (ca.x + best.x) / 2, z = (ca.z + best.z) / 2;
                 double[] at = project(x, z);
                 boolean near = false;
-                for (Knot k : knots) near |= Math.abs(k.s - at[3]) < ANCHOR_MERGE;
+                for (Knot k : anchorKnots) near |= Math.abs(k.s - at[3]) < ANCHOR_MERGE;
                 for (Knot k : corners) near |= Math.abs(k.s - at[3]) < ANCHOR_MERGE;
                 if (near) continue;
                 boolean ground = onGround(ca) && onGround(best);
@@ -192,7 +223,7 @@ public final class LaneMerger {
             }
             knots.addAll(corners);
 
-            // the midline, one point every MID_STEP, none near the end nodes, anchors or corners
+            // the midline, one point every MID_STEP, none near the end nodes or corners
             double next = 0;
             for (int i = 0; i < mids.size(); i++) {
                 if (cum[i] < next) continue;
@@ -201,17 +232,25 @@ public final class LaneMerger {
                 if (Math.hypot(m[0] - startKeeper.x, m[2] - startKeeper.z) < BLEND) continue;
                 if (Math.hypot(m[0] - endKeeper.x, m[2] - endKeeper.z) < BLEND) continue;
                 boolean near = false;
-                for (Knot k : knots) {
-                    // a midpoint close to a knot would bend the curve there: a full step away from anchors
-                    double clear = k.corner ? Math.max(MID_STEP, match.width(i)) : MID_STEP;
-                    if (Math.abs(k.s - cum[i]) < clear) near = true;
-                }
+                for (Knot k : corners) if (Math.abs(k.s - cum[i]) < Math.max(MID_STEP, match.width(i))) near = true;
                 if (near) continue;
                 knots.add(new Knot(cum[i], m[0], height(m[0], m[2], m[1], match.onGround(i)), m[2], match.onGround(i), null, false));
             }
             knots.sort(Comparator.comparingDouble(k -> k.s));
             knots.add(0, new Knot(Double.NEGATIVE_INFINITY, startKeeper.x, startKeeper.y, startKeeper.z, onGround(startKeeper), startKeeper, false));
             knots.add(new Knot(Double.POSITIVE_INFINITY, endKeeper.x, endKeeper.y, endKeeper.z, onGround(endKeeper), endKeeper, false));
+
+            // each inner anchor goes onto the curve the path follows without it, so it adds no kink
+            // there; the midpoints a step around it make way for it
+            List<Point2D> curve = dense(knots);
+            for (Knot k : anchorKnots) {
+                Point2D on = nearest(curve, k.x, k.z);
+                double y = height(on.getX(), on.getY(), k.y, k.ground);
+                moves.put(k.node, new double[]{on.getX(), y, on.getY()});
+                knots.removeIf(m -> m.node == null && !m.corner && Math.abs(m.s - k.s) < MID_STEP);
+                knots.add(new Knot(k.s, on.getX(), y, on.getY(), k.ground, k.node, false));
+            }
+            knots.sort(Comparator.comparingDouble(k -> k.s));
 
             List<LaneMergePlan.Span> spans = spans(knots, startKeeper, endKeeper);
 
@@ -256,6 +295,37 @@ public final class LaneMerger {
             MapNode best = preferred;
             for (MapNode n : group) if (walk.neighbours(n).size() > walk.neighbours(best).size()) best = n;
             return best;
+        }
+
+        // the curve through the knots, sampled finely, as a polyline
+        private List<Point2D> dense(List<Knot> knots) {
+            List<Point2D> points = new ArrayList<>(knots.size());
+            for (Knot k : knots) points.add(k.pt());
+            List<Point2D> out = new ArrayList<>();
+            if (points.size() < 2) return points;
+            CatmullRom spline = new CatmullRom(points, CatmullRom.reflect(points.get(0), points.get(1)),
+                    CatmullRom.reflect(points.get(points.size() - 1), points.get(points.size() - 2)));
+            for (int seg = 0; seg < spline.segments(); seg++) {
+                for (int i = 0; i < 32; i++) out.add(spline.at(seg, i / 32.0));
+            }
+            out.add(points.get(points.size() - 1));
+            return out;
+        }
+
+        private static Point2D nearest(List<Point2D> polyline, double x, double z) {
+            double best = Double.MAX_VALUE;
+            Point2D at = polyline.get(0);
+            for (int i = 0; i + 1 < polyline.size(); i++) {
+                Point2D p = polyline.get(i), q = polyline.get(i + 1);
+                double dx = q.getX() - p.getX(), dz = q.getY() - p.getY(), l2 = dx * dx + dz * dz;
+                double t = l2 == 0 ? 0 : Math.max(0, Math.min(1, ((x - p.getX()) * dx + (z - p.getY()) * dz) / l2));
+                double fx = p.getX() + t * dx, fz = p.getY() + t * dz, d = Math.hypot(x - fx, z - fz);
+                if (d < best) {
+                    best = d;
+                    at = new Point2D.Double(fx, fz);
+                }
+            }
+            return at;
         }
 
         // a drive from `from` to `to` outside the lanes, at most ROUTE_LINKS links and twice the gap long
