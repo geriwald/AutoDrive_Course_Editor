@@ -27,6 +27,10 @@ public class SpacingSlider extends JPanel {
         add(new JLabel(getLocaleString("toolpanel_spacing_label")));
         slider.setOpaque(false);
         slider.setFocusable(false);
+        // a tick at each stop: every half metre up to 5 m, every metre above
+        slider.setMinorTickSpacing(1);
+        slider.setPaintTicks(true);
+        slider.setSnapToTicks(true);
         add(slider);
         value.setFont(value.getFont().deriveFont(Font.BOLD));
         add(value, "wmin 48, wrap");
