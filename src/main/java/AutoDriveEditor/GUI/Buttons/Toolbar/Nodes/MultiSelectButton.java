@@ -6,9 +6,14 @@ import AutoDriveEditor.GUI.Help.ToolControls;
 import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
 import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.RoadNetwork.MapNode;
+import AutoDriveEditor.RoadNetwork.PathWalk;
+import AutoDriveEditor.RoadNetwork.RoadMap;
 
 import javax.swing.*;
 import java.awt.event.MouseEvent;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
 import static AutoDriveEditor.GUI.MapPanel.getNodeAtScreenPosition;
@@ -20,6 +25,8 @@ public class MultiSelectButton extends BaseButton {
 
     public static final String STATE_EMPTY = ToolControls.STATE_EMPTY, STATE_SELECTED = ToolControls.STATE_SELECTED;
 
+    private static final String PATH = "controls_select_double_click", PATH_ADD = "controls_select_shift_double_click";
+
     @Override
     public ToolControls controls() {
         // the selection rows are shared with the tools that work on a selection (ToolControls.onSelection)
@@ -27,6 +34,8 @@ public class MultiSelectButton extends BaseButton {
         String area = selection.get(0).meaningKey, clear = selection.get(1).meaningKey, esc = selection.get(2).meaningKey;
         ToolControls.Builder b = ToolControls.builder()
                 .row(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "controls_select_click"))
+                .row(new GestureRow(GestureRow.Mouse.LEFT_DOUBLE_CLICK, PATH))
+                .row(new GestureRow(GestureRow.Mouse.LEFT_DOUBLE_CLICK, PATH_ADD, "Shift"))
                 .row(selection.get(0))
                 .row(ToolControls.moveRow());
         boolean middlePans = AutoDriveEditor.GUI.Help.MouseControls.middlePans(AutoDriveEditor.XMLConfig.EditorXML.bMiddleMouseMove);
@@ -35,8 +44,8 @@ public class MultiSelectButton extends BaseButton {
                 .row(selection.get(1))
                 .row(selection.get(2))
                 .row(GestureRow.keys("controls_delete_key", "Delete"))
-                .state(STATE_EMPTY, "controls_select_click", area, ToolControls.moveRow().meaningKey)
-                .state(STATE_SELECTED, "controls_select_click", area, ToolControls.moveRow().meaningKey,
+                .state(STATE_EMPTY, "controls_select_click", PATH, PATH_ADD, area, ToolControls.moveRow().meaningKey)
+                .state(STATE_SELECTED, "controls_select_click", PATH, PATH_ADD, area, ToolControls.moveRow().meaningKey,
                         clear, esc, "controls_delete_key")
                 .stateFrom(ToolControls::selectionState)
                 .build();
@@ -75,6 +84,11 @@ public class MultiSelectButton extends BaseButton {
     public void mousePressed(MouseEvent e) {
         MapNode selectedNode = getNodeAtScreenPosition(e.getX(), e.getY());
         if (selectedNode != null ) {
+            if (selectedNode.isSelectable() && e.getButton() == MouseEvent.BUTTON1 && e.getClickCount() >= 2) {
+                // the first click of the double-click toggled the node; the path decides now
+                selectPath(selectedNode, e.isShiftDown());
+                return;
+            }
             if (selectedNode.isSelectable()) {
                 if (!multiSelectList.contains(selectedNode)) {
                     addToMultiSelectList(selectedNode);
@@ -86,6 +100,17 @@ public class MultiSelectButton extends BaseButton {
                 getMapPanel().repaint();
             }
         }
+    }
+
+    /**
+     * Selects the path through the node (see {@link PathWalk}), in place of the selection, or added
+     * to it with Shift: one selection change.
+     */
+    public static void selectPath(MapNode node, boolean add) {
+        Set<MapNode> nodes = new LinkedHashSet<>();
+        if (add) nodes.addAll(multiSelectList);
+        for (MapNode n : new PathWalk(RoadMap.networkNodesList).fromNode(node).nodes) if (n.isSelectable()) nodes.add(n);
+        selectOnly(new ArrayList<>(nodes));
     }
 
     @Override
