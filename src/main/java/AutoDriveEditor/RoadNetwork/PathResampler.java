@@ -39,6 +39,14 @@ public final class PathResampler {
      * @param terrain the heightmap, or null without one
      */
     public static ResamplePlan plan(Collection<MapNode> network, Collection<MapNode> selection, double maxSpacing, Terrain terrain) {
+        return plan(network, selection, maxSpacing, terrain, AdaptiveSpacing.MAX_TURN_DEGREES);
+    }
+
+    /**
+     * As {@link #plan(Collection, Collection, double, Terrain)}, keeping every new turn under
+     * {@code maxTurnDegrees} (the Target speed setting, see {@link AutoDriveEditor.Classes.Util_Classes.TargetSpeed}).
+     */
+    public static ResamplePlan plan(Collection<MapNode> network, Collection<MapNode> selection, double maxSpacing, Terrain terrain, double maxTurnDegrees) {
         Set<MapNode> selected = Collections.newSetFromMap(new IdentityHashMap<>());
         selected.addAll(selection);
         PathWalk walk = new PathWalk(network);
@@ -50,7 +58,7 @@ public final class PathResampler {
             if (!walked.add(start)) continue;
             PathWalk.Path path = walk.fromNode(start);
             walked.addAll(path.nodes);
-            List<ResamplePlan.Span> found = new Chain(walk, path.chain, selected, terrain).spans(maxSpacing);
+            List<ResamplePlan.Span> found = new Chain(walk, path.chain, selected, terrain, maxTurnDegrees).spans(maxSpacing);
             if (found.isEmpty()) continue;
             paths++;
             for (ResamplePlan.Span s : found) {
@@ -96,15 +104,17 @@ public final class PathResampler {
         final PathWalk walk;
         final Set<MapNode> selected;
         final Terrain terrain;
+        final double maxTurnDegrees;
         final List<MapNode> p;
         final Key[] k;
         final boolean[] anchor, corner;
         final boolean loop;
 
-        Chain(PathWalk walk, List<MapNode> chain, Set<MapNode> selected, Terrain terrain) {
+        Chain(PathWalk walk, List<MapNode> chain, Set<MapNode> selected, Terrain terrain, double maxTurnDegrees) {
             this.walk = walk;
             this.selected = selected;
             this.terrain = terrain;
+            this.maxTurnDegrees = maxTurnDegrees;
             int n = chain.size();
             loop = n > 3 && chain.get(0) == chain.get(n - 1);
             List<MapNode> c = new ArrayList<>(loop ? chain.subList(0, n - 1) : chain);
@@ -236,7 +246,7 @@ public final class PathResampler {
             int per = Math.max(SAMPLES_PER_LINK, (AdaptiveSpacing.DEFAULT_SAMPLES + links - 1) / links);
             int samples = per * links;
             AdaptiveSpacing.Path path = spline.span(s - pieceStart, e - pieceStart);
-            List<Point2D> points = AdaptiveSpacing.intermediates(path, maxSpacing, minSegments, samples);
+            List<Point2D> points = AdaptiveSpacing.intermediates(path, maxSpacing, minSegments, samples, maxTurnDegrees);
             if (interior.isEmpty() && points.isEmpty()) return null;
 
             List<double[]> created = heights(path, points, s, links, per, maxSpacing);

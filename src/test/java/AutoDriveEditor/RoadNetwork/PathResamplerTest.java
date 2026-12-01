@@ -241,6 +241,18 @@ public class PathResamplerTest {
     }
 
     @Test
+    public void aTargetSpeedAllowsWiderTurnsAndFewerNodes() {
+        MapNode[] n = arc(25, 10, 10);
+        link(LinkType.ONE_WAY, n);
+        int noLimit = planAll().spans.get(0).created.size();
+        double fifty = AutoDriveEditor.Classes.Util_Classes.TargetSpeed.maxTurnDegrees(50);
+        ResamplePlan.Span s = PathResampler.plan(network, network, MAX, null, fifty).spans.get(0);
+        List<Point2D> chain = s.chain();
+        for (int i = 1; i + 1 < chain.size(); i++) assertTrue(AdaptiveSpacing.turnDegrees(chain.get(i - 1), chain.get(i), chain.get(i + 1)) < fifty);
+        assertTrue(s.created.size() + " vs " + noLimit, s.created.size() < noLimit * 0.7);
+    }
+
+    @Test
     public void aStraightRoadStaysStraightAndEvenlySpaced() {
         MapNode a = node(0, 0), b = node(3, 0), c = node(50, 0), d = node(51, 0), e = node(100, 0);
         link(LinkType.TWO_WAY, a, b, c, d, e);

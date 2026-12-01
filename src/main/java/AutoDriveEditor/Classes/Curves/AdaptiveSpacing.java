@@ -17,7 +17,7 @@ import java.util.List;
  *       spacing (the Tool panel slider), and graded so that a link is at most about
  *       {@code 1 + GRADING} times its neighbour; the nodes are placed along the path at that
  *       spacing, so only the bends are dense;</li>
- *   <li>as a safety net, every node whose turn still reaches {@link #MAX_TURN_DEGREES} marks its
+ *   <li>as a safety net, every node whose turn still reaches the limit ({@link #MAX_TURN_DEGREES} by default) marks its
  *       two links; each run of marked links is respaced on the curve, more densely where the
  *       measured curvature is higher, until no turn reaches the limit or a link would get shorter
  *       than {@link #MIN_SPACING}.</li>
@@ -29,11 +29,11 @@ public final class AdaptiveSpacing {
 
     /** AutoDrive's corner speed limit starts at this turn between consecutive links. */
     public static final double MAX_TURN_DEGREES = 5.0;
+    // the placement aims a little under the turn limit, so a node does not land on it
     /** The shortest link the refinement makes, as AutoDrive's own recorder does in sharp turns. */
     public static final double MIN_SPACING = 0.25;
 
-    // the refinement aims a little under the limit, so a respaced run does not land on it
-    private static final double TARGET_TURN_RADIANS = Math.toRadians(MAX_TURN_DEGREES * 0.9);
+    private static final double TARGET_MARGIN = 0.9;
     /** Straight pieces used to measure the path's length, unless the caller asks for more. */
     public static final int DEFAULT_SAMPLES = 1024;
     // the target spacing grows by at most this many metres per metre of path: neighbour links
@@ -63,12 +63,22 @@ public final class AdaptiveSpacing {
      * straight pieces: a long path with many bends needs more than the default.
      */
     public static List<Point2D> intermediates(Path path, double maxSpacing, int minSegments, int samples) {
-        ArcLength arc = new ArcLength(path, Math.max(1, samples));
+        return intermediates(path, maxSpacing, minSegments, samples, MAX_TURN_DEGREES);
+    }
+
+    /**
+     * As {@link #intermediates(Path, double, int, int)}, keeping every turn under
+     * {@code maxTurnDegrees} instead of {@link #MAX_TURN_DEGREES}: a wider turn for a lower target
+     * speed ({@link AutoDriveEditor.Classes.Util_Classes.TargetSpeed}) needs fewer nodes.
+     */
+    public static List<Point2D> intermediates(Path path, double maxSpacing, int minSegments, int samples, double maxTurnDegrees) {
+        double targetTurn = Math.toRadians(maxTurnDegrees * TARGET_MARGIN);
+        ArcLength arc = new ArcLength(path, Math.max(1, samples), targetTurn);
         double[] pos = arc.placeByCurvature(maxSpacing, minSegments);
 
         Point2D[] points = arc.pointsAt(pos);
         while (true) {
-            double[] next = refine(pos, points);
+            double[] next = refine(pos, points, maxTurnDegrees, targetTurn);
             if (next == null) break;
             pos = next;
             points = arc.pointsAt(pos);
@@ -87,14 +97,14 @@ public final class AdaptiveSpacing {
     }
 
     // one refinement step: the new arc positions, or null when nothing can be refined any more
-    private static double[] refine(double[] pos, Point2D[] points) {
+    private static double[] refine(double[] pos, Point2D[] points, double maxTurnDegrees, double targetTurn) {
         int links = pos.length - 1;
         // the curvature (radians per metre) each link must follow, 0 for a link left alone
         double[] need = new double[links];
         boolean any = false;
         for (int k = 1; k < links; k++) {
             double turn = turnDegrees(points[k - 1], points[k], points[k + 1]);
-            if (turn < MAX_TURN_DEGREES) continue;
+            if (turn < maxTurnDegrees) continue;
             double around = (pos[k + 1] - pos[k - 1]) / 2;
             if (around <= EPS) continue;
             double curvature = Math.toRadians(turn) / around;
@@ -121,7 +131,7 @@ public final class AdaptiveSpacing {
             double density = 0, tightest = Double.MAX_VALUE;
             for (int i = 0; i < count; i++) {
                 double length = pos[first + i + 1] - pos[first + i];
-                spacing[i] = Math.max(MIN_SPACING, Math.min(length, TARGET_TURN_RADIANS / need[first + i]));
+                spacing[i] = Math.max(MIN_SPACING, Math.min(length, targetTurn / need[first + i]));
                 density += length / spacing[i];
                 tightest = Math.min(tightest, spacing[i]);
             }
@@ -158,10 +168,13 @@ public final class AdaptiveSpacing {
         final int samples;
         final double[] s;
         final Point2D[] points;
+        // the turn a link should make, a little under the limit, in radians
+        final double targetTurn;
         final double length;
 
-        ArcLength(Path path, int samples) {
+        ArcLength(Path path, int samples, double targetTurn) {
             this.path = path;
+            this.targetTurn = targetTurn;
             this.samples = samples;
             this.s = new double[samples + 1];
             this.points = new Point2D[samples + 1];
@@ -229,7 +242,7 @@ public final class AdaptiveSpacing {
             double[] mean = new double[samples + 1];
             int lo = 0, hi = 0;
             for (int i = 0; i <= samples; i++) {
-                double link = curvature[i] <= EPS ? maxSpacing : Math.max(MIN_SPACING, Math.min(maxSpacing, TARGET_TURN_RADIANS / curvature[i]));
+                double link = curvature[i] <= EPS ? maxSpacing : Math.max(MIN_SPACING, Math.min(maxSpacing, targetTurn / curvature[i]));
                 double from = Math.max(0, s[i] - link / 2), to = Math.min(length, s[i] + link / 2);
                 lo = Math.min(lo, i);
                 while (lo > 0 && s[lo] > from) lo--;
@@ -247,7 +260,7 @@ public final class AdaptiveSpacing {
             for (int i = 0; i <= samples; i++) {
                 // on a bend the arc table's small error could make a link a hair longer than the maximum
                 double longest = curvature[i] <= EPS ? maxSpacing : maxSpacing * CURVED_MAX_MARGIN;
-                double wanted = curvature[i] <= EPS ? maxSpacing : TARGET_TURN_RADIANS / curvature[i];
+                double wanted = curvature[i] <= EPS ? maxSpacing : targetTurn / curvature[i];
                 spacing[i] = Math.max(Math.min(lowest, longest), Math.min(longest, wanted));
             }
             for (int i = 1; i <= samples; i++) spacing[i] = Math.min(spacing[i], spacing[i - 1] + GRADING * (s[i] - s[i - 1]));

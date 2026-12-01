@@ -182,6 +182,24 @@ public class AdaptiveSpacingTest {
     }
 
     @Test
+    public void aTargetSpeedOfFiftyRoughlyHalvesTheNodesOfABend() {
+        AdaptiveSpacing.Path path = arc(30, 180);
+        int noLimit = AdaptiveSpacing.intermediates(path, 12, 2, AdaptiveSpacing.DEFAULT_SAMPLES, AutoDriveEditor.Classes.Util_Classes.TargetSpeed.maxTurnDegrees(0)).size();
+        double fifty = AutoDriveEditor.Classes.Util_Classes.TargetSpeed.maxTurnDegrees(50);
+        List<Point2D> nodes = chain(path, AdaptiveSpacing.intermediates(path, 12, 2, AdaptiveSpacing.DEFAULT_SAMPLES, fifty));
+        double ratio = (nodes.size() - 2) / (double) noLimit;
+        assertTrue("ratio " + ratio, ratio > 0.4 && ratio < 0.6);
+        assertTrue("turns under the 50 km/h angle: " + maxInnerTurn(nodes), maxInnerTurn(nodes) < fifty);
+        assertTrue("but above 5 degrees", maxInnerTurn(nodes) > LIMIT);
+    }
+
+    @Test
+    public void theThreeArgumentFormKeepsTheFiveDegreeLimit() {
+        AdaptiveSpacing.Path path = arc(30, 180);
+        assertEquals(AdaptiveSpacing.intermediates(path, 12, 2, AdaptiveSpacing.DEFAULT_SAMPLES, LIMIT), AdaptiveSpacing.intermediates(path, 12, 2));
+    }
+
+    @Test
     public void theResultIsDeterministic() {
         AdaptiveSpacing.Path path = bezier(p(0, 0), p(60, 80), p(-20, 40), p(50, 10));
         assertEquals(AdaptiveSpacing.intermediates(path, 7.5, 2), AdaptiveSpacing.intermediates(path, 7.5, 2));
