@@ -196,6 +196,7 @@ the tab at all.
 | `CYCLE_TYPE` | C | Cycle type | **Removed**, C is free |
 | `MOVE_NODE` | M | Move tool | **Removed**, M is free |
 | `ALIGN_HORIZ`, `ALIGN_VERT` | Shift + X, Shift + Y | Align H / V | Unchanged, active only when the legacy alignment tools are displayed |
+| `SELECT` (new) | V | No shortcut; Select is reached by a second right click or Esc | **Select tool** |
 | `CANCEL` (new) | Esc | Hard-wired: ends a chain, cancels a curve | Section 6.1 (what the first right click does) |
 | `APPLY_CURVE` (new) | Enter | Hard-wired in `CurvePanelRules` | Applies the curve being edited |
 
@@ -235,9 +236,17 @@ the tab at all.
 | `MARKER_ICONS` | Toggle Marker Icons | Destination icons | F2 | — |
 | `PARKING_ICONS` | Toggle Parking Icons | Parking icons | F3 | — |
 | `NODE_ID_HOVER` | Toggle Show Node ID | Node ID on hover | F4 | — |
+| `SELECT` (new) | — | Select | V | — |
 | `CANCEL` (new) | — | Cancel | Esc | — |
 | `APPLY_CURVE` (new) | — | Apply curve | Enter | — |
 | `MOVE_NODE`, `SWAP_PRIORITY`, `CYCLE_TYPE` | Move Node, Toggle priority, Cycle Connection Type | removed | | |
+
+**Select tool key.** Free single keys after the redesign (read from `ShortcutManager` defaults
+and the menu accelerators): A, C, I, J, K, M, O, P, Q, U, V, Y, Z and Space. S is taken (Snap to
+grid). V is free as a plain key: Ctrl + V is Paste, Shift + V is Paste in place, and the View
+menu mnemonic is Alt + V only. Space is free but is the usual hold-to-pan key elsewhere, so it is
+better kept for that. **Chosen: V**, the select key of most design tools (Figma, Illustrator,
+Photoshop). Esc keeps its cancel role (section 6.1); a second Esc still returns to Select.
 
 The keypad `+` / `-` defaults could take the main-keyboard `+` / `-` as alternates (Q15).
 
