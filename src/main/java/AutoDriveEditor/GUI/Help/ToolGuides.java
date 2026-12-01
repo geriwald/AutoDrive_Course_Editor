@@ -43,31 +43,6 @@ public final class ToolGuides {
         return Collections.unmodifiableCollection(GUIDES.values());
     }
 
-    /** @return the in-game gestures that do the same job as the tool; empty when there are none */
-    public static List<GestureRow> gameRows(String buttonId) {
-        return GAME_ROWS.getOrDefault(buttonId, Collections.emptyList());
-    }
-
-    private static final Map<String, List<GestureRow>> GAME_ROWS = new HashMap<>();
-    static {
-        String ctrl = GameControlRows.L_CTRL, alt = GameControlRows.L_ALT, shift = GameControlRows.L_SHIFT, rShift = GameControlRows.R_SHIFT;
-        GAME_ROWS.put("MoveNodeButton", Arrays.asList(
-                new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_game_right_drag_node"),
-                new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_game_shift_drag_node", shift),
-                new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_game_alt_drag_node", alt)));
-        GAME_ROWS.put("NodeButton", Arrays.asList(
-                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_node", ctrl),
-                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_add_subprio", ctrl, shift),
-                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_end_chain")));
-        // the Select tool is where the game gestures live
-        GAME_ROWS.put("MultiSelectButton", GameControlRows.selectRows());
-        GAME_ROWS.put("DeleteNodeButton", Collections.singletonList(
-                new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_game_tool_delete", alt)));
-        // the node's destination (map marker) from the map: both gestures with each marker tool
-        GAME_ROWS.put("AddMarkerButton", GameControlRows.destinationRows());
-        GAME_ROWS.put("EditMarkerButton", GameControlRows.destinationRows());
-        GAME_ROWS.put("DeleteMarkerButton", GameControlRows.destinationRows());
-    }
 
     /** Splits a locale text into its lines, filling in the area-selection gesture. */
     public static List<String> lines(String text, String selectPhrase) {

@@ -28,20 +28,11 @@ public class GestureRowsTest {
 
     @Test
     public void everyMouseRowFits() {
-        for (boolean middle : new boolean[]{false, true}) for (boolean game : new boolean[]{false, true}) {
-            for (GestureRow r : MouseControls.rows(middle, game)) {
+        for (boolean middle : new boolean[]{false, true}) {
+            for (GestureRow r : MouseControls.rows(middle)) {
                 int width = new GestureGlyph(r).getPreferredSize().width;
                 assertTrue(r + " is " + width + " px", width <= GuidePanel.GLYPH_COLUMN_MAX);
             }
-        }
-    }
-
-    @Test
-    public void everyGameRowFitsWithItsKeysUnderTheMouse() {
-        for (GestureRow r : GameControlRows.rows(true)) {
-            GestureGlyph glyph = new GestureGlyph(r);
-            int width = glyph.getPreferredSize().width;
-            assertTrue(r + " is " + width + " px", width <= GuidePanel.GLYPH_COLUMN_MAX);
         }
     }
 
@@ -63,8 +54,9 @@ public class GestureRowsTest {
 
     @Test
     public void miceLineUpInTheGlyphColumn() {
-        java.util.List<GestureRow> rows = new java.util.ArrayList<>(MouseControls.rows(false, true));
-        rows.addAll(GameControlRows.rows(true));
+        java.util.List<GestureRow> rows = new java.util.ArrayList<>(MouseControls.rows(false));
+        rows.add(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "help_mouse_pan", "Shift"));
+        rows.add(new GestureRow(GestureRow.Mouse.RIGHT_DRAG, "help_mouse_pan", "Alt"));
         javax.swing.JComponent grid = GuidePanel.gestureRows(rows);
         grid.setSize(300, 2000);
         for (int i = 0; i < 3; i++) { grid.doLayout(); for (java.awt.Component c : grid.getComponents()) c.doLayout(); }

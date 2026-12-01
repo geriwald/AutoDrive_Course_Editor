@@ -19,13 +19,8 @@ public class GestureListsTest {
 
     @Test
     public void noListShowsTheSameGlyphTwice() {
-        for (boolean middle : new boolean[]{false, true}) for (boolean game : new boolean[]{false, true}) {
-            assertNoTwin("mouse rows middle=" + middle + " game=" + game, MouseControls.rows(middle, game));
+        for (boolean middle : new boolean[]{false, true}) {
+            assertNoTwin("mouse rows middle=" + middle, MouseControls.rows(middle));
         }
-        assertNoTwin("select rows", GameControlRows.selectRows());
-        assertNoTwin("chain rows", GameControlRows.chainRows());
-        assertNoTwin("destination rows", GameControlRows.destinationRows());
-        assertNoTwin("game rows", GameControlRows.rows(true));
-        for (ToolGuides.Guide g : ToolGuides.all()) assertNoTwin(g.buttonId, ToolGuides.gameRows(g.buttonId));
     }
 }

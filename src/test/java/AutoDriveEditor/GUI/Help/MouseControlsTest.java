@@ -4,94 +4,55 @@ import AutoDriveEditor.Listeners.MouseGestures;
 import AutoDriveEditor.XMLConfig.EditorXML;
 import org.junit.Test;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
-import java.util.List;
 
 import static AutoDriveEditor.GUI.Help.GestureRow.Mouse.*;
 import static org.junit.Assert.*;
 
+/** The mouse summary of the single control model (spec 6.2): one variant per "Pan with the middle button" value. */
 public class MouseControlsTest {
 
     private static final ResourceBundle EN = ResourceBundle.getBundle("locale.AutoDriveEditor", new Locale("en", "US"));
 
-    private static String meaningOf(List<GestureRow> rows, GestureRow.Mouse mouse) {
-        for (GestureRow r : rows) if (r.mouse == mouse && r.keys.isEmpty()) return r.meaningKey;
+    private static String meaningOf(List<GestureRow> rows, GestureRow.Mouse mouse, String... keys) {
+        for (GestureRow r : rows) if (r.mouse == mouse && r.keys.equals(Arrays.asList(keys))) return r.meaningKey;
         return null;
     }
 
     @Test
-    public void rightDragPansAndLeftDragSelectsByDefault() {
-        List<GestureRow> rows = MouseControls.rows(false, false);
-        assertEquals("help_mouse_pan", meaningOf(rows, RIGHT_DRAG));
+    public void theRightDragMovesANodeAndPansElsewhereByDefault() {
+        List<GestureRow> rows = MouseControls.rows(false);
+        assertEquals("help_mouse_left_click", meaningOf(rows, LEFT_CLICK));
         assertEquals("help_mouse_left_drag_select", meaningOf(rows, LEFT_DRAG));
-        assertNull(meaningOf(rows, MIDDLE_DRAG));
+        assertEquals("help_mouse_right_drag_node", meaningOf(rows, RIGHT_DRAG));
+        assertNull("the middle button does nothing", meaningOf(rows, MIDDLE_DRAG));
     }
 
     @Test
-    public void middleDragPansWithMiddleMouseMoveAndRightDragSelectsAgain() {
-        List<GestureRow> rows = MouseControls.rows(true, false);
+    public void withTheMiddleButtonPanningTheRightDragSelectsOffTheNodes() {
+        List<GestureRow> rows = MouseControls.rows(true);
         assertEquals("help_mouse_pan", meaningOf(rows, MIDDLE_DRAG));
-        assertEquals("help_mouse_right_drag_select", meaningOf(rows, RIGHT_DRAG));
-        assertEquals("help_mouse_left_drag_select", meaningOf(rows, LEFT_DRAG));
+        assertEquals("help_mouse_right_drag_node_middle", meaningOf(rows, RIGHT_DRAG));
     }
 
     @Test
-    public void rightClickCancelsAndWheelZooms() {
-        List<GestureRow> rows = MouseControls.rows(false, false);
-        assertEquals("help_mouse_right_click", meaningOf(rows, RIGHT_CLICK));
-        assertEquals("help_mouse_wheel_zoom", meaningOf(rows, WHEEL));
-    }
-
-    @Test
-    public void leftClickOnADestinationPinOrLabelEditsIt() {
+    public void rightClickCancelsThenReturnsToSelectAndTheWheelZoomsOrSpaces() {
         for (boolean middle : new boolean[]{false, true}) {
-            boolean found = false;
-            for (GestureRow r : MouseControls.rows(middle, false)) {
-                if (r.mouse == LEFT_CLICK && r.meaningKey.equals("help_mouse_left_click")) found = true;
-            }
-            assertTrue(found);
+            List<GestureRow> rows = MouseControls.rows(middle);
+            assertEquals("help_mouse_right_click", meaningOf(rows, RIGHT_CLICK));
+            assertTrue(EN.getString("help_mouse_right_click").contains("Select tool"));
+            assertEquals("help_mouse_wheel_zoom", meaningOf(rows, WHEEL));
+            assertEquals("help_mouse_ctrl_wheel_spacing", meaningOf(rows, WHEEL, "Ctrl"));
         }
-    }
-
-    @Test
-    public void gameControlsSelectWithTheLeftDragAndMoveOrPanWithTheRightOne() {
-        List<GestureRow> rows = MouseControls.rows(false, true);
-        assertEquals("help_mouse_left_drag_select", meaningOf(rows, LEFT_DRAG));
-        assertEquals("help_mouse_right_drag_move_game", meaningOf(rows, RIGHT_DRAG));
-        assertEquals("help_mouse_right_click_game", meaningOf(rows, RIGHT_CLICK));
-        assertNull(meaningOf(rows, MIDDLE_DRAG));
-    }
-
-    @Test
-    public void gameControlsWithMiddleMouseMovePanWithTheMiddleButton() {
-        List<GestureRow> rows = MouseControls.rows(true, true);
-        assertEquals("help_mouse_pan", meaningOf(rows, MIDDLE_DRAG));
-        assertEquals("help_mouse_left_drag_select", meaningOf(rows, LEFT_DRAG));
-        assertEquals("help_mouse_right_drag_move_game_middle", meaningOf(rows, RIGHT_DRAG));
-    }
-
-    private static GestureRow.Mouse dragOf(MouseGestures.MouseButton b) {
-        return b == MouseGestures.MouseButton.MIDDLE ? MIDDLE_DRAG : RIGHT_DRAG;
     }
 
     @Test
     public void thePanRowUsesTheButtonOfTheGestureRules() {
-        for (boolean middle : new boolean[]{false, true}) {
-            for (boolean game : new boolean[]{false, true}) {
-                String meaning = meaningOf(MouseControls.rows(middle, game), dragOf(MouseGestures.panButton(middle)));
-                assertTrue(middle + "/" + game + ": " + meaning, meaning != null && EN.getString(meaning).toLowerCase().contains("pan"));
-            }
-        }
-    }
-
-    @Test
-    public void noRowTalksAboutTheNoToolState() {
-        for (boolean middle : new boolean[]{false, true}) {
-            for (GestureRow r : MouseControls.rows(middle, true)) {
-                assertFalse(r.meaningKey, EN.getString(r.meaningKey).toLowerCase().contains("no tool"));
-            }
-        }
+        assertEquals(MouseGestures.MouseButton.MIDDLE, MouseGestures.panButton(true));
+        assertEquals(MouseGestures.MouseButton.RIGHT, MouseGestures.panButton(false));
     }
 
     @Test
@@ -100,7 +61,7 @@ public class MouseControlsTest {
         try {
             for (boolean m : new boolean[]{false, true}) {
                 EditorXML.bMiddleMouseMove = m;
-                assertEquals(MouseControls.rows(m, true).toString(), MouseControls.currentRows().toString());
+                assertEquals(MouseControls.rows(m).toString(), MouseControls.currentRows().toString());
             }
         } finally {
             EditorXML.bMiddleMouseMove = middle;

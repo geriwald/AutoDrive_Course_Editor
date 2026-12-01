@@ -18,9 +18,9 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.XMLConfig.EditorXML.bMiddleMouseMove;
 
 /**
- * Content of the Help panel. With a tool selected: what the tool does, its steps (Tool mode) and
- * the matching in-game gestures (Game controls). With no tool (classic mode): the mouse rules. The Shortcuts
- * toggle swaps in the keyboard shortcuts and the game gestures.
+ * Content of the Help panel. With a tool selected: what the tool does and its steps (the Tool panel
+ * above has its name, shortcut and settings); the Select tool adds the mouse summary. With no tool
+ * (start-up only): the mouse summary. The Shortcuts toggle swaps in the keyboard shortcuts.
  */
 public class GuidePanel extends JPanel implements Scrollable {
 
@@ -81,86 +81,39 @@ public class GuidePanel extends JPanel implements Scrollable {
         return AutoDriveEditor.AutoDriveEditor.buttonManager == null ? null : AutoDriveEditor.AutoDriveEditor.buttonManager.getCurrentButton();
     }
 
+    // what the tool does and its gestures; the Tool panel above shows its name, shortcut and settings
     private void buildTool(ButtonManager.ButtonInterface tool) {
         String select = getLocaleString(MouseControls.areaSelectPhraseKey(bMiddleMouseMove));
         ToolGuides.Guide guide = ToolGuides.forButton(tool.getButtonID());
-        // the tooltip gives the tool name and its shortcut
-        List<String> tooltip = ToolGuides.tooltipLines(tool instanceof BaseButton ? ((BaseButton) tool).getToolTip() : "");
-        if (!tooltip.isEmpty()) tooltip.remove(0);
-        String name = AutoDriveEditor.GUI.ToolPanel.ToolPanel.toolName(tool);
         List<String> what, steps;
         if (guide != null) {
             what = ToolGuides.lines(getLocaleString(guide.whatKey), select);
             steps = ToolGuides.lines(getLocaleString(guide.stepsKey), select);
         } else {
-            what = new java.util.ArrayList<>(tooltip);
+            // a tool without a guide: its tooltip, without the name line and the shortcut
+            what = ToolGuides.tooltipLines(tool instanceof BaseButton ? ((BaseButton) tool).getToolTip() : "");
+            if (!what.isEmpty()) what.remove(0);
             what.removeIf(line -> line.contains("Shortcut"));
             steps = ToolGuides.lines(tool.getInfoText(), select);
         }
-
-        add(header(tool, name));
-        boolean game = GameControlRows.isSupported() && GameControlRows.isOn();
-        // the mode decides which steps are true, so it comes first
-        // then the tool's shortcut as key caps, on the same line
-        JPanel modeLine = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
-        modeLine.setOpaque(false);
-        if (GameControlRows.isSupported()) modeLine.add(new ModeChip(getLocaleString(game ? "help_mode_game" : "help_mode_legacy")));
-        String shortcut = tool instanceof BaseButton ? ((BaseButton) tool).getShortcutKey() : "";
-        if (!shortcut.isEmpty()) {
-            if (modeLine.getComponentCount() > 0) modeLine.add(javax.swing.Box.createHorizontalStrut(10));
-            modeLine.add(new LegendSymbols.KeyCaps(java.util.Arrays.asList(shortcut.split("\\s+\\+\\s+"))));
+        boolean first = true;
+        for (String s : what) {
+            add(wrapped(s), first ? "" : "gaptop 2");
+            first = false;
         }
-        if (modeLine.getComponentCount() > 0) add(modeLine);
-        for (String s : what) add(wrapped(s), "gaptop 2");
-
-        // only the steps of the active mode: in Game Controls mode, the in-game gestures (they work
-        // in the Select tool), then what this tool adds
-        List<GestureRow> gameRows = game ? ToolGuides.gameRows(tool.getButtonID()) : Collections.emptyList();
-        if (!gameRows.isEmpty()) {
-            add(title(getLocaleString(tool instanceof MultiSelectButton ? "help_steps_game" : "help_steps_game_in_select")), "gaptop 14");
-            add(gestureRows(gameRows));
-            // what the tool adds to the gestures; a tool may say "nothing more" to avoid repeating them
-            String gameStepsKey = guide == null ? null : "help_tool_" + tool.getButtonID() + "_game_steps";
-            List<String> toolSteps = gameStepsKey != null && AutoDriveEditor.Locale.LocaleManager.localeString.containsKey(gameStepsKey)
-                    ? ToolGuides.lines(getLocaleString(gameStepsKey), select) : steps;
-            if (!toolSteps.isEmpty()) {
-                String label = tool instanceof BaseButton ? ((BaseButton) tool).getToolbarLabel() : name;
-                add(title(getLocaleString("help_steps_with_tool").replace("{tool}", label)), "gaptop 14");
-                addSteps(toolSteps);
-            }
-        } else {
-            add(title(getLocaleString("help_steps")), "gaptop 14");
-            addSteps(steps);
+        add(title(getLocaleString("help_steps")), "gaptop 14");
+        for (String s : steps) add(wrapped(s));
+        // the Select tool is the default tool: it carries the mouse summary
+        if (tool instanceof MultiSelectButton) {
+            add(title(getLocaleString("help_section_mouse")), "gaptop 14");
+            add(gestureRows(MouseControls.currentRows()));
         }
-        if (GameControlRows.isSupported() && !game) add(nudge(), "gaptop 14");
-    }
-
-    /** The step lines; a line that is only {figure:name} shows that illustration. */
-    private void addSteps(List<String> steps) {
-        for (String s : steps) {
-            java.util.regex.Matcher m = FIGURE.matcher(s.trim());
-            JComponent figure = m.matches() ? Figures.create(m.group(1)) : null;
-            if (figure != null) add(left(figure), "gaptop 2, gapleft 12");
-            else add(wrapped(s));
-        }
-    }
-
-    private static final java.util.regex.Pattern FIGURE = java.util.regex.Pattern.compile("\\{figure:([a-z_]+)\\}");
-
-    private static JPanel left(JComponent c) {
-        JPanel p = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
-        p.setOpaque(false);
-        p.add(c);
-        return p;
     }
 
     private void buildNoTool() {
         add(dim(wrapped(getLocaleString("help_textpanel_no_tool_hint"))));
         add(title(getLocaleString("help_section_mouse")), "gaptop 12");
         add(gestureRows(MouseControls.currentRows()));
-        if (GameControlRows.isSupported()) {
-            add(GameControlRows.isOn() ? wrapped(getLocaleString("help_textpanel_game_active")) : nudge(), "gaptop 14");
-        }
     }
 
     private void buildShortcuts() {
@@ -179,24 +132,6 @@ public class GuidePanel extends JPanel implements Scrollable {
                 first = false;
             }
         }
-        List<GestureRow> game = GameControlRows.rows(GameControlRows.isOn());
-        if (!game.isEmpty()) {
-            add(title(getLocaleString("help_textpanel_game_list")), "gaptop 14");
-            add(gestureRows(game));
-        }
-    }
-
-    /** The tool's icon at 24 px and its name, a bit larger than the text, wrapped like it. */
-    private static JComponent header(ButtonManager.ButtonInterface tool, String name) {
-        JPanel header = new JPanel(new MigLayout("insets 0 0 4 0, gap 8 0", "[][grow, fill]"));
-        header.setOpaque(false);
-        Icon icon = toolIcon(tool, 24);
-        if (icon != null) header.add(new JLabel(icon), "aligny top");
-        WrappedText title = new WrappedText(name);
-        Font font = title.getFont();
-        title.setFont(font.deriveFont(Font.BOLD, font.getSize2D() * 1.2f));
-        header.add(title, "aligny center");
-        return header;
     }
 
     /** The tool's toolbar icon at the given size, or null when it has none. */
@@ -267,13 +202,6 @@ public class GuidePanel extends JPanel implements Scrollable {
             }
         }
         return grid;
-    }
-
-    private static JComponent nudge() {
-        JComponent nudge = wrapped(getLocaleString("help_textpanel_game_nudge"));
-        Color accent = UIManager.getColor("Component.accentColor");
-        if (accent != null) nudge.setForeground(accent);
-        return nudge;
     }
 
     private static <T extends JComponent> T dim(T label) {
