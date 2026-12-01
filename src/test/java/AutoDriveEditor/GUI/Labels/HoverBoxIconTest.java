@@ -86,17 +86,20 @@ public class HoverBoxIconTest {
         assertEquals(2 * size, maxX - minX + 1);
     }
 
-    @Test
-    public void aFigureIsDrawnUnderTheRowsInsideTheBox() {
-        BufferedImage canvas = new BufferedImage(400, 300, BufferedImage.TYPE_INT_ARGB);
+    /** The figure drawn under these rows: its painted bounds, the size it was given and the card's inner edges. */
+    private static int[] drawFigure(String rowText) {
+        BufferedImage canvas = new BufferedImage(600, 400, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = canvas.createGraphics();
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
-        HoverRow row = new HoverRow(true, null, Segment.strong("Main node"));
-        MapLabelRenderer.HoverFigure figure = new MapLabelRenderer.HoverFigure(120, 80, fg -> {
+        HoverRow row = new HoverRow(true, null, Segment.strong(rowText));
+        int[] given = new int[2];
+        MapLabelRenderer.HoverFigure figure = new MapLabelRenderer.HoverFigure(120, w -> Math.max(80, (int) Math.round(w * 0.6)), (fg, w, h) -> {
+            given[0] = w;
+            given[1] = h;
             fg.setColor(MARK);
-            fg.fillRect(0, 0, 120, 80);
+            fg.fillRect(0, 0, w, h);
         });
-        MapLabelRenderer.drawHoverBox(g, Arrays.asList(row), figure, 200, 150, 5, 400, 300, Collections.emptyList());
+        MapLabelRenderer.drawHoverBox(g, Arrays.asList(row), figure, 100, 150, 5, 600, 400, Collections.emptyList());
         g.dispose();
         int minX = Integer.MAX_VALUE, maxX = -1, minY = Integer.MAX_VALUE, maxY = -1, textBottom = -1;
         for (int y = 0; y < canvas.getHeight(); y++)
@@ -107,11 +110,35 @@ public class HoverBoxIconTest {
                     minY = Math.min(minY, y); maxY = Math.max(maxY, y);
                 } else if ((rgb >>> 24) > 200 && ((rgb >> 16) & 0xff) < 80) textBottom = Math.max(textBottom, y);
             }
-        assertEquals(120, maxX - minX + 1);
-        assertEquals(80, maxY - minY + 1);
-        assertTrue("the figure is under the text", minY > textBottom || textBottom > maxY);
-        // the card is white around it
-        assertEquals(0xff, (canvas.getRGB(minX - 2, minY + 40) >> 16) & 0xff, 20);
-        assertEquals(0xff, (canvas.getRGB(maxX + 2, minY + 40) >> 16) & 0xff, 20);
+        // the card's own left and right edges on the figure's middle line: its opaque border
+        int mid = (minY + maxY) / 2, cardLeft = -1, cardRight = -1;
+        for (int x = 0; x < canvas.getWidth(); x++) {
+            if ((canvas.getRGB(x, mid) >>> 24) > 150) {
+                if (cardLeft < 0) cardLeft = x;
+                cardRight = x;
+            }
+        }
+        return new int[]{minX, maxX, minY, maxY, textBottom, given[0], given[1], cardLeft, cardRight};
+    }
+
+    @Test
+    public void aFigureSpansTheBoxsInnerWidthUnderTheRows() {
+        int[] r = drawFigure("Island: disconnected from the main network and a long text");
+        int width = r[1] - r[0] + 1, height = r[3] - r[2] + 1;
+        assertEquals("painted at the size it was given", r[5], width);
+        assertEquals(r[6], height);
+        assertTrue("wider than its minimum when the rows are", width > 120);
+        // the inner width of the card: its padding on each side, like the text
+        assertEquals(r[0] - r[7], r[8] - r[1]);
+        assertEquals(MapLabelLayout.CHIP_PAD_X, r[0] - r[7], 1.0);
+        assertEquals("height from the width", Math.max(80, Math.round(width * 0.6)), height);
+        assertTrue("the figure is under the text", r[2] > r[4]);
+    }
+
+    @Test
+    public void aNarrowBoxGrowsToTheFiguresMinimumWidth() {
+        int[] r = drawFigure("ID: 7");
+        assertEquals(120, r[1] - r[0] + 1);
+        assertEquals(80, r[3] - r[2] + 1);
     }
 }

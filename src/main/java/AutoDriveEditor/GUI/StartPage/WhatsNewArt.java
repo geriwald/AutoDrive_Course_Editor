@@ -32,7 +32,7 @@ final class WhatsNewArt {
     static final int CONTROLS = 0, PATHS = 1, AUTODRIVE = 2, CHECKS = 3, TOOLS = 4;
 
     // the Help legend's map tile, a little darker so the white handle lines read on it
-    private static final Color TILE = new Color(74, 94, 62);
+    private static final Color TILE = AutoDriveEditor.GUI.ArtColours.TILE;
     private static final Color TILE_GRID = new Color(255, 255, 255, 16);
     private static final Color ROAD = new Color(190, 190, 190);
     private static final double NODE_R = 4;

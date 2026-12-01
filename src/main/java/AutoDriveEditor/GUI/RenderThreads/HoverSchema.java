@@ -21,13 +21,22 @@ import static AutoDriveEditor.XMLConfig.EditorXML.*;
  */
 public final class HoverSchema {
 
-    /** Size of the drawing in the box, in px. */
-    public static final int WIDTH = 120, HEIGHT = 80;
+    /** The smallest drawing, in px; it spans the box's inner width, its height 0.6 of that, never under the minimum. */
+    public static final int MIN_WIDTH = 120, MIN_HEIGHT = 80;
+    private static final double HEIGHT_PER_WIDTH = 0.6;
     private static final int PAD = 10;
     private static final double NODE = 7, HOVERED_NODE = 9, ARROW = 8;
-    private static final Color GROUND = new Color(0x34, 0x37, 0x3b), EDGE = new Color(0, 0, 0, 90), RING = Color.WHITE;
+    // the start page banner's green tile with a light grey grid, a cell every GRID px
+    private static final Color GROUND = AutoDriveEditor.GUI.ArtColours.TILE, GRID_LINE = new Color(200, 200, 200, 90);
+    private static final int GRID = 16;
+    private static final Color EDGE = new Color(0, 0, 0, 90), RING = Color.WHITE;
 
     private HoverSchema() {}
+
+    /** The drawing's height for its width. */
+    public static int heightFor(int width) {
+        return Math.max(MIN_HEIGHT, (int) Math.round(width * HEIGHT_PER_WIDTH));
+    }
 
     /** The node and every node linked to it, either way, reverse links into it included. */
     public static Set<MapNode> ringOf(MapNode node, Collection<MapNode> all) {
@@ -88,6 +97,10 @@ public final class HoverSchema {
         g.setColor(GROUND);
         g.fill(frame);
         g.clip(frame);
+        g.setColor(GRID_LINE);
+        g.setStroke(new BasicStroke(1f));
+        for (int x = GRID / 2; x < width; x += GRID) g.drawLine(x, 0, x, height);
+        for (int y = GRID / 2; y < height; y += GRID) g.drawLine(0, y, width, y);
         Fit fit = fit(ring, width, height, PAD);
 
         List<ConnectionDrawThread.ConnectionDrawList> links = new ArrayList<>();

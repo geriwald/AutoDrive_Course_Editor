@@ -210,15 +210,23 @@ public final class MapLabelRenderer {
         drawHoverBox(g, rows, null, nodeX, nodeY, nodeHalf, panelW, panelH, avoid);
     }
 
-    /** A drawing at the foot of a hover box, below a rule: the Detailed tooltips' schema. */
+    /**
+     * A drawing at the foot of a hover box, below a rule: the Detailed tooltips' schema. It spans
+     * the box's inner width, at least its minimum, and its height follows from that width.
+     */
     public static final class HoverFigure {
-        final int width, height;
-        final java.util.function.Consumer<Graphics2D> painter;
+        final int minWidth;
+        final java.util.function.IntUnaryOperator heightFor;
+        final Painter painter;
 
-        /** @param painter draws in a width x height frame at (0, 0) */
-        public HoverFigure(int width, int height, java.util.function.Consumer<Graphics2D> painter) {
-            this.width = width;
-            this.height = height;
+        /** Draws in a width x height frame at (0, 0). */
+        public interface Painter {
+            void paint(Graphics2D g, int width, int height);
+        }
+
+        public HoverFigure(int minWidth, java.util.function.IntUnaryOperator heightFor, Painter painter) {
+            this.minWidth = minWidth;
+            this.heightFor = heightFor;
             this.painter = painter;
         }
     }
@@ -246,8 +254,10 @@ public final class MapLabelRenderer {
             anyAccent |= row.accent != null;
         }
         double indent = anyAccent ? ACCENT_WIDTH + 5 : 0;
-        double w = chipWidth(Math.max(maxW + indent, figure != null ? figure.width : 0));
-        double h = lineH * rows.size() + 2 * CHIP_PAD_Y + (figure != null ? figure.height + 2 * FIGURE_GAP : 0);
+        double w = Math.ceil(chipWidth(Math.max(maxW + indent, figure != null ? figure.minWidth : 0)));
+        // the figure fills the card between its paddings, like the text
+        int figureW = (int) Math.round(w - 2 * CHIP_PAD_X), figureH = figure != null ? figure.heightFor.applyAsInt(figureW) : 0;
+        double h = lineH * rows.size() + 2 * CHIP_PAD_Y + (figure != null ? figureH + 2 * FIGURE_GAP : 0);
         Rectangle2D box = hoverBoxBounds(nodeX, nodeY, nodeHalf, w, h, panelW, panelH, avoid);
         drawCard(g, box);
 
@@ -277,8 +287,8 @@ public final class MapLabelRenderer {
             g.setColor(SEPARATOR);
             g.drawLine((int) box.getX() + 1, (int) y, (int) box.getMaxX() - 1, (int) y);
             Graphics2D f = (Graphics2D) g.create();
-            f.translate((int) Math.round(box.getX() + (box.getWidth() - figure.width) / 2), (int) Math.round(y + FIGURE_GAP));
-            figure.painter.accept(f);
+            f.translate((int) Math.round(box.getX() + CHIP_PAD_X), (int) Math.round(y + FIGURE_GAP));
+            figure.painter.paint(f, figureW, figureH);
             f.dispose();
         }
     }

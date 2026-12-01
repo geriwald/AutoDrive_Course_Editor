@@ -583,8 +583,8 @@ public class MapPanel extends JLayeredPane {
     private static MapLabelRenderer.HoverFigure schema(java.util.function.Supplier<java.util.Set<MapNode>> ringOf, MapNode node, HoverHighlight.HoveredLink link) {
         if (!AutoDriveEditor.GUI.Labels.MapTooltips.current().detailed()) return null;
         java.util.Set<MapNode> ring = ringOf.get();
-        int w = AutoDriveEditor.GUI.RenderThreads.HoverSchema.WIDTH, h = AutoDriveEditor.GUI.RenderThreads.HoverSchema.HEIGHT;
-        return new MapLabelRenderer.HoverFigure(w, h, g -> AutoDriveEditor.GUI.RenderThreads.HoverSchema.paint(g, w, h, ring, node, link));
+        return new MapLabelRenderer.HoverFigure(AutoDriveEditor.GUI.RenderThreads.HoverSchema.MIN_WIDTH, AutoDriveEditor.GUI.RenderThreads.HoverSchema::heightFor,
+                (g, w, h) -> AutoDriveEditor.GUI.RenderThreads.HoverSchema.paint(g, w, h, ring, node, link));
     }
 
     // half the room kept clear around the pointer for the link box, like a node's half size

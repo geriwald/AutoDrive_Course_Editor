@@ -94,4 +94,30 @@ public class HoverSchemaTest {
             EditorXML.colourNodeRegular = oldNode;
         }
     }
+
+    @Test
+    public void theGroundIsTheStartPageBannersTileWithALightGreyGrid() {
+        MapNode a = node(1, 0, 0);
+        BufferedImage img = new BufferedImage(200, 120, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        HoverSchema.paint(g, 200, 120, new HashSet<>(Collections.singletonList(a)), null, null);
+        g.dispose();
+        Color tile = AutoDriveEditor.GUI.ArtColours.TILE;
+        int ground = 0, grid = 0;
+        for (int y = 5; y < 115; y++)
+            for (int x = 5; x < 195; x++) {
+                Color c = new Color(img.getRGB(x, y), true);
+                if (c.equals(tile)) ground++;
+                // a grid line: lighter than the tile, grey (no green cast)
+                else if (c.getRed() > tile.getRed() + 30 && Math.abs(c.getRed() - c.getGreen()) < 25 && Math.abs(c.getGreen() - c.getBlue()) < 25) grid++;
+            }
+        assertTrue("mostly the banner's green tile", ground > 200 * 120 / 2);
+        assertTrue("light grey grid lines", grid > 150);
+    }
+
+    @Test
+    public void theHeightFollowsTheWidthWithAMinimum() {
+        assertEquals(80, HoverSchema.heightFor(120));
+        assertEquals(150, HoverSchema.heightFor(250));
+    }
 }
