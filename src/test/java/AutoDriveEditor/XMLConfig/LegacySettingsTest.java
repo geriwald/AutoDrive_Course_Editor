@@ -53,6 +53,6 @@ public class LegacySettingsTest {
         assertEquals(12.0, EditorXML.readNodeSpacing(root("<LinearLineNodeDistance>25.0</LinearLineNodeDistance>")), 1e-9);
         assertEquals(11.0, EditorXML.readNodeSpacing(root("<LinearLineNodeDistance>11.0</LinearLineNodeDistance>")), 1e-9);
         assertEquals(4.5, EditorXML.readNodeSpacing(root("<LinearLineNodeDistance>4.5</LinearLineNodeDistance>")), 1e-9);
-        assertEquals("the default", 10.0, EditorXML.readNodeSpacing(root("")), 1e-9);
+        assertEquals("the default, AutoDrive's recorder maximum", 12.0, EditorXML.readNodeSpacing(root("")), 1e-9);
     }
 }

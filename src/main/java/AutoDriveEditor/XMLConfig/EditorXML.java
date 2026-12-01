@@ -115,7 +115,7 @@ public class EditorXML {
     //
 
     public static Boolean bFilledArrows = true;
-    public static double linearLineNodeDistance = 10;
+    public static double linearLineNodeDistance = 12;
     // nodes closer than this (metres, 3D) are overlapping, for the Checks panel and the overlap scan
     public static double overlapScanDistance = ScanManager.DEFAULT_OVERLAP_DISTANCE;
     public static float hiddenNodesTransparencyLevel = 1f;
@@ -935,5 +935,6 @@ public class EditorXML {
         return NodeSpacing.clamp(getFloatValue(rootElement, "LinearLineNodeDistance", (float) DEFAULT_NODE_SPACING));
     }
 
-    static final double DEFAULT_NODE_SPACING = 10.0;
+    /** AutoDrive's recorder maximum: curves get closer nodes where they bend (AdaptiveSpacing). */
+    static final double DEFAULT_NODE_SPACING = 12.0;
 }
