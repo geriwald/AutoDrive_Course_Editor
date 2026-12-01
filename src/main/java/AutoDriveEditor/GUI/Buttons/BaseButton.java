@@ -60,6 +60,9 @@ public abstract class BaseButton extends Drawable implements ButtonInterface, To
 
     public String getInfoText() {  return ""; }
 
+    /** The tool's page of the Tool panel, below its header; null when the tool has no options. */
+    public javax.swing.JComponent createToolOptions() { return null; }
+
     public String getHelpText() { return this.getButtonID() + " HelpText"; }
 
     public Boolean ignoreButtonDeselect() { return false; }

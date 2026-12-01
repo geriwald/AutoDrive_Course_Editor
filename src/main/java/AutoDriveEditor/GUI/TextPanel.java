@@ -15,6 +15,10 @@ public class TextPanel extends JPanel {
     // the message lines; shown as HTML so the key names and mouse words get their style
     public static JEditorPane textArea;
     private static final StringBuilder message = new StringBuilder();
+    private static final java.util.List<java.util.function.Consumer<String>> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Hears every new message text, e.g. the Tool panel's state line. */
+    public static void addMessageListener(java.util.function.Consumer<String> listener) { listeners.add(listener); }
 
     public TextPanel() {
         textPanel = this;
@@ -47,5 +51,6 @@ public class TextPanel extends JPanel {
         String html = "<html>" + message.toString().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>") + "</html>";
         textArea.setText(ControlText.toHtml(html));
         textArea.setCaretPosition(0);
+        for (java.util.function.Consumer<String> l : listeners) l.accept(message.toString());
     }
 }

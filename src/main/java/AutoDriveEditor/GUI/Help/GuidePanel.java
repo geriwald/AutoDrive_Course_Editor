@@ -102,10 +102,8 @@ public class GuidePanel extends JPanel implements Scrollable {
         ToolGuides.Guide guide = ToolGuides.forButton(tool.getButtonID());
         // the tooltip gives the tool name and its shortcut
         List<String> tooltip = ToolGuides.tooltipLines(tool instanceof BaseButton ? ((BaseButton) tool).getToolTip() : "");
-        String name = tooltip.isEmpty() ? tool.getButtonID() : tooltip.remove(0);
-        // the title is the tool's name: the first sentence of its tooltip
-        int stop = name.indexOf(". ");
-        if (stop > 0) name = name.substring(0, stop);
+        if (!tooltip.isEmpty()) tooltip.remove(0);
+        String name = AutoDriveEditor.GUI.ToolPanel.ToolPanel.toolName(tool);
         List<String> what, steps;
         if (guide != null) {
             what = ToolGuides.lines(getLocaleString(guide.whatKey), select);
@@ -213,15 +211,21 @@ public class GuidePanel extends JPanel implements Scrollable {
     private static JComponent header(ButtonManager.ButtonInterface tool, String name) {
         JPanel header = new JPanel(new MigLayout("insets 0 0 4 0, gap 8 0", "[][grow, fill]"));
         header.setOpaque(false);
-        AbstractButton button = tool instanceof BaseButton ? ((BaseButton) tool).getButton() : null;
-        Icon icon = button != null ? button.getIcon() : null;
-        if (icon instanceof ScaledIcon) icon = ((ScaledIcon) icon).getIcon();
-        if (icon != null) header.add(new JLabel(new ButtonIcon(button, icon, 24)), "aligny top");
+        Icon icon = toolIcon(tool, 24);
+        if (icon != null) header.add(new JLabel(icon), "aligny top");
         WrappedText title = new WrappedText(name);
         Font font = title.getFont();
         title.setFont(font.deriveFont(Font.BOLD, font.getSize2D() * 1.2f));
         header.add(title, "aligny center");
         return header;
+    }
+
+    /** The tool's toolbar icon at the given size, or null when it has none. */
+    public static Icon toolIcon(ButtonManager.ButtonInterface tool, int size) {
+        AbstractButton button = tool instanceof BaseButton ? ((BaseButton) tool).getButton() : null;
+        Icon icon = button != null ? button.getIcon() : null;
+        if (icon instanceof ScaledIcon) icon = ((ScaledIcon) icon).getIcon();
+        return icon == null ? null : new ButtonIcon(button, icon, size);
     }
 
     /** The tool's icon at a given size. Animated tool icons only paint on their own button, so it paints through it. */

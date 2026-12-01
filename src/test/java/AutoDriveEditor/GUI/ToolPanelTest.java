@@ -1,0 +1,84 @@
+package AutoDriveEditor.GUI;
+
+import AutoDriveEditor.AutoDriveEditor;
+import AutoDriveEditor.GUI.Buttons.BaseButton;
+import AutoDriveEditor.GUI.Help.LegendSymbols;
+import AutoDriveEditor.GUI.ToolPanel.ToolPanel;
+import org.junit.After;
+import org.junit.Test;
+
+import javax.swing.*;
+import java.awt.*;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.Assert.*;
+
+/** The Tool panel: header (icon, name, shortcut), the tool's options page, its live state line, the cancel rule. */
+public class ToolPanelTest {
+
+    private static <T> List<T> all(Container c, Class<T> type, List<T> into) {
+        for (Component ch : c.getComponents()) {
+            if (type.isInstance(ch)) into.add(type.cast(ch));
+            if (ch instanceof Container) all((Container) ch, type, into);
+        }
+        return into;
+    }
+
+    private static ToolPanel panelFor(String id) {
+        SharedToolbar.get();
+        BaseButton tool = SharedToolbar.byId(id);
+        AutoDriveEditor.buttonManager.makeCurrent(tool.buttonNode);
+        ToolPanel panel = new ToolPanel();
+        panel.refresh(true);
+        return panel;
+    }
+
+    @After
+    public void deselect() { AutoDriveEditor.buttonManager.deSelectAll(); }
+
+    @Test
+    public void theHeaderShowsTheToolIconNameAndShortcut() {
+        for (String id : new String[]{"MultiSelectButton", "DeleteNodeButton", "FlipDirectionButton", "LineAlignButton"}) {
+            ToolPanel panel = panelFor(id);
+            BaseButton tool = SharedToolbar.byId(id);
+            JLabel name = panel.getNameLabel();
+            assertEquals(id, ToolPanel.toolName(tool), name.getText());
+            assertFalse(id, name.getText().isEmpty());
+            assertTrue(id + " bold name", name.getFont().isBold());
+            assertNotNull(id + " icon", panel.getIconLabel().getIcon());
+            assertEquals(24, panel.getIconLabel().getIcon().getIconWidth());
+            List<LegendSymbols.KeyCaps> caps = all(panel, LegendSymbols.KeyCaps.class, new ArrayList<>());
+            assertEquals(id + " shortcut caps", tool.getShortcutKey().isEmpty() ? 0 : 1, caps.size());
+        }
+    }
+
+    @Test
+    public void theFooterStatesTheCancelRuleForEveryTool() {
+        for (String id : new String[]{"MultiSelectButton", "CutLinkButton"}) {
+            assertEquals("Right click or Esc cancels what is in progress; again: Select tool.", panelFor(id).getFooterText());
+        }
+    }
+
+    @Test
+    public void aToolWithoutOptionsShowsNoPage() {
+        assertNull(SharedToolbar.byId("CutLinkButton").createToolOptions());
+        assertNull(panelFor("CutLinkButton").getOptionsPage());
+    }
+
+    @Test
+    public void theStateLineFollowsTheToolMessages() {
+        ToolPanel panel = panelFor("CutLinkButton");
+        TextPanel.showInTextArea("Pick the end node", true, false);
+        assertEquals("Pick the end node", panel.getStateText());
+    }
+
+    @Test
+    public void withoutToolThePanelIsEmpty() {
+        SharedToolbar.get();
+        AutoDriveEditor.buttonManager.deSelectAll();
+        ToolPanel panel = new ToolPanel();
+        panel.refresh(true);
+        assertEquals(0, panel.getComponentCount());
+    }
+}
