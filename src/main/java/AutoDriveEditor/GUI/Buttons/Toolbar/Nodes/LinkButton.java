@@ -135,6 +135,7 @@ public class LinkButton extends ConnectionSelectBaseButton {
                 .row(new GestureRow(GestureRow.Mouse.LEFT_DOUBLE_CLICK, "controls_link_double_click"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_link_drag"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_link_drag_end"))
+                .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_link_ctrl_drag_handle", "Ctrl"))
                 .row(GestureRow.keys("controls_link_key_l", "L"))
                 .row(GestureRow.keys("controls_link_key_b", "B"))
                 .row(GestureRow.keys("controls_link_enter", "Enter"))
@@ -145,10 +146,10 @@ public class LinkButton extends ConnectionSelectBaseButton {
                         "controls_link_right_click", "controls_link_esc")
                 .state(STATE_DRAWING, "controls_link_click", "controls_link_key_l", "controls_link_key_b",
                         "controls_link_right_click", "controls_link_esc")
-                .state(STATE_DRAWING_PENDING, "controls_link_click", "controls_link_drag_end", "controls_link_key_l", "controls_link_key_b",
+                .state(STATE_DRAWING_PENDING, "controls_link_click", "controls_link_drag_end", "controls_link_ctrl_drag_handle", "controls_link_key_l", "controls_link_key_b",
                         "controls_link_right_click", "controls_link_esc")
                 .state(STATE_PENDING, "controls_link_click", "controls_link_double_click", "controls_link_drag", "controls_link_drag_end",
-                        "controls_link_key_l", "controls_link_key_b", "controls_link_enter", "controls_link_esc", move)
+                        "controls_link_ctrl_drag_handle", "controls_link_key_l", "controls_link_key_b", "controls_link_enter", "controls_link_esc", move)
                 .stateFrom(() -> controlState(isDrawing(), hasPendingPaths()))
                 .build();
     }
