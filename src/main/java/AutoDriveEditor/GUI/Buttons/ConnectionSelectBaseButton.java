@@ -25,6 +25,8 @@ import static AutoDriveEditor.XMLConfig.EditorXML.linearLineNodeDistance;
 
 public abstract class ConnectionSelectBaseButton extends BaseButton implements ButtonManager.ToolTipBuilder {
 
+    // how near the pointer (world units) a link is picked, by the link tools and the map hover
+    public static final double LINK_PICK_TOLERANCE = 0.5;
     public static final ArrayList<Connection> connectionsList = new ArrayList<>();
     // end nodes of the links an area drag covers, shown as selected until the drag ends
     private static final ArrayList<MapNode> previewedEnds = new ArrayList<>();
@@ -100,7 +102,7 @@ public abstract class ConnectionSelectBaseButton extends BaseButton implements B
 
     public void getConnectionsAroundPoint(Point2D point) {
         Point2D mouseWorldPos = screenPosToWorldPos(currentMouseX, currentMouseY);
-        for (Connection connection : closestConnectionsNear(RoadMap.networkNodesList, mouseWorldPos.getX(), mouseWorldPos.getY(), 0.5)) {
+        for (Connection connection : closestConnectionsNear(RoadMap.networkNodesList, mouseWorldPos.getX(), mouseWorldPos.getY(), LINK_PICK_TOLERANCE)) {
             connectionsList.add(connection);
             lastDetected = connection.getStartNode();
         }

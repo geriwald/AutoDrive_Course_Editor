@@ -105,6 +105,9 @@ public class NodeDrawThread implements Runnable {
                     boolean vis;
                     int flag;
 
+                    MapNode hovered = getMapPanel().hoveredNode;
+                    HoverHighlight.HoveredLink hoveredLink = getMapPanel().hoveredLink;
+
                     for (MapNode mapNode : visibleNodes) {
                         Point nodePos = worldPosToScreenPos(mapNode.x, mapNode.z);
                         if (nodeSizeScaled >= 2.0) {
@@ -112,7 +115,8 @@ public class NodeDrawThread implements Runnable {
                                 vis = mapNode.isNodeHidden() == mapNode.getPreviewNodeHiddenChange();
                                 select = SelectionHighlight.isShownSelected(mapNode.isSelected(), mapNode.getPreviewNodeSelectionChange());
                                 flag = (mapNode.getPreviewNodeFlagChange())? MapNode.toggleSubprio(mapNode.flag) : mapNode.flag;
-                                nodeDrawArray.add(new NodeDisplayList((int) nodePos.getX(), (int) nodePos.getY(), flag, select, vis, bShowJunctionNodes && mapNode.isJunction()));
+                                boolean neighbour = HoverHighlight.isNeighbour(mapNode, hovered, hoveredLink);
+                                nodeDrawArray.add(new NodeDisplayList((int) nodePos.getX(), (int) nodePos.getY(), flag, select, vis, bShowJunctionNodes && mapNode.isJunction(), neighbour));
                             }
                         }
 
@@ -190,7 +194,7 @@ public class NodeDrawThread implements Runnable {
                     drawOrderLatch.await();
                     drawLock.lock();
                     if (bDebugShowRenderProfileInfo) nodeDrawTimer.startTimer();
-                    if (!nodeDrawArray.isEmpty()) drawNodes(renderGraphics, nodeDrawArray);
+                    if (!nodeDrawArray.isEmpty() && nodeSizeScaled >= MIN_VISIBLE_NODE_SIZE) drawNodes(renderGraphics, nodeDrawArray);
                     if (bDebugShowRenderProfileInfo) nodeDrawTimer.stopTimer();
                     if (bDebugShowRenderProfileInfo) imageDrawTimer.startTimer();
                     if (!imageDrawArray.isEmpty()) drawImages(renderGraphics, imageDrawArray);
@@ -214,23 +218,24 @@ public class NodeDrawThread implements Runnable {
         }
     }
 
-    private void drawNodes(Graphics g,  ArrayList<NodeDisplayList> nodeList) {
-        if (nodeSizeScaled >= MIN_VISIBLE_NODE_SIZE) {
-            Graphics2D gTrans = (Graphics2D) g.create();
-            Composite visible = AlphaComposite.SrcOver.derive(1f);
-            Composite hidden = AlphaComposite.SrcOver.derive(hiddenNodesTransparencyLevel);
+    /** Draws the nodes with the images and size of MapPanel; public so the render boards use this very code. */
+    public static void drawNodes(Graphics g, List<NodeDisplayList> nodeList) {
+        Graphics2D gTrans = (Graphics2D) g.create();
+        Composite visible = AlphaComposite.SrcOver.derive(1f);
+        Composite hidden = AlphaComposite.SrcOver.derive(hiddenNodesTransparencyLevel);
 
-            for (NodeDisplayList node : nodeList) {
-                gTrans.setComposite((node.isVisible) ? visible : hidden);
-                gTrans.drawImage(node.isJunction ? junctionNodeImage : (!MapNode.isSubprio(node.flag)) ? regularNodeImage : subprioNodeImage, (int) (node.x - (double) (regularNodeImage.getWidth()-1) / 2), (int) (node.y - (double) (regularNodeImage.getHeight()-1) / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
+        for (NodeDisplayList node : nodeList) {
+            gTrans.setComposite((node.isVisible) ? visible : hidden);
+            gTrans.drawImage(node.isJunction ? junctionNodeImage : (!MapNode.isSubprio(node.flag)) ? regularNodeImage : subprioNodeImage, (int) (node.x - (double) (regularNodeImage.getWidth()-1) / 2), (int) (node.y - (double) (regularNodeImage.getHeight()-1) / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
 
-                if (node.isSelected) {
-                    // the ring image is larger than the node: centre it, at its own size
-                    gTrans.drawImage(selectedNodeOverlayImage, (int) Math.round(node.x - selectedNodeOverlayImage.getWidth() / 2.0), (int) Math.round(node.y - selectedNodeOverlayImage.getHeight() / 2.0), null);
-                }
+            // the ring images are larger than the node: centre them, at their own size;
+            // a selected neighbour keeps its thicker selection ring
+            BufferedImage ring = node.isSelected ? selectedNodeOverlayImage : node.isNeighbour ? neighbourNodeOverlayImage : null;
+            if (ring != null) {
+                gTrans.drawImage(ring, (int) Math.round(node.x - ring.getWidth() / 2.0), (int) Math.round(node.y - ring.getHeight() / 2.0), null);
             }
-            gTrans.dispose();
         }
+        gTrans.dispose();
     }
 
     private void drawImages(Graphics g, ArrayList<ImageDisplayList> imageList) {
@@ -257,15 +262,22 @@ public class NodeDrawThread implements Runnable {
         gText.dispose();
     }
 
-    private static class NodeDisplayList {
+    public static class NodeDisplayList {
         final double x;
         final double y;
         final int flag;
         final boolean isSelected;
         final boolean isVisible;
         final boolean isJunction;
+        // linked to the hovered node, or an end of the hovered link: the thinner ring
+        final boolean isNeighbour;
 
         public NodeDisplayList(int x, int y, int flag, boolean isSelected, boolean isVisible, boolean isJunction) {
+            this(x, y, flag, isSelected, isVisible, isJunction, false);
+        }
+
+        public NodeDisplayList(int x, int y, int flag, boolean isSelected, boolean isVisible, boolean isJunction, boolean isNeighbour) {
+            this.isNeighbour = isNeighbour;
             this.isJunction = isJunction;
             this.x = x;
             this.y = y;

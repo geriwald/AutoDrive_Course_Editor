@@ -18,17 +18,17 @@ public class LinkMarkingTest {
     @Test
     public void aHoveredNodeMarksEveryLinkTouchingIt() {
         MapNode a = node(1), b = node(2), c = node(3);
-        assertTrue(ConnectionDrawThread.isMarked(a, b, a, false, false));
-        assertTrue(ConnectionDrawThread.isMarked(b, a, a, false, false));
-        assertFalse(ConnectionDrawThread.isMarked(b, c, a, false, false));
+        assertTrue(ConnectionDrawThread.isMarked(a, b, a, null, false, false));
+        assertTrue(ConnectionDrawThread.isMarked(b, a, a, null, false, false));
+        assertFalse(ConnectionDrawThread.isMarked(b, c, a, null, false, false));
     }
 
     @Test
     public void theSelectionMarksOnlyTheLinksBetweenTwoSelectedNodes() {
         MapNode a = node(1), b = node(2);
-        assertTrue(ConnectionDrawThread.isMarked(a, b, null, true, true));
-        assertFalse(ConnectionDrawThread.isMarked(a, b, null, true, false));
-        assertFalse(ConnectionDrawThread.isMarked(a, b, null, false, false));
+        assertTrue(ConnectionDrawThread.isMarked(a, b, null, null, true, true));
+        assertFalse(ConnectionDrawThread.isMarked(a, b, null, null, true, false));
+        assertFalse(ConnectionDrawThread.isMarked(a, b, null, null, false, false));
     }
 
     private static int whiteAt(boolean marked, int dy) {

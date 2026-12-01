@@ -85,10 +85,11 @@ public class ConnectionDrawThread implements Runnable{
     }
 
     /**
-     * A link is marked when it touches the hovered node, or joins two selected nodes.
+     * A link is marked when it touches the hovered node, is the hovered link, or joins two selected nodes.
      */
-    public static boolean isMarked(MapNode start, MapNode target, MapNode hovered, boolean startSelected, boolean targetSelected) {
-        return (hovered != null && (start == hovered || target == hovered)) || (startSelected && targetSelected);
+    public static boolean isMarked(MapNode start, MapNode target, MapNode hovered, HoverHighlight.HoveredLink hoveredLink, boolean startSelected, boolean targetSelected) {
+        return (hovered != null && (start == hovered || target == hovered)) || (hoveredLink != null && hoveredLink.joins(start, target))
+                || (startSelected && targetSelected);
     }
 
     /** The marked version of an entry, or the entry itself when it is not marked. */
@@ -159,6 +160,7 @@ public class ConnectionDrawThread implements Runnable{
 
                 if (renderGraphics != null && pdaImage != null) {
                     MapNode hovered = AutoDriveEditor.AutoDriveEditor.editorSplitPane != null ? AutoDriveEditor.AutoDriveEditor.getMapPanel().hoveredNode : null;
+                    HoverHighlight.HoveredLink hoveredLink = AutoDriveEditor.AutoDriveEditor.editorSplitPane != null ? AutoDriveEditor.AutoDriveEditor.getMapPanel().hoveredLink : null;
                     for (MapNode mapNode : visibleNodes) {
                         if (!mapNode.outgoing.isEmpty()) {
                             Point2D nodePos = worldPosToScreenPos(mapNode.x, mapNode.z);
@@ -171,7 +173,7 @@ public class ConnectionDrawThread implements Runnable{
                                 if (!mapNode.getIgnoreDrawingConnectionsList().contains(outgoing)) {
                                     boolean startSelected = SelectionHighlight.isShownSelected(mapNode.isSelected(), mapNode.getPreviewNodeSelectionChange());
                                     ConnectionDrawList entry = marked(linkEntry(mapNode, outgoing, nodePos, outPos, mapNodeFlag, outFlag, hidden, endSelected),
-                                            isMarked(mapNode, outgoing, hovered, startSelected, endSelected));
+                                            isMarked(mapNode, outgoing, hovered, hoveredLink, startSelected, endSelected));
                                     if (entry != null) drawList.add(entry);
                                 }
                             }

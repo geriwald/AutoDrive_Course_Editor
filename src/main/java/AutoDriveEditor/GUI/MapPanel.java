@@ -20,6 +20,7 @@ import AutoDriveEditor.GUI.RenderThreads.NodeDrawThread;
 import AutoDriveEditor.Listeners.MouseGestures;
 import AutoDriveEditor.GUI.StartPage.StartPage;
 import AutoDriveEditor.GUI.View.ViewState;
+import AutoDriveEditor.GUI.RenderThreads.HoverHighlight;
 import AutoDriveEditor.GUI.RenderThreads.SelectionHighlight;
 import AutoDriveEditor.Listeners.MouseListener;
 import AutoDriveEditor.Managers.ButtonManager;
@@ -112,6 +113,8 @@ public class MapPanel extends JLayeredPane {
     public static BufferedImage subprioNodeImage;
     public static BufferedImage junctionNodeImage;
     public static BufferedImage selectedNodeOverlayImage;
+    // the thinner ring of the nodes linked to the hovered node or link
+    public static BufferedImage neighbourNodeOverlayImage;
     public static BufferedImage controlNodeImage;
     public static BufferedImage radiusNodeImage;
     // the same handles while hovered or dragged
@@ -143,6 +146,8 @@ public class MapPanel extends JLayeredPane {
     public static RoadMap roadMap;
 
     public MapNode hoveredNode = null;
+    // the link under the pointer when no node is (read by the render threads)
+    public volatile HoverHighlight.HoveredLink hoveredLink = null;
     public static boolean isDraggingMap = false;
     private static int panDragButton = MouseEvent.NOBUTTON;
     public static boolean bIsShiftPressed;
@@ -886,8 +891,11 @@ public class MapPanel extends JLayeredPane {
             }
 
             MapNode cursorPosNode = getNodeAtScreenPosition(mousePosX, mousePosY);
-            if (cursorPosNode != hoveredNode) {
+            Point2D world = screenPosToWorldPos(mousePosX, mousePosY);
+            HoverHighlight.HoveredLink cursorLink = HoverHighlight.linkUnderPointer(cursorPosNode, roadMap != null ? networkNodesList : null, world.getX(), world.getY());
+            if (cursorPosNode != hoveredNode || !Objects.equals(cursorLink, hoveredLink)) {
                 hoveredNode = cursorPosNode;
+                hoveredLink = cursorLink;
                 this.repaint();
             }
         }
@@ -980,6 +988,7 @@ public class MapPanel extends JLayeredPane {
                 junctionNodeImage = getSVGBufferImage(nodeJunction, (int) nodeSizeScaled, (int) nodeSizeScaled, null);
 
                 selectedNodeOverlayImage = SelectionHighlight.createRingImage(nodeSizeScaled, colourNodeSelected);
+                neighbourNodeOverlayImage = SelectionHighlight.createRingImage(nodeSizeScaled, colourNodeSelected, HoverHighlight.neighbourRingStroke(nodeSizeScaled));
 
                 //
                 // the curve handles: the control point colour when idle, the accent under the mouse,
@@ -1025,6 +1034,7 @@ public class MapPanel extends JLayeredPane {
                 g.dispose();
 
                 selectedNodeOverlayImage = SelectionHighlight.createRingImage(nodeSizeScaled, colourNodeSelected);
+                neighbourNodeOverlayImage = SelectionHighlight.createRingImage(nodeSizeScaled, colourNodeSelected, HoverHighlight.neighbourRingStroke(nodeSizeScaled));
             }
         }
     }
