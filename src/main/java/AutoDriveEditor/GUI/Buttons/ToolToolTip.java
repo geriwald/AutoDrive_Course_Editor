@@ -20,6 +20,8 @@ public class ToolToolTip extends JToolTip {
 
     /** The client property of a component whose tooltip is a {@link ToolToolTip}: a {@code Supplier<JToolTip>}. */
     public static final String FACTORY = "ade.richToolTip";
+    /** The description the tooltip shows, kept on its owner so it can be read back. */
+    public static final String DESCRIPTION = "ade.richToolTipDescription";
     private static final int TEXT_WIDTH = 280;
 
     /**
@@ -85,6 +87,7 @@ public class ToolToolTip extends JToolTip {
     /** Gives a component this tooltip; its tooltip text stays the plain version, for accessibility. */
     public static void install(JComponent owner, String name, String description, String shortcut, String altKey) {
         owner.putClientProperty(FACTORY, (Supplier<JToolTip>) () -> new ToolToolTip(name, description, shortcut, altKey));
+        owner.putClientProperty(DESCRIPTION, description);
         String plain = name + "\n" + description + (shortcut == null || shortcut.isEmpty() ? "" : "\n\n( Shortcut: " + shortcut
                 + (altKey != null ? " / " + altKey : "") + " )");
         owner.setToolTipText(AutoDriveEditor.GUI.Help.ControlText.toHtml(plain));

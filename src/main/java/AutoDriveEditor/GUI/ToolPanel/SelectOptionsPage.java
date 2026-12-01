@@ -4,6 +4,7 @@ import AutoDriveEditor.GUI.Buttons.ToolToolTip;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview;
 import AutoDriveEditor.Managers.MultiSelectManager;
 import AutoDriveEditor.Managers.ShortcutManager;
+import AutoDriveEditor.RoadNetwork.LaneMergePlan;
 import AutoDriveEditor.RoadNetwork.ResamplePlan;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 import AutoDriveEditor.XMLConfig.EditorXML;
@@ -17,15 +18,18 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 
 /**
  * The Select tool's page: the selection shape cards (key UseRectangularSelection), the number of
- * selected nodes, and the Path section: Resample when the selection holds a path to resample, then,
- * while its preview is shown, the summary, the slowest corner, Cancel and Apply.
+ * selected nodes, and the Path section: Resample when the selection holds a path to resample, and
+ * Merge into two-way beside it when the selection holds two opposite one-way lanes (disabled
+ * otherwise, its tooltip saying why), then, while a preview is shown, the summary, the slowest
+ * corner, Cancel and Apply.
  */
 public class SelectOptionsPage extends JPanel {
 
     private final JLabel count = new JLabel();
     private final SpeedRow speedRow = new SpeedRow();
     private final JPanel pathSection = new JPanel(new MigLayout("wrap 1, insets 0, gap 0 6, hidemode 3", "[grow, fill]"));
-    private final JButton resample;
+    private final JButton resample, merge;
+    private JButton apply;
     private final OptionRow pathRow;
     private final JPanel pendingSection = new JPanel(new MigLayout("wrap 1, insets 0, gap 0 4, hidemode 3", "[grow, fill]"));
     private final JLabel summary = new JLabel(), slowest = new JLabel();
@@ -57,6 +61,13 @@ public class SelectOptionsPage extends JPanel {
         JPanel resampleCell = new JPanel(new MigLayout("insets 0, gap 0", "[]push", "[center]"));
         resampleCell.setOpaque(false);
         resampleCell.add(resample);
+        merge = new ToolToolTip.Button(ResamplePreview.mergeButtonText(), null);
+        ToolToolTip.install(merge, getLocaleString("toolpanel_name_MergeLanes"), getLocaleString("help_action_MergeLanes_what"),
+                shortcutOf(ShortcutManager.ShortcutID.MERGE_LANES_SHORTCUT), null);
+        merge.addActionListener(e -> ResamplePreview.startMerge());
+        merge.setRequestFocusEnabled(false);
+        merge.setFont(ToolPanel.textFont());
+        resampleCell.add(merge, "gapleft 6");
         pathRow = new OptionRow("toolpanel_path_label", () -> -1, resampleCell);
         pathSection.add(pathRow);
 
@@ -70,12 +81,14 @@ public class SelectOptionsPage extends JPanel {
                 "help_action_ResampleApply_what", ResamplePreview::apply);
         resample.setRequestFocusEnabled(false);
         resample.setFont(ToolPanel.textFont());
-        JButton cancel = applyCancel.cancel, apply = applyCancel.apply;
+        JButton cancel = applyCancel.cancel;
+        apply = applyCancel.apply;
         JPanel actions = applyCancel.row;
         pendingSection.add(actions);
         pathSection.add(pendingSection);
         add(pathSection, "gaptop 2");
         putClientProperty("resampleButton", resample);
+        putClientProperty("mergeButton", merge);
         putClientProperty("resampleSummary", summary);
         putClientProperty("cancelButton", cancel);
         putClientProperty("applyButton", apply);
@@ -116,9 +129,17 @@ public class SelectOptionsPage extends JPanel {
             return;
         }
         int paths = 0;
+        LaneMergePlan lanes = null;
         if (RoadMap.networkNodesList != null && MultiSelectManager.multiSelectList.size() > 0) {
             paths = ResamplePreview.planFor(new ArrayList<>(MultiSelectManager.multiSelectList)).paths;
+            lanes = ResamplePreview.mergePlanFor(new ArrayList<>(MultiSelectManager.multiSelectList));
         }
+        boolean canMerge = lanes != null && !lanes.isRefused();
+        merge.setEnabled(canMerge);
+        // disabled, the tooltip gives the refusal with its measured values
+        ToolToolTip.install(merge, getLocaleString("toolpanel_name_MergeLanes"),
+                canMerge || lanes == null ? getLocaleString("help_action_MergeLanes_what") : ResamplePreview.refusalText(lanes),
+                shortcutOf(ShortcutManager.ShortcutID.MERGE_LANES_SHORTCUT), null);
         resample.setText(ResamplePreview.buttonText(Math.max(1, paths)));
         resample.setEnabled(paths > 0);
         // disabled, the tooltip says what the selection lacks
@@ -137,7 +158,8 @@ public class SelectOptionsPage extends JPanel {
     // while the preview is shown: its summary, the slowest corner, Cancel and Apply
     private void showPreview() {
         ResamplePlan plan = ResamplePreview.plan();
-        if (plan == null) {
+        LaneMergePlan lanes = ResamplePreview.mergePlan();
+        if (plan == null && lanes == null) {
             refreshNow();
             return;
         }
@@ -145,8 +167,16 @@ public class SelectOptionsPage extends JPanel {
         resample.setVisible(false);
         pathRow.setVisible(false);
         pendingSection.setVisible(true);
-        summary.setText(ResamplePreview.summary(plan));
-        slowest.setText(ResamplePreview.slowestText(plan));
+        if (lanes != null) {
+            // a refused selection shows its reason, and there is nothing to apply
+            summary.setText(lanes.isRefused() ? ResamplePreview.refusalText(lanes) : ResamplePreview.mergeSummary(lanes));
+            slowest.setText(lanes.isRefused() ? "" : ResamplePreview.slowestText(lanes));
+            apply.setEnabled(!lanes.isRefused());
+        } else {
+            summary.setText(ResamplePreview.summary(plan));
+            slowest.setText(ResamplePreview.slowestText(plan));
+            apply.setEnabled(true);
+        }
         revalidate();
         repaint();
     }

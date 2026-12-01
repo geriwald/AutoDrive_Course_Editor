@@ -24,6 +24,7 @@ public final class EditorKeyActions {
         register(panel, CANCEL_SHORTCUT, NodeDragMover::escape);
         register(panel, APPLY_CURVE_SHORTCUT, () -> { if (!ResamplePreview.applyKey()) LinkButton.applyKey(); });
         register(panel, RESAMPLE_PATH_SHORTCUT, EditorKeyActions::resample);
+        register(panel, MERGE_LANES_SHORTCUT, EditorKeyActions::mergeLanes);
         register(panel, SPEED_VIEW_SHORTCUT, EditorKeyActions::toggleSpeedView);
     }
 
@@ -37,6 +38,13 @@ public final class EditorKeyActions {
         if (buttonManager == null || MultiSelectManager.multiSelectList.isEmpty() || ResamplePreview.isActive()) return;
         if (!(buttonManager.getCurrentButton() instanceof AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton)) buttonManager.selectDefaultTool();
         ResamplePreview.start();
+    }
+
+    /** The Merge into two-way key: the merge preview of the selected lanes, in the Select tool. */
+    public static void mergeLanes() {
+        if (buttonManager == null || MultiSelectManager.multiSelectList.isEmpty() || ResamplePreview.isMerging()) return;
+        if (!(buttonManager.getCurrentButton() instanceof AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton)) buttonManager.selectDefaultTool();
+        ResamplePreview.startMerge();
     }
 
     private static void register(JComponent panel, ShortcutManager.ShortcutID id, Runnable run) {

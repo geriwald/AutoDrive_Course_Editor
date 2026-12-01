@@ -65,6 +65,7 @@ public class ShortcutManager {
         CANCEL_SHORTCUT("CANCEL"),
         APPLY_CURVE_SHORTCUT("APPLY_CURVE"),
         RESAMPLE_PATH_SHORTCUT("RESAMPLE_PATH"),
+        MERGE_LANES_SHORTCUT("MERGE_LANES"),
         SPEED_VIEW_SHORTCUT("SPEED_VIEW");
 
         private final String xmlDescriptor;
@@ -129,6 +130,8 @@ public class ShortcutManager {
         defaultShortcutList.add(new Shortcut(APPLY_CURVE_SHORTCUT, "panel_config_tab_keybinds_shortcut_apply_curve", KeyEvent.VK_ENTER, 0));
         // no default key (spec 2026-12-01-resample-path, Q5): bound in the Keybinds tab
         defaultShortcutList.add(new Shortcut(RESAMPLE_PATH_SHORTCUT, "panel_config_tab_keybinds_shortcut_resample_path", 0, 0));
+        // no default key (spec 2026-12-01-merge-parallel-one-ways, Q8): bound in the Keybinds tab
+        defaultShortcutList.add(new Shortcut(MERGE_LANES_SHORTCUT, "panel_config_tab_keybinds_shortcut_merge_lanes", 0, 0));
         // no default key: bound in the Keybinds tab
         defaultShortcutList.add(new Shortcut(SPEED_VIEW_SHORTCUT, "panel_config_tab_keybinds_shortcut_toggle_speed_view", 0, 0));
     }
