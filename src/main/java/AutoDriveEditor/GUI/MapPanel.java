@@ -1145,7 +1145,8 @@ public class MapPanel extends JLayeredPane {
    public static void setStale(boolean newStaleState) {
         if (stale != newStaleState) {
             stale = newStaleState;
-            editor.setTitle(createWindowTitleString());
+            // no window in the headless tests
+            if (editor != null) editor.setTitle(createWindowTitleString());
         }
         if (configType == CONFIG_SAVEGAME) {
             menu_SaveConfig.setEnabled(stale);

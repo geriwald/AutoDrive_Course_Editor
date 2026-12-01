@@ -1,5 +1,6 @@
 package AutoDriveEditor.XMLConfig;
 
+import AutoDriveEditor.GUI.Checks.LinkFix;
 import AutoDriveEditor.Classes.Util_Classes.FSUtils;
 import AutoDriveEditor.Classes.Util_Classes.XMLUtils;
 import AutoDriveEditor.RoadNetwork.Connection;
@@ -90,6 +91,7 @@ public class GameXML {
                 setIsEditorUsingImportedImage(false);
                 saveImageEnabled(false);
                 setStale(false);
+                LinkFix.fixAfterLoad(RoadMap.networkNodesList);
                 scanNetworkForOverlapNodes();
                 clearMultiSelection();
                 gameXMLSaveEnabled(true);
@@ -164,7 +166,8 @@ public class GameXML {
         }
     }
 
-    private static RoadMap loadGameXMLFile(File fXmlFile) throws ParserConfigurationException, IOException, SAXException, XPathExpressionException {
+    /** Reads a savegame config into a road map; the editor's state around it is set by {@link #loadGameConfig}. */
+    public static RoadMap loadGameXMLFile(File fXmlFile) throws ParserConfigurationException, IOException, SAXException, XPathExpressionException {
         DocumentBuilderFactory dbFactory = DocumentBuilderFactory.newInstance();
         DocumentBuilder dBuilder = dbFactory.newDocumentBuilder();
         Document doc = dBuilder.parse(fXmlFile);

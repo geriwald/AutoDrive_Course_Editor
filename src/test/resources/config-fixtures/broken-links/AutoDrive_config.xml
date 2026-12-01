@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!-- Made-up FS25 config with one inconsistent link of each kind:
+     node 1 links to itself (out and incoming), 1 -> 2 is stored twice (out of 1, incoming of 2),
+     and node 3 lists 4 as incoming although 4 does not drive to 3. -->
+<AutoDrive>
+    <version>3.0.0.4</version>
+    <MapName>Test Map</MapName>
+    <waypoints>
+        <id>1,2,3,4</id>
+        <x>0,10,20,30</x>
+        <y>50,50,50,50</y>
+        <z>0,0,0,0</z>
+        <out>1,2,2;3;-1;1</out>
+        <incoming>4,1;1,1;2,4;-1</incoming>
+        <flags>0,0,0,0</flags>
+    </waypoints>
+</AutoDrive>

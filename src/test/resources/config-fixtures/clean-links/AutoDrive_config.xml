@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!-- Made-up FS25 config whose links are all stored consistently: 1 -> 2 -> 3, and a reverse link 3 -> 1 -->
+<AutoDrive>
+    <version>3.0.0.4</version>
+    <MapName>Test Map</MapName>
+    <waypoints>
+        <id>1,2,3</id>
+        <x>0,10,20</x>
+        <y>50,50,50</y>
+        <z>0,0,0</z>
+        <out>2;3;1</out>
+        <incoming>-1;1;2</incoming>
+        <flags>0,0,0</flags>
+    </waypoints>
+</AutoDrive>

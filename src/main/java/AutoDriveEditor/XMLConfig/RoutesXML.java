@@ -1,5 +1,6 @@
 package AutoDriveEditor.XMLConfig;
 
+import AutoDriveEditor.GUI.Checks.LinkFix;
 import AutoDriveEditor.Classes.Util_Classes.FSUtils;
 import AutoDriveEditor.RoadNetwork.MapNode;
 import AutoDriveEditor.RoadNetwork.MarkerGroup;
@@ -113,6 +114,7 @@ public class RoutesXML {
                 setIsEditorUsingImportedImage(false);
                 saveImageEnabled(false);
                 setStale(false);
+                LinkFix.fixAfterLoad(RoadMap.networkNodesList);
                 scanNetworkForOverlapNodes();
                 clearMultiSelection();
                 gameXMLSaveEnabled(false);
