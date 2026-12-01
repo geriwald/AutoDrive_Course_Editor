@@ -85,8 +85,6 @@ public class LinkButton extends ConnectionSelectBaseButton {
         boolean curved = ToolSettings.getShape() == ToolSettings.Shape.CURVE;
         int before = curvedCount();
         pending.setCurves(curved, curveControlPointDefault);
-        // a curve continuing the roads at a junction sets the shared count to 1
-        curveControlPointDefault = pending.getControlPoints();
         if (before != curvedCount()) pendingChanged();
     }
 
@@ -386,7 +384,6 @@ public class LinkButton extends ConnectionSelectBaseButton {
                 return;
             }
             pending.add(new PendingPath(drawStart, end));
-            curveControlPointDefault = pending.getControlPoints();
             // always continuous: the next link starts at this end at once
             drawStart = end;
             pointerEnd = null;

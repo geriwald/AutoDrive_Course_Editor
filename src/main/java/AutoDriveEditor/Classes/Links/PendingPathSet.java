@@ -36,30 +36,20 @@ public final class PendingPathSet {
     private boolean curves;
     private int controlPoints = 1;
 
-    /**
-     * Adds a link with the set's shape; a pending path between the same two nodes is replaced by
-     * it. A curve that continues the roads at both ends gets one control point, and so does every
-     * pending curve: the count is shared.
-     */
+    /** Adds a link with the set's shape; a pending path between the same two nodes is replaced by it. */
     public void add(PendingPath link) {
         links.removeIf(link::samePair);
-        boolean junction = curves && link.makeCurve(controlPoints);
+        if (curves) link.makeCurve(controlPoints);
         links.add(link);
-        if (junction) setControlPoints(1);
     }
 
-    /**
-     * The shared shape: every pending path, and every link added later, is a curve or straight.
-     * When a path becoming a curve continues the roads at both ends, the shared count becomes 1.
-     */
+    /** The shared shape: every pending path, and every link added later, is a curve or straight. */
     public void setCurves(boolean curved, int controlPointCount) {
         curves = curved;
         controlPoints = controlPointCount;
-        boolean junction = false;
         for (PendingPath link : links) {
-            if (curved) junction |= link.makeCurve(controlPointCount); else link.makeStraight();
+            if (curved) link.makeCurve(controlPointCount); else link.makeStraight();
         }
-        if (junction) setControlPoints(1);
     }
 
     /** The number of handles every pending curve has. */

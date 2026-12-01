@@ -43,24 +43,19 @@ public final class PendingPath {
 
     /**
      * Turns the link into a curve with the handles it had before, else the default handles. When
-     * both ends are on roads that cross in front of them, the default is one control point where
-     * they cross, so the curve continues both roads ({@link TangentJunction}).
-     *
-     * @return true when the curve got that one-control-point junction layout
+     * both ends are on roads that cross in front of them, the default handles continue both roads:
+     * one control point sits where they cross, more draw the same curve ({@link TangentJunction}).
      */
-    public boolean makeCurve(int controlPoints) {
-        if (curve != null) return false;
+    public void makeCurve(int controlPoints) {
+        if (curve != null) return;
         curve = new BezierCurve(anchor(start), anchor(end));
-        Point2D junction = savedHandles == null
-                ? TangentJunction.controlPoint(position(start), linksOf(start), position(end), linksOf(end)) : null;
-        if (junction != null) {
-            curve.setNumCurrentControlPoints(1);
-            curve.setTangentControlPoint(junction);
-            return true;
-        }
         curve.setNumCurrentControlPoints(controlPoints);
-        if (savedHandles != null) curve.setHandlePositions(savedHandles);
-        return false;
+        if (savedHandles != null) {
+            curve.setHandlePositions(savedHandles);
+            return;
+        }
+        Point2D junction = TangentJunction.controlPoint(position(start), linksOf(start), position(end), linksOf(end));
+        if (junction != null) curve.setTangentControlPoint(junction);
     }
 
     private static Point2D position(LinkEnd e) { return new Point2D.Double(e.getX(), e.getZ()); }
