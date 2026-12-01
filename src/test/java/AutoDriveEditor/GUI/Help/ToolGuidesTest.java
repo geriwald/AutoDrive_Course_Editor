@@ -20,7 +20,7 @@ public class ToolGuidesTest {
 
     @Test
     public void theNodeToolsHaveAGuide() {
-        for (String id : new String[]{"MoveNodeButton", "NormalConnectionButton", "AddPrimaryNodeButton",
+        for (String id : new String[]{"MoveNodeButton", "NormalConnectionButton", "NodeButton",
                 "DeleteNodeButton", "HorizontalAlignButton", "AddMarkerButton"}) {
             assertNotNull(id, ToolGuides.forButton(id));
         }
@@ -33,9 +33,8 @@ public class ToolGuidesTest {
     }
 
     @Test
-    public void theFormerAddSecondaryToolSharesTheAddNodeGuide() {
-        assertSame(ToolGuides.forButton("AddPrimaryNodeButton"), ToolGuides.forButton("AddSecondaryNodeButton"));
-        assertEquals(3, ToolGuides.gameRows("AddPrimaryNodeButton").size());
+    public void theNodeToolKeepsTheAddNodeGameGestures() {
+        assertEquals(3, ToolGuides.gameRows("NodeButton").size());
     }
 
     @Test

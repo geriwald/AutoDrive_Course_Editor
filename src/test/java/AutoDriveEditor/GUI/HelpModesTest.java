@@ -40,7 +40,7 @@ public class HelpModesTest {
     @Test
     public void theModedToolsNameTheirModes() {
         SharedToolbar.get();
-        for (String id : new String[]{"MultiSelectButton", "AddPrimaryNodeButton", "NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton"}) {
+        for (String id : new String[]{"MultiSelectButton", "NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton"}) {
             BaseButton b = SharedToolbar.byId(id);
             assertNotNull(id, b.modeNames());
             assertEquals(id, 2, b.modeNames().size());
@@ -75,7 +75,7 @@ public class HelpModesTest {
 
     @Test
     public void theModeSwitchComesRightUnderTheHeader() {
-        for (String id : new String[]{"MultiSelectButton", "AddPrimaryNodeButton", "NormalConnectionButton"}) {
+        for (String id : new String[]{"MultiSelectButton", "NormalConnectionButton"}) {
             for (boolean gameControls : new boolean[]{true, false}) {
                 GuidePanel guide = guideFor(id, gameControls);
                 List<Component> order = new ArrayList<>();

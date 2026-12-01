@@ -3,7 +3,6 @@ package AutoDriveEditor.GUI;
 import AutoDriveEditor.GUI.Buttons.AlignBaseButton;
 import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.FlipDirectionButton;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SwapNodePriorityButton;
 import AutoDriveEditor.GUI.Menus.EditMenu.*;
 import AutoDriveEditor.GUI.Checks.NodeHeightFix;
 import AutoDriveEditor.Managers.MultiSelectManager;
@@ -88,10 +87,16 @@ public class ActionsKeepSelectionTest {
     }
 
     @Test
-    public void areaPrioritySwapSelectsTheSwappedNodes() {
+    public void areaRetypeSelectsTheRetypedNodes() {
         select(far);
-        ((SwapNodePriorityButton) SharedToolbar.byId("SwapNodePriorityButton"))
-                .swapSelectionPriority(new ArrayList<>(Arrays.asList(a, b)));
+        AutoDriveEditor.XMLConfig.ToolSettings.NodeType saved = AutoDriveEditor.XMLConfig.ToolSettings.getNodeType();
+        AutoDriveEditor.XMLConfig.ToolSettings.setNodeType(AutoDriveEditor.XMLConfig.ToolSettings.NodeType.SECONDARY);
+        try {
+            ((AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.NodeButton) SharedToolbar.byId("NodeButton"))
+                    .onMultiSelectOneTime(new ArrayList<>(Arrays.asList(a, b)));
+        } finally {
+            AutoDriveEditor.XMLConfig.ToolSettings.setNodeType(saved);
+        }
         assertSelected(a, b);
     }
 

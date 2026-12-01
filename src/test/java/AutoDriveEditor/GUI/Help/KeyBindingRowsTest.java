@@ -50,11 +50,11 @@ public class KeyBindingRowsTest {
     @Test
     public void nodeRowsFollowTheToolbarOrder() {
         Group nodes = KeyBindingRows.build(Arrays.asList(b("DELETE_SHORTCUT", "Delete"), b("ROTATE_NODES_SHORTCUT", "R"),
-                b("NODE_PRIORITY_SHORTCUT", "P"), b("MOVE_NODE_SHORTCUT", "M"), b("FLIP_CONNECTION_SHORTCUT", "F"),
+                b("MOVE_NODE_SHORTCUT", "M"), b("FLIP_CONNECTION_SHORTCUT", "F"),
                 b("NEW_LINEAR_LINE_SHORTCUT", "L"), b("NEW_NODE_SHORTCUT", "N"))).get(0);
         List<String> ids = new java.util.ArrayList<>();
         for (Binding row : nodes.rows) ids.add(row.id);
-        assertEquals(Arrays.asList("NEW_NODE_SHORTCUT", "NODE_PRIORITY_SHORTCUT",
+        assertEquals(Arrays.asList("NEW_NODE_SHORTCUT",
                 "MOVE_NODE_SHORTCUT", "ROTATE_NODES_SHORTCUT", "DELETE_SHORTCUT"), ids);
     }
 

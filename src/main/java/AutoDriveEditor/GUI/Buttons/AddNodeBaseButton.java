@@ -40,7 +40,6 @@ import static AutoDriveEditor.XMLConfig.EditorXML.bNodeSnapEnabled;
 
 public abstract class AddNodeBaseButton extends BaseButton {
 
-    protected int nodeType;
     private boolean isActive = false;
     protected static Point2D previewWorldPos;
     protected static NodeSnapper.SnapResult<MapNode> previewSnap;
@@ -52,6 +51,15 @@ public abstract class AddNodeBaseButton extends BaseButton {
 
     /** Switches the tool between Normal and Secondary nodes. */
     protected abstract void switchMode();
+
+    /** The node flag of the nodes the tool creates. */
+    protected abstract int newNodeFlag();
+
+    /**
+     * A click on an existing node; the tool acts on it instead of creating a node.
+     * @return true when the click was used
+     */
+    protected boolean nodeClicked(MapNode node) { return false; }
 
     @Override
     public void onButtonCreation() {
@@ -97,14 +105,17 @@ public abstract class AddNodeBaseButton extends BaseButton {
     @Override
     public void mouseReleased(MouseEvent e) {
         if (e.getButton() == MouseEvent.BUTTON1) {
-            if (isActive) {
+            // a release that ends an area drag is not a click
+            if (isActive && !AutoDriveEditor.Managers.MultiSelectManager.releaseEndedAreaSelection()) {
+                MapNode onNode = getNodeAtScreenPosition(e.getX(), e.getY());
+                if (onNode != null && nodeClicked(onNode)) return;
                 // the preview may be stale if the mouse did not move since the last click
                 calcPosition(e.getX(), e.getY(), e.isAltDown(), e.isShiftDown());
                 if (previewHit != null) {
-                    insertNodeOnConnection(previewHit, nodeType);
+                    insertNodeOnConnection(previewHit, newNodeFlag());
                 } else {
                     double y = new Placement(previewWorldPos, previewSnap).height();
-                    MapNode newNode = createNode(previewWorldPos.getX(), y, previewWorldPos.getY(), nodeType);
+                    MapNode newNode = createNode(previewWorldPos.getX(), y, previewWorldPos.getY(), newNodeFlag());
                     checkAreaForNodeOverlap(newNode);
                 }
             }
@@ -321,7 +332,7 @@ public abstract class AddNodeBaseButton extends BaseButton {
                 MapNodeSnapping.drawGuides(g, previewSnap);
                 drawInsertIndicator(g, previewHit);
                 Point2D screenPos = worldPosToScreenPos(previewWorldPos);
-                if (nodeType == NODE_FLAG_REGULAR) {
+                if (newNodeFlag() == NODE_FLAG_REGULAR) {
                     g2d.drawImage(regularNodeImage, (int) (screenPos.getX() - (double) (regularNodeImage.getWidth()-1) / 2), (int) (screenPos.getY() - (double) (regularNodeImage.getHeight()-1) / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);
                 } else {
                     g2d.drawImage(subprioNodeImage, (int) (screenPos.getX() - (double) (regularNodeImage.getWidth()-1) / 2), (int) (screenPos.getY() - (double) (regularNodeImage.getHeight()-1) / 2), (int) nodeSizeScaled, (int) nodeSizeScaled, null);

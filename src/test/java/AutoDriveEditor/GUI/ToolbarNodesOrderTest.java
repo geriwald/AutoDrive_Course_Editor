@@ -16,9 +16,9 @@ import static org.junit.Assert.*;
 
 public class ToolbarNodesOrderTest {
 
-    // select, place nodes and set their priority, edit them (move, rotate, merge), delete
+    // select, place nodes and set their type, edit them (move, rotate, merge), delete
     private static final List<String> NODES_ORDER = Arrays.asList(
-            "MultiSelectButton", "AddPrimaryNodeButton", "SwapNodePriorityButton",
+            "MultiSelectButton", "NodeButton",
             "MoveNodeButton", "RotateButton", "MergeNodesButton", "DeleteNodeButton");
 
     // everything about links: draw them, fix them, then curves
@@ -72,9 +72,9 @@ public class ToolbarNodesOrderTest {
     public void hidingMoveInGameControlsModeLeavesNoHole() {
         Point move = place("MoveNodeButton");
         List<Point> before = new ArrayList<>();
-        for (String id : NODES_ORDER.subList(0, 3)) before.add(place(id));
+        for (String id : NODES_ORDER.subList(0, 2)) before.add(place(id));
         GameControlsManager.setGameControls(true);
-        for (int i = 0; i < 3; i++) assertEquals(NODES_ORDER.get(i), before.get(i), place(NODES_ORDER.get(i)));
+        for (int i = 0; i < 2; i++) assertEquals(NODES_ORDER.get(i), before.get(i), place(NODES_ORDER.get(i)));
         assertEquals(move, place("RotateButton"));
     }
 }

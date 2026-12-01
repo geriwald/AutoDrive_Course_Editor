@@ -42,7 +42,7 @@ public class AddNodeGridSnapTest {
         MapPanel.zoomLevel = 4;
         MapPanel.stale = true;
         AutoDriveEditor.changeManager.clear();
-        tool = SharedToolbar.byId("AddPrimaryNodeButton");
+        tool = SharedToolbar.byId("NodeButton");
         AutoDriveEditor.buttonManager.makeCurrent(tool.buttonNode);
     }
 

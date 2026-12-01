@@ -29,7 +29,7 @@ public class HelpHeaderShortcutTest {
     public void theShortcutFollowsTheModeChip() {
         SharedToolbar.get();
         // the One-way tool shares its key with Two-way and Reverse: its tooltip has a cycle hint
-        for (String id : new String[]{"AddPrimaryNodeButton", "LineAlignButton", "NormalConnectionButton"}) {
+        for (String id : new String[]{"LineAlignButton", "NormalConnectionButton"}) {
             BaseButton tool = SharedToolbar.byId(id);
             AutoDriveEditor.buttonManager.makeCurrent(tool.buttonNode);
             GuidePanel guide = new GuidePanel();

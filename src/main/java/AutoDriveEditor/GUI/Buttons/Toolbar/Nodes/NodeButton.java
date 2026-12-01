@@ -1,0 +1,190 @@
+package AutoDriveEditor.GUI.Buttons.Toolbar.Nodes;
+
+import AutoDriveEditor.Classes.KeyBinds.Shortcut;
+import AutoDriveEditor.Classes.UI_Components.JToggleStateButton;
+import AutoDriveEditor.Classes.UI_Components.ScaleAnimIcon;
+import AutoDriveEditor.GUI.Buttons.AddNodeBaseButton;
+import AutoDriveEditor.GUI.ToolPanel.NodeTypeChooser;
+import AutoDriveEditor.Managers.ChangeManager;
+import AutoDriveEditor.Managers.ShortcutManager;
+import AutoDriveEditor.RoadNetwork.MapNode;
+import AutoDriveEditor.XMLConfig.ToolSettings;
+import AutoDriveEditor.XMLConfig.ToolSettings.NodeType;
+
+import javax.swing.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedList;
+import java.util.List;
+
+import static AutoDriveEditor.AutoDriveEditor.changeManager;
+import static AutoDriveEditor.AutoDriveEditor.getMapPanel;
+import static AutoDriveEditor.GUI.MapPanel.isStale;
+import static AutoDriveEditor.GUI.MapPanel.setStale;
+import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
+import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
+import static AutoDriveEditor.Managers.IconManager.*;
+import static AutoDriveEditor.Managers.MultiSelectManager.selectOnly;
+import static AutoDriveEditor.Managers.ShortcutManager.ShortcutID.NEW_NODE_SHORTCUT;
+import static AutoDriveEditor.RoadNetwork.MapNode.NODE_FLAG_CONTROL_NODE;
+import static AutoDriveEditor.XMLConfig.AutoSave.resumeAutoSaving;
+import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
+
+/**
+ * The Node tool (replaces Add node and Toggle priority). The Tool panel's node type T, shared
+ * with the Link tool, is what it works with: a click on the map makes a node of type T, a click
+ * on a link inserts one, a click on a node gives it type T, an area gives every node in it type T.
+ * N turns the tool on, and switches T while it is on.
+ */
+public class NodeButton extends AddNodeBaseButton {
+
+    private static final String MAIN_STATE = "Main";
+    private static final String SECONDARY_STATE = "Secondary";
+
+    public NodeButton(JPanel panel) {
+        ScaleAnimIcon icon = createScaleAnimIcon(BUTTON_ADD_NODE_REGULAR_ICON, false);
+        JToggleStateButton nodeButton = createAnimToggleStateButton(icon, panel, null, null, false, false, this);
+        nodeButton.addState(BUTTON_ADD_NODE_SUBPRIO_ICON, SECONDARY_STATE, "");
+        nodeButton.addState(BUTTON_ADD_NODE_REGULAR_ICON, MAIN_STATE, "");
+        button = nodeButton;
+        // the icon shows the type a click makes, whichever panel or key changed it
+        ToolSettings.addListener(() -> SwingUtilities.invokeLater(this::showType));
+        showType();
+    }
+
+    private void showType() {
+        JToggleStateButton b = (JToggleStateButton) button;
+        String wanted = ToolSettings.getNodeType() == NodeType.SECONDARY ? SECONDARY_STATE : MAIN_STATE;
+        // the state list names the icon the next switch shows, so the shown one is the other
+        for (int i = 0; i < 3 && wanted.equals(b.getCurrentStateName()); i++) b.nextState();
+        updateTooltip();
+    }
+
+    @Override
+    public String getButtonID() { return "NodeButton"; }
+
+    @Override
+    public String getButtonAction() { return "ActionButton"; }
+
+    @Override
+    public String getButtonPanel() { return "Nodes"; }
+
+    @Override
+    public Boolean useMultiSelection() { return true; }
+
+    @Override
+    public Boolean previewNodeSelectionChange() { return false; }
+
+    @Override
+    public Boolean addSelectedToMultiSelectList() { return false; }
+
+    @Override
+    public Boolean ignoreDeselect() { return true; }
+
+    @Override
+    protected int newNodeFlag() { return ToolSettings.getNodeType().flag(); }
+
+    @Override
+    protected void switchMode() {
+        ToolSettings.setNodeType(ToolSettings.getNodeType() == NodeType.MAIN ? NodeType.SECONDARY : NodeType.MAIN);
+        if (button.isSelected()) showInTextArea(getInfoText(), true, false);
+        getMapPanel().repaint();
+    }
+
+    @Override
+    protected boolean nodeClicked(MapNode node) {
+        if (node.flag == NODE_FLAG_CONTROL_NODE || !node.isSelectable()) return false;
+        List<MapNode> one = new ArrayList<>();
+        one.add(node);
+        if (retype(one).isEmpty()) {
+            showInTextArea(getLocaleString("toolbar_nodes_node_already_infotext").replace("{type}", typeName()), true, false);
+        }
+        return true;
+    }
+
+    @Override
+    public void onMultiSelectOneTime(ArrayList<MapNode> nodeList) {
+        List<MapNode> changed = retype(nodeList);
+        // the area only previews: the retyped nodes become the selection so they stay visible
+        if (!changed.isEmpty()) selectOnly(changed);
+    }
+
+    /**
+     * Gives the nodes the panel's type as one undo step; nodes that have it already, control
+     * nodes and hidden nodes are left alone. AutoDrive's other flag bits are kept.
+     * @return the nodes that changed
+     */
+    public List<MapNode> retype(List<MapNode> nodes) {
+        boolean secondary = ToolSettings.getNodeType() == NodeType.SECONDARY;
+        ArrayList<MapNode> changing = new ArrayList<>();
+        for (MapNode node : nodes) {
+            if (node.flag == NODE_FLAG_CONTROL_NODE || !node.isSelectable()) continue;
+            if (MapNode.isSubprio(node.flag) != secondary) changing.add(node);
+        }
+        if (changing.isEmpty()) return changing;
+        suspendAutoSaving();
+        changeManager.addChangeable(new NodePriorityChanger(changing));
+        for (MapNode node : changing) node.flag = MapNode.toggleSubprio(node.flag);
+        setStale(true);
+        resumeAutoSaving();
+        getMapPanel().repaint();
+        return changing;
+    }
+
+    private static String typeName() {
+        return getLocaleString(ToolSettings.getNodeType() == NodeType.SECONDARY ? "toolpanel_node_type_secondary" : "toolpanel_node_type_main");
+    }
+
+    @Override
+    public String getInfoText() {
+        return getLocaleString("toolbar_nodes_node_infotext").replace("{type}", typeName());
+    }
+
+    @Override
+    public JComponent createToolOptions() { return new NodeTypeChooser("toolpanel_node_type_label"); }
+
+    @Override
+    public String buildToolTip() {
+        String tooltip = getLocaleString("toolbar_nodes_node_tooltip").replace("{type}", typeName());
+        Shortcut s = ShortcutManager.getUserShortcutByID(NEW_NODE_SHORTCUT);
+        return s != null ? tooltip + "\n\n( Shortcut: " + s.getShortcutString() + " )" : tooltip;
+    }
+
+    /** Swaps the main / secondary bit of the nodes; undo and redo swap it back and forth. */
+    public static class NodePriorityChanger implements ChangeManager.Changeable {
+
+        private final LinkedList<MapNode> nodesPriorityChanged;
+        private final boolean isStale;
+
+        public NodePriorityChanger(ArrayList<MapNode> mapNodesChanged) {
+            this.nodesPriorityChanged = new LinkedList<>(mapNodesChanged);
+            this.isStale = isStale();
+        }
+
+        public NodePriorityChanger(MapNode nodeToChange) {
+            this.nodesPriorityChanged = new LinkedList<>();
+            this.nodesPriorityChanged.add(nodeToChange);
+            this.isStale = isStale();
+        }
+
+        @Override
+        public Collection<MapNode> getChangedNodes() { return this.nodesPriorityChanged; }
+
+        private void swap() {
+            suspendAutoSaving();
+            for (MapNode mapNode : nodesPriorityChanged) mapNode.flag = MapNode.toggleSubprio(mapNode.flag);
+            resumeAutoSaving();
+            getMapPanel().repaint();
+        }
+
+        public void undo() {
+            swap();
+            setStale(this.isStale);
+        }
+
+        public void redo() {
+            swap();
+            setStale(true);
+        }
+    }
+}

@@ -15,7 +15,7 @@ import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.CutLinkButton.CutLinkChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.CycleConnectionTypeButton.CycleConnectionChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.FlipDirectionButton.FlipConnectionChanger;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.RotationButton.RotateNodeChanger;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SwapNodePriorityButton.NodePriorityChanger;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.NodeButton.NodePriorityChanger;
 import AutoDriveEditor.Managers.CopyPasteManager.CutNodesChanger;
 import AutoDriveEditor.Managers.CopyPasteManager.PasteSelectionChanger;
 import AutoDriveEditor.RoadNetwork.Connection;

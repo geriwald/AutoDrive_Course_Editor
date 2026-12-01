@@ -15,7 +15,7 @@ public class ToolbarModeMarkTest {
 
     // tools with a second state: a right click on the button, or a shared shortcut that cycles a group
     private static final Set<String> WITH_MODES = new HashSet<>(Arrays.asList(
-            "MultiSelectButton", "AddPrimaryNodeButton",
+            "MultiSelectButton",
             "NormalConnectionButton", "DualConnectionButton", "ReverseConnectionButton"));
 
     @Before
@@ -52,18 +52,5 @@ public class ToolbarModeMarkTest {
         assertFalse(dual.getButton().getText(), dual.getButton().getText().contains("2nd"));
         dual.setIntermediateSecondary(true);
         assertTrue(dual.getButton().getText(), dual.getButton().getText().contains("Two-way · 2nd"));
-    }
-
-    @Test
-    public void addNodeRowNamesItsModeInFullWhenItFits() {
-        SharedToolbar.get().getLabelToggle().doClick();
-        AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.AddPrimaryNodeButton add =
-                (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.AddPrimaryNodeButton) SharedToolbar.byId("AddPrimaryNodeButton");
-        add.setSecondary(false);
-        assertTrue(add.getButton().getText(), add.getButton().getText().contains(">Add main node<"));
-        add.setSecondary(true);
-        String row = add.getButton().getText();
-        assertTrue(row, row.contains(">Add secondary node<") || row.contains(">Add node \u00b7 2nd<"));
-        add.setSecondary(false);
     }
 }

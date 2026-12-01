@@ -60,7 +60,7 @@ public class ToolbarToggleTest {
     @Test
     public void pressingTheShortcutOfTheActiveToolTurnsItOff() {
         for (Object[] tool : new Object[][]{
-                {NODE_PRIORITY_SHORTCUT, "SwapNodePriorityButton"}, {FLIP_CONNECTION_SHORTCUT, "FlipDirectionButton"}, {CYCLE_CONNECTION_TYPE_SHORTCUT, "CycleConnectionTypeButton"}, {CUT_LINK_SHORTCUT, "CutLinkButton"},
+                {FLIP_CONNECTION_SHORTCUT, "FlipDirectionButton"}, {CYCLE_CONNECTION_TYPE_SHORTCUT, "CycleConnectionTypeButton"}, {CUT_LINK_SHORTCUT, "CutLinkButton"},
                 {ROTATE_NODES_SHORTCUT, "RotateButton"}, {BEZIER_CURVE_SHORTCUT, "BezierCurveButton"},
                 {ALIGN_NODES_HORIZONTALLY_SHORTCUT, "HorizontalAlignButton"}, {ALIGN_NODES_VERTICALLY_SHORTCUT, "VerticalAlignButton"},
                 {ALIGN_NODES_ON_LINE_SHORTCUT, "LineAlignButton"}, {DISTRIBUTE_NODES_EVENLY_SHORTCUT, "DistributeEvenlyButton"}}) {
@@ -73,17 +73,6 @@ public class ToolbarToggleTest {
 
     @Test
     public void sharedShortcutsKeepCyclingTheirGroup() {
-        AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.AddPrimaryNodeButton add =
-                (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.AddPrimaryNodeButton) SharedToolbar.byId("AddPrimaryNodeButton");
-        add.setSecondary(false);
-        press(NEW_NODE_SHORTCUT);
-        assertSame(add, buttonManager.getCurrentButton());
-        assertFalse(add.isSecondary());
-        press(NEW_NODE_SHORTCUT);
-        assertSame(add, buttonManager.getCurrentButton());
-        assertTrue(add.isSecondary());
-        press(NEW_NODE_SHORTCUT);
-        assertFalse(add.isSecondary());
         buttonManager.deSelectAll();
         press(NEW_LINEAR_LINE_SHORTCUT);
         assertSame(SharedToolbar.byId("NormalConnectionButton"), buttonManager.getCurrentButton());
@@ -124,17 +113,4 @@ public class ToolbarToggleTest {
         assertEquals("C", SharedToolbar.byId("CycleConnectionTypeButton").getRowShortcut());
     }
 
-    @Test
-    public void rightClickSwitchesTheAddNodeMode() {
-        AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.AddPrimaryNodeButton add =
-                (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.AddPrimaryNodeButton) SharedToolbar.byId("AddPrimaryNodeButton");
-        add.setSecondary(false);
-        AbstractButton b = add.getButton();
-        b.dispatchEvent(new java.awt.event.MouseEvent(b, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 2, 2, 1, false, java.awt.event.MouseEvent.BUTTON3));
-        assertTrue(add.isSecondary());
-        assertTrue(add.getToolTip(), add.getToolTip().contains("Secondary"));
-        assertEquals("2nd", add.getModeSuffix());
-        add.setSecondary(false);
-        assertNull(add.getModeSuffix());
-    }
 }
