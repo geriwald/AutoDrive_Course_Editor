@@ -82,3 +82,64 @@ corner speed of every node at a glance.
 - AutoDrive's Corner speed setting and its lookahead over several nodes.
 - Colouring the links, or a speed heat overlay between nodes.
 - A speed for reverse manoeuvres.
+
+## 2026-12-02 Map colours menu
+
+Status: implemented on `feat/colour-mode-menu` (Géraud: « on ajoute un bouton dans la action bar
+pour le toggle de couleur : speed ou type. Dans ce même sous-menu on gère aussi la couleur des
+links : direction, priority, speed. »). This section supersedes "Colouring the links" in Out of
+scope above.
+
+### Decisions
+
+- **One button in the action bar.** The top bar of the main window (`ActionBar`, the bar with
+  Undo, Copy, Map info, the snapping toggles and Settings) gets a Map colours button in its
+  config group, before the Aa labels toggle. Icon: a small palette; tooltip "Map colours" and the
+  description, from the locale keys `toolpanel_name_MapColoursButton` and
+  `help_action_MapColoursButton_what` like every bar button. A click opens a popup menu.
+- **Two radio groups in the menu.**
+  - *Nodes*: **Type** (default: main, secondary, junction colours) or **Speed** (the speed view).
+  - *Links*: **Direction** (default: the game colours, one-way green, two-way blue, reverse, the
+    Reverse + one-way pair line, and their secondary variants), **Priority** or **Speed**.
+- **Nodes › Speed is the speed view.** It is the same setting, `SpeedView`, as View › Speed View,
+  the Display group's Speed View switch, the Speed row's toggle in the Tool panel and the Speed
+  View keybind. Changing one moves all the others.
+- **Links › Priority.** A link is main or secondary by the rule the direction colours already use
+  (a link is secondary when it leads into a secondary node; a two-way link, and the shared line
+  of a Reverse + one-way pair, when either node is). Main links are blue `#0571B0`, secondary
+  links dark orange `#E66101` (a colour-blind-safe pair; orange already means secondary in the
+  default colours). Arrows and direction glyphs are drawn as usual, in the link's colour.
+- **Links › Speed.** A link takes the slower of the AutoDrive max speeds at its two end nodes
+  (the same `NodeSpeeds` values, the same ramp and no-limit steel blue as the nodes). The line,
+  its arrows and a Reverse + one-way pair's shared line all take that colour. A link with an end
+  not measured yet keeps its direction colour until the next checks pass (under a second).
+- **Badge.** While either group is not on its default (Nodes Type, Links Direction), the button
+  icon carries a small accent dot, so a non-default view is always visible.
+- **Legend.** The speed section is shown whenever Nodes or Links is on Speed; with Links on Speed
+  it adds that a link takes the slower of its two ends. With Links on Priority the Legend shows a
+  short "Link priority" section with the two colours.
+- **Previews follow.** The Link tool's pending paths draw their links in the chosen link colours
+  (Priority by the node type being drawn, Speed by the slower of the two preview speeds at the
+  link's ends) and their nodes in the chosen node colours. The Resample and Merge lanes previews
+  draw their new path in the accent colour in every mode, as before; their node dots follow Nodes.
+- **Saved.** Nodes stays `SpeedView`; Links is a new `LinkColours` element (`DIRECTION`,
+  `PRIORITY`, `SPEED`) in EditorConfig.xml, written by the editor's own config writer. A profile
+  without it, or with an unknown value, gets Direction.
+
+### Acceptance criteria
+
+- MC1 The action bar has a Map colours button; its tooltip names it "Map colours" and comes from
+  the locale keys; a click opens a menu with the Nodes (Type, Speed) and Links (Direction,
+  Priority, Speed) radio groups, the current choices checked.
+- MC2 Choosing Nodes › Speed turns the speed view on (View menu, Display switch and Speed row
+  follow); turning the speed view on anywhere else checks Nodes › Speed in the menu.
+- MC3 Links › Direction gives the colours of today, unchanged.
+- MC4 Links › Priority gives blue for a link into a main node, orange for a link into a secondary
+  node, orange for a two-way link with a secondary end.
+- MC5 Links › Speed gives the ramp colour of the slower end: a link from a no-limit node to a
+  3 km/h node is dark red; a link with an unmeasured end keeps its direction colour.
+- MC6 `LinkColours` is written and read back by the config round trip; a profile without it
+  reads Direction.
+- MC7 The button shows its badge exactly when Nodes is not Type or Links is not Direction.
+- MC8 The Legend shows the speed section when Nodes or Links is Speed, and only then.
+- MC9 A pending Link tool path draws its links in the chosen link colours.
