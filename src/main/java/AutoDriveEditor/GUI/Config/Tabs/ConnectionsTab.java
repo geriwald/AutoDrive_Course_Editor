@@ -56,7 +56,7 @@ public class ConnectionsTab extends JPanel {
 
         // Max node spacing: the most a link of a new path may span; curves get closer nodes where they bend
 
-        JLabel spacingTitle = new JLabel(getLocaleString("toolpanel_spacing_label"));
+        JLabel spacingTitle = new JLabel(getLocaleString("panel_config_tab_connections_spacing"));
         add(spacingTitle, "center, span, wrap, gapbottom 10");
         add(spacingPanel(), "center, grow, wrap");
 
