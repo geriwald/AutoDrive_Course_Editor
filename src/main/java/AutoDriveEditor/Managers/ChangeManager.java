@@ -146,8 +146,14 @@ public class ChangeManager {
 
     public static void setUndoBlocker(java.util.function.Supplier<String> blocker) { undoBlocker = blocker; }
 
+    // more reasons to wait, each from its own owner (the resample preview)
+    private static final List<java.util.function.Supplier<String>> moreBlockers = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void addUndoBlocker(java.util.function.Supplier<String> blocker) { moreBlockers.add(blocker); }
+
     private static boolean blocked() {
         String why = undoBlocker.get();
+        for (java.util.function.Supplier<String> more : moreBlockers) if (why == null) why = more.get();
         if (why == null) return false;
         // a message, not the tool's state: the text panel only
         AutoDriveEditor.GUI.TextPanel.showInTextArea(why, true, false);

@@ -62,7 +62,8 @@ public class ShortcutManager {
         SHOW_NODE_ID_ON_HOVER_SHORTCUT("NODE_ID_HOVER"),
         SELECT_SHORTCUT("SELECT"),
         CANCEL_SHORTCUT("CANCEL"),
-        APPLY_CURVE_SHORTCUT("APPLY_CURVE");
+        APPLY_CURVE_SHORTCUT("APPLY_CURVE"),
+        RESAMPLE_PATH_SHORTCUT("RESAMPLE_PATH");
 
         private final String xmlDescriptor;
 
@@ -124,6 +125,8 @@ public class ShortcutManager {
         defaultShortcutList.add(new Shortcut(SELECT_SHORTCUT, "panel_config_tab_keybinds_shortcut_select", KeyEvent.VK_V, 0));
         defaultShortcutList.add(new Shortcut(CANCEL_SHORTCUT, "panel_config_tab_keybinds_shortcut_cancel", KeyEvent.VK_ESCAPE, 0));
         defaultShortcutList.add(new Shortcut(APPLY_CURVE_SHORTCUT, "panel_config_tab_keybinds_shortcut_apply_curve", KeyEvent.VK_ENTER, 0));
+        // no default key (spec 2026-12-01-resample-path, Q5): bound in the Keybinds tab
+        defaultShortcutList.add(new Shortcut(RESAMPLE_PATH_SHORTCUT, "panel_config_tab_keybinds_shortcut_resample_path", 0, 0));
     }
 
     /**

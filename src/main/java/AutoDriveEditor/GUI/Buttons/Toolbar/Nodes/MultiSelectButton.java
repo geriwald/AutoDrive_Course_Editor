@@ -75,7 +75,18 @@ public class MultiSelectButton extends BaseButton {
         button = createAnimToggleButton(icon, panel, null, null, false, false, this);
         // the shape is chosen in the Tool panel; the saved choice applies at once
         setUseRectangularSelection(AutoDriveEditor.XMLConfig.EditorXML.bUseRectangularSelection);
+        ResamplePreview.install();
     }
+
+    /** Another tool, or no tool: a resample preview is applied, never dropped (as pending paths are). */
+    @Override
+    public void onButtonDeselect() {
+        super.onButtonDeselect();
+        ResamplePreview.apply();
+    }
+
+    @Override
+    public void drawToScreen(java.awt.Graphics g) { ResamplePreview.draw(g); }
 
     @Override
     public JComponent createToolOptions() { return new AutoDriveEditor.GUI.ToolPanel.SelectOptionsPage(() -> {}); }

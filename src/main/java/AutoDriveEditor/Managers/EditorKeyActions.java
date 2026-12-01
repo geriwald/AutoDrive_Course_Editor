@@ -2,6 +2,7 @@ package AutoDriveEditor.Managers;
 
 import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview;
 
 import javax.swing.*;
 import javax.swing.text.JTextComponent;
@@ -21,12 +22,21 @@ public final class EditorKeyActions {
     public static void install(JComponent panel) {
         register(panel, SELECT_SHORTCUT, () -> { if (buttonManager != null) buttonManager.selectDefaultTool(); });
         register(panel, CANCEL_SHORTCUT, NodeDragMover::escape);
-        register(panel, APPLY_CURVE_SHORTCUT, LinkButton::applyKey);
+        register(panel, APPLY_CURVE_SHORTCUT, () -> { if (!ResamplePreview.applyKey()) LinkButton.applyKey(); });
+        register(panel, RESAMPLE_PATH_SHORTCUT, EditorKeyActions::resample);
+    }
+
+    /** The Resample key: the preview of the selected paths, in the Select tool. */
+    public static void resample() {
+        if (buttonManager == null || MultiSelectManager.multiSelectList.isEmpty() || ResamplePreview.isActive()) return;
+        if (!(buttonManager.getCurrentButton() instanceof AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton)) buttonManager.selectDefaultTool();
+        ResamplePreview.start();
     }
 
     private static void register(JComponent panel, ShortcutManager.ShortcutID id, Runnable run) {
         Shortcut shortcut = getUserShortcutByID(id);
-        if (shortcut == null) return;
+        // an action with no key (Resample, until one is bound) waits for the Keybinds tab
+        if (shortcut == null || shortcut.getKeyCode() == 0) return;
         registerShortcut(null, shortcut, new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {

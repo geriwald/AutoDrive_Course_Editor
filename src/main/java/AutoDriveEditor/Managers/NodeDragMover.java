@@ -76,6 +76,7 @@ public class NodeDragMover extends RenderManager.Drawable {
     public static boolean escape() {
         if (buttonManager == null) return false;
         ButtonManager.ButtonInterface tool = buttonManager.getCurrentButton();
+        if (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview.cancel()) return true;
         if (tool instanceof LinkButton && LinkButton.escape()) return true;
         boolean clearsSelection = tool != null && tool.useMultiSelection() && !tool.ignoreDeselect();
         if (!multiSelectList.isEmpty() && (clearsSelection || tool instanceof MultiSelectButton)) {

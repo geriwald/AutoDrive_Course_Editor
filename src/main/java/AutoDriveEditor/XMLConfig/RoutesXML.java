@@ -139,7 +139,10 @@ public class RoutesXML {
 
     public static void saveRouteManagerXML(String newName, boolean isAutoSave, boolean isBackup) {
         // links still pending in the Link tool are written before the file
-        if (!isAutoSave && !isBackup) AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton.applyPending();
+        if (!isAutoSave && !isBackup) {
+            AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton.applyPending();
+            AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview.apply();
+        }
         if (isAutoSave) {
             LOG.info("Starting AutoSave...");
         } else if (isBackup) {
