@@ -7,6 +7,7 @@ import AutoDriveEditor.Classes.KeyBinds.Shortcut;
 import AutoDriveEditor.Classes.Links.LinkEdit;
 import AutoDriveEditor.Classes.Links.LinkEnd;
 import AutoDriveEditor.GUI.Speed.PreviewSpeeds;
+import AutoDriveEditor.GUI.Speed.MapColours;
 import AutoDriveEditor.GUI.Speed.SpeedView;
 import AutoDriveEditor.Classes.Links.LinkRetype;
 import AutoDriveEditor.Classes.Links.PendingPath;
@@ -664,11 +665,11 @@ public class LinkButton extends ConnectionSelectBaseButton {
         world.add(new Point2D.Double(link.getEnd().getX(), link.getEnd().getZ()));
         List<Point2D> chain = new ArrayList<>();
         for (Point2D q : world) chain.add(worldPosToScreenPos(q.getX(), q.getY()));
-        // the speed view: every node of the path, its ends included, as it will be once built
-        double[] turns = SpeedView.isOn() ? PreviewSpeeds.turns(world, junction(link.getStart()), junction(link.getEnd()), type) : null;
+        // the speeds, nodes or links: every node of the path, its ends included, as it will be once built
+        double[] turns = MapColours.showsSpeeds() ? PreviewSpeeds.turns(world, junction(link.getStart()), junction(link.getEnd()), type) : null;
         drawPreviewChain(g2, chain, type, flag, turns);
-        if (turns == null && link.getStart().isNew()) drawNewNode(g2, link.getStart());
-        if (turns == null && link.getEnd().isNew()) drawNewNode(g2, link.getEnd());
+        if (!SpeedView.isOn() && link.getStart().isNew()) drawNewNode(g2, link.getStart());
+        if (!SpeedView.isOn() && link.getEnd().isNew()) drawNewNode(g2, link.getEnd());
         if (isActiveEnd(link.getStart())) drawEndRing(g2, link.getStart());
         else if (isActiveEnd(link.getEnd())) drawEndRing(g2, link.getEnd());
         if (link.isCurve()) {
@@ -696,20 +697,22 @@ public class LinkButton extends ConnectionSelectBaseButton {
     }
 
     /**
-     * The same, with the speed view's turn at every node of the chain (its ends included), or null:
-     * with the view on, every node is drawn in its speed colour instead of the flag's.
+     * The same, with the turn at every node of the chain (its ends included), or null: with the
+     * speed view on, every node is drawn in its speed colour instead of the flag's, and with
+     * Links › Speed every link in the colour of its slower end.
      */
     public static void drawPreviewChain(Graphics2D g2, List<Point2D> chain, LinkType type, int flag, double[] turns) {
-        Color forward = forwardColour(type, flag);
+        boolean direction = MapColours.links() == MapColours.Links.DIRECTION;
         for (int i = 0; i + 1 < chain.size(); i++) {
+            Color colour = previewLinkColour(type, flag, turns, i);
             if (type == LinkType.REVERSE_PLUS_ONE_WAY) {
                 // one line in the Reverse + one-way colour under both arrows, as the map will draw it
                 Point2D s = chain.get(i), t = chain.get(i + 1);
                 ConnectionDrawThread.drawReverseOneWayPair(g2, new Polygon(), (int) s.getX(), (int) s.getY(), (int) t.getX(), (int) t.getY(),
                         nodeSizeScaled, NodeScreenSize.arrowBase(nodeSize, zoomLevel), bFilledArrows, ArrowHead.arrowVisible(nodeSizeScaled),
-                        colourConnectReverseOneWay, forward, Connection.ConnectionType.REVERSE.getColor(flag));
+                        direction ? colourConnectReverseOneWay : colour, colour, direction ? Connection.ConnectionType.REVERSE.getColor(flag) : colour);
             } else {
-                drawArrowBetween(g2, chain.get(i), chain.get(i + 1), type == LinkType.TWO_WAY, forward);
+                drawArrowBetween(g2, chain.get(i), chain.get(i + 1), type == LinkType.TWO_WAY, colour);
             }
         }
         if (turns != null && SpeedView.isOn() && turns.length == chain.size()) {
@@ -744,6 +747,25 @@ public class LinkButton extends ConnectionSelectBaseButton {
         g.setStroke(new BasicStroke(2.5f));
         g.draw(ring);
         g.dispose();
+    }
+
+    /**
+     * The colour of the preview link from chain node i to i + 1 in the Links mode: the link type's
+     * (Direction), blue or orange by the node type being drawn (Priority), or the colour of the
+     * slower of its two ends (Speed; the link type's while the turns are not known).
+     */
+    public static Color previewLinkColour(LinkType type, int flag, double[] turns, int i) {
+        switch (MapColours.links()) {
+            case PRIORITY:
+                return MapColours.priorityColour(MapNode.isSubprio(flag));
+            case SPEED:
+                if (turns != null && i + 1 < turns.length) {
+                    return MapColours.speedColour(new AutoDriveEditor.GUI.Checks.NodeSpeed(turns[i]), new AutoDriveEditor.GUI.Checks.NodeSpeed(turns[i + 1]));
+                }
+                return forwardColour(type, flag);
+            default:
+                return forwardColour(type, flag);
+        }
     }
 
     private static Color forwardColour(LinkType type, int flag) {
