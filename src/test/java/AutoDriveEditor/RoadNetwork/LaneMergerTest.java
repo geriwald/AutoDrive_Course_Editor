@@ -462,6 +462,8 @@ public class LaneMergerTest {
             }
             assertEquals("length " + length, -3.5, z, 0.4);
             // past the easing at each end (a quarter of a short midline) and the step to the first midpoint
+            // lanes up to 30 degrees apart: the mean of the closest points and the matched pairs' mean differ a little
+            assertOnMidline(p, lanes.get(0), lanes.get(1), length / 4 + 2 * LaneMerger.MID_STEP, 0.25);
         }
     }
 
@@ -471,5 +473,29 @@ public class LaneMergerTest {
         LaneMergePlan p = plan(all(lanes.get(0), lanes.get(1)));
         assertEquals(LaneMatcher.TOO_FAR, p.refusalKey);
         assertEquals("10.0", p.refusalArgs.get("{gap}"));
+    }
+
+    @Test
+    public void twoDeadEndsMergeHalfwayBetweenThemSinceNoRoadHoldsThem() {
+        List<List<MapNode>> lanes = straightAndArc(35, 4);
+        LaneMergePlan p = plan(all(lanes.get(0), lanes.get(1)));
+        assertNull(p.refusalKey);
+        assertEquals(2, p.endsMerged);
+        MapNode start = p.spans.get(0).first, end = p.spans.get(p.spans.size() - 1).last;
+        assertArrayEquals(new double[]{0, 0, -1.5}, p.moves.get(start), 1e-9);
+        assertArrayEquals(new double[]{35, 0, -1.5}, p.moves.get(end), 1e-9);
+        assertEquals(-1.5, p.spans.get(0).firstAt[2], 1e-9);
+    }
+
+    @Test
+    public void anEndNodeOnARoadStaysWhereItIs() {
+        MapNode r1 = junction(-2.5, 0, -20, 0), r2 = junction(2.5, 0, 20, 0);
+        MapNode far = junction(0, 110, 0, 20);
+        List<MapNode> a = line(-2.5, 5, -2.5, 100, 11), b = line(2.5, 100, 2.5, 5, 11);
+        link(LinkType.ONE_WAY, with(a, r1, far));
+        link(LinkType.ONE_WAY, with(b, far, r2));
+        LaneMergePlan p = plan(all(a, b));
+        assertFalse(p.moves.containsKey(r1));
+        assertFalse(p.moves.containsKey(r2));
     }
 }
