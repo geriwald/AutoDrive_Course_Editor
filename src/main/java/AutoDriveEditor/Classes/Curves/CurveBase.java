@@ -3,6 +3,7 @@ package AutoDriveEditor.Classes.Curves;
 import AutoDriveEditor.Classes.Interfaces.CurveInterface;
 import AutoDriveEditor.Classes.SnapShot;
 import AutoDriveEditor.Classes.Util_Classes.ExceptionUtils;
+import AutoDriveEditor.GUI.Checks.CheckBadges;
 import AutoDriveEditor.GUI.Checks.CurveTurns;
 import AutoDriveEditor.GUI.Curves.CurvePanel;
 import AutoDriveEditor.Listeners.ControlPointDragger;
@@ -163,7 +164,7 @@ abstract class CurveBase implements CurveInterface {
     public void drawEditAids(Graphics g) {
         Graphics2D g2d = (Graphics2D) g.create();
         drawControlPolygon(g2d);
-        drawSpeedRings(g2d);
+        drawTurnBadges(g2d);
         controlPointsMap.entrySet().stream().limit(numCurrentControlPoints).forEach(entry -> {
             MapNode controlNode = entry.getValue();
             if (controlNode.isControlNode()) drawHandle(g2d, controlNode, controlNodeImage, controlNodeActiveImage, worldPosToScreenPos(controlNode.x, controlNode.z));
@@ -230,24 +231,16 @@ abstract class CurveBase implements CurveInterface {
     @Override
     public double[] getTurnDegrees() { return turnDegrees; }
 
-    private static final Color RING_SLOWER = new Color(255, 214, 0);
-    private static final Color RING_SLOW = new Color(255, 140, 0);
-    private static final Color RING_CRAWL = new Color(230, 30, 30);
-
-    /** A small ring, coloured by AutoDrive's corner speed, around every node where it slows down. */
-    protected void drawSpeedRings(Graphics2D g) {
+    /** The Speed check badge, upper right of every preview node where AutoDrive slows to 12 km/h or less. */
+    protected void drawTurnBadges(Graphics2D g) {
         if (turnPoints.size() != turnDegrees.length) return;
         Graphics2D g2d = (Graphics2D) g.create();
         g2d.setComposite(AlphaComposite.SrcOver);
-        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2d.setStroke(new BasicStroke(2f));
-        int r = (int) nodeSizeScaledHalf + 3;
         for (int i = 0; i < turnDegrees.length; i++) {
-            CurveTurns.Band band = CurveTurns.band(CurveTurns.speeds(new double[]{turnDegrees[i]})[0]);
-            if (band == CurveTurns.Band.NONE) continue;
-            g2d.setColor(band == CurveTurns.Band.CRAWL ? RING_CRAWL : band == CurveTurns.Band.SLOW ? RING_SLOW : RING_SLOWER);
+            CheckBadges.Badge badge = PreviewTurnBadges.badgeFor(turnDegrees[i]);
+            if (badge == null) continue;
             Point p = worldPosToScreenPos(turnPoints.get(i).getX(), turnPoints.get(i).getY());
-            g2d.drawOval(p.x - r, p.y - r, r * 2, r * 2);
+            CheckBadges.draw(g2d, p.x, p.y, nodeSizeScaledHalf, badge.glyph, badge.severity, badge.count, false);
         }
         g2d.dispose();
     }
@@ -423,7 +416,7 @@ abstract class CurveBase implements CurveInterface {
             for (Connection c : curvePreviewConnectionList) {
                 drawArrowBetween(g2d, c.getStartNode().getScreenPosition2D(), c.getEndNode().getScreenPosition2D(), c.isDual(), c.getColor());
             }
-            drawSpeedRings(g2d);
+            drawTurnBadges(g2d);
             // draw the control points
             if (curveManager.getCurrentCurve() == this) g2d.setComposite(AlphaComposite.SrcOver.derive(1f));
             controlPointsMap.entrySet().stream().limit(numCurrentControlPoints).forEach(entry -> {
