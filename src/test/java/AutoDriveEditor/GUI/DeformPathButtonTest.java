@@ -70,7 +70,8 @@ public class DeformPathButtonTest {
     }
 
     @After
-    public void tearDown() {
+    public void tearDown() throws Exception {
+        stopZoomAnimation();
         DeformPathButton.cancelDrag();
         LinkButton.cancelPending();
         MultiSelectManager.clearMultiSelection();
@@ -203,6 +204,25 @@ public class DeformPathButtonTest {
         assertTrue("the right click did not go back to Select", AutoDriveEditor.buttonManager.getCurrentButton() instanceof DeformPathButton);
         release(here, MouseEvent.BUTTON1);
         assertEquals(before, state());
+    }
+
+    // a wheel step starts a 120 ms animation on a Swing timer; left running, it rewrites the zoom of the next test
+    private static void stopZoomAnimation() throws Exception {
+        java.lang.reflect.Field f = MapPanel.class.getDeclaredField("smoothZoom");
+        f.setAccessible(true);
+        MapPanel map = AutoDriveEditor.getMapPanel();
+        // on the event thread, where the timer fires, so no animation frame is half way through
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+            try {
+                ((SmoothZoom) f.get(map)).stop();
+            } catch (IllegalAccessException ex) {
+                throw new IllegalStateException(ex);
+            }
+            if (map.zoomTimer != null) {
+                map.zoomTimer.stop();
+                map.zoomTimer = null;
+            }
+        });
     }
 
     // where the map's zoom is going: the zoom itself animates towards it
