@@ -31,8 +31,8 @@ public final class AdaptiveSpacing {
 
     // the refinement aims a little under the limit, so a respaced run does not land on it
     private static final double TARGET_TURN_RADIANS = Math.toRadians(MAX_TURN_DEGREES * 0.9);
-    // straight pieces used to measure the path's length
-    private static final int SAMPLES = 1024;
+    /** Straight pieces used to measure the path's length, unless the caller asks for more. */
+    public static final int DEFAULT_SAMPLES = 1024;
     private static final double EPS = 1e-9;
 
     /** A path from t = 0 (its start node) to t = 1 (its end node). */
@@ -48,7 +48,15 @@ public final class AdaptiveSpacing {
      * @return the intermediate node positions, in order; the end nodes are not included
      */
     public static List<Point2D> intermediates(Path path, double maxSpacing, int minSegments) {
-        ArcLength arc = new ArcLength(path);
+        return intermediates(path, maxSpacing, minSegments, DEFAULT_SAMPLES);
+    }
+
+    /**
+     * As {@link #intermediates(Path, double, int)}, measuring the path with the given number of
+     * straight pieces: a long path with many bends needs more than the default.
+     */
+    public static List<Point2D> intermediates(Path path, double maxSpacing, int minSegments, int samples) {
+        ArcLength arc = new ArcLength(path, Math.max(1, samples));
         int segments = Math.max(minSegments, (int) Math.ceil(arc.length / maxSpacing - EPS));
         double[] pos = new double[segments + 1];
         for (int i = 0; i <= segments; i++) pos[i] = arc.length * i / segments;
@@ -142,18 +150,21 @@ public final class AdaptiveSpacing {
     // the path measured along its length: maps a distance from the start to the path parameter
     private static final class ArcLength {
         final Path path;
-        final double[] s = new double[SAMPLES + 1];
+        final int samples;
+        final double[] s;
         final double length;
 
-        ArcLength(Path path) {
+        ArcLength(Path path, int samples) {
             this.path = path;
+            this.samples = samples;
+            this.s = new double[samples + 1];
             Point2D previous = path.at(0);
-            for (int i = 1; i <= SAMPLES; i++) {
-                Point2D p = path.at(i / (double) SAMPLES);
+            for (int i = 1; i <= samples; i++) {
+                Point2D p = path.at(i / (double) samples);
                 s[i] = s[i - 1] + p.distance(previous);
                 previous = p;
             }
-            length = s[SAMPLES];
+            length = s[samples];
         }
 
         Point2D[] pointsAt(double[] distances) {
@@ -164,10 +175,10 @@ public final class AdaptiveSpacing {
                 if (k == 0) { points[k] = path.at(0); continue; }
                 if (k == distances.length - 1) { points[k] = path.at(1); continue; }
                 // distances only grow, so the search goes on from the previous sample
-                while (i < SAMPLES && s[i] < d) i++;
+                while (i < samples && s[i] < d) i++;
                 double piece = s[i] - s[i - 1];
                 double f = piece <= 0 ? 0 : (d - s[i - 1]) / piece;
-                points[k] = path.at((i - 1 + f) / SAMPLES);
+                points[k] = path.at((i - 1 + f) / samples);
             }
             return points;
         }
