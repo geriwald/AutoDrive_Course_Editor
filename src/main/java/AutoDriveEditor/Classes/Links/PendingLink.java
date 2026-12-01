@@ -1,14 +1,23 @@
 package AutoDriveEditor.Classes.Links;
 
+import AutoDriveEditor.Classes.Curves.BezierCurve;
+import AutoDriveEditor.RoadNetwork.MapNode;
+
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A link whose end is placed but which is not in the network yet: a straight chord from start to end. */
+/**
+ * A link whose end is placed but which is not in the network yet: a straight chord from start to
+ * end, or a Bézier curve. Switching a curve back to straight keeps its handles, so switching to
+ * curve again in the same edit puts them back.
+ */
 public final class PendingLink {
 
-    private final LinkEnd start;
-    private final LinkEnd end;
+    private LinkEnd start;
+    private LinkEnd end;
+    private BezierCurve curve;
+    private List<Point2D[]> savedHandles;
 
     public PendingLink(LinkEnd start, LinkEnd end) {
         this.start = start;
@@ -19,17 +28,59 @@ public final class PendingLink {
 
     public LinkEnd getEnd() { return end; }
 
+    public boolean isCurve() { return curve != null; }
+
+    /** The curve's geometry, or null for a straight link. */
+    public BezierCurve getCurve() { return curve; }
+
     /** True when both links join the same two nodes, in either direction. */
     public boolean samePair(PendingLink other) {
         return (start.sameAs(other.start) && end.sameAs(other.end)) || (start.sameAs(other.end) && end.sameAs(other.start));
     }
 
+    /** Turns the link into a curve with the default handles, or with the handles it had before. */
+    public void makeCurve(int controlPoints) {
+        if (curve != null) return;
+        curve = new BezierCurve(anchor(start), anchor(end));
+        curve.setNumCurrentControlPoints(controlPoints);
+        if (savedHandles != null) curve.setHandlePositions(savedHandles);
+    }
+
+    public void makeStraight() {
+        if (curve == null) return;
+        savedHandles = curve.getHandlePositions();
+        curve = null;
+    }
+
+    public void setControlPoints(int count) {
+        if (curve != null) curve.setNumCurrentControlPoints(count);
+    }
+
+    /** Swaps the start and the end; a curve keeps its shape. */
+    public void reverse() {
+        LinkEnd s = start;
+        start = end;
+        end = s;
+        if (curve != null) curve.swapCurveDirection();
+        savedHandles = null;
+    }
+
+    // the node the curve is drawn from: the existing node, or a stand-in at a new end's place
+    private static MapNode anchor(LinkEnd e) {
+        return e.isNew() ? new MapNode(-1, e.getX(), -1, e.getZ(), MapNode.NODE_FLAG_REGULAR, false) : e.getNode();
+    }
+
     /**
-     * The intermediate node positions, evenly spread along the chord: as many segments as the
-     * length divided by the spacing, rounded, and no intermediate node below two segments.
+     * The intermediate node positions, evenly spread along the chord or the curve: as many
+     * segments as the length divided by the spacing, rounded, and no intermediate node below
+     * two segments.
      */
     public List<Point2D> intermediates(double spacing) {
-        return chord(start.getX(), start.getZ(), end.getX(), end.getZ(), spacing);
+        if (curve == null) return chord(start.getX(), start.getZ(), end.getX(), end.getZ(), spacing);
+        curve.refreshPreview();
+        List<Point2D> points = new ArrayList<>();
+        for (MapNode n : curve.getCurvePreviewNodesList()) points.add(new Point2D.Double(n.x, n.z));
+        return points;
     }
 
     /** The intermediate positions of a straight chord, see {@link #intermediates(double)}. */

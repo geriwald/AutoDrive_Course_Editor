@@ -33,11 +33,33 @@ public final class PendingLinkSet {
     }
 
     private final List<PendingLink> links = new ArrayList<>();
+    private boolean curves;
+    private int controlPoints = 1;
 
-    /** Adds a link; a pending link between the same two nodes is replaced by it. */
+    /** Adds a link with the set's shape; a pending link between the same two nodes is replaced by it. */
     public void add(PendingLink link) {
         links.removeIf(link::samePair);
+        if (curves) link.makeCurve(controlPoints);
         links.add(link);
+    }
+
+    /** The shared shape: every pending link, and every link added later, is a curve or straight. */
+    public void setCurves(boolean curved, int controlPointCount) {
+        curves = curved;
+        controlPoints = controlPointCount;
+        for (PendingLink link : links) {
+            if (curved) link.makeCurve(controlPointCount); else link.makeStraight();
+        }
+    }
+
+    public void setControlPoints(int count) {
+        controlPoints = count;
+        for (PendingLink link : links) link.setControlPoints(count);
+    }
+
+    /** Reverses every pending link. */
+    public void reverseAll() {
+        for (PendingLink link : links) link.reverse();
     }
 
     public List<PendingLink> getLinks() { return Collections.unmodifiableList(links); }

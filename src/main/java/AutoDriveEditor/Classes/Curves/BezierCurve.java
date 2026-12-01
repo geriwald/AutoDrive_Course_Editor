@@ -133,6 +133,29 @@ public class BezierCurve extends CurveBase {
         }
     }
 
+    /** The positions of every handle, the hidden ones too: each is {shown point, virtual point}. */
+    public java.util.List<Point2D[]> getHandlePositions() {
+        java.util.List<Point2D[]> list = new ArrayList<>();
+        for (int i = 0; i < getMaxControlPoints(); i++) {
+            MapNode node = controlPointsMap.get(i);
+            Point2D virtual = virtualControlPointMap.get(node);
+            list.add(new Point2D[]{new Point2D.Double(node.x, node.z), new Point2D.Double(virtual.getX(), virtual.getY())});
+        }
+        return list;
+    }
+
+    /** Puts the handles back where {@link #getHandlePositions()} found them, as moved by the user. */
+    public void setHandlePositions(java.util.List<Point2D[]> positions) {
+        for (int i = 0; i < getMaxControlPoints() && i < positions.size(); i++) {
+            MapNode node = controlPointsMap.get(i);
+            node.x = positions.get(i)[0].getX();
+            node.z = positions.get(i)[0].getY();
+            virtualControlPointMap.get(node).setLocation(positions.get(i)[1]);
+        }
+        handlesMovedByUser = true;
+        refreshPreview();
+    }
+
     /**
      * Initialize all the control points set using the Min and Max settings
      * @see #getMinControlPoints()

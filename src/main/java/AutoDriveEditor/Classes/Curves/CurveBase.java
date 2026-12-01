@@ -149,6 +149,27 @@ abstract class CurveBase implements CurveInterface {
         //startNode = null;
     }
 
+    /** Rebuilds the preview nodes and the turn measures, without a repaint (for the Link tool's pending curves). */
+    public void refreshPreview() {
+        generatePreview();
+        measureTurns();
+    }
+
+    /**
+     * The editing aids of a pending curve drawn by the Link tool: the control polygon, the speed
+     * rings and the handles; the Link tool draws the nodes and arrows itself.
+     */
+    public void drawEditAids(Graphics g) {
+        Graphics2D g2d = (Graphics2D) g.create();
+        drawControlPolygon(g2d);
+        drawSpeedRings(g2d);
+        controlPointsMap.entrySet().stream().limit(numCurrentControlPoints).forEach(entry -> {
+            MapNode controlNode = entry.getValue();
+            if (controlNode.isControlNode()) drawHandle(g2d, controlNodeImage, worldPosToScreenPos(controlNode.x, controlNode.z));
+        });
+        g2d.dispose();
+    }
+
     /**
      * This method is used to updateWidget the curve preview.
      */
