@@ -22,6 +22,7 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 public class DockablePanel {
 
     public static final int DOCK_WIDTH = 360;
+    static final String DOCK_LAYOUT = "wrap 1, insets 0 0 0 0, gap 0 4", DOCK_COLUMNS = "[" + DOCK_WIDTH + "!]";
     private static final List<DockablePanel> panels = new ArrayList<>();
     private static JPanel sideDock;
 
@@ -62,11 +63,21 @@ public class DockablePanel {
             c.addMouseMotionListener(mover);
         }
 
-        JScrollPane scroll = new JScrollPane(content, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        // a panel at its natural height lets a content change re-lay the column or the window out:
+        // a scroll pane is otherwise a validate root, and the new layout would stop inside it
+        JScrollPane scroll = new JScrollPane(content, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER) {
+            @Override public boolean isValidateRoot() { return fillsDock; }
+        };
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getVerticalScrollBar().setUnitIncrement(16);
 
-        frame = new JPanel(new BorderLayout());
+        frame = new JPanel(new BorderLayout()) {
+            @Override
+            public void invalidate() {
+                super.invalidate();
+                if (!fillsDock) scheduleWindowFit();
+            }
+        };
         // a thin rule in the theme's separator colour sets the title bar off from the content
         JSeparator rule = new JSeparator();
         rule.putClientProperty("FlatLaf.style", "height: 1; stripeIndent: 0");
@@ -140,12 +151,41 @@ public class DockablePanel {
                 window.setBounds(state.hasBounds() ? new Rectangle(state.x, state.y, state.width, state.height) : defaultBounds());
                 window.validate();
                 window.setVisible(true);
+                fitWindow();
             } else {
                 // the panels that fill the column share the height left by the others evenly; those keep their height
-                dock().add(frame, fillsDock ? "grow, pushy, h 160:160" : "growx, hmin pref");
+                dock().add(frame, dockConstraint(fillsDock));
             }
         }
         updateDock();
+    }
+
+    /** The dock constraint: the filling panels share the height left; the others keep their content's height. */
+    static String dockConstraint(boolean fillsDock) {
+        return fillsDock ? "grow, pushy, h 160:160" : "growx, hmin pref";
+    }
+
+    private boolean fitScheduled;
+
+    // floating at its natural height: the window follows the content's height, once per change burst
+    private void scheduleWindowFit() {
+        if (fitScheduled || window == null || !state.floating) return;
+        fitScheduled = true;
+        SwingUtilities.invokeLater(() -> {
+            fitScheduled = false;
+            fitWindow();
+        });
+    }
+
+    private void fitWindow() {
+        if (window == null || !window.isVisible() || !state.floating || fillsDock) return;
+        int height = window.getContentPane().getPreferredSize().height;
+        Rectangle screen = window.getGraphicsConfiguration().getBounds();
+        height = Math.min(height, screen.y + screen.height - window.getY());
+        if (height != window.getHeight()) {
+            window.setSize(window.getWidth(), height);
+            window.validate();
+        }
     }
 
     private Rectangle defaultBounds() {
@@ -156,7 +196,7 @@ public class DockablePanel {
 
     private static JPanel dock() {
         if (sideDock == null) {
-            sideDock = new JPanel(new MigLayout("wrap 1, insets 0 0 0 0, gap 0 4", "[" + DOCK_WIDTH + "!]"));
+            sideDock = new JPanel(new MigLayout(DOCK_LAYOUT, DOCK_COLUMNS));
             editor.getContentPane().add(sideDock, "east");
         }
         return sideDock;
