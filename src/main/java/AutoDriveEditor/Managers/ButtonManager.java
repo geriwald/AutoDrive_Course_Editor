@@ -271,6 +271,12 @@ public class ButtonManager implements MultiSelectManager.MultiSelectEventListene
         /** True while the node hover box must not show, so the tool's own preview reads alone. */
         default boolean hidesHoverBox() { return false; }
 
+        /**
+         * The node the tool takes as under the pointer, which the map then shows as hovered; a
+         * link is hovered only when this is null. Tools that pick nodes with a margin say so here.
+         */
+        default MapNode hoverNodeAt(int screenX, int screenY) { return AutoDriveEditor.GUI.MapPanel.getNodeAtScreenPosition(screenX, screenY); }
+
         AbstractButton getButton();
     }
 

@@ -475,4 +475,36 @@ public class NodeToolTest {
         AutoDriveEditor.buttonManager.deSelectAll();
         assertFalse(MapPanel.hoverBoxHidden());
     }
+
+    // --- near a node (within the tool's margin, off its square): the node is hovered, not one of its links ---
+
+    private void assertNodeHoveredNotItsLink(int modifiers) {
+        MapNode[] p = path(LinkType.ONE_WAY, LinkType.ONE_WAY);
+        Point at = screen(p[1]);
+        // 3 px beyond the node's edge, on its link to the next node: the tool still picks the node
+        Point near = new Point(at.x + (int) MapPanel.nodeSizeScaledHalf + 3, at.y);
+        moveAt(near, modifiers);
+        assertSame("the tool acts on the node", p[1], tool.getTargetNode());
+        assertNull("no hovered link", AutoDriveEditor.getMapPanel().hoveredLink);
+        assertSame("the node is the hovered element", p[1], AutoDriveEditor.getMapPanel().hoveredNode);
+    }
+
+    @Test
+    public void nearANodeWithoutCtrlTheNodeIsHoveredNotOneOfItsLinks() {
+        assertNodeHoveredNotItsLink(0);
+    }
+
+    @Test
+    public void nearANodeWithCtrlTheNodeIsHoveredNotOneOfItsLinks() {
+        assertNodeHoveredNotItsLink(InputEvent.CTRL_DOWN_MASK);
+    }
+
+    @Test
+    public void onALinkAwayFromTheNodesTheLinkIsStillHovered() {
+        MapNode[] p = path(LinkType.ONE_WAY, LinkType.ONE_WAY);
+        moveAt(MapPanel.worldPosToScreenPos(-30, 0), 0);
+        assertNull(AutoDriveEditor.getMapPanel().hoveredNode);
+        assertNotNull(AutoDriveEditor.getMapPanel().hoveredLink);
+        assertTrue(AutoDriveEditor.getMapPanel().hoveredLink.joins(p[0], p[1]));
+    }
 }

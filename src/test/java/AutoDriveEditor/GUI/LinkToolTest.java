@@ -365,4 +365,17 @@ public class LinkToolTest {
             if (ch instanceof Container) collect((Container) ch, type, into);
         }
     }
+
+    @Test
+    public void nearANodeTheNodeIsHoveredNotOneOfItsLinks() {
+        MapNode a = node(1, -60, 0), b = node(2, 0, 0), c = node(3, 60, 0);
+        LinkKinds.set(a, b, LinkType.ONE_WAY);
+        LinkKinds.set(b, c, LinkType.ONE_WAY);
+        Point at = MapPanel.worldPosToScreenPos(b.x, b.z);
+        // 3 px beyond the node's edge, on its link to c: the tool still picks the node
+        Point near = new Point(at.x + (int) MapPanel.nodeSizeScaledHalf + 3, at.y);
+        mouse.mouseMoved(new MouseEvent(AutoDriveEditor.getMapPanel(), MouseEvent.MOUSE_MOVED, 0, 0, near.x, near.y, 0, false, MouseEvent.NOBUTTON));
+        assertNull("no hovered link", AutoDriveEditor.getMapPanel().hoveredLink);
+        assertSame(b, AutoDriveEditor.getMapPanel().hoveredNode);
+    }
 }

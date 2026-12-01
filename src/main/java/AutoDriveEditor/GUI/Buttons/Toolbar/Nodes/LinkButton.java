@@ -488,6 +488,10 @@ public class LinkButton extends ConnectionSelectBaseButton {
         }
     }
 
+    /** The tool picks nodes with a margin: the map hovers that node, not a link beside it. */
+    @Override
+    public MapNode hoverNodeAt(int screenX, int screenY) { return AddNodeBaseButton.nodeNear(screenX, screenY); }
+
     // a node, or the new end of a pending path, under the pointer
     private static LinkEnd existingEndAt(MouseEvent e) { return existingEndAt(e, null); }
 

@@ -899,7 +899,9 @@ public class MapPanel extends JLayeredPane {
                 }
             }
 
-            MapNode cursorPosNode = getNodeAtScreenPosition(mousePosX, mousePosY);
+            // the node the current tool takes as under the pointer: its link never wins over it
+            ButtonManager.ButtonInterface tool = buttonManager == null ? null : buttonManager.getCurrentButton();
+            MapNode cursorPosNode = tool != null ? tool.hoverNodeAt(mousePosX, mousePosY) : getNodeAtScreenPosition(mousePosX, mousePosY);
             Point2D world = screenPosToWorldPos(mousePosX, mousePosY);
             HoverHighlight.HoveredLink cursorLink = HoverHighlight.linkUnderPointer(cursorPosNode, roadMap != null ? networkNodesList : null, world.getX(), world.getY());
             if (cursorPosNode != hoveredNode || !Objects.equals(cursorLink, hoveredLink)) {

@@ -84,6 +84,12 @@ public abstract class AddNodeBaseButton extends BaseButton {
     /** True when a click on a node acts on it ({@link #nodeClicked}); such tools never create a node on or beside one. */
     protected boolean actsOnNodes() { return false; }
 
+    /** Tools that act on nodes pick them with a margin: the map hovers that node, not a link beside it. */
+    @Override
+    public MapNode hoverNodeAt(int screenX, int screenY) {
+        return actsOnNodes() ? nodeNear(screenX, screenY) : getNodeAtScreenPosition(screenX, screenY);
+    }
+
     /** The node a click would act on, or null when it creates a node. */
     public MapNode getTargetNode() { return targetNode; }
 
