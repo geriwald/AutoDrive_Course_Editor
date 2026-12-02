@@ -37,6 +37,7 @@ Esc typed in a text field or another window stays there.
 |---|---|
 | Left click / left drag | The tool's click / the tool's area (Select: toggle a node, area selection; Shift + click and Ctrl + click also toggle) |
 | Right drag on a node | Moves the node, or the selection it belongs to; Shift keeps the height, Alt places freely, Ctrl locks the move to the axis of the larger movement; node snapping applies, then the grid when Snap to grid is on; no node leaves the map |
+| Right drag of one node dropped on another | Merges them: "Merge" shows beside the target while the pointer is on it; releasing merges, moving away cancels; Alt keeps the node free; two destinations are refused and the node goes back (one undo step) |
 | Right drag elsewhere | Pans (with "Pan the map with the middle button": area selection) |
 | Left or right drag on a curve handle | Moves it, pending Link tool curves included |
 | Left drag on an end of a pending link (Link tool) | Moves that end: a new node moves with every link on it; an end on an existing node detaches and the node stays; dropped on a node it attaches there |

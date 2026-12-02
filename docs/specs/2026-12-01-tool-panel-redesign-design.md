@@ -661,6 +661,7 @@ being edited) and W2 (Node tool), each above the Help panel.
 | Double-click (Select) | On a node: selects its **path** (section 3.3), in place of the selection, as one selection change; Shift + double-click adds the path to the selection |
 | Double-click (Link) | On a link: gives its **path** the link type K, as one undo step (section 3.3) |
 | Right drag on a node | Move the node, or the selection it belongs to; Shift keeps the height, Alt places freely; node snapping applies |
+| Right drag of one node dropped on another | Merge them (section 6.4); Alt keeps the node free |
 | Right drag elsewhere | Pan (with "Pan with the middle button": area selection) |
 | Left or right drag on a curve control point | Move it |
 | Ctrl + left or right drag on a curve control point | Move it along the road at its end, so the curve stays tangent there (section 3.5) |
@@ -694,6 +695,43 @@ tool or the Delete key (Q4).
    from `Changeable.getChangedNodes()` and `getNeighbourNodes()`; `ChangeablesReportNodesTest`
    fails when an undo step does not report its nodes. This replaces, for undo, the earlier rule
    that Flip, Cycle type and Cut leave the selection unchanged on undo or redo (commit 0d089a7).
+
+### 6.4 Drop a node on another to merge them (2026-12-02)
+
+Géraud's request: moving a node onto another one offers to merge them, with a small "Merge"
+next to the point; releasing then merges, moving away cancels.
+
+**Decisions**
+
+- Applies to the right drag of a **single** node (`NodeDragMover`, so in every tool). A drag
+  that moves a selection of several nodes shows no merge feedback.
+- During the drag, when the pointer is within the node hit radius (`nodeSizeScaledHalf +
+  NODE_HIT_MARGIN_PIXELS`) of another selectable node, that node is the merge target. It gets
+  the merge ring and the small "Merge" label already used by the Manoeuvre tool, drawn by the
+  shared `GUI/MergeFeedback`. Moving away removes the feedback and the drag goes on as a move.
+- Alt held suppresses the feedback and the merge: the node is placed freely, as before.
+- Releasing on the target merges with the Merge nodes tool's rules (`OverlapMerge.into`): the
+  target keeps its position and flags and takes every link of the dragged node (direction and
+  type kept); links between the two disappear; duplicates are dropped. Node IDs above the
+  removed one shift down by one, as with the Merge nodes tool.
+- When only the dragged node is a destination, it is the node kept (no destination is lost),
+  placed at the target's position.
+- Two destinations are refused: the label reads "Two destinations" in the warning colour;
+  releasing cancels the move (the node goes back to its start) and the text panel says why.
+- A merge is one undo step (`DragMerge.Change`): undo restores both nodes, their IDs, every
+  link and the dragged node's start position.
+- Help: the right-drag row of every tool and of the mouse summary gains "Drop a node on another
+  to merge them (Alt keeps it free)". It is a sentence of that row, not a row of its own,
+  because a list shows each glyph once (`GestureListsTest`).
+
+**Acceptance criteria** (`DragNodeMergeTest`, `DragMergeControlsTest`)
+
+1. The feedback appears within the hit radius of another node and disappears outside it.
+2. Releasing on the target merges, re-attaches the links and keeps the target in place.
+3. Two destinations: refused label, release puts the node back, nothing to undo.
+4. Alt: no feedback, a plain move.
+5. One undo restores the network exactly; redo merges again.
+6. A selection drag shows no feedback.
 
 ## 7. Checks panel: fix actions
 
