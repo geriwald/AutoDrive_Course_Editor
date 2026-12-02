@@ -629,3 +629,52 @@ them, instead of the main road a few metres further.
   a secondary road gives "No road" and the hint; Shift gives a valid plan on that road. AC28: a
   click on a secondary road node changes the road only with Shift. AC29: the main road runs on
   through junctions of secondary branches; with Shift those junctions stop it, as before.
+
+### 16.9 AutoDrive reverse geometry (decided 2026-12-02, after trying it live)
+
+Problem seen live: vehicles do not follow the drawn manoeuvre and reverse parking fails. The
+research note `docs/notes/2026-12-02-autodrive-speed-and-steering-research.md` (sections 1.5, 2
+and 7.2) explains why. Reversing with a trailer, AutoDrive targets the current waypoint, counts it
+as reached 9 m away (3 m on the last node or at a cusp) and steers with a slow correction loop on
+the trailer axis (hitch angle clamped to ±40°, 5 to 11 km/h). It treats a node as a cusp only
+when the turn there is over 100°. Going forward, a trailer runs 1.6 to 1.9 m inside the tractor's
+line on a 10 m curve.
+
+- **Straight reverse leg.** The reverse leg (Turnaround, Align, Door, Garage) is a straight line
+  on the axis with no curve detail. Its length from the turnaround to the garage should be at
+  least 9 m plus the rig length (`AD_REVERSE_REACH` = 9 m). When the user's placement makes it
+  shorter, the Pending section shows the warning line "Reverse leg too short for AutoDrive: 16 m,
+  needs 17 m" in the warning colour, like the tightest turn. Apply stays allowed.
+- **Forward leg ends on the axis.** The forward leg ends with a straight of at least the rig
+  length from Align to the turnaround, on the axis (Align's default of 16.4, unchanged; the
+  existing measure warns when the user makes it shorter).
+- **Cusp over 100°.** The turn at the turnaround, between the forward link arriving there and the
+  first reverse link, measured in XZ as AutoDrive does, must be over 100° (`AD_CUSP_MIN_TURN`).
+  The writer asserts it (with assertions on). Should the geometry ever fail it, the Pending
+  section shows "Turnaround turn N°: AutoDrive needs over 100° to reverse there" in the warning
+  colour; Apply stays allowed.
+- **Trailer offset.** Each vehicle preset has a trailer offset: 1.8 m for Tractor + trailer and
+  Truck + trailer, 0 for the others (an estimate from the research note, to calibrate in game).
+  The forward curves (entries from the road, exits to the road) are drawn at the turning radius
+  plus the trailer offset, so the tractor goes wider and the trailer stays on the drawn trace. The
+  joint search, the "too close" rule and the tightest-turn warning use that radius. The dim line
+  under the Vehicle cards says it: "radius 10 m + 1.8 m for the trailer, length 18 m".
+- **Node spacing.** Curves keep the spacing the planner uses (`AdaptiveSpacing`, unchanged here).
+  The straight legs get no node but their required stops: the garage, the door, the stops 3 m
+  around the crossing and 1.5 m around Align, Align and the turnaround. A straight link longer
+  than the Checks' long-link limit (30 m) is cut in equal links, so no check flags it.
+
+Acceptance:
+
+- AC30 The reverse leg is written straight on the axis; on a 50 m axis with the road at 30 m its
+  only nodes are G, M, the two crossing stops, the two Align stops, A and T.
+- AC31 A placement whose reverse leg is shorter than 9 m + rig length shows the reverse-leg
+  warning in the warning colour, and Apply stays enabled.
+- AC32 The forward straight from Align to the turnaround is on the axis and at least the rig
+  length by default; the entry curves meet it tangent to the axis.
+- AC33 The written turn at the turnaround is over 100°; the writer refuses a turn of 100° or less
+  when assertions are on.
+- AC34 Tractor + trailer and Truck + trailer carry a 1.8 m trailer offset; their forward curves
+  have a minimum radius of at least the turning radius plus 1.8 m, with their joints further from
+  the crossing than without the offset.
+- AC35 No straight link of the manoeuvre is longer than 30 m; a long leg is cut in equal links.
