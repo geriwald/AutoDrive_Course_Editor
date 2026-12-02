@@ -81,12 +81,13 @@ public final class TestTrackRender {
             g.fill(new Rectangle2D.Double(p.getX() - 1.2, p.getY() - 1.2, 2.4, 2.4));
         }
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
+        java.util.List<Rectangle> placed = new java.util.ArrayList<>();
         for (MapNode n : added) {
             if (!n.hasMapMarker()) continue;
             Point2D p = world.transform(new Point2D.Double(n.x, n.z), null);
             g.setColor(MARKER);
             g.fillOval((int) p.getX() - 4, (int) p.getY() - 4, 8, 8);
-            label(g, n.getMarkerName().replaceFirst("^TT ", ""), (int) p.getX() + 6, (int) p.getY() - 4);
+            placeLabel(g, n.getMarkerName().replaceFirst("^TT ", ""), p, placed);
         }
         if (spawn != null) {
             Point2D p = world.transform(spawn, null);
@@ -119,6 +120,26 @@ public final class TestTrackRender {
         head.lineTo(mx + 5 * Math.cos(a - 2.5), my + 5 * Math.sin(a - 2.5));
         head.closePath();
         g.fill(head);
+    }
+
+    // the first of a few spots around the point where the label overlaps no label placed before it
+    private static void placeLabel(Graphics2D g, String s, Point2D p, java.util.List<Rectangle> placed) {
+        FontMetrics fm = g.getFontMetrics();
+        int w = fm.stringWidth(s) + 2, h = fm.getHeight();
+        int px = (int) p.getX(), py = (int) p.getY();
+        int[][] spots = {{6, -4}, {6, h + 2}, {-w - 6, -4}, {-w - 6, h + 2}, {6, -h - 6}, {-w - 6, -h - 6}, {6, 2 * h + 4}, {-w - 6, 2 * h + 4}};
+        int[] use = spots[0];
+        for (int[] sp : spots) {
+            Rectangle r = new Rectangle(px + sp[0] - 1, py + sp[1] - fm.getAscent(), w, h);
+            boolean free = true;
+            for (Rectangle o : placed) if (o.intersects(r)) free = false;
+            if (free) {
+                use = sp;
+                break;
+            }
+        }
+        placed.add(new Rectangle(px + use[0] - 1, py + use[1] - fm.getAscent(), w, h));
+        label(g, s, px + use[0], py + use[1]);
     }
 
     private static void label(Graphics2D g, String s, int x, int y) {
