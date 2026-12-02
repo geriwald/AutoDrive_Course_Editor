@@ -409,4 +409,92 @@ public class ManoeuvreToolTest {
         for (MapNode n : RoadMap.networkNodesList.subList(before, RoadMap.networkNodesList.size())) if (Math.abs(n.x - 30) < 1e-6) joints++;
         assertEquals(4, joints);
     }
+
+    // spec 16.8: main roads first, Shift for secondary roads
+
+    private List<MapNode> secondaryRoad(double x, double z0) {
+        List<MapNode> nodes = new ArrayList<>();
+        for (double z = z0 - 55; z <= z0 + 55.1; z += 10) {
+            MapNode n = node(x, z);
+            n.flag = MapNode.NODE_FLAG_SUBPRIO;
+            nodes.add(n);
+        }
+        for (int i = 0; i + 1 < nodes.size(); i++) LinkKinds.set(nodes.get(i), nodes.get(i + 1), LinkType.TWO_WAY);
+        return nodes;
+    }
+
+    private void click(Point p, int mods) {
+        press(p, mods);
+        release(p, mods);
+    }
+
+    @Test
+    public void aSecondaryOnlyRoadNeedsShiftAndTheTextPanelSaysSoOnce() {
+        secondaryRoad(30, 200);
+        click(at(0, 200));
+        click(at(50, 200));
+        ReverseParkingPlan plan = ManoeuvreButton.plan();
+        assertTrue(plan.problems.contains(ReverseParkingPlan.Problem.NO_ROAD));
+        paint();
+        assertEquals(getLocaleString("toolbar_manoeuvre_secondary_road_hint"), TextPanel.getMessage());
+        TextPanel.showInTextArea("", true, false);
+        paint();
+        assertEquals("once", "", TextPanel.getMessage());
+        ManoeuvreButton.cancelPending();
+        click(at(0, 200));
+        click(at(50, 200), InputEvent.SHIFT_DOWN_MASK);
+        plan = ManoeuvreButton.plan();
+        assertTrue(plan.problems.toString(), plan.isValid());
+        assertEquals(30, plan.crossing.getX(), 0.3);
+    }
+
+    @Test
+    public void aClickOnASecondaryRoadNodeUsesItOnlyWithShift() {
+        List<MapNode> track = secondaryRoad(40, 0);
+        click(at(0, 0));
+        click(at(60, 0));
+        assertEquals(30, ManoeuvreButton.plan().crossing.getX(), 0.3);
+        click(at(track.get(0)));
+        assertEquals(30, ManoeuvreButton.plan().crossing.getX(), 0.3);
+        assertEquals(getLocaleString("toolbar_manoeuvre_secondary_road_hint"), TextPanel.getMessage());
+        click(at(track.get(0)), InputEvent.SHIFT_DOWN_MASK);
+        assertEquals(40, ManoeuvreButton.plan().crossing.getX(), 0.3);
+    }
+
+    @Test
+    public void aJointDroppedOnASecondaryRoadNodeWithShiftTakesIt() {
+        List<MapNode> track = secondaryRoad(30, 200);
+        click(at(0, 200));
+        click(at(50, 200), InputEvent.SHIFT_DOWN_MASK);
+        ReverseParkingPlan.Joint j = ManoeuvreButton.plan().joint(ReverseParkingPlan.Role.EXIT_AFTER);
+        MapNode target = null;
+        // the road node of the joint's side nearest 20 m from the crossing
+        double best = Double.POSITIVE_INFINITY;
+        for (MapNode n : track) {
+            double d = ManoeuvreButton.plan().roadLine.distanceOfNode(n, false);
+            if (!Double.isNaN(d) && Math.abs(d - 20) < best) {
+                best = Math.abs(d - 20);
+                target = n;
+            }
+        }
+        assertNotNull(target);
+        drag(at(j.position), at(target), InputEvent.SHIFT_DOWN_MASK);
+        assertTrue(ManoeuvreButton.plan().joint(ReverseParkingPlan.Role.EXIT_AFTER).end.is(target));
+        assertTrue("the secondary road is kept", ManoeuvreButton.plan().isValid());
+    }
+
+    @Test
+    public void aSecondGarageBesideAWrittenManoeuvreTakesTheMainRoad() {
+        ToolSettings.NodeType type = ToolSettings.getManoeuvreNodeType();
+        ToolSettings.setManoeuvreNodeType(ToolSettings.NodeType.SECONDARY);
+        pickDefault();
+        assertTrue(ManoeuvreButton.applyPending());
+        ToolSettings.setManoeuvreNodeType(type);
+        click(at(0, -6));
+        click(at(50, -6));
+        ReverseParkingPlan plan = ManoeuvreButton.plan();
+        assertTrue(plan.problems.toString(), plan.isValid());
+        assertEquals(30, plan.crossing.getX(), 1e-6);
+        for (ReverseParkingPlan.Joint j : plan.joints) assertEquals(30, j.position.getX(), 1e-6);
+    }
 }

@@ -83,6 +83,8 @@ public class ManoeuvreButton extends BaseButton {
     // the road joints the user slid, as distances from the crossing along the road
     private static final java.util.EnumMap<ReverseParkingPlan.Role, Double> joints = new java.util.EnumMap<>(ReverseParkingPlan.Role.class);
     private static MapNode roadNode;
+    // secondary roads count as roads: Shift held at the last placement or drag (spec 16.8)
+    private static boolean secondaryRoads;
     private static String destinationName;
 
     // a drag of one point
@@ -140,6 +142,7 @@ public class ManoeuvreButton extends BaseButton {
                 .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_manoeuvre_drag_slide"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_manoeuvre_drag_joint"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "controls_manoeuvre_pick_road"))
+                .row(new GestureRow(GestureRow.Mouse.LEFT_CLICK, "controls_manoeuvre_secondary_road", "Shift"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_manoeuvre_merge"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_DRAG, "controls_manoeuvre_no_merge", "Alt"))
                 .row(GestureRow.keys("controls_manoeuvre_enter", "Enter"))
@@ -147,8 +150,8 @@ public class ManoeuvreButton extends BaseButton {
                 .row(new GestureRow(GestureRow.Mouse.RIGHT_CLICK, "controls_manoeuvre_right_click"))
                 .row(GestureRow.keys("controls_manoeuvre_esc", "Esc"))
                 .state(STATE_IDLE, "controls_manoeuvre_pick_garage", move, "controls_manoeuvre_right_click")
-                .state(STATE_GARAGE, "controls_manoeuvre_pick_turnaround", "controls_manoeuvre_right_click", "controls_manoeuvre_esc")
-                .state(STATE_PENDING, "controls_manoeuvre_drag_point", "controls_manoeuvre_drag_slide", "controls_manoeuvre_drag_joint", "controls_manoeuvre_pick_road",
+                .state(STATE_GARAGE, "controls_manoeuvre_pick_turnaround", "controls_manoeuvre_secondary_road", "controls_manoeuvre_right_click", "controls_manoeuvre_esc")
+                .state(STATE_PENDING, "controls_manoeuvre_drag_point", "controls_manoeuvre_drag_slide", "controls_manoeuvre_drag_joint", "controls_manoeuvre_pick_road", "controls_manoeuvre_secondary_road",
                         "controls_manoeuvre_merge", "controls_manoeuvre_no_merge", "controls_manoeuvre_enter", "controls_manoeuvre_esc", move)
                 .stateFrom(ManoeuvreButton::controlState)
                 .build();
@@ -197,6 +200,21 @@ public class ManoeuvreButton extends BaseButton {
     }
 
     public static String pendingHint() { return getLocaleString("toolbar_manoeuvre_pending_hint"); }
+
+    public static String secondaryRoadHint() { return getLocaleString("toolbar_manoeuvre_secondary_road_hint"); }
+
+    public static boolean usesSecondaryRoads() { return secondaryRoads; }
+
+    // Shift at a placement or a drag; a secondary road picked with Shift stays allowed
+    private static void followShift(MouseEvent e) {
+        secondaryRoads = e.isShiftDown() || (roadNode != null && MapNode.isSubprio(roadNode.flag));
+    }
+
+    // after a placement: no main road in reach but a secondary one, so the text panel says how to use it
+    private static void hintSecondaryRoad() {
+        ReverseParkingPlan plan = plan();
+        if (plan != null && plan.secondaryRoadCrosses) TextPanel.showInTextArea(secondaryRoadHint(), true, false);
+    }
 
     /** The plan of the pending manoeuvre, read from the network as it is now; null when nothing is pending. */
     public static ReverseParkingPlan plan() {
@@ -249,7 +267,7 @@ public class ManoeuvreButton extends BaseButton {
     private static Cached cached(Point2D t, MapNode tNode) {
         ManoeuvreVehicle vehicle = ToolSettings.getManoeuvreVehicle();
         List<Object> key = java.util.Arrays.asList(garage.getX(), garage.getZ(), garage.getNode(), t.getX(), t.getY(), tNode,
-                door, align, new java.util.EnumMap<>(joints), roadNode, vehicle, ToolSettings.getManoeuvreNodeType(), ToolSettings.getSpacing(),
+                door, align, new java.util.EnumMap<>(joints), roadNode, secondaryRoads, vehicle, ToolSettings.getManoeuvreNodeType(), ToolSettings.getSpacing(),
                 ToolSettings.getTargetSpeed(), EditorXML.overlapScanDistance, MapNode.getTopologyRevision(),
                 RoadMap.networkNodesList == null ? 0 : RoadMap.networkNodesList.size(), markerName());
         if (cache != null && cache.stillValid(key)) return cache;
@@ -271,6 +289,7 @@ public class ManoeuvreButton extends BaseButton {
         in.align = align;
         in.joints = joints.isEmpty() ? null : new java.util.EnumMap<>(joints);
         in.roadNode = roadNode;
+        in.secondaryRoads = secondaryRoads;
         in.radius = vehicle.radius;
         in.rigLength = vehicle.length;
         in.overlap = EditorXML.overlapScanDistance;
@@ -338,6 +357,7 @@ public class ManoeuvreButton extends BaseButton {
         door = null;
         align = null;
         roadNode = null;
+        secondaryRoads = false;
         destinationName = null;
         dragging = null;
         hovered = null;
@@ -465,6 +485,8 @@ public class ManoeuvreButton extends BaseButton {
     // the dragged point follows the pointer: G and T freely (a node under them is a merge), D and A on the axis
     private static void dragTo(MouseEvent e) {
         Point2D world = screenPosToWorldPos(e.getX(), e.getY());
+        // a joint slides on the road it has; the other points place the manoeuvre, Shift opens secondary roads
+        if (dragging.role == null) followShift(e);
         if (dragging == Handle.DOOR) {
             door = world;
             return;
@@ -476,7 +498,7 @@ public class ManoeuvreButton extends BaseButton {
         mergeCandidate = null;
         mergeRefused = false;
         if (dragging.role != null) {
-            slideJoint(dragging.role, world, e.isAltDown() ? null : AddNodeBaseButton.nodeNear(e.getX(), e.getY()));
+            slideJoint(dragging.role, world, e.isAltDown() ? null : AddNodeBaseButton.nodeNear(e.getX(), e.getY()), e.isShiftDown());
             return;
         }
         LinkEnd other = dragging == Handle.GARAGE ? turnaround : garage;
@@ -493,13 +515,14 @@ public class ManoeuvreButton extends BaseButton {
         if (dragging == Handle.GARAGE) garage = end; else turnaround = end;
     }
 
-    // a road joint follows the pointer along the road; over a road node of its side it takes that node
-    private static void slideJoint(ReverseParkingPlan.Role role, Point2D world, MapNode under) {
+    // a road joint follows the pointer along the road; over a road node of its side it takes that
+    // node, a secondary one only with Shift or on a secondary road (spec 16.8)
+    private static void slideJoint(ReverseParkingPlan.Role role, Point2D world, MapNode under, boolean shift) {
         ReverseParkingPlan plan = plan();
         if (plan == null || plan.roadLine == null) return;
         boolean before = role.isBefore();
         double d = plan.roadLine.distanceOf(world, before);
-        if (under != null) {
+        if (under != null && (shift || secondaryRoads || !MapNode.isSubprio(under.flag))) {
             double nd = plan.roadLine.distanceOfNode(under, before);
             if (!Double.isNaN(nd) && nd >= ReverseParkingPlanner.MIN_ROAD && nd <= plan.roadLine.limit(before)) {
                 d = nd;
@@ -518,6 +541,8 @@ public class ManoeuvreButton extends BaseButton {
     @Override
     public void mouseMoved(MouseEvent e) {
         if (buttonManager.getCurrentButton() != this) return;
+        // the live preview before the turnaround is picked follows Shift
+        if (garage != null && turnaround == null) followShift(e);
         Handle h = handleAt(e.getX(), e.getY());
         boolean repaint = h != hovered || (garage != null && turnaround == null);
         hovered = h;
@@ -548,6 +573,7 @@ public class ManoeuvreButton extends BaseButton {
         } else if (mergeCandidate != null) {
             showToolState(getLocaleString("toolbar_manoeuvre_merged").replace("{id}", String.valueOf(mergeCandidate.id)));
         }
+        if (h.role == null) hintSecondaryRoad();
         if (garage != null && turnaround != null && garage.sameAs(turnaround)) {
             if (h == Handle.GARAGE) garage = dragStartEnd; else turnaround = dragStartEnd;
         }
@@ -566,9 +592,11 @@ public class ManoeuvreButton extends BaseButton {
                 return;
             }
             turnaround = onNode ? LinkEnd.at(node) : freeEnd(e);
+            followShift(e);
             showToolState("");
+            hintSecondaryRoad();
         } else if (onNode && !garage.is(node) && !turnaround.is(node)) {
-            pickRoad(node);
+            pickRoad(node, e.isShiftDown());
         } else {
             TextPanel.showInTextArea(pendingHint(), true, false);
         }
@@ -576,14 +604,24 @@ public class ManoeuvreButton extends BaseButton {
     }
 
     /** A click on a node of another road while pending: that road, when it crosses the axis. */
-    public static boolean pickRoad(MapNode node) {
+    public static boolean pickRoad(MapNode node) { return pickRoad(node, false); }
+
+    /** The same with Shift held or not: a node of a secondary road needs Shift (spec 16.8). */
+    public static boolean pickRoad(MapNode node, boolean shift) {
+        if (MapNode.isSubprio(node.flag) && !shift) {
+            TextPanel.showInTextArea(secondaryRoadHint(), true, false);
+            return false;
+        }
         MapNode before = roadNode;
+        boolean beforeSecondary = secondaryRoads;
         roadNode = node;
+        secondaryRoads = shift;
         java.util.Map<ReverseParkingPlan.Role, Double> slid = new java.util.EnumMap<>(joints);
         joints.clear();
         ReverseParkingPlan plan = plan();
         if (plan == null || plan.problems.contains(ReverseParkingPlan.Problem.NO_ROAD)) {
             roadNode = before;
+            secondaryRoads = beforeSecondary;
             joints.putAll(slid);
             showToolState(getLocaleString("toolbar_manoeuvre_road_not_crossing"));
             changed();
