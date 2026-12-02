@@ -2,6 +2,8 @@ package AutoDriveEditor.XMLConfig;
 
 import AutoDriveEditor.GUI.Checks.LinkFix;
 import AutoDriveEditor.Classes.Util_Classes.FSUtils;
+import AutoDriveEditor.Classes.Util_Classes.MapSizeDetector;
+import AutoDriveEditor.GUI.MapImage;
 import AutoDriveEditor.Classes.Util_Classes.XMLUtils;
 import AutoDriveEditor.RoadNetwork.Connection;
 import AutoDriveEditor.RoadNetwork.MapNode;
@@ -53,7 +55,9 @@ import static AutoDriveEditor.RoadNetwork.MapNode.createMapNode;
 import static AutoDriveEditor.RoadNetwork.RoadMap.*;
 import static AutoDriveEditor.XMLConfig.AutoSave.canAutoSave;
 import static AutoDriveEditor.XMLConfig.EditorXML.checkStoredMapInfoFor;
+import static AutoDriveEditor.XMLConfig.EditorXML.setNewMapScale;
 import static AutoDriveEditor.XMLConfig.EditorXML.maxAutoSaveSlots;
+import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
 import static AutoDriveEditor.Classes.Util_Classes.FSUtils.GameVersion.*;
 import static java.lang.Thread.sleep;
 
@@ -66,6 +70,23 @@ public class GameXML {
     public static FSUtils.GameVersion configVersion;
     public static int autoSaveLastUsedSlot = 1;
     //private static ModifiedProgressMonitor progressMonitor;
+
+    /**
+     * The map mod's own map.xml tells the real map size, which wins over the stored scale: a 4 km map
+     * drawn at scale 1 puts its nodes outside the image.
+     * @return the detected size in metres, or 0 when unknown
+     */
+    private static int applyDetectedMapScale(File savegameConfig) {
+        File savegameDir = savegameConfig.getAbsoluteFile().getParentFile();
+        File modsDir = savegameDir == null ? null : new File(savegameDir.getParentFile(), "mods");
+        int size = MapSizeDetector.detectSizeMetres(savegameDir, modsDir);
+        int scale = MapSizeDetector.scaleFor(size);
+        if (scale > 0) {
+            LOG.info("Map size from the map mod: {} m, map scale {}x", size, scale);
+            if (scale != mapScale) setNewMapScale(scale);
+        }
+        return size;
+    }
 
     public static void loadGameConfig(File fXmlFile) {
         LOG.info("config loadFile: {}", fXmlFile.getAbsolutePath());
@@ -80,6 +101,7 @@ public class GameXML {
                 loadMapImage(mapName);
                 loadHeightMap(mapName);
                 checkStoredMapInfoFor(mapName);
+                int mapSizeMetres = applyDetectedMapScale(fXmlFile);
                 LOG.info("Session UUID = {}", uuid);
                 updateWindowTitle();
                 // initialize a new changeManager so undo/redo system won't throw errors
@@ -102,6 +124,7 @@ public class GameXML {
                 buttonManager.enableAllButtons();
                 buttonManager.onConfigChange();
                 addToRecentFiles(xmlConfigFile.getAbsolutePath(), configType);
+                if (MapImage.mapImageMissing) showInTextArea(MapSizeDetector.missingImageHelp(mapName, mapSizeMetres), true, true);
             } else {
                 JOptionPane.showMessageDialog(editor, getLocaleString("dialog_config_unknown"), "AutoDrive", JOptionPane.ERROR_MESSAGE);
             }

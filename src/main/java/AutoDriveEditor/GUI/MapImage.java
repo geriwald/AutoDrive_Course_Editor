@@ -55,6 +55,8 @@ public class MapImage {
     public static HeightmapFormat heightmapType;
     public static BufferedImage heightMapImage;
     public static double heightMapScale = 1;
+    /** True when the last map image lookup found nothing and the plain background is shown. */
+    public static boolean mapImageMissing = false;
 
     // Height in metres of the maximum 16-bit heightmap value, the map.i3d TerrainTransformGroup
     // heightScale. It can be changed per map with <HeightScale> in EditorConfig.xml.
@@ -150,6 +152,7 @@ public class MapImage {
         // a load still running for the previous config must not land on this one
         mapImageLoader.cancel();
 
+        mapImageMissing = false;
         if (mapName != null) {
             LOG.info("-----------------------------------------");
             LOG.info("Loading MapImage..... ");
@@ -171,6 +174,7 @@ public class MapImage {
                 } catch (IOException ignored) {}
             } else {
                 LOG.info("could not find map image on disk or online, using default background");
+                mapImageMissing = true;
                 useDefaultMapImage();
                 forceMapImageRedraw();
                 if (configType == CONFIG_SAVEGAME) {
