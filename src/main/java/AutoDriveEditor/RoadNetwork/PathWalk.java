@@ -48,8 +48,16 @@ public final class PathWalk {
 
     // links into a node that its own lists do not show: reverse links, stored on their start only
     private final Map<MapNode, List<MapNode>> unlistedIn = new HashMap<>();
+    // the links the walk sees; the others do not exist for it
+    private final java.util.function.BiPredicate<MapNode, MapNode> seen;
 
     public PathWalk(Collection<MapNode> network) {
+        this(network, (a, b) -> true);
+    }
+
+    /** A walk that sees only the links the filter accepts, given as {node, neighbour}: a junction made by the others is a simple node. */
+    public PathWalk(Collection<MapNode> network, java.util.function.BiPredicate<MapNode, MapNode> linkFilter) {
+        seen = linkFilter;
         for (MapNode from : network) {
             for (MapNode to : from.outgoing) {
                 if (to != from && !to.incoming.contains(from) && !to.outgoing.contains(from)) {
@@ -116,8 +124,8 @@ public final class PathWalk {
         return around;
     }
 
-    private static void addAll(List<MapNode> into, List<MapNode> from, MapNode self) {
-        for (MapNode n : from) if (n != self && !into.contains(n)) into.add(n);
+    private void addAll(List<MapNode> into, List<MapNode> from, MapNode self) {
+        for (MapNode n : from) if (n != self && !into.contains(n) && seen.test(self, n)) into.add(n);
     }
 
     static boolean isSimple(MapNode node, List<MapNode> around) {

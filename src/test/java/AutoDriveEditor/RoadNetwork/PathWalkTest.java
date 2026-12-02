@@ -164,4 +164,15 @@ public class PathWalkTest {
         if (c.get(0) != first) Collections.reverse(c);
         return c;
     }
+
+    @Test
+    public void aFilteredWalkGoesThroughAJunctionOfLinksItDoesNotSee() {
+        MapNode[] n = nodes(6);
+        // n0 - n1 - n2 - n3 - n4, and n2 also goes to n5 over a link the filter hides
+        oneWay(n[0], n[1], n[2], n[3], n[4]);
+        LinkKinds.set(n[2], n[5], LinkType.ONE_WAY);
+        assertFalse(walk().fromNode(n[1]).nodes.contains(n[3]));
+        PathWalk filtered = new PathWalk(network, (a, b) -> a != n[5] && b != n[5]);
+        assertEquals(set(n[0], n[1], n[2], n[3], n[4]), new HashSet<>(filtered.fromNode(n[1]).nodes));
+    }
 }
