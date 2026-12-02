@@ -70,6 +70,24 @@ splits it into two lanes, and the end rule (3.4) then joins the turn's two ends 
 turn becomes a closed turnaround loop at the end of the two-way road, which is what such a recording
 meant. Automatic detection of the turn is out of scope (section 10, Q4).
 
+### 3.1.1 Revised 2026-12-02: lanes sharing their end nodes
+
+Bug: when the two lanes share both end nodes (or one of them), which is the usual shape of a road
+recorded in both directions, the merge was not offered if the shared nodes were in the selection
+(a rectangle selection includes them, and a double-click on a path with no junction takes the whole
+loop). The lanes then form one chain of one-way links, A then B, closed on itself or doubling back
+at the shared node, and the reader refused it as a closed ring or a turn. With the shared nodes left
+out of the selection (a double-click on each lane stops at the junctions) it already worked.
+
+Rule: in the chain of one-way links among the selected nodes, a node whose way in and way out
+double back (more than 90 degrees) is a **shared end** when it is a junction (three or more
+neighbours in the network) or lies on a closed loop of selected links. The chain is split there, and
+the node ends both lanes, exactly as when it is not selected. The ends rule (3.4.1) then keeps it,
+with all its other roads, as the end of the merged path. A single doubling back on an open chain at
+a simple node is still a recording's turn (refused, 3.1). Variant with one shared end and two
+distinct other ends: the shared junction is split the same way, and 3.4.2 or 3.4.3 handles the other
+end. Tests: `LaneSharedEndsTest`.
+
 ### 3.2 Pairing: opposite and parallel
 
 Each lane becomes a centripetal Catmull–Rom curve through its nodes (`CatmullRom`, as in the
