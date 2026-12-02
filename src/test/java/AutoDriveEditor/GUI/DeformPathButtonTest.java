@@ -137,11 +137,11 @@ public class DeformPathButtonTest {
     }
 
     @Test
-    public void deformSitsRightAfterPathAndItsKeyIsUnbound() {
+    public void deformSitsRightAfterPathAndItsKeyIsShiftP() {
         List<BaseButton> buttons = SharedToolbar.get().getToolbarButtons();
         int path = buttons.indexOf(SharedToolbar.byId("LinkButton"));
         assertSame(SharedToolbar.byId("DeformPathButton"), buttons.get(path + 1));
-        assertEquals(0, ShortcutManager.getUserShortcutByID(ShortcutManager.ShortcutID.DEFORM_PATH_SHORTCUT).getKeyCode());
+        assertEquals(java.awt.event.KeyEvent.VK_P, ShortcutManager.getUserShortcutByID(ShortcutManager.ShortcutID.DEFORM_PATH_SHORTCUT).getKeyCode());
     }
 
     @Test

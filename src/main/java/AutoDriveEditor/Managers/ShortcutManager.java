@@ -68,7 +68,8 @@ public class ShortcutManager {
         RESAMPLE_PATH_SHORTCUT("RESAMPLE_PATH"),
         MANOEUVRE_SHORTCUT("MANOEUVRE"),
         MERGE_LANES_SHORTCUT("MERGE_LANES"),
-        DEFORM_PATH_SHORTCUT("DEFORM_PATH"),
+        // the Deform tool got Shift+P (2026-12-02): a new XML id gives it once to profiles that saved it unbound, see readLegacyShortcut
+        DEFORM_PATH_SHORTCUT("DEFORM", "DEFORM_PATH", 0),
         SPEED_VIEW_SHORTCUT("SPEED_VIEW");
 
         private final String xmlDescriptor;
@@ -146,8 +147,8 @@ public class ShortcutManager {
         defaultShortcutList.add(new Shortcut(RESAMPLE_PATH_SHORTCUT, "panel_config_tab_keybinds_shortcut_resample_path", 0, 0));
         // no default key (spec 2026-12-01-merge-parallel-one-ways, Q8): bound in the Keybinds tab
         defaultShortcutList.add(new Shortcut(MERGE_LANES_SHORTCUT, "panel_config_tab_keybinds_shortcut_merge_lanes", 0, 0));
-        // no default key (spec 2026-12-01-path-deform-tool, Q6): bound in the Keybinds tab
-        defaultShortcutList.add(new Shortcut(DEFORM_PATH_SHORTCUT, "panel_config_tab_keybinds_shortcut_deform_path", 0, 0));
+        // Shift+P, "deform Path" (spec 2026-12-01-path-deform-tool, Q6 revised 2026-12-02)
+        defaultShortcutList.add(new Shortcut(DEFORM_PATH_SHORTCUT, "panel_config_tab_keybinds_shortcut_deform_path", KeyEvent.VK_P, KeyEvent.SHIFT_DOWN_MASK));
         // no default key (spec 2026-12-01-reverse-parking-tool, Q2): bound in the Keybinds tab
         defaultShortcutList.add(new Shortcut(MANOEUVRE_SHORTCUT, "panel_config_tab_keybinds_shortcut_manoeuvre", 0, 0));
         // no default key: bound in the Keybinds tab

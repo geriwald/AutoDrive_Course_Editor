@@ -79,7 +79,7 @@ public final class DeformPathButton extends BaseButton {
         install();
         Shortcut shortcut = getUserShortcutByID(DEFORM_PATH_SHORTCUT);
         if (shortcut != null) {
-            // no default key: the Keybinds tab can bind one later
+            // Shift+P by default; a key cleared in the Keybinds tab does nothing
             registerShortcut(this, shortcut, new AbstractAction() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
