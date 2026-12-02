@@ -53,12 +53,14 @@ public final class SafeSpacing {
     }
 
     /**
-     * The number of equal links of an arc: the nearest to the target turn, and never a chord
-     * over {@link #MAX_SPACING}.
+     * The number of equal links of an arc: the nearest to the target turn, never a turn over
+     * 30 degrees (the slowest step of AutoDrive's corner rule before 3 km/h), never a chord over
+     * {@link #MAX_SPACING}.
      */
     public static int arcLinks(double radius, double sweepDegrees) {
         double a = adTurnDegrees(safeKmh(radius));
         int n = Math.max(1, (int) Math.round(sweepDegrees / a));
+        n = Math.max(n, (int) Math.ceil(sweepDegrees / 30 - 1e-9));
         double cap = Math.toDegrees(2 * Math.asin(Math.min(1, MAX_SPACING / (2 * radius))));
         return Math.max(n, (int) Math.ceil(sweepDegrees / cap - 1e-9));
     }
