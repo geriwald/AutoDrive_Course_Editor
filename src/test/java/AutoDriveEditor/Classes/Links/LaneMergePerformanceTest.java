@@ -67,7 +67,7 @@ public class LaneMergePerformanceTest {
             List<MapNode> lanes = build();
             assertEquals(14000, RoadMap.networkNodesList.size());
             long start = System.nanoTime();
-            LaneMergePlan plan = LaneMerger.plan(RoadMap.networkNodesList, lanes, 12, null, 5);
+            LaneMergePlan plan = LaneMerger.plan(RoadMap.networkNodesList, lanes, 12, null, AutoDriveEditor.Classes.Util_Classes.TurnLimit.fixed(5));
             assertNull(plan.refusalKey);
             NetworkEdit edit = NetworkEdit.mergeLanes(RoadMap.networkNodesList, plan);
             best = Math.min(best, (System.nanoTime() - start) / 1_000_000);

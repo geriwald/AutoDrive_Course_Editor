@@ -233,7 +233,7 @@ public final class DeformPathButton extends BaseButton {
         if (session == null) return null;
         DeformSession s = session;
         endDrag();
-        DeformEdit edit = s.release(ToolSettings.isDeformResample(), ToolSettings.getSpacing(), ToolSettings.getMaxTurnDegrees());
+        DeformEdit edit = s.release(ToolSettings.isDeformResample(), ToolSettings.getSpacing(), ToolSettings.getTurnLimit());
         if (edit == null) {
             TextPanel.showToolState("");
             changed();
@@ -274,7 +274,7 @@ public final class DeformPathButton extends BaseButton {
         if (session == null || !ToolSettings.isDeformResample() || !session.hasMoved()) {
             preview = null;
         } else {
-            preview = session.plan(ToolSettings.getSpacing(), ToolSettings.getMaxTurnDegrees());
+            preview = session.plan(ToolSettings.getSpacing(), ToolSettings.getTurnLimit());
         }
         ResamplePreview.mask(preview);
         changed();

@@ -12,7 +12,8 @@ import static org.junit.Assert.*;
 /** A Deform drag on the network: live moves, heights, cancel, release and its undo step (spec 2026-12-01-path-deform-tool, AC1, AC7 to AC12). */
 public class DeformSessionTest {
 
-    private static final double MAX = 12, TURN = 5;
+    private static final double MAX = 12;
+    private static final AutoDriveEditor.Classes.Util_Classes.TurnLimit TURN = AutoDriveEditor.Classes.Util_Classes.TurnLimit.fixed(5);
     private LinkedList<MapNode> saved;
 
     @Before

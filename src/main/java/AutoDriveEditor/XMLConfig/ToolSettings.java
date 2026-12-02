@@ -2,6 +2,7 @@ package AutoDriveEditor.XMLConfig;
 
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 import AutoDriveEditor.Classes.Util_Classes.TargetSpeed;
+import AutoDriveEditor.Classes.Util_Classes.TurnLimit;
 import AutoDriveEditor.RoadNetwork.Falloff;
 import AutoDriveEditor.Classes.Manoeuvres.ManoeuvreVehicle;
 import AutoDriveEditor.RoadNetwork.LinkType;
@@ -40,6 +41,8 @@ public final class ToolSettings {
     private static LinkType linkType = LinkType.ONE_WAY;
     private static Shape shape = Shape.STRAIGHT;
     private static int targetSpeed = TargetSpeed.DEFAULT;
+    // radius-safe spacing (speed view spec, revised 2026-12-02): key MaxLateralAcceleration, m/s²
+    private static double lateralAcceleration = TurnLimit.DEFAULT_LATERAL_ACCELERATION;
     // the Deform tool (spec 2026-12-01-path-deform-tool, 4.2): DeformRadius, DeformFalloff, DeformResample
     private static double deformRadius = PathDeform.DEFAULT_RADIUS;
     private static Falloff deformFalloff = Falloff.SMOOTH;
@@ -66,6 +69,14 @@ public final class ToolSettings {
     public static double getMaxTurnDegrees() { return TargetSpeed.maxTurnDegrees(targetSpeed); }
 
     public static void setTargetSpeed(int kmh) { targetSpeed = TargetSpeed.snap(kmh); changed(); }
+
+    /** The Max lateral acceleration in m/s², from which a curve's safe speed follows its radius. */
+    public static double getLateralAcceleration() { return lateralAcceleration; }
+
+    public static void setLateralAcceleration(double a) { lateralAcceleration = TurnLimit.clampLateralAcceleration(a); changed(); }
+
+    /** The turn limit new and resampled paths are spaced with: the Target speed and the radius rule. */
+    public static TurnLimit getTurnLimit() { return TurnLimit.of(targetSpeed, lateralAcceleration); }
 
     public static double getDeformRadius() { return deformRadius; }
 
@@ -118,6 +129,7 @@ public final class ToolSettings {
         linkType = getEnumValue(LinkType.class, root, "ToolLinkType", seededLinkType(getStringValue(root, "CurveDefaultConnection", "")));
         shape = getEnumValue(Shape.class, root, "ToolLinkShape", Shape.STRAIGHT);
         targetSpeed = TargetSpeed.snap(getIntegerValue(root, "TargetSpeed", TargetSpeed.DEFAULT));
+        lateralAcceleration = TurnLimit.clampLateralAcceleration(getFloatValue(root, "MaxLateralAcceleration", (float) TurnLimit.DEFAULT_LATERAL_ACCELERATION));
         deformRadius = PathDeform.clampRadius(getFloatValue(root, "DeformRadius", (float) PathDeform.DEFAULT_RADIUS));
         deformFalloff = getEnumValue(Falloff.class, root, "DeformFalloff", Falloff.SMOOTH);
         deformResample = getBooleanValue(root, "DeformResample", true);
@@ -139,6 +151,7 @@ public final class ToolSettings {
         setEnumValue(doc, root, "ToolLinkType", linkType);
         setEnumValue(doc, root, "ToolLinkShape", shape);
         setIntegerValue(doc, root, "TargetSpeed", targetSpeed);
+        setFloatValue(doc, root, "MaxLateralAcceleration", (float) lateralAcceleration);
         setFloatValue(doc, root, "DeformRadius", (float) deformRadius);
         setEnumValue(doc, root, "DeformFalloff", deformFalloff);
         setBooleanValue(doc, root, "DeformResample", deformResample);

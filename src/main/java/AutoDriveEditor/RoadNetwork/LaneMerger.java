@@ -1,5 +1,6 @@
 package AutoDriveEditor.RoadNetwork;
 
+import AutoDriveEditor.Classes.Util_Classes.TurnLimit;
 import AutoDriveEditor.Classes.Curves.AdaptiveSpacing;
 import AutoDriveEditor.Classes.Curves.CatmullRom;
 
@@ -46,7 +47,7 @@ public final class LaneMerger {
     private LaneMerger() {}
 
     public static LaneMergePlan plan(Collection<MapNode> network, Collection<MapNode> selection, double maxSpacing,
-                                     PathResampler.Terrain terrain, double maxTurnDegrees) {
+                                     PathResampler.Terrain terrain, TurnLimit turnLimit) {
         PathWalk walk = new PathWalk(network);
         LaneSelection lanes = LaneSelection.of(walk, selection);
         if (lanes.refusalKey != null) return LaneMergePlan.refused(lanes.refusalKey, Collections.emptyMap());
@@ -75,7 +76,7 @@ public final class LaneMerger {
             args.put("{lane}", String.valueOf(match.lane));
             return LaneMergePlan.refused(match.refusalKey, args);
         }
-        return new Planner(walk, lanes, a, b, match, terrain, maxSpacing, maxTurnDegrees, flag).plan();
+        return new Planner(walk, lanes, a, b, match, terrain, maxSpacing, turnLimit, flag).plan();
     }
 
     private static final class Knot {
@@ -105,7 +106,8 @@ public final class LaneMerger {
         final List<MapNode> a, b;
         final LaneMatcher.Match match;
         final PathResampler.Terrain terrain;
-        final double maxSpacing, maxTurnDegrees;
+        final double maxSpacing;
+        final TurnLimit turnLimit;
         final int flag;
         final Set<MapNode> laneNodes = identitySet();
         final Map<MapNode, Set<MapNode>> laneLinks = new IdentityHashMap<>();
@@ -117,7 +119,7 @@ public final class LaneMerger {
         int endsMerged;
 
         Planner(PathWalk walk, LaneSelection lanes, List<MapNode> a, List<MapNode> b, LaneMatcher.Match match,
-                PathResampler.Terrain terrain, double maxSpacing, double maxTurnDegrees, int flag) {
+                PathResampler.Terrain terrain, double maxSpacing, TurnLimit turnLimit, int flag) {
             this.walk = walk;
             this.lanes = lanes;
             this.a = a;
@@ -125,7 +127,7 @@ public final class LaneMerger {
             this.match = match;
             this.terrain = terrain;
             this.maxSpacing = maxSpacing;
-            this.maxTurnDegrees = maxTurnDegrees;
+            this.turnLimit = turnLimit;
             this.flag = flag;
             laneNodes.addAll(a);
             laneNodes.addAll(b);
@@ -476,7 +478,7 @@ public final class LaneMerger {
                     AdaptiveSpacing.Path path = pieces.get(p).span(x - p0, y - p0);
                     int links = y - x, per = SpanSampler.samplesPerLink(links);
                     int minSegments = knots.get(u).node == knots.get(v).node && links == v - u ? 3 : 1;
-                    List<Point2D> points = AdaptiveSpacing.intermediates(path, maxSpacing, minSegments, per * links, maxTurnDegrees);
+                    List<Point2D> points = AdaptiveSpacing.intermediates(path, maxSpacing, minSegments, per * links, turnLimit);
                     created.addAll(heights(path, points, knots, x, links, per));
                     if (y < v) created.add(knots.get(y).xyz());
                     x = y;

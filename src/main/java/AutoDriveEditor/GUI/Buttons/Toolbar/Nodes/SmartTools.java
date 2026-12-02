@@ -38,12 +38,12 @@ public final class SmartTools {
 
     /** The resample of a selection with the current settings; the network is not changed. */
     public static ResamplePlan planFor(Collection<MapNode> selection) {
-        return PathResampler.plan(RoadMap.networkNodesList, selection, ToolSettings.getSpacing(), terrain(), ToolSettings.getMaxTurnDegrees());
+        return PathResampler.plan(RoadMap.networkNodesList, selection, ToolSettings.getSpacing(), terrain(), ToolSettings.getTurnLimit());
     }
 
     /** The merge of the selection's two lanes with the current settings, or why it is refused; the network is not changed. */
     public static LaneMergePlan mergePlanFor(Collection<MapNode> selection) {
-        return LaneMerger.plan(RoadMap.networkNodesList, selection, ToolSettings.getSpacing(), terrain(), ToolSettings.getMaxTurnDegrees());
+        return LaneMerger.plan(RoadMap.networkNodesList, selection, ToolSettings.getSpacing(), terrain(), ToolSettings.getTurnLimit());
     }
 
     /** The heightmap as the resample reads it, or null without a plausible one. */

@@ -246,7 +246,7 @@ public class PathResamplerTest {
         link(LinkType.ONE_WAY, n);
         int noLimit = planAll().spans.get(0).created.size();
         double fifty = AutoDriveEditor.Classes.Util_Classes.TargetSpeed.maxTurnDegrees(50);
-        ResamplePlan.Span s = PathResampler.plan(network, network, MAX, null, fifty).spans.get(0);
+        ResamplePlan.Span s = PathResampler.plan(network, network, MAX, null, AutoDriveEditor.Classes.Util_Classes.TurnLimit.fixed(fifty)).spans.get(0);
         List<Point2D> chain = s.chain();
         for (int i = 1; i + 1 < chain.size(); i++) assertTrue(AdaptiveSpacing.turnDegrees(chain.get(i - 1), chain.get(i), chain.get(i + 1)) < fifty);
         assertTrue(s.created.size() + " vs " + noLimit, s.created.size() < noLimit * 0.7);
@@ -409,8 +409,8 @@ public class PathResamplerTest {
         link(LinkType.TWO_WAY, n);
         MapNode side = node(n[4].x + 10, n[4].z);
         link(LinkType.TWO_WAY, n[4], side);
-        ResamplePlan fresh = PathResampler.plan(network, network, MAX, null, 10);
-        ResamplePlan reused = PathResampler.plan(new PathWalk(network), network, MAX, null, 10);
+        ResamplePlan fresh = PathResampler.plan(network, network, MAX, null, AutoDriveEditor.Classes.Util_Classes.TurnLimit.fixed(10));
+        ResamplePlan reused = PathResampler.plan(new PathWalk(network), network, MAX, null, AutoDriveEditor.Classes.Util_Classes.TurnLimit.fixed(10));
         assertEquals(fresh.spans.size(), reused.spans.size());
         for (int i = 0; i < fresh.spans.size(); i++) {
             ResamplePlan.Span a = fresh.spans.get(i), b = reused.spans.get(i);

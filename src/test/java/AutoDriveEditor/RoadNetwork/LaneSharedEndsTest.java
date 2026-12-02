@@ -13,7 +13,8 @@ import static org.junit.Assert.*;
  */
 public class LaneSharedEndsTest {
 
-    private static final double MAX = 12, TURN = AdaptiveSpacing.MAX_TURN_DEGREES;
+    private static final double MAX = 12;
+    private static final AutoDriveEditor.Classes.Util_Classes.TurnLimit TURN = AutoDriveEditor.Classes.Util_Classes.TurnLimit.fixed(AdaptiveSpacing.MAX_TURN_DEGREES);
     private final LinkedList<MapNode> network = new LinkedList<>();
 
     private MapNode node(double x, double z) {

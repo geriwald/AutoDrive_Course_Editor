@@ -26,6 +26,7 @@ public class ToolSettingsTest {
     private ToolSettings.Shape shape;
     private double spacing;
     private int targetSpeed;
+    private double lateralAcceleration;
     private double deformRadius;
     private AutoDriveEditor.RoadNetwork.Falloff deformFalloff;
     private boolean deformResample;
@@ -37,6 +38,7 @@ public class ToolSettingsTest {
         shape = ToolSettings.getShape();
         spacing = EditorXML.linearLineNodeDistance;
         targetSpeed = ToolSettings.getTargetSpeed();
+        lateralAcceleration = ToolSettings.getLateralAcceleration();
         deformRadius = ToolSettings.getDeformRadius();
         deformFalloff = ToolSettings.getDeformFalloff();
         deformResample = ToolSettings.isDeformResample();
@@ -49,6 +51,7 @@ public class ToolSettingsTest {
         ToolSettings.setShape(shape);
         EditorXML.linearLineNodeDistance = spacing;
         ToolSettings.setTargetSpeed(targetSpeed);
+        ToolSettings.setLateralAcceleration(lateralAcceleration);
         ToolSettings.setDeformRadius(deformRadius);
         ToolSettings.setDeformFalloff(deformFalloff);
         ToolSettings.setDeformResample(deformResample);
@@ -105,6 +108,53 @@ public class ToolSettingsTest {
             ToolSettings.setTargetSpeed(50);
             ToolSettings.read(r);
             assertEquals(kmh, ToolSettings.getTargetSpeed());
+        }
+    }
+
+    // ---- radius-safe spacing (speed view spec, revised 2026-12-02)
+
+    @Test
+    public void theLateralAccelerationIsTwoAndAHalfForAProfileWithoutTheKey() throws Exception {
+        ToolSettings.setLateralAcceleration(4);
+        ToolSettings.read(root(""));
+        assertEquals(2.5, ToolSettings.getLateralAcceleration(), 1e-9);
+    }
+
+    @Test
+    public void theLateralAccelerationRoundTripsAndIsClamped() throws Exception {
+        for (double a : new double[]{1.0, 3.5, 5.0}) {
+            ToolSettings.setLateralAcceleration(a);
+            Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+            Element r = doc.createElement("EditorConfig");
+            doc.appendChild(r);
+            ToolSettings.write(doc, r);
+            ToolSettings.setLateralAcceleration(2.5);
+            ToolSettings.read(r);
+            assertEquals(a, ToolSettings.getLateralAcceleration(), 1e-6);
+        }
+        ToolSettings.setLateralAcceleration(9);
+        assertEquals(5.0, ToolSettings.getLateralAcceleration(), 0);
+        ToolSettings.read(root("<MaxLateralAcceleration>0.1</MaxLateralAcceleration>"));
+        assertEquals(1.0, ToolSettings.getLateralAcceleration(), 0);
+    }
+
+    @Test
+    public void theTurnLimitCombinesTheTargetSpeedAndTheLateralAcceleration() {
+        ToolSettings.setTargetSpeed(40);
+        ToolSettings.setLateralAcceleration(3);
+        assertEquals(AutoDriveEditor.Classes.Util_Classes.TurnLimit.of(40, 3), ToolSettings.getTurnLimit());
+    }
+
+    @Test
+    public void changingTheLateralAccelerationTellsTheListeners() {
+        List<String> heard = new ArrayList<>();
+        Runnable l = () -> heard.add("x");
+        ToolSettings.addListener(l);
+        try {
+            ToolSettings.setLateralAcceleration(ToolSettings.getLateralAcceleration() == 3 ? 2 : 3);
+            assertEquals(1, heard.size());
+        } finally {
+            ToolSettings.removeListener(l);
         }
     }
 

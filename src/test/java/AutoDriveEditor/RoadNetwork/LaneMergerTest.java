@@ -12,7 +12,8 @@ import static org.junit.Assert.*;
 /** Merge into two-way: the merged path, its ends and anchors (spec 2026-12-01-merge-parallel-one-ways, 3.3 to 3.6). */
 public class LaneMergerTest {
 
-    private static final double MAX = 12, TURN = AdaptiveSpacing.MAX_TURN_DEGREES;
+    private static final double MAX = 12;
+    private static final AutoDriveEditor.Classes.Util_Classes.TurnLimit TURN = AutoDriveEditor.Classes.Util_Classes.TurnLimit.fixed(AdaptiveSpacing.MAX_TURN_DEGREES);
     private final LinkedList<MapNode> network = new LinkedList<>();
 
     private MapNode node(double x, double z) { return node(x, 0, z); }
@@ -149,7 +150,7 @@ public class LaneMergerTest {
         for (LaneMergePlan.Span s : p.spans) {
             List<Point2D> c = s.chain();
             for (int i = 1; i + 1 < c.size(); i++) {
-                assertTrue(AdaptiveSpacing.turnDegrees(c.get(i - 1), c.get(i), c.get(i + 1)) < TURN + 1e-6);
+                assertTrue(AdaptiveSpacing.turnDegrees(c.get(i - 1), c.get(i), c.get(i + 1)) < TURN.straightDegrees() + 1e-6);
             }
         }
     }
@@ -408,7 +409,7 @@ public class LaneMergerTest {
         link(LinkType.TWO_WAY, junction, side);
         List<MapNode> selection = all(a, b);
         selection.remove(junction);
-        LaneMergePlan p = LaneMerger.plan(network, selection, MAX, null, 10.2);
+        LaneMergePlan p = LaneMerger.plan(network, selection, MAX, null, AutoDriveEditor.Classes.Util_Classes.TurnLimit.fixed(10.2));
         assertNull(p.refusalKey);
         double[] at = p.moves.get(junction);
         // around it the links keep a road's spacing (no bunching to absorb a kink), and the turn

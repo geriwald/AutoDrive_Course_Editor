@@ -15,7 +15,7 @@ public final class TargetSpeed {
     public static final int[] CHOICES = {NO_LIMIT, 60, 50, 40, 30, 20};
     public static final int DEFAULT = 50;
 
-    private static final double NO_SLOWDOWN_DEGREES = 5;
+    static final double NO_SLOWDOWN_DEGREES = 5;
     private static final double SLOWEST_RAMP_DEGREES = 30;
     private static final double FASTEST_KMH = 60;
     private static final double SLOWEST_RAMP_KMH = 12;
@@ -24,10 +24,23 @@ public final class TargetSpeed {
 
     /** @return the turn at a node AutoDrive drives at the speed or faster; reaching it slows down */
     public static double maxTurnDegrees(int kmh) {
-        if (kmh <= NO_LIMIT || kmh >= FASTEST_KMH) return NO_SLOWDOWN_DEGREES;
+        if (kmh <= NO_LIMIT) return NO_SLOWDOWN_DEGREES;
+        return turnDegreesFor(kmh);
+    }
+
+    /** @return the turn at which AutoDrive drives this speed: 5 degrees from 60 km/h up, 30 degrees at 12 km/h and below */
+    public static double turnDegreesFor(double kmh) {
+        if (kmh >= FASTEST_KMH) return NO_SLOWDOWN_DEGREES;
         if (kmh <= SLOWEST_RAMP_KMH) return SLOWEST_RAMP_DEGREES;
         double ramp = 1 - (kmh - SLOWEST_RAMP_KMH) / (FASTEST_KMH - SLOWEST_RAMP_KMH);
         return NO_SLOWDOWN_DEGREES + (SLOWEST_RAMP_DEGREES - NO_SLOWDOWN_DEGREES) * ramp;
+    }
+
+    /** @return AutoDrive's speed at this turn on the 5 to 30 degree ramp; unlimited at 5 degrees and under */
+    public static double speedForTurn(double degrees) {
+        if (degrees <= NO_SLOWDOWN_DEGREES) return Double.POSITIVE_INFINITY;
+        double ramp = Math.min(1, (degrees - NO_SLOWDOWN_DEGREES) / (SLOWEST_RAMP_DEGREES - NO_SLOWDOWN_DEGREES));
+        return SLOWEST_RAMP_KMH + (FASTEST_KMH - SLOWEST_RAMP_KMH) * (1 - ramp);
     }
 
     /** @return the choice nearest a saved value; zero and below mean no limit */

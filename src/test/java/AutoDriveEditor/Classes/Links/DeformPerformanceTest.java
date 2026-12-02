@@ -65,13 +65,13 @@ public class DeformPerformanceTest {
             for (int step = 1; step <= 10; step++) {
                 long start = System.nanoTime();
                 d.dragTo(g.x, step * 2.0);
-                ResamplePlan plan = d.plan(12, 10.2);
+                ResamplePlan plan = d.plan(12, AutoDriveEditor.Classes.Util_Classes.TurnLimit.fixed(10.2));
                 bestEvent = Math.min(bestEvent, System.nanoTime() - start);
                 assertFalse(plan.isEmpty());
             }
             assertEquals(299, d.moved().size());
             long start = System.nanoTime();
-            DeformEdit edit = d.release(true, 12, 10.2);
+            DeformEdit edit = d.release(true, 12, AutoDriveEditor.Classes.Util_Classes.TurnLimit.fixed(10.2));
             bestRelease = Math.min(bestRelease, System.nanoTime() - start);
             assertNotNull(edit.getResample());
         }

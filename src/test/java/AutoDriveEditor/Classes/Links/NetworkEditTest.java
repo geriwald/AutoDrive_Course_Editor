@@ -198,7 +198,7 @@ public class NetworkEditTest {
         List<MapNode> selection = new ArrayList<>(a.subList(1, a.size() - 1));
         selection.addAll(b.subList(1, b.size() - 1));
         List<Object> before = state();
-        LaneMergePlan plan = LaneMerger.plan(RoadMap.networkNodesList, selection, 12, null, 5);
+        LaneMergePlan plan = LaneMerger.plan(RoadMap.networkNodesList, selection, 12, null, AutoDriveEditor.Classes.Util_Classes.TurnLimit.fixed(5));
         assertNull(plan.refusalKey);
         assertEquals(1, plan.endsMerged);
         assertEquals(2, plan.moves.size());
@@ -223,7 +223,7 @@ public class NetworkEditTest {
         List<Object> before = state();
         List<MapNode> selection = new ArrayList<>(a);
         selection.addAll(b);
-        LaneMergePlan plan = LaneMerger.plan(RoadMap.networkNodesList, selection, 12, null, 5);
+        LaneMergePlan plan = LaneMerger.plan(RoadMap.networkNodesList, selection, 12, null, AutoDriveEditor.Classes.Util_Classes.TurnLimit.fixed(5));
         assertEquals(LaneMatcher.SAME_DIRECTION, plan.refusalKey);
         assertTrue(NetworkEdit.mergeLanes(RoadMap.networkNodesList, plan).isEmpty());
         assertEquals(before, state());

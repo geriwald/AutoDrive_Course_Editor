@@ -1,5 +1,6 @@
 package AutoDriveEditor.Classes.Links;
 
+import AutoDriveEditor.Classes.Util_Classes.TurnLimit;
 import AutoDriveEditor.RoadNetwork.*;
 
 import java.util.*;
@@ -132,8 +133,8 @@ public final class DeformSession {
     }
 
     /** The resample of the deformed span at the nodes' current positions; nothing is changed. */
-    public ResamplePlan plan(double maxSpacing, double maxTurnDegrees) {
-        return PathResampler.plan(walk, span(), maxSpacing, terrain, maxTurnDegrees);
+    public ResamplePlan plan(double maxSpacing, TurnLimit turnLimit) {
+        return PathResampler.plan(walk, span(), maxSpacing, terrain, turnLimit);
     }
 
     /** Puts every node back where it was at the press. */
@@ -152,7 +153,7 @@ public final class DeformSession {
      *
      * @return the undo step, or null when the drag ended where it started (nothing changed)
      */
-    public DeformEdit release(boolean resample, double maxSpacing, double maxTurnDegrees) {
+    public DeformEdit release(boolean resample, double maxSpacing, TurnLimit turnLimit) {
         if (!hasMoved()) {
             cancel();
             return null;
@@ -167,7 +168,7 @@ public final class DeformSession {
         List<MapNode> ends = fixedEnds();
         NetworkEdit edit = null;
         if (resample) {
-            ResamplePlan plan = plan(maxSpacing, maxTurnDegrees);
+            ResamplePlan plan = plan(maxSpacing, turnLimit);
             if (!plan.isEmpty()) edit = NetworkEdit.resample(network, plan);
         }
         DeformEdit.setStaleSafe(true);

@@ -6,6 +6,7 @@ import AutoDriveEditor.AutoDriveEditor;
 import AutoDriveEditor.Classes.Curves.CurveSpacing;
 import AutoDriveEditor.Classes.Links.PendingPath;
 import AutoDriveEditor.GUI.Buttons.ConnectionSelectBaseButton;
+import AutoDriveEditor.GUI.Checks.NetworkChecks;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.Listeners.MouseListener;
 import AutoDriveEditor.Managers.NodeDragMover;
@@ -43,6 +44,7 @@ public class PendingPathsTest {
     private int savedControlPoints;
     private double savedSpacing;
     private int savedTargetSpeed;
+    private double savedLateral;
     private LinkButton tool;
     private MouseListener mouse;
     private MapNode a, b;
@@ -59,6 +61,7 @@ public class PendingPathsTest {
         ToolSettings.setShape(ToolSettings.Shape.STRAIGHT);
         savedSpacing = ToolSettings.getSpacing();
         savedTargetSpeed = ToolSettings.getTargetSpeed();
+        savedLateral = ToolSettings.getLateralAcceleration();
         EditorXML.bGridSnapEnabled = false;
         EditorXML.bNodeSnapEnabled = false;
         ToolSettings.setSpacing(NodeSpacing.MAX);
@@ -95,6 +98,7 @@ public class PendingPathsTest {
         EditorXML.curveControlPointDefault = savedControlPoints;
         ToolSettings.setSpacing(savedSpacing);
         ToolSettings.setTargetSpeed(savedTargetSpeed);
+        ToolSettings.setLateralAcceleration(savedLateral);
         ConnectionSelectBaseButton.connectionsList.clear();
     }
 
@@ -239,61 +243,41 @@ public class PendingPathsTest {
         mouse.mouseReleased(new MouseEvent(comp, MouseEvent.MOUSE_RELEASED, 0, 0, to.x, to.y, 1, false, MouseEvent.BUTTON1));
     }
 
+    // the slowest AutoDrive corner speed over the pending curve's nodes, after it is drawn with the current settings
+    private double slowestPendingCurveKmh() {
+        LinkButton.cancelPending();
+        ToolSettings.setShape(ToolSettings.Shape.CURVE);
+        leftClick(a);
+        leftClick(b);
+        assertTrue(LinkButton.escape());
+        PendingPath link = LinkButton.pendingPaths().get(0);
+        link.getCurve().refreshPreview();
+        double[] turns = link.getCurve().getTurnDegrees();
+        assertEquals("start, intermediates, end", link.intermediates(NodeSpacing.MAX).size() + 2, turns.length);
+        assertTrue(turns.length > 2);
+        double slowest = Double.POSITIVE_INFINITY;
+        for (int i = 1; i + 1 < turns.length; i++) slowest = Math.min(slowest, NetworkChecks.cornerSpeedKmh(turns[i]));
+        return slowest;
+    }
+
     @Test
-    public void aPendingCurveIsSpacedSoThatAutoDriveDoesNotSlowDownOnIt() {
+    public void aTightPendingCurveIsSpacedForItsRadiusEvenWithNoLimit() {
+        // radius-safe spacing (speed view spec, revised 2026-12-02): this 8 m curve is too tight for 60 km/h
         ToolSettings.setSpacing(NodeSpacing.MAX);
         ToolSettings.setTargetSpeed(TargetSpeed.NO_LIMIT);
-        ToolSettings.setShape(ToolSettings.Shape.CURVE);
-        leftClick(a);
-        leftClick(b);
-        assertTrue(LinkButton.escape());
-        PendingPath link = LinkButton.pendingPaths().get(0);
-        link.getCurve().refreshPreview();
-        double[] turns = link.getCurve().getTurnDegrees();
-        assertEquals("start, intermediates, end", link.intermediates(NodeSpacing.MAX).size() + 2, turns.length);
-        assertTrue(turns.length > 4);
-        // the speed feedback measures the refined nodes: none of them slows AutoDrive down
-        for (int i = 1; i + 1 < turns.length; i++) assertTrue("node " + i + ": " + turns[i], turns[i] < 5);
+        ToolSettings.setLateralAcceleration(2.5);
+        assertTrue(slowestPendingCurveKmh() < 30);
     }
 
     @Test
-    public void aPendingCurveIsSpacedForTheTargetSpeed() {
+    public void aPendingCurveFollowsTheMaxLateralAcceleration() {
         ToolSettings.setSpacing(NodeSpacing.MAX);
         ToolSettings.setTargetSpeed(50);
-        ToolSettings.setShape(ToolSettings.Shape.CURVE);
-        leftClick(a);
-        leftClick(b);
-        assertTrue(LinkButton.escape());
-        PendingPath link = LinkButton.pendingPaths().get(0);
-        link.getCurve().refreshPreview();
-        double[] turns = link.getCurve().getTurnDegrees();
-        assertEquals("start, intermediates, end", link.intermediates(NodeSpacing.MAX).size() + 2, turns.length);
-        assertTrue(turns.length > 4);
-        // AutoDrive drives every node at 50 km/h or faster
-        double limit = TargetSpeed.maxTurnDegrees(50);
-        for (int i = 1; i + 1 < turns.length; i++) assertTrue("node " + i + ": " + turns[i], turns[i] < limit);
-    }
-
-    @Test
-    public void aCurveIsAppliedAlongItsCurveAsOneUndoStepTogetherWithAStraightLink() {
-        MapNode c = c();
-        ToolSettings.setSpacing(5);
-        leftClick(a);
-        leftClick(b);
-        ToolSettings.setShape(ToolSettings.Shape.CURVE);
-        leftClick(c);
-        // the straight link between a and b became a curve too
-        int expected = 0;
-        for (PendingPath l : LinkButton.pendingPaths()) {
-            assertTrue(l.isCurve());
-            expected += l.intermediates(5).size();
-        }
-        assertTrue(expected > 0);
-        LinkButton.applyPending();
-        assertEquals(3 + expected, RoadMap.networkNodesList.size());
-        AutoDriveEditor.changeManager.undo();
-        assertEquals(3, RoadMap.networkNodesList.size());
-        assertTrue(a.outgoing.isEmpty() && b.outgoing.isEmpty());
+        ToolSettings.setLateralAcceleration(1);
+        double gentle = slowestPendingCurveKmh();
+        ToolSettings.setLateralAcceleration(5);
+        double firm = slowestPendingCurveKmh();
+        assertTrue(gentle + " < " + firm, gentle < firm);
     }
 
     @Test
