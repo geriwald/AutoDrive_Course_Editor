@@ -597,3 +597,35 @@ This supersedes the two shared joints of 4.4 (L and Rt).
   to the manoeuvre (entry joints start a curve, exit joints end one). AC23: a slid joint stays
   where it was put; the other joint of its side keeps the gap. AC24: the route emulation still
   enters by T, leaves by an exit curve, and through traffic stays on the road.
+
+### 16.8 Main road first, Shift for secondary roads (decided 2026-12-02, after trying it live)
+
+Problem seen live: with Garage 1's manoeuvre written, a reverse parking placed for Garage 2 next
+to it took Garage 1's secondary manoeuvre lanes as its Road and put its In and Out joints on
+them, instead of the main road a few metres further.
+
+- **Main roads only, by default.** A road link is a main link: both its nodes are main (regular)
+  nodes. Secondary links, other manoeuvres' lanes among them, are not candidates for the crossing,
+  and a link with one secondary end is not a main link.
+- **Secondary branches do not stop a main road.** The road's chain is walked over main links
+  only, so a junction made by secondary links (another manoeuvre's joints) is a simple node of the
+  road: the joints may slide past it, up to 1 m before a real main junction or road end.
+- **Shift opens secondary roads.** Shift held while placing the turnaround, while dragging the
+  garage, the turnaround, Door or Align, or while clicking a road node lets secondary links be
+  roads too (the previous behaviour, for farms that only have secondary tracks). The choice made
+  at the last placement or drag stays; a secondary road picked with a Shift click stays allowed.
+  The live preview before the turnaround is picked follows Shift.
+- **A secondary road node needs Shift.** A click on a node of a secondary road without Shift is
+  refused with the hint below. A road joint dropped on a secondary node takes it when Shift is
+  held (or the manoeuvre already uses secondary roads); without it the joint only slides.
+- **Hint.** When no main road crosses the axis but a secondary one does, the text panel says once,
+  at the placement or drop: "No main road here: hold Shift to use a secondary road".
+- **Help.** A Controls row "Shift + left click: Also use secondary roads (place, drag or click a
+  road node)", in the Garage and Pending states; one sentence in the tool's help steps.
+- **Acceptance.** AC25: Garage 1's manoeuvre written (secondary nodes), a garage 6 m beside it
+  with the same axis direction gets the main road as Road, every joint on it, a valid plan, and the
+  route emulation backs into the second garage from its own turnaround. AC26: a secondary road
+  nearer the garage than a main road is skipped; with Shift it is the Road. AC27: an area with only
+  a secondary road gives "No road" and the hint; Shift gives a valid plan on that road. AC28: a
+  click on a secondary road node changes the road only with Shift. AC29: the main road runs on
+  through junctions of secondary branches; with Shift those junctions stop it, as before.
