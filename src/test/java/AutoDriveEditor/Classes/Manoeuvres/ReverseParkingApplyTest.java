@@ -275,4 +275,71 @@ public class ReverseParkingApplyTest {
         assertTrue(ti > 0);
         for (int k = ti; k + 1 < route.size(); k++) assertTrue("reversing after T2", AutoDriveRouteRules.isReverse(route.get(k), route.get(k + 1)));
     }
+
+    // --- spec 16.9: AutoDrive reverse geometry ------------------------------------------------
+
+    private static List<Double> axisNodes() {
+        List<Double> xs = new ArrayList<>();
+        for (MapNode n : RoadMap.networkNodesList) if (Math.abs(n.z) < 1e-9 && n.x != 30) xs.add(n.x);
+        Collections.sort(xs);
+        return xs;
+    }
+
+    @Test
+    public void theStraightLegsHaveOnlyTheirRequiredNodes() {
+        write(null, "Garage");
+        // G, M, the stops 3 m around the crossing, the stops 1.5 m around Align, Align, T: nothing else
+        assertEquals(Arrays.asList(0.0, 10.0, 27.0, 33.0, 40.5, 42.0, 43.5, 50.0), axisNodes());
+    }
+
+    @Test
+    public void aLongStraightLegIsSplitOnlyToStayUnderTheLongLinkLimit() {
+        ReverseParkingPlanner.Input in = new ReverseParkingPlanner.Input();
+        in.garage = new Point2D.Double(0, 0);
+        in.turnaround = new Point2D.Double(120, 0);
+        in.radius = 8;
+        in.rigLength = 8;
+        in.overlap = 0.10;
+        in.network = RoadMap.networkNodesList;
+        ReverseParkingPlan plan = ReverseParkingPlanner.plan(in);
+        assertTrue(plan.problems.toString(), plan.isValid());
+        ReverseParkingWriter.paths(plan, LinkEnd.newAt(0, 0), LinkEnd.newAt(120, 0), LinkEnd.newAt(plan.door.getX(), plan.door.getY()),
+                LinkEnd.newAt(plan.align.getX(), plan.align.getY()), "Garage").apply(SETTINGS, FLAT);
+        List<Double> xs = axisNodes();
+        // 33 -> 110.5 (77.5 m) in three equal links, the other legs whole
+        assertEquals(Arrays.asList(0.0, 10.0, 27.0, 33.0, 33 + 77.5 / 3, 33 + 2 * 77.5 / 3, 110.5, 112.0, 113.5, 120.0).size(), xs.size());
+        assertEquals(33 + 77.5 / 3, xs.get(4), 1e-3);
+        assertEquals(33 + 2 * 77.5 / 3, xs.get(5), 1e-3);
+        for (MapNode a : RoadMap.networkNodesList) {
+            for (MapNode b : a.outgoing) {
+                if (Math.abs(a.z) < 1e-9 && Math.abs(b.z) < 1e-9) assertTrue("axis link " + a.x + " -> " + b.x, Math.abs(b.x - a.x) <= 30 + 1e-3);
+            }
+        }
+    }
+
+    @Test
+    public void theWrittenCuspTurnsMoreThanAHundredDegrees() {
+        write(null, "Garage");
+        MapNode t = nodeAt(50, 0);
+        MapNode before = null, after = null;
+        for (MapNode n : t.incoming) if (LinkKinds.kindOf(n, t) == LinkType.ONE_WAY) before = n;
+        for (MapNode n : t.outgoing) if (LinkKinds.kindOf(t, n) == LinkType.REVERSE) after = n;
+        assertNotNull(before);
+        assertNotNull(after);
+        double turn = ReverseParkingPlanner.turnDegrees(new Point2D.Double(before.x, before.z), new Point2D.Double(t.x, t.z),
+                new Point2D.Double(after.x, after.z));
+        assertTrue("turn " + turn, turn > ReverseParkingPlanner.AD_CUSP_MIN_TURN);
+    }
+
+    @Test
+    public void theWriterRefusesACuspAutoDriveWouldNotSee() {
+        boolean refused = false;
+        try {
+            ReverseParkingWriter.checkCusp(new Point2D.Double(0, 0), new Point2D.Double(10, 0), new Point2D.Double(20, 5));
+        } catch (AssertionError expected) {
+            refused = expected.getMessage().contains("100");
+        }
+        assertTrue("a 27 degree turn is no cusp for AutoDrive", refused);
+        ReverseParkingWriter.checkCusp(new Point2D.Double(0, 0), new Point2D.Double(10, 0), new Point2D.Double(0, 0));
+    }
 }
