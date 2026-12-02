@@ -20,6 +20,8 @@ import java.util.*;
  *       direction; its end continues into a one-way return road that comes back down beside it
  *       and joins the spine by two slip arcs again.</li>
  *   <li>The parking bays sit on row 0's spine next to the hub: garages below it, turnarounds above.</li>
+ *   <li>Between the hub and the bays, two two-way slip arcs lead off row 0's spine to the access
+ *       road's start, heading south; the builder runs the access road from there to the shop.</li>
  * </ul>
  * AutoDrive leaves a node only by a link that turns 80 degrees or less from the link it arrived
  * by (ADGraphManager:prepareWayPoints), so every junction here is made of slip arcs, never a
@@ -96,11 +98,16 @@ public final class TestTrackLayout {
     public final List<Bay> bays;
     /** The hub destination's position. */
     public final Point2D hub;
+    /** Where the access road starts, heading south (local), below row 0's spine. */
+    public final Point2D accessStart;
+    /** The access junction sits this far east of the hub's joint on the spine. */
+    public static final double ACCESS_OFFSET = 20;
     /** Everything, with {@link #MARGIN} around it. */
     public final Rectangle2D bounds;
     public final int rows;
 
-    private TestTrackLayout(List<Chain> chains, List<Bay> bays, Point2D hub, Rectangle2D bounds, int rows) {
+    private TestTrackLayout(List<Chain> chains, List<Bay> bays, Point2D hub, Point2D accessStart, Rectangle2D bounds, int rows) {
+        this.accessStart = accessStart;
         this.chains = Collections.unmodifiableList(chains);
         this.bays = Collections.unmodifiableList(bays);
         this.hub = hub;
@@ -297,11 +304,21 @@ public final class TestTrackLayout {
                 cursor += u.width() + GAP;
             }
             xEast = Math.max(xEast, cursor - GAP + CONNECTOR);
+            if (r == 0) {
+                st.add(-TRUNK + ACCESS_OFFSET - FILLET);
+                st.add(-TRUNK + ACCESS_OFFSET + FILLET);
+            }
             stations.add(st);
             y += up;
         }
         double xWest = -TRUNK;
         chains.add(spine(spineY, stations, xWest, xEast));
+        // the access junction: a two-way slip arc from each direction of the spine down to its start
+        Point2D access = new Point2D.Double(xWest + ACCESS_OFFSET, -FILLET);
+        for (double turn : new double[]{-90, 90}) {
+            LaneShape arc = new LaneShape(access.getX(), access.getY(), 0, 1).arc(FILLET, turn);
+            chains.add(new Chain(LanePlacer.place(arc, Variant.SAFE), LinkType.TWO_WAY));
+        }
         Chain loop = hubLoop(new Point2D.Double(xWest, 0));
         chains.add(loop);
         Point2D hub = loop.points.get(loop.markers.keySet().iterator().next());
@@ -311,7 +328,7 @@ public final class TestTrackLayout {
             box = union(box, new Rectangle2D.Double(b.turnaround.getX(), b.turnaround.getY(), 0, 0));
         }
         Rectangle2D.Double bounds = new Rectangle2D.Double(box.x - MARGIN, box.y - MARGIN, box.width + 2 * MARGIN, box.height + 2 * MARGIN);
-        return new TestTrackLayout(chains, bays, hub, bounds, n);
+        return new TestTrackLayout(chains, bays, hub, access, bounds, n);
     }
 
     // one serpentine two-way road: row 0 eastwards from the hub's joint, then up and back along each row

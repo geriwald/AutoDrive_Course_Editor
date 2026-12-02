@@ -20,12 +20,13 @@ import java.util.regex.Pattern;
  * java -Djava.awt.headless=true -cp &lt;editor jar&gt; AutoDriveEditor.Tools.TestTrack.TestTrackCli \
  *   --config AutoDrive_config.xml --out generated.xml --spawn 1822,-1871 \
  *   --heightmap terrain.heightmap.png --map-size 4096 --placeables placeables.xml \
- *   [--fields fields.json] [--png render.png] [--y 67] [--area x0,z0 [--flip-x] [--flip-y]]
+ *   [--shop x,z] [--fields fields.json] [--png render.png] [--y 67] [--area x0,z0 [--flip-x] [--flip-y]]
  * </pre>
  * Without {@code --area} the area is chosen on the map: flat (heightmap at its common value),
  * clear of buildings ({@code --placeable-margin}, default 40 m), of the existing network's nodes
  * ({@code --node-margin}, 12 m), of fields from a FarmMonitor fields.json ({@code --field-margin}, 8 m)
  * and of the map edge ({@code --edge-margin}, 20 m); nearest the spawn by its hub.
+ * {@code --shop} adds a two-way access road from the hub's junction to a "TT Shop" destination there.
  * The input file is only read.
  */
 public final class TestTrackCli {
@@ -77,7 +78,8 @@ public final class TestTrackCli {
         Rectangle2D area = placement.worldBounds();
         double y = o.containsKey("y") ? Double.parseDouble(o.get("y")) : typicalHeight(existing, area);
 
-        List<MapNode> added = new ArrayList<>(TestTrackBuilder.build(layout, placement, y));
+        Point2D shop = o.containsKey("shop") ? point(o.get("shop")) : null;
+        List<MapNode> added = new ArrayList<>(TestTrackBuilder.build(layout, placement, y, shop));
         for (MapNode n : added) n.id += count;
         ConfigAppender.append(config, out, added);
 
@@ -87,6 +89,17 @@ public final class TestTrackCli {
         if (reloaded.size() != count + added.size()) throw new IllegalStateException("reloaded " + reloaded.size() + " nodes, expected " + (count + added.size()));
 
         if (o.containsKey("png")) TestTrackRender.write(new File(o.get("png")), added, existing, area, spawn, 2);
+        if (o.containsKey("placeables")) {
+            // the access road leaves the area: how close does it pass to a building's origin
+            String xml = new String(Files.readAllBytes(new File(o.get("placeables")).toPath()), StandardCharsets.UTF_8);
+            Matcher mt = Pattern.compile("position=\"(-?[\\d.]+) (-?[\\d.]+) (-?[\\d.]+)\"").matcher(xml);
+            double closest = Double.POSITIVE_INFINITY;
+            while (mt.find()) {
+                double px = Double.parseDouble(mt.group(1)), pz = Double.parseDouble(mt.group(3));
+                for (MapNode n : added) if (!area.contains(n.x, n.z)) closest = Math.min(closest, Math.hypot(n.x - px, n.z - pz));
+            }
+            if (closest < Double.POSITIVE_INFINITY) System.out.printf(Locale.ROOT, "Access road: nearest building origin %.1f m%n", closest);
+        }
 
         MapNode hub = null;
         for (MapNode n : added) if (TestCourses.HUB.equals(n.getMarkerName())) hub = n;
