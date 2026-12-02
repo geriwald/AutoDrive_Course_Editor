@@ -3,6 +3,7 @@ package AutoDriveEditor.GUI.Config.Tabs;
 import AutoDriveEditor.Classes.UI_Components.SliderTicks;
 import AutoDriveEditor.Classes.Util_Classes.NodeSpacing;
 import AutoDriveEditor.Classes.Util_Classes.TargetSpeed;
+import AutoDriveEditor.Classes.Util_Classes.TurnLimit;
 import AutoDriveEditor.XMLConfig.ToolSettings;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import net.miginfocom.swing.MigLayout;
@@ -134,8 +135,26 @@ public class ConnectionsTab extends JPanel {
         JComboBox<SpeedChoice> speed = targetSpeedBox();
         speedLabel.setToolTipText(speed.getToolTipText());
         panel.add(speedLabel, "center, span, split 2, gaptop 10");
-        panel.add(speed);
+        panel.add(speed, "wrap");
+        JSpinner lateral = lateralAccelerationSpinner();
+        JLabel lateralLabel = new JLabel(getLocaleString("panel_config_tab_connections_lateral_acceleration"), JLabel.TRAILING);
+        lateralLabel.setToolTipText(lateral.getToolTipText());
+        panel.add(lateralLabel, "center, span, split 3, gaptop 6");
+        panel.add(lateral);
+        panel.add(new JLabel(getLocaleString("panel_config_tab_connections_lateral_acceleration_unit")));
         return panel;
+    }
+
+    // radius-safe spacing (speed view spec, revised 2026-12-02): a curve's safe speed is sqrt(a x R)
+    private static JSpinner lateralAccelerationSpinner() {
+        JSpinner spinner = new JSpinner(new SpinnerNumberModel(ToolSettings.getLateralAcceleration(),
+                TurnLimit.MIN_LATERAL_ACCELERATION, TurnLimit.MAX_LATERAL_ACCELERATION, 0.1));
+        spinner.setName("LateralAcceleration");
+        spinner.setEditor(new JSpinner.NumberEditor(spinner, "0.0"));
+        spinner.setToolTipText(getLocaleString("panel_config_tab_connections_lateral_acceleration_tooltip"));
+        // live: the pending paths respace and the map repaints through the ToolSettings listeners
+        spinner.addChangeListener(e -> ToolSettings.setLateralAcceleration(((Number) spinner.getValue()).doubleValue()));
+        return spinner;
     }
 
     /** One Target speed choice as the box shows it. */

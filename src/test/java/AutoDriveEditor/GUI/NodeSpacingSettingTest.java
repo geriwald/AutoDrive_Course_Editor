@@ -27,18 +27,21 @@ public class NodeSpacingSettingTest {
 
     private double saved;
     private int savedSpeed;
+    private double savedAccel;
 
     @Before
     public void save() {
         SharedToolbar.get();
         saved = ToolSettings.getSpacing();
         savedSpeed = ToolSettings.getTargetSpeed();
+        savedAccel = ToolSettings.getLateralAcceleration();
     }
 
     @After
     public void restore() {
         ToolSettings.setSpacing(saved);
         ToolSettings.setTargetSpeed(savedSpeed);
+        ToolSettings.setLateralAcceleration(savedAccel);
         AutoDriveEditor.AutoDriveEditor.buttonManager.deSelectAll();
     }
 
@@ -76,6 +79,26 @@ public class NodeSpacingSettingTest {
         int before = MapRefresh.requests();
         box.setSelectedIndex(0);
         assertEquals(AutoDriveEditor.Classes.Util_Classes.TargetSpeed.NO_LIMIT, ToolSettings.getTargetSpeed());
+        assertTrue(MapRefresh.requests() > before);
+    }
+
+    @Test
+    public void connectionsSetsTheMaxLateralAccelerationFromOneToFive() {
+        ToolSettings.setLateralAcceleration(3);
+        ConnectionsTab tab = new ConnectionsTab();
+        JSpinner spinner = null;
+        for (JSpinner c : all(tab, JSpinner.class)) if ("LateralAcceleration".equals(c.getName())) spinner = c;
+        assertNotNull("a Max lateral acceleration field", spinner);
+        assertTrue(hasLabel(tab, "Max lateral acceleration"));
+        assertTrue(hasLabel(tab, "m/s\u00b2"));
+        SpinnerNumberModel model = (SpinnerNumberModel) spinner.getModel();
+        assertEquals(1.0, ((Number) model.getMinimum()).doubleValue(), 0);
+        assertEquals(5.0, ((Number) model.getMaximum()).doubleValue(), 0);
+        assertEquals(3.0, ((Number) spinner.getValue()).doubleValue(), 1e-9);
+        assertTrue("the tooltip says it is to calibrate in game", spinner.getToolTipText().contains("calibrat"));
+        int before = MapRefresh.requests();
+        spinner.setValue(4.5);
+        assertEquals(4.5, ToolSettings.getLateralAcceleration(), 1e-9);
         assertTrue(MapRefresh.requests() > before);
     }
 
