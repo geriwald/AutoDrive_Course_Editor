@@ -159,6 +159,48 @@ public class ConfigAppenderTest {
         }
     }
 
+    @Test
+    public void inTheGamesOwnFormatOnlyTheEditedEntriesGetTheNewLinks() throws Exception {
+        // as the game saves it: BOM, pretty printed, destination ids as floats
+        String game = CONFIG.replace("<id>4</id>", "<id>4.000000</id>");
+        assertTrue(game.startsWith("\uFEFF"));
+        Files.write(config.toPath(), game.getBytes(StandardCharsets.UTF_8));
+        assertNotNull(GameXML.loadGameXMLFile(config));
+        List<MapNode> existing = new ArrayList<>(RoadMap.networkNodesList);
+        MapNode n1 = existing.get(0), n4 = existing.get(3);
+        MapNode a = new MapNode(5, 100, 67, 100, 0, false), b = new MapNode(6, 110, 67, 100, 0, false);
+        LinkKinds.set(n4, a, LinkType.ONE_WAY);
+        LinkKinds.set(a, b, LinkType.TWO_WAY);
+        LinkKinds.set(b, n1, LinkType.ONE_WAY);
+        File out = tmp.newFile("out.xml");
+        ConfigAppender.append(config, out, Arrays.asList(a, b), new HashSet<>(Arrays.asList(n1, n4)));
+        Element w = waypoints(out);
+        assertEquals("2;1,3;2,4;5" + ";6;5,1", list(w, "out"));
+        assertEquals("2,6;1,3;2;3" + ";4,6;5", list(w, "incoming"));
+        assertEquals("1,2,3,4,5,6", list(w, "id"));
+        String text = new String(Files.readAllBytes(out.toPath()), StandardCharsets.UTF_8);
+        assertTrue(text.contains("<id>4.000000</id>"));
+        // everything outside the waypoint lists as it was, the BOM aside
+        String original = game.substring(1);
+        assertEquals(original.substring(0, original.indexOf("<waypoints>")), text.substring(0, text.indexOf("<waypoints>")));
+        assertEquals(original.substring(original.indexOf("</waypoints>")), text.substring(text.indexOf("</waypoints>")));
+        assertNotNull(GameXML.loadGameXMLFile(out));
+        List<MapNode> loaded = new ArrayList<>(RoadMap.networkNodesList);
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(loaded.get(3), loaded.get(4)));
+        assertEquals(LinkType.ONE_WAY, LinkKinds.kindOf(loaded.get(5), loaded.get(0)));
+        assertEquals(LinkType.TWO_WAY, LinkKinds.kindOf(loaded.get(0), loaded.get(1)));
+        assertEquals("Farm", loaded.get(3).getMarkerName());
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void aLinkToAnExistingNodeNotListedAsEditedIsRefused() throws Exception {
+        assertNotNull(GameXML.loadGameXMLFile(config));
+        List<MapNode> existing = new ArrayList<>(RoadMap.networkNodesList);
+        MapNode a = new MapNode(5, 100, 67, 100, 0, false);
+        LinkKinds.set(existing.get(3), a, LinkType.ONE_WAY);
+        ConfigAppender.append(config, tmp.newFile("out.xml"), Collections.singletonList(a), new HashSet<>(Collections.singletonList(existing.get(0))));
+    }
+
     @Test(expected = IllegalArgumentException.class)
     public void newIdsMustFollowTheExistingOnes() throws Exception {
         ConfigAppender.append(config, tmp.newFile("out.xml"), threeNewNodes(6));
