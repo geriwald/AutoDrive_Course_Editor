@@ -65,6 +65,45 @@ public final class TestCourses {
         return Collections.unmodifiableList(out);
     }
 
+    /** The turn-angle lanes' approach, long enough to reach full speed before the turn. */
+    public static final double LONG_APPROACH = 150;
+    public static final double TURN_RADIUS = 20;
+    public static final double[] TURN_ANGLES = {180, 270, 360};
+    public static final double[] LONG_RADII = {10, 20};
+    /** The straight in the full loop that takes its exit this far beside its approach. */
+    public static final double LOOP_OFFSET = 15;
+
+    /**
+     * The lanes that test the turn angle and the long approach, for lanes with no roads to them:
+     * a {@link #LONG_APPROACH} straight, right turns of {@link #TURN_RADIUS} through 180, 270 and
+     * 360 degrees, then a {@link #STRAIGHT} exit; and the 90 degree lanes of radius 10 and 20 with
+     * the long approach. A 270 degree exit crosses its own approach without a node, as a cloverleaf
+     * loop does. A full circle would come back onto its approach, which would let AutoDrive skip the
+     * loop: the loop turns 90 degrees, runs {@link #LOOP_OFFSET} straight, then turns the other
+     * 270 degrees, so its exit leaves beside the approach, on no node of it.
+     */
+    public static List<Course> turnAngles() {
+        List<Course> out = new ArrayList<>();
+        for (double a : TURN_ANGLES) {
+            for (Variant v : Variant.values()) {
+                out.add(new Course("A" + (int) a + " R" + (int) TURN_RADIUS + " " + label(v), turnShape(a), v, Double.NaN));
+            }
+        }
+        for (double r : LONG_RADII) {
+            for (Variant v : Variant.values()) {
+                out.add(new Course("L90 R" + (int) r + " " + label(v), new LaneShape().straight(LONG_APPROACH).arc(r, 90).straight(STRAIGHT), v, Double.NaN));
+            }
+        }
+        return Collections.unmodifiableList(out);
+    }
+
+    private static LaneShape turnShape(double angle) {
+        LaneShape s = new LaneShape().straight(LONG_APPROACH);
+        if (angle < 360) s.arc(TURN_RADIUS, angle);
+        else s.arc(TURN_RADIUS, 90).straight(LOOP_OFFSET).arc(TURN_RADIUS, 270);
+        return s.straight(STRAIGHT);
+    }
+
     private static LaneShape brakeShape() {
         return new LaneShape().straight(BRAKE_APPROACH).arc(BRAKE_RADIUS, 90).straight(STRAIGHT);
     }
