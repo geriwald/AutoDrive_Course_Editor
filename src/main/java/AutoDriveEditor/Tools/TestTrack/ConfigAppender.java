@@ -42,6 +42,15 @@ public final class ConfigAppender {
      *              their links only reach each other
      */
     public static void append(File in, File out, List<MapNode> added) throws Exception {
+        append(in, out, added, java.util.Collections.emptySet());
+    }
+
+    /**
+     * As {@link #append(File, File, List)}, where the new nodes may also link to and from the
+     * {@code edited} existing nodes: those nodes' {@code <out>} and {@code <incoming>} entries keep
+     * their text and get the new ids after it; every other entry is kept as it is.
+     */
+    public static void append(File in, File out, List<MapNode> added, java.util.Set<MapNode> edited) throws Exception {
         if (in.getCanonicalFile().equals(out.getCanonicalFile())) throw new IllegalArgumentException("output would overwrite the input");
         Document doc = parse(in);
         Element waypoints = waypoints(doc);
@@ -52,8 +61,26 @@ public final class ConfigAppender {
             if (added.get(i).id != count + 1 + i) throw new IllegalArgumentException("new node " + i + " has id " + added.get(i).id + ", expected " + (count + 1 + i));
         }
         for (MapNode n : added) {
-            for (MapNode o : n.outgoing) if (o.id <= count) throw new IllegalArgumentException("new node " + n.id + " links into the existing network");
-            for (MapNode o : n.incoming) if (o.id <= count) throw new IllegalArgumentException("new node " + n.id + " links into the existing network");
+            for (MapNode o : n.outgoing) if (o.id <= count && !edited.contains(o)) throw new IllegalArgumentException("new node " + n.id + " links into the existing network");
+            for (MapNode o : n.incoming) if (o.id <= count && !edited.contains(o)) throw new IllegalArgumentException("new node " + n.id + " links into the existing network");
+        }
+        for (MapNode e : edited) {
+            if (e.id < 1 || e.id > count) throw new IllegalArgumentException("edited node " + e.id + " is not an existing node");
+            for (String list : new String[]{"out", "incoming"}) {
+                Element el = child(waypoints, list);
+                String[] entries = el.getTextContent().split(";", -1);
+                List<MapNode> links = list.equals("out") ? e.outgoing : e.incoming;
+                StringBuilder extra = new StringBuilder();
+                for (MapNode o : links) {
+                    if (o.id <= count) continue;
+                    if (extra.length() > 0) extra.append(',');
+                    extra.append(o.id);
+                }
+                if (extra.length() == 0) continue;
+                String was = entries[e.id - 1];
+                entries[e.id - 1] = was.trim().equals("-1") ? extra.toString() : was + "," + extra;
+                el.setTextContent(String.join(";", entries));
+            }
         }
         if (!added.isEmpty()) {
             for (String list : LISTS) {
@@ -67,9 +94,14 @@ public final class ConfigAppender {
 
         Transformer t = TransformerFactory.newInstance().newTransformer();
         t.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+        // the declaration and the line breaks around the root as AutoDrive writes them
+        t.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
         File parent = out.getAbsoluteFile().getParentFile();
         if (parent != null) parent.mkdirs();
-        t.transform(new DOMSource(doc), new StreamResult(out));
+        java.io.StringWriter body = new java.io.StringWriter();
+        t.transform(new DOMSource(doc), new StreamResult(body));
+        String xml = "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"no\"?>\n" + body + "\n";
+        java.nio.file.Files.write(out.toPath(), xml.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     private static String tail(String list, List<MapNode> added) {
