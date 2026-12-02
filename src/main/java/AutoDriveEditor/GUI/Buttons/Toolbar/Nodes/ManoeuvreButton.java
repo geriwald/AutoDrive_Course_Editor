@@ -846,19 +846,8 @@ public class ManoeuvreButton extends BaseButton {
 
     // P4a: the node a drop merges into, ringed, with "Merge" (or why it cannot)
     private static void drawMerge(Graphics2D g2, MapNode node, boolean refused) {
-        Point p = worldPosToScreenPos(node.x, node.z);
-        double r = Math.max(8, nodeSizeScaledHalf + 6);
-        Color colour = refused ? MEASURE_BAD : new Color(255, 230, 80);
-        g2.setColor(colour);
-        g2.setStroke(new BasicStroke(2.5f));
-        g2.draw(new Ellipse2D.Double(p.x - r, p.y - r, 2 * r, 2 * r));
         String text = getLocaleString(refused ? "toolbar_manoeuvre_merge_refused" : "toolbar_manoeuvre_merge");
-        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 11f));
-        FontMetrics fm = g2.getFontMetrics();
-        double x = p.x + r + 4, y = p.y - r - 4;
-        g2.fill(new RoundRectangle2D.Double(x, y - 12, fm.stringWidth(text) + 10, 17, 6, 6));
-        g2.setColor(refused ? Color.WHITE : Color.BLACK);
-        g2.drawString(text, (float) x + 5, (float) y + 1);
+        AutoDriveEditor.GUI.MergeFeedback.draw(g2, node, text, refused);
     }
 
     private static void tag(Graphics2D g2, double x, double y, String text, Color ink, boolean centred) {
