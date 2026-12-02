@@ -19,11 +19,11 @@ import java.util.*;
  * Costs are plain distances where AutoDrive uses drive times; enough to check which way a
  * manoeuvre is driven.
  */
-final class AutoDriveRouteRules {
+public final class AutoDriveRouteRules {
 
     private AutoDriveRouteRules() {}
 
-    static boolean isReverse(MapNode from, MapNode to) { return from.outgoing.contains(to) && !to.incoming.contains(from); }
+    public static boolean isReverse(MapNode from, MapNode to) { return from.outgoing.contains(to) && !to.incoming.contains(from); }
 
     private static double turn(MapNode in, MapNode wp, MapNode out) {
         double ax = wp.x - in.x, az = wp.z - in.z, bx = out.x - wp.x, bz = out.z - wp.z;
@@ -43,7 +43,7 @@ final class AutoDriveRouteRules {
     }
 
     /** The cheapest route from start to target as AutoDrive would drive it, or null. */
-    static List<MapNode> route(MapNode start, MapNode target) {
+    public static List<MapNode> route(MapNode start, MapNode target) {
         // states are (previous node, node)
         Map<List<MapNode>, Double> dist = new HashMap<>();
         Map<List<MapNode>, List<MapNode>> back = new HashMap<>();
