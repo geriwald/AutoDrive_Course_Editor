@@ -605,14 +605,11 @@ public class MapPanel extends JLayeredPane {
     private void getResizedMap(Graphics2D g2) throws RasterFormatException {
         if (pdaImage != null) {
 
-            // Clamp the relativeCentre values to stay within the map bounds, or the extended view
-            relativeCentreX = ViewExtent.clampCentreX(relativeCentreX, getMapPanel().getWidth(), zoomLevel, pdaImage.getWidth());
-            relativeCentreY = ViewExtent.clampCentreY(relativeCentreY, getMapPanel().getHeight(), zoomLevel, pdaImage.getHeight());
-            if (ViewExtent.isExtended()) {
-                // beyond the map edge: a neutral ground around the image
-                g2.setColor(OUTSIDE_MAP);
-                g2.fillRect(0, 0, getWidth(), getHeight());
-            }
+            // the panel size may have changed since the last move (window resize)
+            clampView();
+            // past the map edge: a neutral ground around the image
+            g2.setColor(OUTSIDE_MAP);
+            g2.fillRect(0, 0, getWidth(), getHeight());
 
             // Calculate the new draw offset
             double offsetX = relativeCentreX * pdaImage.getWidth() - (this.getWidth() / zoomLevel) / 2;
@@ -623,11 +620,18 @@ public class MapPanel extends JLayeredPane {
         }
     }
 
+    /** Keeps the view within a third of the panel past the map edges, or the extended view (see ViewExtent). */
+    private static void clampView() {
+        relativeCentreX = ViewExtent.clampCentreX(relativeCentreX, getMapPanel().getWidth(), zoomLevel, pdaImage.getWidth());
+        relativeCentreY = ViewExtent.clampCentreY(relativeCentreY, getMapPanel().getHeight(), zoomLevel, pdaImage.getHeight());
+    }
+
     public static void moveMapBy(int diffX, int diffY) {
         if (roadMap != null && pdaImage != null) {
             // Move the relative centre values by the amount specified
             relativeCentreX -= diffX / (zoomLevel * pdaImage.getWidth());
             relativeCentreY -= diffY / (zoomLevel * pdaImage.getHeight());
+            clampView();
             widgetManager.updateAllWidgets();
             getMapPanel().repaint();
         }

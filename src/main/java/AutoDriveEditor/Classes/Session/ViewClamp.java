@@ -1,8 +1,10 @@
 package AutoDriveEditor.Classes.Session;
 
+import AutoDriveEditor.GUI.ViewExtent;
+
 /**
  * Makes a saved view safe to apply: zoom within [fit-to-panel, max zoom] and a
- * centre that keeps the map image covering the panel (same rule as MapPanel's paint).
+ * centre at most a third of the panel past the map edges (same rule as MapPanel, see ViewExtent).
  */
 public final class ViewClamp {
 
@@ -21,14 +23,8 @@ public final class ViewClamp {
         double zoom = Math.min(Math.max(saved.zoom, minZoom), upper);
 
         return new FileView(zoom,
-                clampCentre(saved.centreX, panelW, zoom, imageW),
-                clampCentre(saved.centreY, panelH, zoom, imageH));
-    }
-
-    private static double clampCentre(double centre, int panelSize, double zoom, int imageSize) {
-        double half = Math.max(0, panelSize) * 0.5 / (zoom * imageSize);
-        if (half >= 0.5) return 0.5;
-        return Math.max(half, Math.min(centre, 1 - half));
+                ViewExtent.clampToMap(saved.centreX, Math.max(0, panelW), zoom, imageW),
+                ViewExtent.clampToMap(saved.centreY, Math.max(0, panelH), zoom, imageH));
     }
 
     private static boolean isFinite(double d) { return !Double.isNaN(d) && !Double.isInfinite(d); }

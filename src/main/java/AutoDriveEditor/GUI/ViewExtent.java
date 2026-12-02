@@ -1,12 +1,17 @@
 package AutoDriveEditor.GUI;
 
 /**
- * Where the view may go, in map-image relative units (0..1 is the map image). Normally the view
- * stays on the image, which covers the panel. Showing nodes that lie beyond the map edge
- * extends it: the view may then centre on those nodes and zoom out until the whole extent fits,
- * with a neutral background outside the image. A new config resets it.
+ * Where the view may go, in map-image relative units (0..1 is the map image). The view may go
+ * past each map edge by a third of the panel on that axis (a third of its width past the left
+ * and right edges, a third of its height past the top and bottom), at any zoom, so that nodes
+ * near an edge can be brought to the middle; a neutral background shows outside the image.
+ * Showing nodes that lie beyond the map edge extends it further: the view may then centre on
+ * those nodes and zoom out until the whole extent fits. A new config resets it.
  */
 public final class ViewExtent {
+
+    // how far past a map edge the view may go, as a share of the panel on that axis
+    static final double OVERSCROLL = 1.0 / 3;
 
     // room kept around an included point, about 60 m on a 2 km map
     static final double MARGIN = 0.03;
@@ -45,11 +50,20 @@ public final class ViewExtent {
         return clamp(centre, panelHeight, zoom, imageHeight, minY, maxY);
     }
 
+    /** The same rule without the extended extent, for a saved view restored before any node is shown. */
+    public static double clampToMap(double centre, int panel, double zoom, int image) {
+        return clamp(centre, panel, zoom, image, 0, 1);
+    }
+
     private static double clamp(double centre, int panel, double zoom, int image, double lo, double hi) {
         double half = panel * 0.5 / (zoom * image);
-        // on the image the panel stays covered; beyond it, the view may centre on the extreme point
-        double low = lo < 0 ? Math.min(half, lo + MARGIN) : half;
-        double high = hi > 1 ? Math.max(1 - half, hi - MARGIN) : 1 - half;
+        double past = panel * OVERSCROLL / (zoom * image);
+        // the view edge stops a third of the panel past the map edge; beyond an extended
+        // extent, the view may also centre on its extreme point
+        double low = half - past, high = 1 - half + past;
+        if (lo < 0) low = Math.min(low, lo + MARGIN);
+        if (hi > 1) high = Math.max(high, hi - MARGIN);
+        // a map shown narrower than a third of the panel stays centred
         if (low > high) return (low + high) / 2;
         return Math.max(low, Math.min(centre, high));
     }

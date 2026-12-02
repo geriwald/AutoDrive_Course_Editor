@@ -12,14 +12,60 @@ public class ViewExtentTest {
     @After
     public void reset() { ViewExtent.reset(); }
 
+    // how far past a map edge the view goes, in screen pixels: negative when the edge is off screen
+    private static double overscrollLeft(double centre, int panel, double zoom) {
+        return -(centre * MAP - panel / zoom / 2) * zoom;
+    }
+
+    private static double overscrollRight(double centre, int panel, double zoom) {
+        return (centre * MAP + panel / zoom / 2 - MAP) * zoom;
+    }
+
     @Test
-    public void byDefaultTheViewStaysOnTheMapImage() {
+    public void byDefaultTheSmallestZoomStillFillsThePanelWithTheMap() {
         assertFalse(ViewExtent.isExtended());
-        double half = W * 0.5 / (2 * MAP);
-        assertEquals(half, ViewExtent.clampCentreX(-0.3, W, 2, MAP), 1e-9);
-        assertEquals(1 - half, ViewExtent.clampCentreX(1.4, W, 2, MAP), 1e-9);
-        // the image covers the panel: the smallest zoom is the larger of the two fits
         assertEquals((double) W / MAP, ViewExtent.minZoom(W, H, MAP, MAP), 1e-9);
+    }
+
+    @Test
+    public void theViewGoesPastTheLeftAndRightEdgesByAThirdOfThePanelWidthAndNoFurther() {
+        for (double zoom : new double[]{(double) W / MAP, 2, 6.4, 30}) {
+            assertEquals("left at zoom " + zoom, W / 3.0, overscrollLeft(ViewExtent.clampCentreX(-5, W, zoom, MAP), W, zoom), 1e-6);
+            assertEquals("right at zoom " + zoom, W / 3.0, overscrollRight(ViewExtent.clampCentreX(5, W, zoom, MAP), W, zoom), 1e-6);
+        }
+    }
+
+    @Test
+    public void theViewGoesPastTheTopAndBottomEdgesByAThirdOfThePanelHeightAndNoFurther() {
+        for (double zoom : new double[]{(double) W / MAP, 2, 6.4, 30}) {
+            assertEquals("top at zoom " + zoom, H / 3.0, overscrollLeft(ViewExtent.clampCentreY(-5, H, zoom, MAP), H, zoom), 1e-6);
+            assertEquals("bottom at zoom " + zoom, H / 3.0, overscrollRight(ViewExtent.clampCentreY(5, H, zoom, MAP), H, zoom), 1e-6);
+        }
+    }
+
+    @Test
+    public void aViewWithinTheOverscrollIsLeftAlone() {
+        double zoom = 2;
+        // the map's left edge a quarter of the panel in from the left side
+        double centre = (W / 2.0 - W / 4.0) / (zoom * MAP);
+        assertEquals(centre, ViewExtent.clampCentreX(centre, W, zoom, MAP), 1e-12);
+        // the map's top edge at a fifth of the panel height
+        double centreY = (H / 2.0 - H / 5.0) / (zoom * MAP);
+        assertEquals(centreY, ViewExtent.clampCentreY(centreY, H, zoom, MAP), 1e-12);
+    }
+
+    @Test
+    public void aMapNarrowerThanAThirdOfThePanelStaysCentred() {
+        // only reachable once the view is extended, but the rule holds at any zoom
+        double zoom = W / 4.0 / MAP;
+        assertEquals(0.5, ViewExtent.clampCentreX(0.1, W, zoom, MAP), 1e-12);
+        assertEquals(0.5, ViewExtent.clampCentreX(0.9, W, zoom, MAP), 1e-12);
+    }
+
+    @Test
+    public void theSavedViewRuleIsTheSameAsThePanelRule() {
+        assertEquals(ViewExtent.clampCentreX(-5, W, 3, MAP), ViewExtent.clampToMap(-5, W, 3, MAP), 0);
+        assertEquals(ViewExtent.clampCentreY(5, H, 3, MAP), ViewExtent.clampToMap(5, H, 3, MAP), 0);
     }
 
     @Test
@@ -28,9 +74,9 @@ public class ViewExtentTest {
         double rx = (-1669 + 1024) / 2048.0;
         ViewExtent.include(rx, 0.5);
         assertTrue(ViewExtent.isExtended());
-        double half = W * 0.5 / (4 * MAP);
         assertTrue(ViewExtent.clampCentreX(rx, W, 4, MAP) <= rx + 1e-9);
-        assertEquals(1 - half, ViewExtent.clampCentreX(1.4, W, 4, MAP), 1e-9);
+        // the other side keeps the third-of-the-panel overscroll
+        assertEquals(W / 3.0, overscrollRight(ViewExtent.clampCentreX(1.4, W, 4, MAP), W, 4), 1e-6);
     }
 
     @Test

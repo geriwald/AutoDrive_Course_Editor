@@ -61,12 +61,27 @@ public class ZoomAnchorTest {
     }
 
     @Test
-    public void theViewStaysInsideTheMapNearAnEdge() {
+    public void theViewGoesNoFurtherThanAThirdOfThePanelPastAnEdge() {
         // zooming out with the cursor at the left edge of a view at the map's left edge
         double z1 = 1.0;
         double[] c = ZoomAnchor.centreAfterZoom(0.25, 0.5, 1.6, z1, 0, 450, W, H, MAP, MAP);
-        double half = W * 0.5 / (z1 * MAP);
-        assertTrue(c[0] >= half - 1e-12);
-        assertTrue(c[0] <= 1 - half + 1e-12);
+        double half = W * 0.5 / (z1 * MAP), third = W / 3.0 / (z1 * MAP);
+        assertTrue(c[0] >= half - third - 1e-12);
+        assertTrue(c[0] <= 1 - half + third + 1e-12);
+    }
+
+    @Test
+    public void zoomingAtTheMapEdgeShownPastTheSideDoesNotSnapBack() {
+        // the map's left edge sits a third of the panel in from the left, the furthest allowed;
+        // the cursor on that edge keeps it there, zooming in or out
+        double z0 = 4;
+        double cx = (W / 2.0 - W / 3.0) / (z0 * MAP);
+        int edge = (int) Math.round(W / 3.0);
+        assertAnchored(cx, 0.5, z0, 6.4, edge, 450);
+        assertAnchored(cx, 0.5, z0, 2.5, edge, 450);
+        // the same at the bottom edge
+        double cy = 1 - (H / 2.0 - H / 3.0) / (z0 * MAP);
+        int bottom = (int) Math.round(H * 2 / 3.0);
+        assertAnchored(0.5, cy, z0, 6.4, 800, bottom);
     }
 }

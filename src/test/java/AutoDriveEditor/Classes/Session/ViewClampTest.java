@@ -33,19 +33,19 @@ public class ViewClampTest {
     }
 
     @Test
-    public void centreOutsideTheMapIsPulledBackInside() {
+    public void centreFarOutsideTheMapIsPulledBackToAThirdOfThePanelPastTheEdge() {
         FileView v = ViewClamp.clamp(new FileView(2, -3, 7), PW, PH, IW, IH, MAX_ZOOM);
-        double halfW = PW * 0.5 / (2 * IW);
-        double halfH = PH * 0.5 / (2 * IH);
-        assertEquals(halfW, v.centreX, EPS);
-        assertEquals(1 - halfH, v.centreY, EPS);
+        double halfW = PW * 0.5 / (2 * IW), thirdW = PW / 3.0 / (2 * IW);
+        double halfH = PH * 0.5 / (2 * IH), thirdH = PH / 3.0 / (2 * IH);
+        assertEquals(halfW - thirdW, v.centreX, EPS);
+        assertEquals(1 - halfH + thirdH, v.centreY, EPS);
     }
 
     @Test
-    public void centreIsMiddleWhenTheViewShowsTheWholeAxis() {
-        // at fit zoom the whole width is visible, so X can only be the middle
+    public void atFitZoomTheViewStillGoesAThirdOfThePanelPastTheEdge() {
+        // at fit zoom the whole width is visible; the map may still slide a third of the panel aside
         FileView v = ViewClamp.clamp(new FileView((double) PW / IW, 0.1, 0.5), PW, PH, IW, IH, MAX_ZOOM);
-        assertEquals(0.5, v.centreX, EPS);
+        assertEquals(0.5 - 1 / 3.0, v.centreX, EPS);
     }
 
     @Test
