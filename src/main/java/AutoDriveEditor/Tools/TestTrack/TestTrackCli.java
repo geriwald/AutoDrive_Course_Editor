@@ -46,6 +46,10 @@ public final class TestTrackCli {
     }
 
     private static void run(Map<String, String> o) throws Exception {
+        if (o.containsKey("extend-grid")) {
+            extendGrid(o);
+            return;
+        }
         File config = new File(required(o, "config"));
         File out = new File(required(o, "out"));
         Point2D spawn = point(required(o, "spawn"));
@@ -111,6 +115,53 @@ public final class TestTrackCli {
         System.out.printf(Locale.ROOT, "Nodes: %d existing + %d new = %d (ids %d..%d); destinations added: %d%n",
                 count, added.size(), count + added.size(), count + 1, count + added.size(), markers);
         for (MapNode n : added) if (n.hasMapMarker()) System.out.printf(Locale.ROOT, "  %-28s id %d  x %.1f z %.1f%n", n.getMarkerName(), n.id, n.x, n.z);
+    }
+
+    /**
+     * {@code --extend-grid}: the config already holds the test track, placed by {@code --area},
+     * {@code --flip-x}/{@code --flip-y}, its nodes {@code --track-first-id} to {@code --track-last-id}.
+     * The shortcut grid ({@link GridExtension}) is laid out from the track's destinations, appended,
+     * and joined to its starts, ends and bays.
+     */
+    private static void extendGrid(Map<String, String> o) throws Exception {
+        HeadlessEditor.init();
+        File config = new File(required(o, "config"));
+        File out = new File(required(o, "out"));
+        Point2D a = point(required(o, "area"));
+        int first = Integer.parseInt(required(o, "track-first-id")), last = Integer.parseInt(required(o, "track-last-id"));
+        List<MapNode> network = new ArrayList<>(load(config));
+        int count = network.size();
+        List<MapNode> track = network.subList(first - 1, last);
+        List<Double> ys = new ArrayList<>();
+        for (MapNode n : track) ys.add(n.y);
+        Collections.sort(ys);
+        double y = o.containsKey("y") ? Double.parseDouble(o.get("y")) : ys.get(ys.size() / 2);
+        // only the orientation and the corner matter: the grid is found from the track's destinations
+        Placement placement = new Placement(new Rectangle2D.Double(), a.getX(), a.getY(), o.containsKey("flip-x"), o.containsKey("flip-y"));
+
+        GridExtension.Result grid = GridExtension.extend(placement, network, y);
+        ConfigAppender.append(config, out, grid.added, grid.edited);
+        Collection<MapNode> reloaded = load(out);
+        if (reloaded.size() != count + grid.added.size()) throw new IllegalStateException("reloaded " + reloaded.size() + " nodes");
+
+        Rectangle2D area = null;
+        List<MapNode> ours = new ArrayList<>(track);
+        ours.addAll(grid.added);
+        for (MapNode n : ours) {
+            if (area == null) area = new Rectangle2D.Double(n.x, n.z, 0, 0);
+            else area.add(n.x, n.z);
+        }
+        if (o.containsKey("png")) {
+            List<MapNode> others = new ArrayList<>(network);
+            others.removeAll(track);
+            TestTrackRender.write(new File(o.get("png")), ours, others, area, point(required(o, "spawn")), 2);
+        }
+        int markers = 0;
+        for (MapNode n : reloaded) if (n.hasMapMarker()) markers++;
+        System.out.println("Shortcut grid written to " + out.getAbsolutePath());
+        System.out.printf(Locale.ROOT, "Nodes: %d existing + %d new = %d (ids %d..%d); destinations %d (none added); existing nodes given links: %d; connectors %d%n",
+                count, grid.added.size(), count + grid.added.size(), count + 1, count + grid.added.size(), markers, grid.edited.size(), grid.connectors.size());
+        System.out.printf(Locale.ROOT, "Track and grid span x %.1f .. %.1f, z %.1f .. %.1f%n", area.getMinX(), area.getMaxX(), area.getMinY(), area.getMaxY());
     }
 
     private static Collection<MapNode> load(File config) throws Exception {
@@ -188,7 +239,7 @@ public final class TestTrackCli {
         for (int i = 0; i < args.length; i++) {
             if (!args[i].startsWith("--")) throw new IllegalArgumentException("unexpected " + args[i]);
             String key = args[i].substring(2);
-            if (key.startsWith("flip-")) o.put(key, "true");
+            if (key.startsWith("flip-") || key.equals("extend-grid")) o.put(key, "true");
             else o.put(key, args[++i]);
         }
         return o;
