@@ -4,6 +4,7 @@ Date: 2026-12-01
 Branch: `docs/path-deform-spec` (from `local/all-height-fixes` at `2970955`)
 Status: validated by Géraud on 2026-12-01, with every open question decided as recommended
 (section 14)
+Revised 2026-12-02 (Géraud): the tool's key is **Shift + P**, "deform Path" (sections 4, 7, 8 and Q6).
 Depends on: `PathWalk`, `PathResampler`, `ResamplePlan`, `NetworkEdit`, `AdaptiveSpacing`,
 `TargetSpeed` (all merged into `local/all-height-fixes`).
 
@@ -183,7 +184,11 @@ drops bridges; this tool does not.
   a bell, the top node filled in the accent colour with a short arrow away from the base, and the
   straight original path dashed and faint under it. Same stroke widths and contour rule as the
   link type icons (tool panel spec 5.2), so it reads at 24 px and on dark and light themes.
-- Keybind `DEFORM_PATH_SHORTCUT` ("Deform tool") in the Keybinds tab, with no default key (Q6).
+- Keybind `DEFORM_PATH_SHORTCUT` ("Deform tool") in the Keybinds tab, default **Shift + P** (Q6,
+  revised 2026-12-02). It is saved under the XML id `DEFORM`; a profile whose old `DEFORM_PATH`
+  entry is still unbound gets Shift + P, a key the user chose is kept. The key shows where every
+  tool key shows: the Tool panel title ("Shortcut: [Shift][P]"), the toolbar tooltip and label
+  column, the Help keys table and the Keybinds tab.
 
 ### 4.2 Tool panel page
 
@@ -276,7 +281,8 @@ Settings live in `ToolSettings` with the other tool settings, read and written i
 - AC14 A drag of a 300-node span in a 14 000-node synthetic network costs under 16 ms per event
   and under 100 ms on release, on the build machine.
 - AC15 The toolbar shows Deform right after Path in the Paths group; the Keybinds tab lists
-  "Deform tool" with no key; the page shows the four rows of 4.2; Help shows the rows of 4.3.
+  "Deform tool" with Shift + P (revised 2026-12-02, was no key), and Shift + P selects the tool;
+  the page shows the four rows of 4.2; Help shows the rows of 4.3.
 - AC16 `mvn test` passes.
 
 ## 8. Tests to write
@@ -290,6 +296,7 @@ Settings live in `ToolSettings` with the other tool settings, read and written i
 | `DeformPathButtonTest` | AC7, AC8, AC13, the ignored shortcuts during the drag, no undo step for d = 0. |
 | `DeformPerformanceTest` | AC14 on a generated grid network. |
 | `HelpLocaleKeysTest`, toolbar and keybind tests (extended) | AC15. |
+| `DeformShortcutTest` (revised 2026-12-02) | AC15: Shift + P selects Deform, belongs to no other action, shows on the tool and in the keybinds; the old unbound `DEFORM_PATH` entry gets Shift + P once. |
 
 ## 9. Scope
 
@@ -375,6 +382,8 @@ needs 3.
 6. **Default key?** Recommendation: none, bindable in the Keybinds tab, as for Resample (resample
    Q5).
    **Decided:** the recommendation. (Géraud, 2026-12-01)
+   **Revised 2026-12-02 (Géraud):** Shift + P, "deform Path", next to the Path tool's P. Plain D
+   (Snap to subdivisions) and Shift + D (Delete destination) were taken.
 
 7. **Grabbed path end or destination node: move it, or refuse?** Recommendation: move it with its
    path. The anchor rules protect nodes the user did not grab; a node he grabs is meant to move,
