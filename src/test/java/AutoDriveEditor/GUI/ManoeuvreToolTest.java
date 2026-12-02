@@ -407,6 +407,21 @@ public class ManoeuvreToolTest {
     }
 
     @Test
+    public void thePlanIsRebuiltWhenTheMaxLateralAccelerationChanges() {
+        // the curves are spaced with the turn limit, the Target speed and the radius rule both
+        double saved = ToolSettings.getLateralAcceleration();
+        try {
+            pickDefault();
+            ReverseParkingPlan first = ManoeuvreButton.plan();
+            assertSame(first, ManoeuvreButton.plan());
+            ToolSettings.setLateralAcceleration(saved == 4.0 ? 2.0 : 4.0);
+            assertNotSame(first, ManoeuvreButton.plan());
+        } finally {
+            ToolSettings.setLateralAcceleration(saved);
+        }
+    }
+
+    @Test
     public void aRoadJointSlidesAlongTheRoadAndTakesARoadNodeItIsDroppedOn() {
         pickDefault();
         ReverseParkingPlan plan = ManoeuvreButton.plan();

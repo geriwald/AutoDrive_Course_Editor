@@ -268,7 +268,7 @@ public class ManoeuvreButton extends BaseButton {
         ManoeuvreVehicle vehicle = ToolSettings.getManoeuvreVehicle();
         List<Object> key = java.util.Arrays.asList(garage.getX(), garage.getZ(), garage.getNode(), t.getX(), t.getY(), tNode,
                 door, align, new java.util.EnumMap<>(joints), roadNode, secondaryRoads, vehicle, ToolSettings.getManoeuvreNodeType(), ToolSettings.getSpacing(),
-                ToolSettings.getTargetSpeed(), EditorXML.overlapScanDistance, MapNode.getTopologyRevision(),
+                ToolSettings.getTargetSpeed(), ToolSettings.getLateralAcceleration(), EditorXML.overlapScanDistance, MapNode.getTopologyRevision(),
                 RoadMap.networkNodesList == null ? 0 : RoadMap.networkNodesList.size(), markerName());
         if (cache != null && cache.stillValid(key)) return cache;
         // the turnaround end the paths start from: the picked one, or the pointer while it is being chosen
