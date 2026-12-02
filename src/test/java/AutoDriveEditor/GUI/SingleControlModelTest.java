@@ -51,7 +51,8 @@ public class SingleControlModelTest {
         if (AutoDriveEditor.nodeDragMover == null) AutoDriveEditor.nodeDragMover = new NodeDragMover();
         mouse = new MouseListener();
         a = new MapNode(1, -20, 0, 0, MapNode.NODE_FLAG_REGULAR, false);
-        b = new MapNode(2, 20, 0, 0, MapNode.NODE_FLAG_REGULAR, false);
+        // off the line a is dragged along: dropped on b, a would merge into it (DragNodeMergeTest)
+        b = new MapNode(2, 20, 0, 200, MapNode.NODE_FLAG_REGULAR, false);
         RoadMap.networkNodesList.add(a);
         RoadMap.networkNodesList.add(b);
         AutoDriveEditor.buttonManager.enableAllButtons();

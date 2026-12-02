@@ -62,6 +62,22 @@ public class AdeGameGraph implements GameGraph<MapNode> {
         nodeSnapper = bNodeSnapEnabled ? MapNodeSnapping.build(moveNodes).setMovingNode(node) : null;
     }
 
+    /** @return true when the drag under way moves one node alone, not a selection */
+    public boolean movesOneNode() { return moveNodes.size() == 1; }
+
+    /** @return where the grabbed node started (x, y, z) */
+    public double[] grabbedStart() { return moveStart[0].clone(); }
+
+    /** Puts the moving nodes back where the drag started: the release then records no move. */
+    public void restoreStart() {
+        for (int i = 0; i < moveNodes.size(); i++) {
+            MapNode n = moveNodes.get(i);
+            n.x = moveStart[i][0];
+            n.y = moveStart[i][1];
+            n.z = moveStart[i][2];
+        }
+    }
+
     /** Ctrl held during the drag: the move is locked to one axis (spec Q16 a). */
     public void setAxisLock(boolean lock) { axisLock = lock; }
 

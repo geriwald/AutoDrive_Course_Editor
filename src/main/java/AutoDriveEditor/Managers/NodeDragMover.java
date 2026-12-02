@@ -4,6 +4,7 @@ import AutoDriveEditor.Classes.Snapping.MapNodeSnapping;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ManoeuvreButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
+import AutoDriveEditor.GUI.MergeFeedback;
 import AutoDriveEditor.GameControls.AdeGameGraph;
 import AutoDriveEditor.GameControls.GameMouseButton;
 import AutoDriveEditor.GameControls.NodeDragController;
@@ -17,6 +18,10 @@ import java.awt.geom.Point2D;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.Classes.Util_Classes.LoggerUtils.LOG;
+import static AutoDriveEditor.GUI.TextPanel.showInTextArea;
+import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
+import static AutoDriveEditor.XMLConfig.AutoSave.resumeAutoSaving;
+import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.Managers.MultiSelectManager.*;
 
@@ -36,6 +41,9 @@ public class NodeDragMover extends RenderManager.Drawable {
     // a press captured to move a node, see captureMovePress()
     private MouseEvent capturedPress;
     private boolean dragging;
+    // a single node dropped on another merges into it (DragMerge); Alt keeps it free
+    private MapNode draggedNode, mergeTarget;
+    private String mergeRefusalKey;
 
     public NodeDragMover() {
         LOG.info("  Initializing NodeDragMover");
@@ -111,10 +119,17 @@ public class NodeDragMover extends RenderManager.Drawable {
         GameMouseButton button = GameMouseButton.fromAwt(e.getButton());
         if (button == null || !controller.mousePressed(button, nodeAt(e))) return false;
         capturedPress = e;
+        draggedNode = nodeAt(e);
         pressPoint = e.getPoint();
         dragging = false;
         return true;
     }
+
+    /** The node a drop now would merge the dragged node into, or null. */
+    public MapNode getMergeTarget() { return mergeTarget; }
+
+    /** Why the drop on {@link #getMergeTarget()} cannot merge, a locale key, or null when it can. */
+    public String getMergeRefusalKey() { return mergeRefusalKey; }
 
     public boolean isCapturing() { return capturedPress != null; }
 
@@ -130,6 +145,9 @@ public class NodeDragMover extends RenderManager.Drawable {
         graph.setNodeSnapBypass(e.isAltDown());
         graph.setAxisLock(e.isControlDown());
         controller.mouseDragged(e.isShiftDown(), world.getX(), world.getY());
+        mergeTarget = e.isAltDown() || !graph.movesOneNode() ? null
+                : DragMerge.targetNear(AutoDriveEditor.RoadNetwork.RoadMap.networkNodesList, draggedNode, e.getX(), e.getY());
+        mergeRefusalKey = mergeTarget == null ? null : DragMerge.refusalKey(draggedNode, mergeTarget);
     }
 
     /**
@@ -143,8 +161,23 @@ public class NodeDragMover extends RenderManager.Drawable {
         capturedPress = null;
         pressPoint = null;
         if (press == null) return null;
+        MapNode dragged = draggedNode, target = mergeTarget;
+        String refusal = mergeRefusalKey;
+        draggedNode = mergeTarget = null;
+        mergeRefusalKey = null;
+        double[] start = null;
+        if (dragging && target != null && controller.isMoving()) {
+            // the drop merges, or is refused: either way the move itself is not recorded
+            start = graph.grabbedStart();
+            graph.restoreStart();
+        }
         boolean moved = controller.mouseReleased(GameMouseButton.fromAwt(e.getButton()));
         dragging = false;
+        if (start != null) {
+            dropOn(dragged, start, target, refusal);
+            getMapPanel().repaint();
+            return null;
+        }
         if (moved) {
             getMapPanel().repaint();
             return null;
@@ -153,14 +186,32 @@ public class NodeDragMover extends RenderManager.Drawable {
         return press;
     }
 
+    private static void dropOn(MapNode dragged, double[] start, MapNode target, String refusalKey) {
+        if (refusalKey != null) {
+            showInTextArea(getLocaleString(refusalKey + "_text"), true, false);
+            return;
+        }
+        suspendAutoSaving();
+        DragMerge.Change change = DragMerge.merge(AutoDriveEditor.RoadNetwork.RoadMap.networkNodesList, dragged, start, target);
+        changeManager.addChangeable(change);
+        resumeAutoSaving();
+        LOG.info("Dropped node {} on node {}: merged", dragged.id, change.getKeeper().id);
+        showInTextArea(getLocaleString("drag_merge_done").replace("{id}", String.valueOf(change.getKeeper().id)), true, false);
+    }
+
     private static MapNode nodeAt(MouseEvent e) {
         MapNode node = getNodeAtScreenPosition(e.getX(), e.getY());
         return (node != null && node.isMapNode() && node.isSelectable()) ? node : null;
     }
 
-    /** The node snapping guides of a move under way. */
+    /** The node snapping guides of a move under way, and the node a drop would merge into. */
     @Override
     public void drawToScreen(Graphics g) {
-        if (controller.isMoving()) MapNodeSnapping.drawGuides(g, graph.getNodeSnap());
+        if (!controller.isMoving()) return;
+        MapNodeSnapping.drawGuides(g, graph.getNodeSnap());
+        if (mergeTarget != null) {
+            String text = getLocaleString(mergeRefusalKey != null ? mergeRefusalKey : "drag_merge_label");
+            MergeFeedback.draw((Graphics2D) g, mergeTarget, text, mergeRefusalKey != null);
+        }
     }
 }
