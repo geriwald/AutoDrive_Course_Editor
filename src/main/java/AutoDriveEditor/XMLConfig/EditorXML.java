@@ -110,7 +110,7 @@ public class EditorXML {
     //
     // Curves tab default values
     //
-    
+
     public static int curveControlPointDefault = 1;
     public static int maxControlPoints = 3;
 
@@ -266,6 +266,50 @@ public class EditorXML {
         return getBooleanValue(root, "StartPageWhatsNew", true);
     }
 
+    /** Reads the {@code <Shortcuts>} of EditorConfig.xml; an action the file lacks gets its default. */
+    public static void readShortcuts(Element rootElement) {
+        LOG.info("  Checking for <Shortcuts> key in EditorConfig.xml");
+        int valid = 0;
+        int created = 0;
+        NodeList shortcutsElement = rootElement.getElementsByTagName("Shortcuts");
+        // Check if the <Shortcuts> element exists
+        if (shortcutsElement.getLength() != 0) {
+            // Get the child nodes of the <Shortcuts> element
+            NodeList shortcutNodes = shortcutsElement.item(0).getChildNodes();
+
+            for (Shortcut defaultShortcut : ShortcutManager.getDefaultShortcutList()) {
+                boolean found = false;
+                for (int i = 0; i < shortcutNodes.getLength(); i++) {
+                    if (shortcutNodes.item(i).getNodeType() == Node.ELEMENT_NODE) {
+                        Element shortcutElement = (Element) shortcutNodes.item(i);
+                        // get the ID attribute of the shortcut element
+                        String id = shortcutElement.getAttribute("ID");
+                        // Check if the ID matches any of the default shortcuts
+                        if (defaultShortcut.getId().getXmlDescriptor().equals(id)) {
+                            found = true;
+                            addUserShortcut(readShortcut(shortcutElement, defaultShortcut));
+                            valid++;
+                            break;
+                        }
+                    }
+                }
+                if (!found) {
+                    LOG.info("    Shortcut {} not found, adding using default values", defaultShortcut.getId().getXmlDescriptor());
+                    Shortcut shortcut = ShortcutManager.getDefaultShortcutByName(defaultShortcut.getId().getXmlDescriptor());
+                    if (shortcut != null) addMissingUserShortcut(shortcut);
+                    created++;
+                }
+            }
+        } else {
+            LOG.warn("    No shortcuts found in EditorConfig.xml, initializing all to default");
+            for (Shortcut defaultShortcut : getDefaultShortcutList()) {
+                addMissingUserShortcut(defaultShortcut);
+                created++;
+            }
+        }
+        LOG.info("    Total Shortcuts: Valid = {}, Created = {}", valid, created);
+    }
+
     public static void loadEditorXMLConfig() {
 
         DocumentBuilderFactory docFactory = DocumentBuilderFactory.newInstance();
@@ -362,46 +406,7 @@ public class EditorXML {
 
             // get the keyboard shortcuts
 
-            LOG.info("  Checking for <Shortcuts> key in EditorConfig.xml");
-            int valid = 0;
-            int created = 0;
-            NodeList shortcutsElement = rootElement.getElementsByTagName("Shortcuts");
-            // Check if the <Shortcuts> element exists
-            if (shortcutsElement.getLength() != 0) {
-                // Get the child nodes of the <Shortcuts> element
-                NodeList shortcutNodes = shortcutsElement.item(0).getChildNodes();
-
-                for (Shortcut defaultShortcut : ShortcutManager.getDefaultShortcutList()) {
-                    boolean found = false;
-                    for (int i = 0; i < shortcutNodes.getLength(); i++) {
-                        if (shortcutNodes.item(i).getNodeType() == Node.ELEMENT_NODE) {
-                            Element shortcutElement = (Element) shortcutNodes.item(i);
-                            // get the ID attribute of the shortcut element
-                            String id = shortcutElement.getAttribute("ID");
-                            // Check if the ID matches any of the default shortcuts
-                            if (defaultShortcut.getId().getXmlDescriptor().equals(id)) {
-                                found = true;
-                                addUserShortcut(readShortcut(shortcutElement, defaultShortcut));
-                                valid++;
-                                break;
-                            }
-                        }
-                    }
-                    if (!found) {
-                        LOG.info("    Shortcut {} not found, adding using default values", defaultShortcut.getId().getXmlDescriptor());
-                        Shortcut shortcut = ShortcutManager.getDefaultShortcutByName(defaultShortcut.getId().getXmlDescriptor());
-                        if (shortcut != null) addMissingUserShortcut(shortcut);
-                        created++;
-                    }
-                }
-            } else {
-                LOG.warn("    No shortcuts found in EditorConfig.xml, initializing all to default");
-                for (Shortcut defaultShortcut : getDefaultShortcutList()) {
-                    addMissingUserShortcut(defaultShortcut);
-                    created++;
-                }
-            }
-            LOG.info("    Total Shortcuts: Valid = {}, Created = {}", valid, created);
+            readShortcuts(rootElement);
 
             SessionManager.session.readFrom(rootElement);
 
