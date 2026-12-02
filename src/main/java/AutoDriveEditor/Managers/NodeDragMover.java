@@ -78,7 +78,6 @@ public class NodeDragMover extends RenderManager.Drawable {
         if (buttonManager == null) return false;
         if (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.DeformPathButton.cancelDrag()) return true;
         ButtonManager.ButtonInterface tool = buttonManager.getCurrentButton();
-        if (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview.cancel()) return true;
         if (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SelectionTools.cancelReference()) return true;
         if (tool instanceof LinkButton && LinkButton.escape()) return true;
         if (tool instanceof ManoeuvreButton && ManoeuvreButton.escape()) return true;

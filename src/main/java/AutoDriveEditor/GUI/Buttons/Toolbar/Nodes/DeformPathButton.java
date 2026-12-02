@@ -185,13 +185,13 @@ public final class DeformPathButton extends BaseButton {
         dragging = false;
         replan.stop();
         preview = null;
-        ResamplePreview.maskExternal(null);
+        ResamplePreview.mask(null);
     }
 
     /** Starts a drag on a node at a world position. */
     public static void startDrag(MapNode node, double worldX, double worldZ) {
         if (session != null || RoadMap.networkNodesList == null) return;
-        session = new DeformSession(RoadMap.networkNodesList, node, worldX, worldZ, ResamplePreview.terrain(),
+        session = new DeformSession(RoadMap.networkNodesList, node, worldX, worldZ, SmartTools.terrain(),
                 ToolSettings.getDeformRadius(), ToolSettings.getDeformFalloff());
         dragging = false;
         TextPanel.showToolState(stateTextOf(session));
@@ -261,7 +261,7 @@ public final class DeformPathButton extends BaseButton {
     private static void previewLater() {
         if (!ToolSettings.isDeformResample()) {
             preview = null;
-            ResamplePreview.maskExternal(null);
+            ResamplePreview.mask(null);
             return;
         }
         if (editorSplitPane == null || GraphicsEnvironment.isHeadless()) rebuildPreviewNow();
@@ -276,7 +276,7 @@ public final class DeformPathButton extends BaseButton {
         } else {
             preview = session.plan(ToolSettings.getSpacing(), ToolSettings.getMaxTurnDegrees());
         }
-        ResamplePreview.maskExternal(preview);
+        ResamplePreview.mask(preview);
         changed();
     }
 

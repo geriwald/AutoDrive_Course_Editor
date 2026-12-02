@@ -9,9 +9,7 @@ import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.GUI.Help.GestureRow;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview;
-import AutoDriveEditor.Listeners.MouseListener;
-import AutoDriveEditor.Managers.ChangeManager;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SmartTools;
 import AutoDriveEditor.Managers.EditorKeyActions;
 import AutoDriveEditor.Managers.MultiSelectManager;
 import AutoDriveEditor.Managers.NodeDragMover;
@@ -27,20 +25,21 @@ import org.junit.Test;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
 
 import static org.junit.Assert.*;
 
-/** Resample in the Select tool: preview, Apply, Cancel, undo and selection (spec 2026-12-01-resample-path, 4). */
-public class ResamplePreviewTest {
+/**
+ * Resample in the Select tool, applied at once (spec 2026-12-01-resample-path, revised 2026-12-02):
+ * one undo step, Undo is the cancel, the outcome in the text panel, no preview and no Apply or Cancel.
+ */
+public class ResampleApplyTest {
 
     private RoadMap savedMap;
     private boolean savedGrid, savedNodeSnap;
     private double savedSpacing;
-    private MouseListener mouse;
     // an arc of nine nodes, one-way, between two dead ends
     private MapNode[] n;
 
@@ -62,7 +61,6 @@ public class ResamplePreviewTest {
         AutoDriveEditor.changeManager.clear();
         MultiSelectManager.clearMultiSelection();
         if (AutoDriveEditor.nodeDragMover == null) AutoDriveEditor.nodeDragMover = new NodeDragMover();
-        mouse = new MouseListener();
         n = new MapNode[9];
         for (int i = 0; i < n.length; i++) {
             double a = Math.toRadians(i * 10);
@@ -74,7 +72,6 @@ public class ResamplePreviewTest {
 
     @After
     public void tearDown() {
-        ResamplePreview.cancel();
         LinkButton.cancelPending();
         MultiSelectManager.clearMultiSelection();
         AutoDriveEditor.buttonManager.deSelectAll();
@@ -117,111 +114,80 @@ public class ResamplePreviewTest {
         return s;
     }
 
-    private void rightClick(Point p) {
-        Component comp = AutoDriveEditor.getMapPanel();
-        mouse.mousePressed(new MouseEvent(comp, MouseEvent.MOUSE_PRESSED, 0, java.awt.event.InputEvent.BUTTON3_DOWN_MASK, p.x, p.y, 1, false, MouseEvent.BUTTON3));
-        mouse.mouseReleased(new MouseEvent(comp, MouseEvent.MOUSE_RELEASED, 0, 0, p.x, p.y, 1, false, MouseEvent.BUTTON3));
-        mouse.mouseClicked(new MouseEvent(comp, MouseEvent.MOUSE_CLICKED, 0, 0, p.x, p.y, 1, false, MouseEvent.BUTTON3));
-    }
-
-    @Test
-    public void thePreviewChangesNothingAndCancelLeavesTheNetworkAsItWas() {
-        selectPath();
-        List<Object> before = state();
-        ResamplePreview.start();
-        assertTrue(ResamplePreview.isActive());
-        assertFalse(ResamplePreview.plan().isEmpty());
-        assertEquals(before, state());
-        assertTrue(NodeDragMover.escape());
-        assertFalse(ResamplePreview.isActive());
-        assertEquals(before, state());
-        assertEquals("Esc cancels the preview first, the selection stays", 9, MultiSelectManager.multiSelectList.size());
-    }
-
-    @Test
-    public void applyIsOneUndoStepThatClearsTheSelectionAndUndoSelectsTheOldNodes() {
-        selectPath();
-        List<Object> before = state();
-        ResamplePreview.start();
-        assertTrue(ResamplePreview.applyKey());
-        assertFalse(ResamplePreview.isActive());
-        assertNotEquals(before, state());
-        for (int i = 1; i < 8; i++) assertFalse(RoadMap.networkNodesList.contains(n[i]));
-        assertTrue(MultiSelectManager.multiSelectList.isEmpty());
-        AutoDriveEditor.changeManager.undo();
-        assertEquals(before, state());
-        assertEquals(new HashSet<>(Arrays.asList(n)), new HashSet<>(MultiSelectManager.multiSelectList));
-    }
-
-    @Test
-    public void theEnterKeyAppliesThePreview() {
-        selectPath();
-        ResamplePreview.start();
-        Action apply = AutoDriveEditor.getMapPanel().getActionMap().get("APPLY_CURVE_SHORTCUT");
-        if (apply == null) {
-            // the key map is installed with the editor window; the action behind it is the same
-            assertTrue(ResamplePreview.applyKey());
-        } else {
-            apply.actionPerformed(null);
+    private static List<AbstractButton> buttons(Container c) {
+        List<AbstractButton> into = new ArrayList<>();
+        for (Component ch : c.getComponents()) {
+            if (ch instanceof AbstractButton) into.add((AbstractButton) ch);
+            if (ch instanceof Container) into.addAll(buttons((Container) ch));
         }
-        assertFalse(ResamplePreview.isActive());
-        assertFalse(RoadMap.networkNodesList.contains(n[4]));
+        return into;
     }
 
     @Test
-    public void aRightClickKeepsThePreviewAndTheSelection() {
+    public void theCardAppliesAtOnceAsOneUndoStepThatUndoRestoresExactly() {
+        JComponent page = SharedToolbar.byId("MultiSelectButton").createToolOptions();
+        AbstractButton resample = (AbstractButton) page.getClientProperty("resampleButton");
+        Runnable refresh = (Runnable) page.getClientProperty("refresh");
         selectPath();
-        ResamplePreview.start();
-        rightClick(MapPanel.worldPosToScreenPos(-300, -300));
-        assertTrue(ResamplePreview.isActive());
-        assertEquals(9, MultiSelectManager.multiSelectList.size());
-        assertTrue(AutoDriveEditor.buttonManager.getCurrentButton() instanceof MultiSelectButton);
-    }
-
-    @Test
-    public void undoWaitsWhileThePreviewIsShown() {
-        MapNode extra = node(100, 300, 300);
-        AutoDriveEditor.changeManager.addChangeable(new ChangeManager.Changeable() {
-            @Override public void undo() { RoadMap.networkNodesList.remove(extra); }
-            @Override public void redo() { RoadMap.networkNodesList.add(extra); }
-            @Override public Collection<MapNode> getChangedNodes() { return Collections.singletonList(extra); }
-        });
-        selectPath();
-        ResamplePreview.start();
+        refresh.run();
+        List<Object> before = state();
+        resample.doClick();
+        assertNotEquals("applied at the click, no preview first", before, state());
+        for (int i = 1; i < 8; i++) assertFalse(RoadMap.networkNodesList.contains(n[i]));
+        assertTrue("no selection kept after the action", MultiSelectManager.multiSelectList.isEmpty());
+        assertTrue(AutoDriveEditor.changeManager.canUndo());
         AutoDriveEditor.changeManager.undo();
-        assertTrue(RoadMap.networkNodesList.contains(extra));
-        assertTrue(ResamplePreview.isActive());
+        assertEquals(before, state());
+        assertFalse("one undo step", AutoDriveEditor.changeManager.canUndo());
+        assertEquals("undo selects the old nodes", new HashSet<>(Arrays.asList(n)), new HashSet<>(MultiSelectManager.multiSelectList));
     }
 
     @Test
-    public void aSelectionChangeRebuildsThePreview() {
+    public void theOutcomeIsSaidOnceInTheTextPanel() {
         selectPath();
-        ResamplePreview.start();
-        int all = ResamplePreview.plan().removedCount();
-        MultiSelectManager.selectOnly(Arrays.asList(n[0], n[1], n[2], n[3], n[4]));
-        ResamplePreview.rebuildNow();
-        assertTrue(ResamplePreview.plan().removedCount() < all);
-        assertEquals(3, ResamplePreview.plan().removedCount());
+        SmartTools.resample();
+        String text = TextPanel.getMessage();
+        assertTrue(text, text.startsWith("Resampled 1 path: 7 → "));
+        assertTrue(text, text.contains(" nodes"));
+        assertFalse("one line", text.contains("\n"));
     }
 
     @Test
-    public void anotherToolAppliesThePreview() {
+    public void thePageShowsNoApplyNorCancel() {
+        JComponent page = SharedToolbar.byId("MultiSelectButton").createToolOptions();
+        Runnable refresh = (Runnable) page.getClientProperty("refresh");
         selectPath();
-        ResamplePreview.start();
-        use("LinkButton");
-        assertFalse(ResamplePreview.isActive());
-        assertFalse(RoadMap.networkNodesList.contains(n[4]));
+        refresh.run();
+        ((AbstractButton) page.getClientProperty("resampleButton")).doClick();
+        assertNull(page.getClientProperty("applyButton"));
+        assertNull(page.getClientProperty("cancelButton"));
+        assertNull(page.getClientProperty("resampleSummary"));
+        String apply = LocaleManager.getLocaleString("toolpanel_pending_apply"), cancel = LocaleManager.getLocaleString("toolpanel_pending_cancel");
+        for (AbstractButton b : buttons(page)) {
+            assertNotEquals(apply, b.getText());
+            assertNotEquals(cancel, b.getText());
+        }
+    }
+
+    @Test
+    public void escAndEnterHaveNothingLeftToDoAfterTheResample() {
+        selectPath();
+        SmartTools.resample();
+        List<Object> after = state();
+        NodeDragMover.escape();
+        assertEquals("Esc cancels nothing: Undo is the cancel", after, state());
         assertTrue(AutoDriveEditor.changeManager.canUndo());
     }
 
     @Test
-    public void theResampleKeyOpensThePreviewOfTheSelection() {
+    public void theResampleKeyAppliesToTheSelection() {
         selectPath();
         use("LinkButton");
         MultiSelectButton.selectPath(n[4], false);
         EditorKeyActions.resample();
         assertTrue(AutoDriveEditor.buttonManager.getCurrentButton() instanceof MultiSelectButton);
-        assertTrue(ResamplePreview.isActive());
+        assertFalse(RoadMap.networkNodesList.contains(n[4]));
+        assertTrue(AutoDriveEditor.changeManager.canUndo());
     }
 
     @Test
@@ -240,27 +206,18 @@ public class ResamplePreviewTest {
         selectPath();
         refresh.run();
         assertTrue(resample.isEnabled());
-        assertEquals("the count in the tooltip", ResamplePreview.buttonText(1), resample.getClientProperty(ToolToolTip.NAME));
+        assertEquals("the count in the tooltip", SmartTools.buttonText(1), resample.getClientProperty(ToolToolTip.NAME));
         resample.doClick();
         assertFalse("an action, not a choice: it never stays selected", resample.isSelected());
-        assertTrue(ResamplePreview.isActive());
-        JLabel summary = (JLabel) page.getClientProperty("resampleSummary");
-        assertTrue(summary.getText(), summary.getText().startsWith("1 path: 7 → "));
-        ((JButton) page.getClientProperty("cancelButton")).doClick();
-        assertFalse(ResamplePreview.isActive());
     }
 
     @Test
-    public void theAvailableCommandsShowEnterAndEscDuringThePreview() {
+    public void theAvailableCommandsHaveNoEnterNorEscForResample() {
         selectPath();
-        ResamplePreview.start();
+        SmartTools.resample();
         List<String> meanings = new ArrayList<>();
-        for (GestureRow r : SharedToolbar.byId("MultiSelectButton").controls().available()) meanings.add(r.meaningKey);
-        assertTrue(meanings.contains("controls_resample_enter"));
-        assertTrue(meanings.contains("controls_resample_esc"));
-        ResamplePreview.cancel();
-        meanings.clear();
-        for (GestureRow r : SharedToolbar.byId("MultiSelectButton").controls().available()) meanings.add(r.meaningKey);
+        for (GestureRow r : SharedToolbar.byId("MultiSelectButton").controls().rows()) meanings.add(r.meaningKey);
         assertFalse(meanings.contains("controls_resample_enter"));
+        assertFalse(meanings.contains("controls_resample_esc"));
     }
 }

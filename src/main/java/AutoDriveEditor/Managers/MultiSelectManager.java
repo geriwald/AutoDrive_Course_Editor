@@ -87,8 +87,6 @@ public class MultiSelectManager extends RenderManager.Drawable implements MouseL
     @Override
     public void mouseClicked(MouseEvent e) {
         if (e.getButton() == MouseEvent.BUTTON3) {
-            // the resample preview stays: Apply or Cancel first
-            if (AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview.rightClick()) return;
             if (buttonManager.getCurrentButton() != null) {
                 if (buttonManager.getCurrentButton().useMultiSelection()) {
                     if (buttonManager.getCurrentButton().ignoreDeselect()) {

@@ -1,12 +1,11 @@
 package AutoDriveEditor.GUI.ToolPanel;
 
 import AutoDriveEditor.GUI.Buttons.ToolToolTip;
-import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SelectionTools;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SmartTools;
 import AutoDriveEditor.Managers.MultiSelectManager;
 import AutoDriveEditor.Managers.ShortcutManager;
 import AutoDriveEditor.RoadNetwork.LaneMergePlan;
-import AutoDriveEditor.RoadNetwork.ResamplePlan;
 import AutoDriveEditor.RoadNetwork.RoadMap;
 import AutoDriveEditor.XMLConfig.EditorXML;
 import net.miginfocom.swing.MigLayout;
@@ -22,7 +21,7 @@ import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
  * selected nodes, the Speed row, the Tools row (Align, Spread, Fix height, and Align H, V, Z with
  * the legacy alignment tools; {@link SelectionTools}) and the Smart tools row (Resample and Merge to
  * two-way): one action card per tool, greyed out with the reason in its tooltip when the selection
- * does not suit it; then, while a preview is shown, the summary, the slowest corner, Cancel and Apply.
+ * does not suit it. Every card acts on the selection at once, as one undo step.
  */
 public class SelectOptionsPage extends JPanel {
 
@@ -32,10 +31,7 @@ public class SelectOptionsPage extends JPanel {
     private final ActionCard resample, merge;
     private final java.util.Map<SelectionTools.Tool, ActionCard> toolCards = new java.util.EnumMap<>(SelectionTools.Tool.class);
     private final OptionRow toolsRow;
-    private JButton apply;
     private final OptionRow pathRow;
-    private final JPanel pendingSection = new JPanel(new MigLayout("wrap 1, insets 0, gap 0 4, hidemode 3", "[grow, fill]"));
-    private final JLabel summary = new JLabel(), slowest = new JLabel();
     // the selection changes once per node during an area drag: the Resample button waits for the end
     private final Timer refresh = new Timer(200, e -> refreshNow());
 
@@ -68,8 +64,8 @@ public class SelectOptionsPage extends JPanel {
         toolsRow = new OptionRow("toolpanel_tools_label", () -> -1, toolsCell);
         pathSection.add(toolsRow);
         // one action card per smart tool, as the option cards; the count and any refusal go in its tooltip
-        resample = new ActionCard(getLocaleString("toolpanel_card_resample"), CardGlyphs.RESAMPLE, ResamplePreview::start);
-        merge = new ActionCard(getLocaleString("toolpanel_card_merge_lanes"), CardGlyphs.MERGE_LANES, ResamplePreview::startMerge);
+        resample = new ActionCard(getLocaleString("toolpanel_card_resample"), CardGlyphs.RESAMPLE, SmartTools::resample);
+        merge = new ActionCard(getLocaleString("toolpanel_card_merge_lanes"), CardGlyphs.MERGE_LANES, SmartTools::mergeLanes);
         JPanel resampleCell = new JPanel(new GridLayout(1, 2, 4, 0));
         resampleCell.setOpaque(false);
         resampleCell.add(resample);
@@ -79,26 +75,9 @@ public class SelectOptionsPage extends JPanel {
         merge.setRowLines(lines);
         pathRow = new OptionRow("toolpanel_smart_tools_label", () -> -1, resampleCell);
         pathSection.add(pathRow);
-
-        pendingSection.setOpaque(false);
-        summary.setFont(ToolPanel.textFont().deriveFont(Font.BOLD));
-        slowest.setForeground(UIManager.getColor("Label.disabledForeground"));
-        slowest.setFont(ToolPanel.textFont());
-        pendingSection.add(summary, "wmin 0");
-        pendingSection.add(slowest, "wmin 0");
-        ApplyCancel applyCancel = new ApplyCancel(null, "help_action_ResampleCancel_what", ResamplePreview::cancel,
-                "help_action_ResampleApply_what", ResamplePreview::apply);
-        JButton cancel = applyCancel.cancel;
-        apply = applyCancel.apply;
-        JPanel actions = applyCancel.row;
-        pendingSection.add(actions);
-        pathSection.add(pendingSection);
         add(pathSection, "gaptop 2");
         putClientProperty("resampleButton", resample);
         putClientProperty("mergeButton", merge);
-        putClientProperty("resampleSummary", summary);
-        putClientProperty("cancelButton", cancel);
-        putClientProperty("applyButton", apply);
         putClientProperty("refresh", (Runnable) this::refreshNow);
 
         Runnable onSelection = () -> {
@@ -106,17 +85,11 @@ public class SelectOptionsPage extends JPanel {
             refresh.restart();
         };
         MultiSelectManager.onSelectionChanged(onSelection);
-        Runnable follow = this::showPreview;
-        ResamplePreview.addListener(follow);
         Runnable tools = this::refreshNow;
         SelectionTools.addListener(tools);
         addHierarchyListener(e -> {
-            ResamplePreview.removeListener(follow);
             SelectionTools.removeListener(tools);
-            if (getParent() != null) {
-                ResamplePreview.addListener(follow);
-                SelectionTools.addListener(tools);
-            }
+            if (getParent() != null) SelectionTools.addListener(tools);
         });
         showCount();
         refreshNow();
@@ -134,64 +107,29 @@ public class SelectOptionsPage extends JPanel {
         count.setText(getLocaleString(n == 1 ? "toolpanel_selected_one" : "toolpanel_selected_many").replace("{n}", String.valueOf(n)));
     }
 
-    // the Resample button, from the selection as it is now
+    // the Smart tools cards, from the selection as it is now
     private void refreshNow() {
         refresh.stop();
-        if (ResamplePreview.isActive()) {
-            showPreview();
-            return;
-        }
         int paths = 0;
         LaneMergePlan lanes = null;
         if (RoadMap.networkNodesList != null && MultiSelectManager.multiSelectList.size() > 0) {
-            paths = ResamplePreview.planFor(new ArrayList<>(MultiSelectManager.multiSelectList)).paths;
-            lanes = ResamplePreview.mergePlanFor(new ArrayList<>(MultiSelectManager.multiSelectList));
+            paths = SmartTools.planFor(new ArrayList<>(MultiSelectManager.multiSelectList)).paths;
+            lanes = SmartTools.mergePlanFor(new ArrayList<>(MultiSelectManager.multiSelectList));
         }
         boolean canMerge = lanes != null && !lanes.isRefused();
         merge.setEnabled(canMerge);
         // disabled, the tooltip gives the refusal with its measured values
         ToolToolTip.install(merge, getLocaleString("toolpanel_name_MergeLanes"),
-                canMerge || lanes == null ? getLocaleString("help_action_MergeLanes_what") : ResamplePreview.refusalText(lanes),
+                canMerge || lanes == null ? getLocaleString("help_action_MergeLanes_what") : SmartTools.refusalText(lanes),
                 shortcutOf(ShortcutManager.ShortcutID.MERGE_LANES_SHORTCUT), null);
         resample.setEnabled(paths > 0);
         // the tooltip names the count ("Resample (2 paths)"); disabled, it says what the selection lacks
-        ToolToolTip.install(resample, ResamplePreview.buttonText(Math.max(1, paths)),
+        ToolToolTip.install(resample, SmartTools.buttonText(Math.max(1, paths)),
                 getLocaleString(paths > 0 ? "help_action_Resample_what" : "toolpanel_resample_none_tip"),
                 shortcutOf(ShortcutManager.ShortcutID.RESAMPLE_PATH_SHORTCUT), null);
         showTools();
         pathSection.setVisible(!MultiSelectManager.multiSelectList.isEmpty());
         showSpeed();
-        pendingSection.setVisible(false);
-        resample.setVisible(true);
-        pathRow.setVisible(true);
-        toolsRow.setVisible(true);
-        revalidate();
-        repaint();
-    }
-
-    // while the preview is shown: its summary, the slowest corner, Cancel and Apply
-    private void showPreview() {
-        ResamplePlan plan = ResamplePreview.plan();
-        LaneMergePlan lanes = ResamplePreview.mergePlan();
-        if (plan == null && lanes == null) {
-            refreshNow();
-            return;
-        }
-        pathSection.setVisible(true);
-        resample.setVisible(false);
-        pathRow.setVisible(false);
-        toolsRow.setVisible(false);
-        pendingSection.setVisible(true);
-        if (lanes != null) {
-            // a refused selection shows its reason, and there is nothing to apply
-            summary.setText(lanes.isRefused() ? ResamplePreview.refusalText(lanes) : ResamplePreview.mergeSummary(lanes));
-            slowest.setText(lanes.isRefused() ? "" : ResamplePreview.slowestText(lanes));
-            apply.setEnabled(!lanes.isRefused());
-        } else {
-            summary.setText(ResamplePreview.summary(plan));
-            slowest.setText(ResamplePreview.slowestText(plan));
-            apply.setEnabled(true);
-        }
         revalidate();
         repaint();
     }

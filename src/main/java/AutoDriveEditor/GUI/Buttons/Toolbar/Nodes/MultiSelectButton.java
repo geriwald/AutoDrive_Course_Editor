@@ -26,12 +26,6 @@ public class MultiSelectButton extends BaseButton {
     public static final String STATE_EMPTY = ToolControls.STATE_EMPTY, STATE_SELECTED = ToolControls.STATE_SELECTED;
 
     private static final String PATH = "controls_select_double_click", PATH_ADD = "controls_select_shift_double_click";
-    /** The resample preview is shown: Enter applies it, Esc cancels it. */
-    public static final String STATE_RESAMPLE = "resample";
-    private static final String RESAMPLE_ENTER = "controls_resample_enter", RESAMPLE_ESC = "controls_resample_esc";
-    /** The merge preview is shown: Enter applies the merge, Esc cancels it. */
-    public static final String STATE_MERGE = "merge";
-    private static final String MERGE_ENTER = "controls_merge_enter", MERGE_ESC = "controls_merge_esc";
     /** An axis card of the Tools section (Align H, V) waits for the reference node; Align Z has its own. */
     public static final String STATE_ALIGN_AXIS = "alignAxis", STATE_ALIGN_HEIGHT = "alignHeight";
     private static final String AXIS_CLICK = "controls_align_line_click", HEIGHT_CLICK = "controls_align_height_click",
@@ -54,21 +48,15 @@ public class MultiSelectButton extends BaseButton {
                 .row(selection.get(1))
                 .row(selection.get(2))
                 .row(GestureRow.keys("controls_delete_key", "Delete"))
-                .row(GestureRow.keys(RESAMPLE_ENTER, "Enter"))
-                .row(GestureRow.keys(RESAMPLE_ESC, "Esc"))
-                .row(GestureRow.keys(MERGE_ENTER, "Enter"))
-                .row(GestureRow.keys(MERGE_ESC, "Esc"))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_CLICK, AXIS_CLICK))
                 .row(new GestureRow(GestureRow.Mouse.LEFT_CLICK, HEIGHT_CLICK))
                 .row(GestureRow.keys(REFERENCE_ESC, "Esc"))
                 .state(STATE_EMPTY, "controls_select_click", PATH, PATH_ADD, area, ToolControls.moveRow().meaningKey)
                 .state(STATE_SELECTED, "controls_select_click", PATH, PATH_ADD, area, ToolControls.moveRow().meaningKey,
                         clear, esc, "controls_delete_key")
-                .state(STATE_RESAMPLE, "controls_select_click", PATH, PATH_ADD, area, RESAMPLE_ENTER, RESAMPLE_ESC)
-                .state(STATE_MERGE, "controls_select_click", PATH, PATH_ADD, area, MERGE_ENTER, MERGE_ESC)
                 .state(STATE_ALIGN_AXIS, AXIS_CLICK, REFERENCE_ESC)
                 .state(STATE_ALIGN_HEIGHT, HEIGHT_CLICK, REFERENCE_ESC)
-                // one source per mode: the preview shown decides which Enter and Esc rows apply
+                // one source per mode: an axis card waiting for its reference node, or the selection
                 .stateFrom(MultiSelectButton::controlState)
                 .build();
     }
@@ -76,7 +64,7 @@ public class MultiSelectButton extends BaseButton {
     private static String controlState() {
         SelectionTools.Tool waiting = SelectionTools.armed();
         if (waiting != null) return waiting == SelectionTools.Tool.ALIGN_Z ? STATE_ALIGN_HEIGHT : STATE_ALIGN_AXIS;
-        return ResamplePreview.isMerging() ? STATE_MERGE : ResamplePreview.isActive() ? STATE_RESAMPLE : ToolControls.selectionState();
+        return ToolControls.selectionState();
     }
 
     @Override
@@ -103,16 +91,14 @@ public class MultiSelectButton extends BaseButton {
         button = createAnimToggleButton(icon, panel, null, null, false, false, this);
         // the shape is chosen in the Tool panel; the saved choice applies at once
         setUseRectangularSelection(AutoDriveEditor.XMLConfig.EditorXML.bUseRectangularSelection);
-        ResamplePreview.install();
         // a new selection is no longer the one the axis card was clicked for
         onSelectionChanged(SelectionTools::cancelReference);
     }
 
-    /** Another tool, or no tool: a resample preview is applied, never dropped (as pending paths are). */
+    /** Another tool, or no tool: an axis card stops waiting for its reference node. */
     @Override
     public void onButtonDeselect() {
         super.onButtonDeselect();
-        ResamplePreview.apply();
         SelectionTools.cancelReference();
     }
 
@@ -130,7 +116,6 @@ public class MultiSelectButton extends BaseButton {
 
     @Override
     public void drawToScreen(java.awt.Graphics g) {
-        ResamplePreview.draw(g);
         SelectionTools.drawReferenceGuide(g, hovered);
     }
 

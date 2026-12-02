@@ -144,7 +144,6 @@ public class RoutesXML {
             AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.DeformPathButton.cancelDrag();
             // a valid pending manoeuvre too; an invalid one stays pending
             AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ManoeuvreButton.applyPending();
-            AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview.apply();
         }
         if (isAutoSave) {
             LOG.info("Starting AutoSave...");

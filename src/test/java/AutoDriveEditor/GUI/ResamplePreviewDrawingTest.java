@@ -6,6 +6,7 @@ import AutoDriveEditor.GUI.Buttons.BaseButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.LinkButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.MultiSelectButton;
 import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.ResamplePreview;
+import AutoDriveEditor.GUI.Buttons.Toolbar.Nodes.SmartTools;
 import AutoDriveEditor.GUI.RenderThreads.SelectionHighlight;
 import AutoDriveEditor.GUI.Checks.NodeSpeed;
 import AutoDriveEditor.GUI.Speed.SpeedView;
@@ -26,15 +27,17 @@ import java.awt.image.BufferedImage;
 import static org.junit.Assert.*;
 
 /**
- * The resample preview's look (option P3, Géraud 2026-12-01): no selection rings and no "-"
- * badges, the old path dimmed, one accent tick per new node, the old dots on top, the two end
- * anchors left to the map, and an "N -> M nodes" label beside each path that covers no node.
+ * The resample preview's look (option P3, Géraud 2026-12-01), as the Deform tool shows its live
+ * resample: no selection rings and no "-" badges, the old path dimmed, one accent tick per new
+ * node, the old dots on top, the two end anchors left to the map, and an "N -> M nodes" label
+ * beside each path that covers no node.
  */
 public class ResamplePreviewDrawingTest {
 
     private RoadMap savedMap;
     private double savedSpacing;
     private MapNode[] n;
+    private ResamplePlan plan;
 
     @Before
     public void setUp() {
@@ -61,12 +64,13 @@ public class ResamplePreviewDrawingTest {
         select.getButton().setEnabled(true);
         AutoDriveEditor.buttonManager.makeCurrent(select.buttonNode);
         MultiSelectButton.selectPath(n[5], false);
-        ResamplePreview.start();
+        plan = SmartTools.planFor(new java.util.ArrayList<>(MultiSelectManager.multiSelectList));
+        ResamplePreview.mask(plan);
     }
 
     @After
     public void tearDown() {
-        ResamplePreview.cancel();
+        ResamplePreview.mask(null);
         LinkButton.cancelPending();
         MultiSelectManager.clearMultiSelection();
         AutoDriveEditor.buttonManager.deSelectAll();
@@ -81,7 +85,7 @@ public class ResamplePreviewDrawingTest {
     public void selectionRingsAreHiddenDuringThePreviewOnly() {
         assertTrue(n[5].isSelected());
         assertFalse(SelectionHighlight.isShownSelected(true, false));
-        ResamplePreview.cancel();
+        ResamplePreview.mask(null);
         assertTrue(SelectionHighlight.isShownSelected(true, false));
     }
 
@@ -92,14 +96,13 @@ public class ResamplePreviewDrawingTest {
         assertFalse(ResamplePreview.hidesNode(n[19]));
         assertTrue(ResamplePreview.hidesLink(n[0], n[1]));
         assertTrue(ResamplePreview.hidesLink(n[6], n[5]));
-        ResamplePreview.cancel();
+        ResamplePreview.mask(null);
         assertFalse(ResamplePreview.hidesNode(n[5]));
         assertFalse(ResamplePreview.hidesLink(n[0], n[1]));
     }
 
     @Test
     public void oneTickPerNewNodeOneDotPerOldNodeAndNoMinusBadge() {
-        ResamplePlan plan = ResamplePreview.plan();
         ResamplePreview.Layout layout = ResamplePreview.layout(plan);
         assertEquals(plan.createdCount(), layout.ticks.size());
         assertEquals(plan.removedCount(), layout.oldDots.size());
@@ -116,7 +119,6 @@ public class ResamplePreviewDrawingTest {
 
     @Test
     public void eachPathHasACountLabelThatCoversNoNode() {
-        ResamplePlan plan = ResamplePreview.plan();
         ResamplePreview.Layout layout = ResamplePreview.layout(plan);
         assertEquals(1, layout.labels.size());
         ResamplePreview.Label label = layout.labels.get(0);
@@ -136,7 +138,7 @@ public class ResamplePreviewDrawingTest {
     public void drawingPaintsWithoutError() {
         BufferedImage img = new BufferedImage(800, 600, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
-        ResamplePreview.draw(g);
+        ResamplePreview.drawPlan(g, plan);
         g.dispose();
     }
 
@@ -145,13 +147,13 @@ public class ResamplePreviewDrawingTest {
         boolean saved = EditorXML.bSpeedView;
         EditorXML.bSpeedView = true;
         try {
-            ResamplePlan.Span s = ResamplePreview.plan().spans.get(0);
+            ResamplePlan.Span s = plan.spans.get(0);
             double[] turns = ResamplePreview.speedTurns(s);
             assertEquals(s.created.size() + 2, turns.length);
             BufferedImage img = new BufferedImage(4000, 4000, BufferedImage.TYPE_INT_RGB);
             Graphics2D g = img.createGraphics();
             g.translate(2000, 2000);
-            ResamplePreview.draw(g);
+            ResamplePreview.drawPlan(g, plan);
             g.dispose();
             int checked = 0;
             for (int i = 0; i < s.created.size(); i++) {
