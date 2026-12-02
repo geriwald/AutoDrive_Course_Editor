@@ -18,6 +18,7 @@ import AutoDriveEditor.GUI.Labels.MarkerHit;
 import AutoDriveEditor.GUI.RenderThreads.ConnectionDrawThread;
 import AutoDriveEditor.GUI.RenderThreads.NodeDrawThread;
 import AutoDriveEditor.Listeners.MouseGestures;
+import AutoDriveEditor.GUI.Menus.FileMenu.CloseConfigMenu;
 import AutoDriveEditor.GUI.StartPage.StartPage;
 import AutoDriveEditor.GUI.View.ViewState;
 import AutoDriveEditor.GUI.RenderThreads.HoverHighlight;
@@ -1173,6 +1174,7 @@ public class MapPanel extends JLayeredPane {
        MapPanel.roadMap = roadMap;
        StartPage.setConfigLoaded(roadMap != null);
        ViewState.setConfigLoaded(roadMap != null);
+       CloseConfigMenu.setConfigLoaded(roadMap != null);
    }
 
    public void setMapScale(int newMapScale) { MapPanel.mapScale = newMapScale; }

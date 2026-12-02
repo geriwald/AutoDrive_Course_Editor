@@ -49,6 +49,7 @@ public class EditorMenu extends JMenuBar{
         fileMenu.add(new RecentFilesMenu());
         fileMenu.add(new SaveConfigMenu());
         fileMenu.add(new SaveAsConfigMenu());
+        fileMenu.add(new CloseConfigMenu());
         fileMenu.add(new ExitEditorMenu());
 
         // Create Routes Menu

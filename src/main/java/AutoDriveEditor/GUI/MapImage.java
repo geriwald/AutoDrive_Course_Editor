@@ -510,6 +510,21 @@ public class MapImage {
         }
     }
 
+    /** File > Close: no map image and no heightmap, as at start-up; a decode still running is dropped. */
+    public static void unloadImages() {
+        mapImageLoader.cancel();
+        heightMapLoader.cancel();
+        pdaImage = null;
+        mapPanelImage = null;
+        heightMapImage = null;
+        heightMapImage16bit = null;
+        heightMapDataBuffer = null;
+        heightMapPixelData = null;
+        heightmapType = null;
+        heightMapScale = 1;
+        mapImageMissing = false;
+    }
+
     public static void useDefaultMapImage() {
         mapImageLoader.cancel();
         String fullPath = "/mapImages/Blank.png";
