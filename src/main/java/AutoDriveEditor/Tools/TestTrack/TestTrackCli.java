@@ -27,7 +27,7 @@ import java.util.regex.Pattern;
  * ({@code --node-margin}, 12 m), of fields from a FarmMonitor fields.json ({@code --field-margin}, 8 m)
  * and of the map edge ({@code --edge-margin}, 20 m); nearest the spawn by its hub.
  * {@code --shop} adds a two-way access road from the hub's junction to a "TT Shop" destination there.
- * The input file is only read.
+ * The input file is only read. {@code --extend-grid} and {@code --isolated-lanes} are other runs, described at their methods.
  */
 public final class TestTrackCli {
 
@@ -48,6 +48,10 @@ public final class TestTrackCli {
     private static void run(Map<String, String> o) throws Exception {
         if (o.containsKey("extend-grid")) {
             extendGrid(o);
+            return;
+        }
+        if (o.containsKey("isolated-lanes")) {
+            isolatedLanes(o);
             return;
         }
         File config = new File(required(o, "config"));
@@ -164,6 +168,44 @@ public final class TestTrackCli {
         System.out.printf(Locale.ROOT, "Track and grid span x %.1f .. %.1f, z %.1f .. %.1f%n", area.getMinX(), area.getMaxX(), area.getMinY(), area.getMaxY());
     }
 
+    /**
+     * {@code --isolated-lanes}: the turn-angle and long-approach lanes ({@link TestCourses#turnAngles()}),
+     * with no roads to them, placed by {@link IsolatedLanes} in {@code --bounds x0,z0,x1,z1} clear of the
+     * config's network by {@code --clearance} (15 m), {@code --margin} (10 m) inside the bounds and out of
+     * {@code --keep-out x0,z0,x1,z1[;x0,z0,x1,z1…]}.
+     */
+    private static void isolatedLanes(Map<String, String> o) throws Exception {
+        HeadlessEditor.init();
+        File config = new File(required(o, "config"));
+        File out = new File(required(o, "out"));
+        Rectangle2D bounds = rectangle(required(o, "bounds"));
+        List<Rectangle2D> keepOut = new ArrayList<>();
+        if (o.containsKey("keep-out")) for (String r : o.get("keep-out").split(";")) keepOut.add(rectangle(r));
+        double clearance = Double.parseDouble(o.getOrDefault("clearance", String.valueOf(IsolatedLanes.CLEARANCE)));
+        double margin = Double.parseDouble(o.getOrDefault("margin", String.valueOf(IsolatedLanes.MARGIN)));
+        Double y = o.containsKey("y") ? Double.valueOf(o.get("y")) : null;
+
+        IsolatedLanes.Result r = IsolatedLanes.generate(config, out, TestCourses.turnAngles(), bounds, keepOut, clearance, margin, y);
+        if (o.containsKey("png")) {
+            TestTrackRender.write(new File(o.get("png")), r.added, r.existing, bounds, null, Double.parseDouble(o.getOrDefault("px", "1.5")));
+        }
+        int count = r.existing.size();
+        System.out.println("Isolated lanes written to " + out.getAbsolutePath());
+        System.out.printf(Locale.ROOT, "Nodes: %d existing + %d new = %d (ids %d..%d); destinations added: %d; height y %.3f%n",
+                count, r.added.size(), count + r.added.size(), count + 1, count + r.added.size(), 2 * r.lanes.size(), r.y);
+        for (IsolatedLanes.Lane l : r.lanes) {
+            Point2D s = l.world.get(0), e = l.world.get(l.world.size() - 1);
+            System.out.printf(Locale.ROOT, "  %-18s %6.1f m, %3d nodes, start x %.1f z %.1f, end x %.1f z %.1f%n",
+                    l.course.name, l.course.shape.length(), l.world.size(), s.getX(), s.getY(), e.getX(), e.getY());
+        }
+    }
+
+    private static Rectangle2D rectangle(String s) {
+        String[] p = s.split(",");
+        double x0 = Double.parseDouble(p[0].trim()), z0 = Double.parseDouble(p[1].trim()), x1 = Double.parseDouble(p[2].trim()), z1 = Double.parseDouble(p[3].trim());
+        return new Rectangle2D.Double(Math.min(x0, x1), Math.min(z0, z1), Math.abs(x1 - x0), Math.abs(z1 - z0));
+    }
+
     private static Collection<MapNode> load(File config) throws Exception {
         RoadMap map = GameXML.loadGameXMLFile(config);
         if (map == null) throw new IllegalStateException(config + " is not an AutoDrive config");
@@ -239,7 +281,7 @@ public final class TestTrackCli {
         for (int i = 0; i < args.length; i++) {
             if (!args[i].startsWith("--")) throw new IllegalArgumentException("unexpected " + args[i]);
             String key = args[i].substring(2);
-            if (key.startsWith("flip-") || key.equals("extend-grid")) o.put(key, "true");
+            if (key.startsWith("flip-") || key.equals("extend-grid") || key.equals("isolated-lanes")) o.put(key, "true");
             else o.put(key, args[++i]);
         }
         return o;
