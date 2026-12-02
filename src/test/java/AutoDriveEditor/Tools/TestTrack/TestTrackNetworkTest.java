@@ -1,0 +1,191 @@
+package AutoDriveEditor.Tools.TestTrack;
+
+import AutoDriveEditor.Classes.Manoeuvres.AutoDriveRouteRules;
+import AutoDriveEditor.Classes.Manoeuvres.ManoeuvreVehicle;
+import AutoDriveEditor.RoadNetwork.LinkKinds;
+import AutoDriveEditor.RoadNetwork.LinkType;
+import AutoDriveEditor.RoadNetwork.MapNode;
+import AutoDriveEditor.RoadNetwork.RoadMap;
+import AutoDriveEditor.Tools.TestTrack.TestCourses.Course;
+import org.junit.BeforeClass;
+import org.junit.Test;
+
+import java.awt.geom.Point2D;
+import java.util.*;
+
+import static org.junit.Assert.*;
+
+/** The whole test network as built: ids, flags, height, link types, destinations, and the routes AutoDrive would drive. */
+public class TestTrackNetworkTest {
+
+    private static final double Y = 67;
+    private static TestTrackLayout layout;
+    private static List<MapNode> nodes;
+    private static Map<String, MapNode> markers;
+    private static LinkedList<MapNode> outside;
+
+    @BeforeClass
+    public static void build() {
+        AutoDriveEditor.GUI.TestEditor.setUp();
+        outside = new LinkedList<>();
+        RoadMap.networkNodesList = outside;
+        layout = TestTrackBuilder.layout();
+        Placement placement = new Placement(layout.bounds, 1000, -1500, false, false);
+        nodes = TestTrackBuilder.build(layout, placement, Y);
+        markers = new LinkedHashMap<>();
+        for (MapNode n : nodes) if (n.hasMapMarker()) assertNull("one node per name", markers.put(n.getMarkerName(), n));
+    }
+
+    @Test
+    public void theEditorsNetworkListIsLeftAsItWas() {
+        assertSame(outside, RoadMap.networkNodesList);
+        assertTrue(outside.isEmpty());
+    }
+
+    @Test
+    public void idsRunFromOneInOrderAndEveryNodeIsMainAtTheHeight() {
+        for (int i = 0; i < nodes.size(); i++) {
+            MapNode n = nodes.get(i);
+            assertEquals(i + 1, n.id);
+            assertEquals(MapNode.NODE_FLAG_REGULAR, n.flag);
+            assertEquals(Y, n.y, 1e-9);
+        }
+    }
+
+    @Test
+    public void everyNodeLiesInTheArea() {
+        Placement p = new Placement(layout.bounds, 1000, -1500, false, false);
+        for (MapNode n : nodes) assertTrue(n.id + " out of the area", p.worldBounds().contains(n.x, n.z));
+    }
+
+    @Test
+    public void noTwoNodesOverlap() {
+        for (int i = 0; i < nodes.size(); i++) {
+            for (int j = i + 1; j < nodes.size(); j++) {
+                MapNode a = nodes.get(i), b = nodes.get(j);
+                assertTrue(a.id + " and " + b.id + " overlap", Math.hypot(a.x - b.x, a.z - b.z) > 0.05);
+            }
+        }
+    }
+
+    @Test
+    public void destinationsAreTheHubTheLaneEndsAndTheParkingsAllInTheTestTrackGroup() {
+        List<String> expected = new ArrayList<>();
+        expected.add(TestCourses.HUB);
+        for (Course c : TestCourses.all()) {
+            expected.add(c.startMarker());
+            expected.add(c.endMarker());
+        }
+        for (ManoeuvreVehicle v : ManoeuvreVehicle.values()) expected.add(TestCourses.parkMarker(v));
+        assertEquals(new TreeSet<>(expected), new TreeSet<>(markers.keySet()));
+        assertEquals(33, markers.size());
+        assertTrue(markers.containsKey("TT Park Tractor+trailer"));
+        for (MapNode n : markers.values()) assertEquals(TestCourses.GROUP, n.getMarkerGroup());
+    }
+
+    @Test
+    public void eachLaneIsDrivenOneWayFromItsStartToItsEndAndOnlyThrough() {
+        for (Course c : TestCourses.all()) {
+            MapNode start = markers.get(c.startMarker()), end = markers.get(c.endMarker());
+            List<MapNode> lane = AutoDriveRouteRules.route(start, end);
+            assertNotNull(c.name, lane);
+            assertEquals(c.name, c.nodes().size(), lane.size());
+            for (int i = 0; i + 1 < lane.size(); i++) assertEquals(c.name, LinkType.ONE_WAY, LinkKinds.kindOf(lane.get(i), lane.get(i + 1)));
+            // the start's only way out is the lane
+            assertEquals(c.name, 1, start.outgoing.size());
+            // from the hub, the end is reached through the start
+            List<MapNode> fromHub = AutoDriveRouteRules.route(markers.get(TestCourses.HUB), end);
+            assertNotNull(c.name, fromHub);
+            assertTrue(c.name + " end reached around the lane", fromHub.contains(start));
+        }
+    }
+
+    @Test
+    public void everyDestinationIsReachableFromTheHubAndBack() {
+        MapNode hub = markers.get(TestCourses.HUB);
+        for (Map.Entry<String, MapNode> e : markers.entrySet()) {
+            if (e.getValue() == hub) continue;
+            assertNotNull("hub -> " + e.getKey(), AutoDriveRouteRules.route(hub, e.getValue()));
+            assertNotNull(e.getKey() + " -> hub", AutoDriveRouteRules.route(e.getValue(), hub));
+        }
+    }
+
+    @Test
+    public void everyCourseStartIsReachableFromEveryCourseEnd() {
+        List<Course> courses = TestCourses.all();
+        for (Course a : courses) {
+            for (Course b : courses) {
+                assertNotNull(a.name + " -> " + b.name, AutoDriveRouteRules.route(markers.get(a.endMarker()), markers.get(b.startMarker())));
+            }
+        }
+    }
+
+    @Test
+    public void parkingIsDrivenInReverseIntoTheGarage() {
+        MapNode hub = markers.get(TestCourses.HUB);
+        for (ManoeuvreVehicle v : ManoeuvreVehicle.values()) {
+            String name = TestCourses.parkMarker(v);
+            List<MapNode> in = AutoDriveRouteRules.route(hub, markers.get(name));
+            boolean reverse = false;
+            for (int i = 0; i + 1 < in.size(); i++) reverse |= AutoDriveRouteRules.isReverse(in.get(i), in.get(i + 1));
+            assertTrue(name + " is reached reversing", reverse);
+            List<MapNode> out = AutoDriveRouteRules.route(markers.get(name), hub);
+            for (int i = 0; i + 1 < out.size(); i++) assertFalse(name + " is left forwards", AutoDriveRouteRules.isReverse(out.get(i), out.get(i + 1)));
+        }
+    }
+
+    @Test
+    public void theReturnRoadsAndSpursAreOneWayAndTheSpineTwoWay() {
+        int oneWay = 0, twoWay = 0, reverse = 0;
+        for (MapNode a : nodes) {
+            for (MapNode b : a.outgoing) {
+                LinkType t = LinkKinds.kindOf(a, b);
+                if (t == LinkType.ONE_WAY) oneWay++;
+                else if (t == LinkType.TWO_WAY) twoWay++;
+                else if (t != null) reverse++;
+            }
+        }
+        assertTrue(oneWay > 0);
+        assertTrue(twoWay > 0);
+        assertTrue(reverse > 0);
+    }
+
+    @Test
+    public void noRoadLinkIsLongerThanTwelveMetresExceptTheParkingWritersReverseLegs() {
+        for (MapNode a : nodes) {
+            for (MapNode b : a.outgoing) {
+                LinkType t = LinkKinds.kindOf(a, b);
+                if (t == null || t == LinkType.REVERSE || t == LinkType.REVERSE_PLUS_ONE_WAY) continue;
+                assertTrue(a.id + " -> " + b.id + " " + t + " " + Math.hypot(a.x - b.x, a.z - b.z) + " markers " + a.getMarkerName() + "/" + b.getMarkerName(), Math.hypot(a.x - b.x, a.z - b.z) <= 12 + 1e-3);
+            }
+        }
+    }
+
+    @Test
+    public void lanesSitAtLeastAGapApart() {
+        List<List<MapNode>> lanes = new ArrayList<>();
+        for (Course c : TestCourses.all()) lanes.add(AutoDriveRouteRules.route(markers.get(c.startMarker()), markers.get(c.endMarker())));
+        for (int i = 0; i < lanes.size(); i++) {
+            for (int j = i + 1; j < lanes.size(); j++) {
+                for (MapNode a : lanes.get(i)) {
+                    for (MapNode b : lanes.get(j)) assertTrue(Math.hypot(a.x - b.x, a.z - b.z) >= TestTrackLayout.GAP - 1e-6);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void mirroringKeepsTheNetworkDrivable() {
+        LinkedList<MapNode> saved = RoadMap.networkNodesList;
+        List<MapNode> mirrored = TestTrackBuilder.build(layout, new Placement(layout.bounds, 0, 0, true, true), Y);
+        assertSame(saved, RoadMap.networkNodesList);
+        Map<String, MapNode> m = new HashMap<>();
+        for (MapNode n : mirrored) if (n.hasMapMarker()) m.put(n.getMarkerName(), n);
+        MapNode hub = m.get(TestCourses.HUB);
+        for (MapNode n : m.values()) if (n != hub) assertNotNull(n.getMarkerName(), AutoDriveRouteRules.route(hub, n));
+        assertEquals(nodes.size(), mirrored.size());
+        Point2D hubWorld = new Placement(layout.bounds, 0, 0, true, true).world(layout.hub);
+        assertEquals(hubWorld.getX(), hub.x, 1e-3);
+        assertEquals(hubWorld.getY(), hub.z, 1e-3);
+    }
+}
