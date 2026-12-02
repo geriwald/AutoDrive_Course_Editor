@@ -605,8 +605,6 @@ public class MapPanel extends JLayeredPane {
     private void getResizedMap(Graphics2D g2) throws RasterFormatException {
         if (pdaImage != null) {
 
-            // the panel size may have changed since the last move (window resize)
-            clampView();
             // past the map edge: a neutral ground around the image
             g2.setColor(OUTSIDE_MAP);
             g2.fillRect(0, 0, getWidth(), getHeight());
@@ -620,18 +618,11 @@ public class MapPanel extends JLayeredPane {
         }
     }
 
-    /** Keeps the view within a third of the panel past the map edges, or the extended view (see ViewExtent). */
-    private static void clampView() {
-        relativeCentreX = ViewExtent.clampCentreX(relativeCentreX, getMapPanel().getWidth(), zoomLevel, pdaImage.getWidth());
-        relativeCentreY = ViewExtent.clampCentreY(relativeCentreY, getMapPanel().getHeight(), zoomLevel, pdaImage.getHeight());
-    }
-
     public static void moveMapBy(int diffX, int diffY) {
         if (roadMap != null && pdaImage != null) {
             // Move the relative centre values by the amount specified
             relativeCentreX -= diffX / (zoomLevel * pdaImage.getWidth());
             relativeCentreY -= diffY / (zoomLevel * pdaImage.getHeight());
-            clampView();
             widgetManager.updateAllWidgets();
             getMapPanel().repaint();
         }
@@ -681,12 +672,7 @@ public class MapPanel extends JLayeredPane {
             newZoomLevel /= scaleFactor;
         }
 
-        // Calculate the minimum zoom level required to fit the entire image
-        // within the mapPanel and make sure we always pick the highest
-        double minZoomToFit = ViewExtent.minZoom(getWidth(), getHeight(), pdaImage.getWidth(), pdaImage.getHeight());
-
-        // Enforce minimum and maximum zoom levels
-        newZoomLevel = Math.min(Math.max(newZoomLevel, minZoomToFit), maxZoomLevel);
+        newZoomLevel = Math.min(Math.max(newZoomLevel, ViewExtent.MIN_ZOOM), maxZoomLevel);
         return newZoomLevel;
     }
 
@@ -1115,15 +1101,14 @@ public class MapPanel extends JLayeredPane {
         for (MapNode n : nodes) {
             double rx = worldToRelative(n.x, pdaImage.getWidth()), ry = worldToRelative(n.z, pdaImage.getHeight());
             if (!Double.isFinite(rx) || !Double.isFinite(ry)) continue;
-            ViewExtent.include(rx, ry);
             x1 = Math.min(x1, rx); y1 = Math.min(y1, ry); x2 = Math.max(x2, rx); y2 = Math.max(y2, ry);
         }
         if (x1 > x2) return;
         smoothZoom.stop();
         if (zoomTimer != null) { zoomTimer.stop(); zoomTimer = null; }
         zoomLevel = ViewExtent.fitZoomOrKeep(x1, y1, x2, y2, zoomLevel, getWidth(), getHeight(), pdaImage.getWidth(), pdaImage.getHeight(), maxZoomLevel);
-        relativeCentreX = ViewExtent.clampCentreX((x1 + x2) / 2, getWidth(), zoomLevel, pdaImage.getWidth());
-        relativeCentreY = ViewExtent.clampCentreY((y1 + y2) / 2, getHeight(), zoomLevel, pdaImage.getHeight());
+        relativeCentreX = (x1 + x2) / 2;
+        relativeCentreY = (y1 + y2) / 2;
         updateNodeScaling();
         widgetManager.updateAllWidgets();
         repaint();
@@ -1186,7 +1171,6 @@ public class MapPanel extends JLayeredPane {
 
    public void setRoadMap(RoadMap roadMap) {
        MapPanel.roadMap = roadMap;
-       ViewExtent.reset();
        StartPage.setConfigLoaded(roadMap != null);
        ViewState.setConfigLoaded(roadMap != null);
    }

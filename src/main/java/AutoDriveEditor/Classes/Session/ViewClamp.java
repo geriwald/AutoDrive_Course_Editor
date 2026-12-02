@@ -3,8 +3,8 @@ package AutoDriveEditor.Classes.Session;
 import AutoDriveEditor.GUI.ViewExtent;
 
 /**
- * Makes a saved view safe to apply: zoom within [fit-to-panel, max zoom] and a
- * centre at most a third of the panel past the map edges (same rule as MapPanel, see ViewExtent).
+ * Makes a saved view safe to apply: a finite zoom within [ViewExtent.MIN_ZOOM, max zoom].
+ * The centre is free, the view may be anywhere.
  */
 public final class ViewClamp {
 
@@ -18,13 +18,8 @@ public final class ViewClamp {
         if (saved == null || imageW <= 0 || imageH <= 0) return null;
         if (!isFinite(saved.zoom) || !isFinite(saved.centreX) || !isFinite(saved.centreY) || saved.zoom <= 0) return null;
 
-        double minZoom = Math.max(Math.max(0, panelW) / (double) imageW, Math.max(0, panelH) / (double) imageH);
-        double upper = Math.max(maxZoom, minZoom);
-        double zoom = Math.min(Math.max(saved.zoom, minZoom), upper);
-
-        return new FileView(zoom,
-                ViewExtent.clampToMap(saved.centreX, Math.max(0, panelW), zoom, imageW),
-                ViewExtent.clampToMap(saved.centreY, Math.max(0, panelH), zoom, imageH));
+        double zoom = Math.min(Math.max(saved.zoom, ViewExtent.MIN_ZOOM), Math.max(maxZoom, ViewExtent.MIN_ZOOM));
+        return new FileView(zoom, saved.centreX, saved.centreY);
     }
 
     private static boolean isFinite(double d) { return !Double.isNaN(d) && !Double.isInfinite(d); }
