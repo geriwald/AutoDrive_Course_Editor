@@ -154,8 +154,8 @@ public class ManoeuvreOptionsPage extends JPanel {
         nodeType.sync();
         vehicleRow.sync();
         ManoeuvreVehicle v = ToolSettings.getManoeuvreVehicle();
-        vehicleAssumes.setText(getLocaleString("toolpanel_vehicle_assumes")
-                .replace("{radius}", metres(v.radius)).replace("{length}", metres(v.length)));
+        vehicleAssumes.setText(getLocaleString(v.trailerOffset > 0 ? "toolpanel_vehicle_assumes_trailer" : "toolpanel_vehicle_assumes")
+                .replace("{radius}", metres(v.radius)).replace("{offset}", metres(v.trailerOffset)).replace("{length}", metres(v.length)));
         ReverseParkingPlan plan = ManoeuvreButton.plan();
         pendingSection.setVisible(plan != null);
         if (plan != null) showPending(plan, v);
@@ -185,11 +185,11 @@ public class ManoeuvreOptionsPage extends JPanel {
         merged(turnaroundMerged, turnaroundMergedLabel, ManoeuvreButton.getTurnaround().getNode(), "toolpanel_manoeuvre_turnaround_node");
 
         Color warn = new Color(0xd9, 0x9a, 0x1e), bad = new Color(0xd2, 0x48, 0x3e);
-        boolean tight = !plan.curves.isEmpty() && plan.tightest < v.radius * 0.99;
+        boolean tight = !plan.curves.isEmpty() && plan.tightest < v.curveRadius() * 0.99;
         tightestLine.setVisible(tight);
         tightestLine.setForeground(warn);
         if (tight) tightestLine.setText(getLocaleString("toolpanel_manoeuvre_tightest")
-                .replace("{r}", metres(plan.tightest)).replace("{radius}", metres(v.radius)));
+                .replace("{r}", metres(plan.tightest)).replace("{radius}", metres(v.curveRadius())));
         ReverseParkingPlan.Measure m = plan.measure();
         measureLine.setVisible(m != ReverseParkingPlan.Measure.LONG_ENOUGH);
         measureLine.setForeground(m == ReverseParkingPlan.Measure.SHORT ? warn : bad);

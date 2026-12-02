@@ -324,7 +324,19 @@ public class ManoeuvreToolTest {
         assertEquals(4, vehicles.getCards().size());
         vehicles.getCards().get(3).doClick(0);
         assertEquals(ManoeuvreVehicle.TRUCK_TRAILER, ToolSettings.getManoeuvreVehicle());
-        assertTrue(labels(page).contains("radius 12 m, length 20 m"));
+        assertTrue(labels(page).toString(), labels(page).contains("radius 12 m + 1.8 m for the trailer, length 20 m"));
+        vehicles.getCards().get(1).doClick(0);
+        assertTrue(labels(page).contains("radius 8 m, length 8 m"));
+    }
+
+    // spec 16.9: the tool draws a trailer rig's forward curves at its radius plus the trailer offset
+    @Test
+    public void aTrailerRigDrawsItsForwardCurvesWider() {
+        ToolSettings.setManoeuvreVehicle(ManoeuvreVehicle.TRACTOR_TRAILER);
+        ManoeuvreButton.pick(LinkEnd.newAt(0, 0), LinkEnd.newAt(70, 0));
+        ReverseParkingPlan plan = ManoeuvreButton.plan();
+        assertTrue(plan.problems.toString(), plan.isValid());
+        assertTrue("tightest " + plan.tightest, plan.tightest >= 11.8 * 0.99);
     }
 
     @Test

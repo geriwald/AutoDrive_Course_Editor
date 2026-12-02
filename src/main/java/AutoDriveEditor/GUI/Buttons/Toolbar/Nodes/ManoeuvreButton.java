@@ -290,8 +290,7 @@ public class ManoeuvreButton extends BaseButton {
         in.joints = joints.isEmpty() ? null : new java.util.EnumMap<>(joints);
         in.roadNode = roadNode;
         in.secondaryRoads = secondaryRoads;
-        in.radius = vehicle.radius;
-        in.rigLength = vehicle.length;
+        in.vehicle(vehicle);
         in.overlap = EditorXML.overlapScanDistance;
         in.network = RoadMap.networkNodesList;
         return ReverseParkingPlanner.plan(in);

@@ -65,6 +65,13 @@ public final class ReverseParkingPlanner {
          * (Shift held): every forward and two-way link is a road.
          */
         public boolean secondaryRoads;
+
+        /** The vehicle's radius and rig length; a trailer rig's curves are drawn wider by its trailer offset (spec 16.9). */
+        public Input vehicle(ManoeuvreVehicle v) {
+            radius = v.curveRadius();
+            rigLength = v.length;
+            return this;
+        }
     }
 
     private ReverseParkingPlanner() {}
