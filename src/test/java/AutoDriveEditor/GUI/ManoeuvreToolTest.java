@@ -340,6 +340,20 @@ public class ManoeuvreToolTest {
     }
 
     @Test
+    public void aShortReverseLegWarnsAndApplyStaysEnabled() {
+        ManoeuvreOptionsPage page = new ManoeuvreOptionsPage();
+        JLabel line = (JLabel) page.getClientProperty("reverseLegLine");
+        pickDefault();
+        assertFalse(line.isVisible());
+        ManoeuvreButton.pick(LinkEnd.newAt(20, 0), LinkEnd.newAt(36, 0)); // 16 m, a tractor needs 9 + 8
+        assertTrue(ManoeuvreButton.plan().problems.toString(), ManoeuvreButton.plan().isValid());
+        assertTrue(line.isVisible());
+        assertEquals("Reverse leg too short for AutoDrive: 16 m, needs 17 m", line.getText());
+        assertEquals(page.getClientProperty("warnColour"), line.getForeground());
+        assertTrue(((JButton) page.getClientProperty("applyButton")).isEnabled());
+    }
+
+    @Test
     public void applyIsDisabledWhileARuleFails() {
         ManoeuvreOptionsPage page = new ManoeuvreOptionsPage();
         click(at(0, 100));

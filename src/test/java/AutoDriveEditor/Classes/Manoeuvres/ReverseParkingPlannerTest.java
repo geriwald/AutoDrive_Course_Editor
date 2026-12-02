@@ -448,6 +448,59 @@ public class ReverseParkingPlannerTest {
     // --- spec 16.9: AutoDrive reverse geometry ------------------------------------------------
 
     @Test
+    public void theReverseLegMustReachNineMetresPlusTheRig() {
+        road(30, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
+        ReverseParkingPlanner.Input in = input(p(0, 0), p(50, 0), 8);
+        ReverseParkingPlan plan = ReverseParkingPlanner.plan(in);
+        assertEquals(50, plan.reverseLeg(), 1e-9);
+        assertEquals(ReverseParkingPlanner.AD_REVERSE_REACH + 8, plan.reverseLegNeeded(), 1e-9);
+        assertFalse(plan.reverseLegShort());
+        in.rigLength = 45; // needs 54 m
+        plan = ReverseParkingPlanner.plan(in);
+        assertTrue(plan.reverseLegShort());
+        // a warning, not a blocker: Apply stays allowed
+        assertTrue(plan.problems.toString(), plan.isValid());
+    }
+
+    @Test
+    public void autoDriveReachIsNineMetres() {
+        assertEquals(9, ReverseParkingPlanner.AD_REVERSE_REACH, 0);
+        assertEquals(100, ReverseParkingPlanner.AD_CUSP_MIN_TURN, 0);
+    }
+
+    @Test
+    public void theCuspTurnIsOverAutoDrivesHundredDegrees() {
+        road(30, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
+        ReverseParkingPlan plan = ReverseParkingPlanner.plan(input(p(0, 0), p(50, 0), 8));
+        assertEquals(180, plan.cuspTurn(), 1e-6);
+        assertFalse(plan.cuspTooFlat());
+    }
+
+    @Test
+    public void cuspTurnIsTheAngleBetweenTheIncomingAndTheOutgoingSegment() {
+        assertEquals(180, ReverseParkingPlanner.turnDegrees(p(0, 0), p(10, 0), p(0, 0)), 1e-9);
+        assertEquals(90, ReverseParkingPlanner.turnDegrees(p(0, 0), p(10, 0), p(10, 10)), 1e-9);
+        assertEquals(0, ReverseParkingPlanner.turnDegrees(p(0, 0), p(10, 0), p(20, 0)), 1e-9);
+        assertEquals(135, ReverseParkingPlanner.turnDegrees(p(0, 0), p(10, 0), p(0, -10)), 1e-9);
+    }
+
+    @Test
+    public void theForwardLegEndsStraightOnTheReverseAxisForARigLength() {
+        road(30, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
+        ReverseParkingPlanner.Input in = input(p(0, 0), p(60, 0), 10);
+        in.rigLength = 18;
+        ReverseParkingPlan plan = ReverseParkingPlanner.plan(in);
+        assertTrue(plan.problems.toString(), plan.isValid());
+        assertEquals(0, plan.align.getY(), 1e-9);
+        assertTrue(plan.alignSpan() >= 18 - 1e-9);
+        for (Curve c : plan.curves) {
+            if (!c.role.isEntry()) continue;
+            assertEquals(plan.align, c.to);
+            assertTrue("entry ends along the axis", angleDeg(minus(c.to, c.control), p(1, 0)) < 1);
+        }
+    }
+
+    @Test
     public void trailerPresetsCarryATrailerOffset() {
         assertEquals(0, ManoeuvreVehicle.CAR.trailerOffset, 0);
         assertEquals(0, ManoeuvreVehicle.TRACTOR.trailerOffset, 0);
