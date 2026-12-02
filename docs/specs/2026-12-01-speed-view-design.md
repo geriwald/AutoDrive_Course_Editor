@@ -146,3 +146,81 @@ scope above.
 - MC8 The Legend shows the speed section when Nodes or Links is Speed, and only then; it shows
   the Connections section only when Links is Direction.
 - MC9 A pending Link tool path draws its links in the chosen link colours.
+
+## Revised 2026-12-02: radius-safe spacing
+
+Lead decision, from the research note `docs/notes/2026-12-02-autodrive-speed-and-steering-research.md`
+(section 1.2 and 7.1).
+
+### Problem
+
+AutoDrive sets its corner speed from the largest per-node turn ahead, never from the radius. Until
+now `AdaptiveSpacing` aimed every curve at the Target speed turn (90 % of 10.2° at 50 km/h), so a
+10 m bend got 1.6 m links and AutoDrive drove it at about 50 km/h, 2.6 g of lateral acceleration.
+Vehicles cannot follow such curves in game.
+
+### Decisions
+
+- **A safe speed per radius.** On a curve of local radius R the node turn comes from
+  `v_safe = min(Target speed, sqrt(a_lat × R))`, read backwards through AutoDrive's rule:
+  `a = 5 + 25 × (1 − (v − 12) / 48)` degrees, 30° at 12 km/h and below, no radius turn from
+  60 km/h up (`TurnLimit.radiusDegrees`, `TargetSpeed.turnDegreesFor`). No limit is no exception:
+  a curve too tight for 60 km/h still gets its radius turn.
+- **Margins.** Where the radius turn is the wider one, the nodes aim 10 % over it, because fitting
+  a whole number of links only shortens them, and AutoDrive must drive the safe speed or slower,
+  never faster; links are respaced only above that aim / 0.9. Elsewhere the Target speed rule is
+  unchanged: aim at 90 % of its turn, respace at 100 % (`TurnLimit.aimDegrees`, `ceilingDegrees`). The link is `s = a × R` along the arc (chord
+  `2R·sin(a/2)`), between 0.25 m and Max node spacing (12 m).
+- **Max lateral acceleration.** `a_lat` is a new setting in Settings › Connections, under Target
+  speed: "Max lateral acceleration", m/s², 1.0 to 5.0 by 0.1, default 2.5, key
+  `MaxLateralAcceleration` in EditorConfig.xml (default for a profile without it, clamped on read).
+  2.5 is a starting value, to calibrate in game (said in the tooltip).
+- **Gentle entry.** In the path direction, where a curve starts the link turn (curvature × spacing)
+  starts at a third of the aim and grows by two thirds of the curvature per metre
+  (`AdaptiveSpacing.ArcLength.rampEntries`): on a straight-to-arc step the links are s/3, 2s/3, s
+  and the node turns rise over two nodes (about a/2, then 5a/6) before the full turn. The exit is
+  not ramped, so a short tight arc still reaches its full turn. Approach straights keep their
+  graded spacing up to Max node spacing.
+- **Everywhere.** One `TurnLimit` (`ToolSettings.getTurnLimit`) feeds every `AdaptiveSpacing` use:
+  Link tool curves (`BezierCurve`), Resample, Merge into two-way, Deform with resample. Fixed limits
+  (`TurnLimit.fixed`) keep the old placement for straight chords and tests. The Speed view, the
+  previews and the Tool panel "Speed" / "Slowest" summaries already measure the placed nodes with
+  AutoDrive's rule, so they show the new speeds without change.
+- The Ctrl guide cone keeps the Target speed turn (`ToolSettings.getMaxTurnDegrees`).
+
+### Final numbers (Target speed 50 km/h, a_lat 2.5 m/s², straight 60 m → 90° arc → straight 60 m)
+
+| R | v_safe | Radius turn | Aim (+10 %) | Placed: links in the arc, peak turn | AutoDrive speed | Lateral accel | Before (old rule) |
+|---|---|---|---|---|---|---|---|
+| 10 m | 18.0 km/h | 26.9° | 29.6° | 3.1, 3.2, 4.6, 4.9 m; 27.2° | 17.3 km/h | 2.3 m/s² | 51.7 km/h, 1.6 m links, 20.6 m/s² |
+| 20 m | 25.5 km/h | 23.0° | 25.3° | 4.2, 5.0, 7.7, 8.4 m; 24.7° | 22.1 km/h | 1.9 m/s² | 51.9 km/h, 3.1 m links, 10.4 m/s² |
+| 50 m | 40.2 km/h | 15.3° | 16.8° | 6.7, 7.1, 10.7, 11.7 m (12 m cap); 13.4° | 43.9 km/h | 3.0 m/s² | 51.6 km/h, 7.9 m links, 4.1 m/s² |
+
+Entry turns (gentle entry), in order: R 10 m 12.9°, 22.4°, 27.2°; R 20 m 3.7°, 13.0°, 18.3°, 23.2°,
+24.7°; R 50 m 1.3°, 7.2°, 10.2°, 12.9°, 13.4°. Depending on where the whole number of links falls,
+the slowest speed varies by a few km/h with the approach length (R 10 m: 13 to 18 km/h for
+approaches of 25 to 90 m, R 20 m: 22 to 22.5 km/h). At R 50 m the 12 m cap keeps the turn under
+the radius turn: AutoDrive drives about 44 km/h, 3.0 m/s². Render: `spikes/ui-1202/safe-spacing/`.
+
+### Acceptance criteria
+
+- AC11 With Target speed 50 and 2.5 m/s², the slowest AutoDrive speed on a 90° arc after a 60 m
+  straight is 12.5 to 18.5 km/h at R 10 m, 20 to 26 km/h at R 20 m, 38 to 45 km/h at R 50 m; mid-arc links are
+  `2R·sin(a/2)` within 0.3 m (R 10), 0.5 m (R 20), and 12 m within 0.6 m (R 50).
+- AC12 The old rule (fixed Target speed turn) drives the 10 and 20 m arcs above 50 km/h (the bug).
+- AC13 Approach links more than 30 m before the arc stay longer than 11 m.
+- AC14 Before the first node with 90 % of the peak turn, two nodes turn partly and rising
+  (15 to 60 %, then 45 to 90 % of the peak), after a node that turns less.
+- AC15 `TurnLimit`: safe speed `min(target, 3.6·sqrt(a·R))`; radius turn 26.875° at 10 m; wide
+  curves keep 0.9 × the Target speed turn; aim continuous and falling with the radius; a fixed
+  limit ignores the radius and has no gentle entry; No limit still slows a tight curve.
+- AC16 Max lateral acceleration: Settings › Connections spinner named `LateralAcceleration`, 1.0 to
+  5.0, label "Max lateral acceleration" and "m/s²", tooltip says to calibrate in game; changes apply
+  live (pending paths respace, map repaints); saved and read back, clamped, 2.5 without the key.
+- AC17 A pending Link tool curve of about 8 m is slower than 30 km/h even with No limit, and is
+  faster at 5 m/s² than at 1 m/s².
+
+### Out of scope (this revision)
+
+- Trailer off-tracking (note 7.1.3), braking-window warnings (note 7.1.2), the Corner speed
+  setting per vehicle, and the forward/reverse rules of the Manoeuvre tool (another workstream).
