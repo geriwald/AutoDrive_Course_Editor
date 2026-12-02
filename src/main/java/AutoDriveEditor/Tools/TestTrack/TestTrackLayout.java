@@ -124,6 +124,7 @@ public final class TestTrackLayout {
         final List<Double> stations = new ArrayList<>();
         List<BaySpec> bays;
         List<Double> bayX;
+        double base;
 
         void include(Point2D p) {
             minX = Math.min(minX, p.getX());
@@ -176,6 +177,15 @@ public final class TestTrackLayout {
         return out;
     }
 
+    /**
+     * A course's column relative to its start: {left, right, bottom, top} from the start's x and
+     * from its spine's y, and the spine's distance below the start.
+     */
+    public static double[] courseBox(Course c) {
+        Unit u = courseUnit(c);
+        return new double[]{u.minX, u.maxX, u.minY, u.maxY, u.base};
+    }
+
     private static Unit parkingUnit(List<BaySpec> bays) {
         Unit u = new Unit();
         u.bays = bays;
@@ -206,6 +216,7 @@ public final class TestTrackLayout {
             back = returnShape(c.shape.end(), base, laneMaxX);
         }
         back.straight(back.end().y - FILLET);
+        u.base = base;
 
         List<Point2D> lane = new ArrayList<>();
         for (Point2D p : lane0) lane.add(new Point2D.Double(p.getX(), p.getY() + base));

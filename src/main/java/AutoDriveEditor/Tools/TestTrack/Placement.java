@@ -30,6 +30,13 @@ public final class Placement {
         return new Point2D.Double(x, z);
     }
 
+    /** Local point of a world (x, z): the inverse of {@link #world}. */
+    public Point2D local(Point2D w) {
+        double u = flipX ? x0 + local.getWidth() - w.getX() : w.getX() - x0;
+        double v = flipY ? w.getY() - z0 : z0 + local.getHeight() - w.getY();
+        return new Point2D.Double(u + local.getMinX(), v + local.getMinY());
+    }
+
     /** The world rectangle (x, z). */
     public Rectangle2D worldBounds() {
         return new Rectangle2D.Double(x0, z0, local.getWidth(), local.getHeight());
