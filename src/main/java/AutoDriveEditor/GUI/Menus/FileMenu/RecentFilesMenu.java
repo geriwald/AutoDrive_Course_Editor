@@ -50,7 +50,7 @@ public class RecentFilesMenu extends JMenuBase {
     }
 
     public static void openRecentConfig(String filePath, int configType) {
-        checkIfConfigIsStaleAndConfirmSave();
+        if (!confirmUnsavedChanges()) return;
         curveManager.cancelAllCurves();
         if (configType == CONFIG_SAVEGAME) {
             loadGameConfig(new File(filePath));

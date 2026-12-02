@@ -1142,17 +1142,31 @@ public class MapPanel extends JLayeredPane {
         }
     }
 
-    public static void checkIfConfigIsStaleAndConfirmSave() {
-        if (stale) {
-            int response = JOptionPane.showConfirmDialog(editor, getLocaleString("dialog_exit_unsaved"), getLocaleString("AutoDrive"), JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-            if (response == JOptionPane.YES_OPTION) {
-                if (configType == CONFIG_SAVEGAME) {
-                    saveGameConfig(null, false, false);
-                } else if (configType == CONFIG_ROUTEMANAGER) {
-                    saveRouteManagerXML(null, false, false);
-                }
-                setStale(false);
-            }
+    /** Save / Don't save / Cancel, answered with a JOptionPane option; replaced in the tests. */
+    public static java.util.function.IntSupplier askToSave = () -> JOptionPane.showConfirmDialog(editor, getLocaleString("dialog_exit_unsaved"),
+            "AutoDrive", JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
+
+    /** Saves the loaded config; it stays stale when the save failed. Replaced in the tests. */
+    public static Runnable saveConfig = MapPanel::saveLoadedConfig;
+
+    /**
+     * Before Exit, Open, Open Recent or Close: asks what to do with unsaved changes.
+     * @return true to go on; false on Cancel, a closed question or a failed save, the config staying as it is
+     */
+    public static boolean confirmUnsavedChanges() {
+        if (!stale) return true;
+        int answer = askToSave.getAsInt();
+        if (answer == JOptionPane.NO_OPTION) return true;
+        if (answer != JOptionPane.YES_OPTION) return false;
+        saveConfig.run();
+        return !stale;
+    }
+
+    private static void saveLoadedConfig() {
+        if (configType == CONFIG_ROUTEMANAGER) {
+            saveRouteManagerXML(null, false, false);
+        } else {
+            saveGameConfig(null, false, false);
         }
     }
 

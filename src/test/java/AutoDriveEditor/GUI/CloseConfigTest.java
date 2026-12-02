@@ -53,16 +53,16 @@ public class CloseConfigTest {
     public void setUp() {
         SharedToolbar.get();
         if (AutoDriveEditor.nodeDragMover == null) AutoDriveEditor.nodeDragMover = new NodeDragMover();
-        savedAsk = CloseConfigMenu.askToSave;
-        savedSave = CloseConfigMenu.save;
+        savedAsk = MapPanel.askToSave;
+        savedSave = MapPanel.saveConfig;
         savedGrid = EditorXML.bGridSnapEnabled;
         savedNodeSnap = EditorXML.bNodeSnapEnabled;
         savedShape = ToolSettings.getShape();
         EditorXML.bGridSnapEnabled = false;
         EditorXML.bNodeSnapEnabled = false;
         ToolSettings.setShape(ToolSettings.Shape.STRAIGHT);
-        CloseConfigMenu.askToSave = () -> { asked.incrementAndGet(); return JOptionPane.NO_OPTION; };
-        CloseConfigMenu.save = () -> { saved.incrementAndGet(); MapPanel.setStale(false); };
+        MapPanel.askToSave = () -> { asked.incrementAndGet(); return JOptionPane.NO_OPTION; };
+        MapPanel.saveConfig = () -> { saved.incrementAndGet(); MapPanel.setStale(false); };
         loadConfigA();
     }
 
@@ -70,8 +70,8 @@ public class CloseConfigTest {
     public void tearDown() {
         LinkButton.cancelPending();
         AutoDriveEditor.buttonManager.deSelectAll();
-        CloseConfigMenu.askToSave = savedAsk;
-        CloseConfigMenu.save = savedSave;
+        MapPanel.askToSave = savedAsk;
+        MapPanel.saveConfig = savedSave;
         EditorXML.bGridSnapEnabled = savedGrid;
         EditorXML.bNodeSnapEnabled = savedNodeSnap;
         ToolSettings.setShape(savedShape);
@@ -162,7 +162,7 @@ public class CloseConfigTest {
 
     @Test
     public void unsavedChangesAskAndCancelKeepsTheConfig() {
-        CloseConfigMenu.askToSave = () -> { asked.incrementAndGet(); return JOptionPane.CANCEL_OPTION; };
+        MapPanel.askToSave = () -> { asked.incrementAndGet(); return JOptionPane.CANCEL_OPTION; };
         assertFalse(CloseConfigMenu.closeConfig());
         assertEquals(1, asked.get());
         assertEquals(0, saved.get());
@@ -174,7 +174,7 @@ public class CloseConfigTest {
 
     @Test
     public void closingTheQuestionIsCancelToo() {
-        CloseConfigMenu.askToSave = () -> JOptionPane.CLOSED_OPTION;
+        MapPanel.askToSave = () -> JOptionPane.CLOSED_OPTION;
         assertFalse(CloseConfigMenu.closeConfig());
         assertNotNull(MapPanel.roadMap);
     }
@@ -190,7 +190,7 @@ public class CloseConfigTest {
 
     @Test
     public void saveSavesThenCloses() {
-        CloseConfigMenu.askToSave = () -> JOptionPane.YES_OPTION;
+        MapPanel.askToSave = () -> JOptionPane.YES_OPTION;
         assertTrue(CloseConfigMenu.closeConfig());
         assertEquals(1, saved.get());
         assertNull(MapPanel.roadMap);
@@ -198,8 +198,8 @@ public class CloseConfigTest {
 
     @Test
     public void aFailedSaveKeepsTheConfigOpen() {
-        CloseConfigMenu.askToSave = () -> JOptionPane.YES_OPTION;
-        CloseConfigMenu.save = saved::incrementAndGet;
+        MapPanel.askToSave = () -> JOptionPane.YES_OPTION;
+        MapPanel.saveConfig = saved::incrementAndGet;
         assertFalse(CloseConfigMenu.closeConfig());
         assertEquals(1, saved.get());
         assertNotNull(MapPanel.roadMap);

@@ -12,7 +12,7 @@ import java.io.File;
 import static AutoDriveEditor.AutoDriveEditor.curveManager;
 import static AutoDriveEditor.AutoDriveEditor.editor;
 import static AutoDriveEditor.Classes.Util_Classes.FileUtils.createFileChooser;
-import static AutoDriveEditor.GUI.MapPanel.checkIfConfigIsStaleAndConfirmSave;
+import static AutoDriveEditor.GUI.MapPanel.confirmUnsavedChanges;
 import static AutoDriveEditor.XMLConfig.AutoSave.resumeAutoSaving;
 import static AutoDriveEditor.XMLConfig.AutoSave.suspendAutoSaving;
 import static AutoDriveEditor.XMLConfig.GameXML.lastUsedLocation;
@@ -32,8 +32,8 @@ public class OpenConfigMenu extends JMenuItemBase {
 
     // Shared with the start page's "Open config" card
     public static void chooseAndOpenConfig() {
-        // check if the current config has been changed a confirm save before loading a new config
-        checkIfConfigIsStaleAndConfirmSave();
+        // unsaved changes: Save, Don't save or Cancel, which keeps the current config
+        if (!confirmUnsavedChanges()) return;
 
         JFileChooser lfc = createFileChooser("dialog_load_config_xml_title", JFileChooser.FILES_ONLY, true, lastUsedLocation, new FileFilter() {
             @Override

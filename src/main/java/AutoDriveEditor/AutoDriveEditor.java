@@ -33,7 +33,6 @@ import static AutoDriveEditor.GUI.MapPanel.isStale;
 import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.XMLConfig.AutoSave.scheduledExecutorService;
 import static AutoDriveEditor.XMLConfig.EditorXML.*;
-import static AutoDriveEditor.XMLConfig.GameXML.saveGameConfig;
 import static AutoDriveEditor.XMLConfig.GameXML.xmlConfigFile;
 
 public class AutoDriveEditor extends JFrame {
@@ -116,30 +115,27 @@ public class AutoDriveEditor extends JFrame {
             }
             @Override
             public void windowClosing(WindowEvent e) {
-                if (isStale()) {
-                    int response = JOptionPane.showConfirmDialog(e.getComponent(), getLocaleString("dialog_exit_unsaved"), "AutoDrive", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-                    if (response == JOptionPane.YES_OPTION) {
-                        saveGameConfig(null, false, false);
+                AutoDriveEditor.windowClosing(() -> {
+                    if ( getMapPanel().connectionDrawThread != null ) {
+                        ConnectionDrawThread.stop();
+                        getMapPanel().connectionDrawThread.interrupt();
                     }
-                }
-                if ( getMapPanel().connectionDrawThread != null ) {
-                    ConnectionDrawThread.stop();
-                    getMapPanel().connectionDrawThread.interrupt();
-                }
 
-                if ( getMapPanel().nodeDrawThread != null ) {
-                    NodeDrawThread.stop();
-                    getMapPanel().nodeDrawThread.interrupt();
-                }
+                    if ( getMapPanel().nodeDrawThread != null ) {
+                        NodeDrawThread.stop();
+                        getMapPanel().nodeDrawThread.interrupt();
+                    }
 
-                if ( bAutoSaveEnabled && scheduledExecutorService != null ) {
-                    scheduledExecutorService.shutdownNow();
-                    LOG.info("AutoSave Timer Thread exiting");
-                }
+                    if ( bAutoSaveEnabled && scheduledExecutorService != null ) {
+                        scheduledExecutorService.shutdownNow();
+                        LOG.info("AutoSave Timer Thread exiting");
+                    }
 
-                SessionManager.captureCurrentView();
-                saveEditorXMLConfig();
-                super.windowClosing(e);
+                    SessionManager.captureCurrentView();
+                    saveEditorXMLConfig();
+                    dispose();
+                    System.exit(0);
+                });
             }
         });
 
@@ -186,7 +182,8 @@ public class AutoDriveEditor extends JFrame {
             setLocation(windowX, windowY);
             setSize(windowWidth, windowHeight);
         }
-        this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        // windowClosing exits, unless Cancel on unsaved changes keeps the editor open
+        this.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 
         new Toolbar();
 
@@ -241,6 +238,16 @@ public class AutoDriveEditor extends JFrame {
             new AutoDriveEditor().setVisible(true);
             HelpPanels.install();
         });
+    }
+
+    /**
+     * The window's close button and File > Exit: asks about unsaved changes, then runs the shutdown.
+     * @return true when the editor shuts down, false on Cancel
+     */
+    public static boolean windowClosing(Runnable shutdown) {
+        if (!MapPanel.confirmUnsavedChanges()) return false;
+        shutdown.run();
+        return true;
     }
 
     public static void updateWindowTitle() {

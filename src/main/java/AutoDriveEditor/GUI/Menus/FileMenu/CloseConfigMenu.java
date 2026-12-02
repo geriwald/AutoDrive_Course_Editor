@@ -13,30 +13,19 @@ import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
-import java.util.function.IntSupplier;
 
 import static AutoDriveEditor.AutoDriveEditor.*;
 import static AutoDriveEditor.GUI.MapPanel.*;
 import static AutoDriveEditor.GUI.Menus.EditorMenu.*;
 import static AutoDriveEditor.GUI.Menus.ImportMenu.ExportHeightMapMenu.menu_ExportHeightMap;
-import static AutoDriveEditor.Locale.LocaleManager.getLocaleString;
 import static AutoDriveEditor.Managers.MultiSelectManager.clearMultiSelection;
 import static AutoDriveEditor.Managers.SessionManager.captureCurrentView;
-import static AutoDriveEditor.XMLConfig.GameXML.saveGameConfig;
 import static AutoDriveEditor.XMLConfig.GameXML.xmlConfigFile;
-import static AutoDriveEditor.XMLConfig.RoutesXML.saveRouteManagerXML;
 
 /** File > Close: closes the config and shows the start page, as when the editor starts with nothing loaded. */
 public class CloseConfigMenu extends JMenuItemBase {
 
     public static JMenuItem menu_CloseConfig;
-
-    /** Save / Don't save / Cancel, answered with a JOptionPane option; replaced in the tests. */
-    public static IntSupplier askToSave = () -> JOptionPane.showConfirmDialog(editor, getLocaleString("dialog_exit_unsaved"),
-            "AutoDrive", JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
-
-    /** Saves the loaded config; it stays stale when the save failed. Replaced in the tests. */
-    public static Runnable save = CloseConfigMenu::saveLoadedConfig;
 
     public CloseConfigMenu() {
         menu_CloseConfig = makeMenuItem("menu_file_close", KeyEvent.VK_W, InputEvent.CTRL_DOWN_MASK, false);
@@ -58,26 +47,9 @@ public class CloseConfigMenu extends JMenuItemBase {
      * @return true when the config was closed, false when the user cancelled or the save failed
      */
     public static boolean closeConfig() {
-        if (roadMap == null) return false;
-        if (isStale()) {
-            int answer = askToSave.getAsInt();
-            if (answer == JOptionPane.YES_OPTION) {
-                save.run();
-                if (isStale()) return false;
-            } else if (answer != JOptionPane.NO_OPTION) {
-                return false;
-            }
-        }
+        if (roadMap == null || !confirmUnsavedChanges()) return false;
         unloadConfig();
         return true;
-    }
-
-    private static void saveLoadedConfig() {
-        if (configType == CONFIG_ROUTEMANAGER) {
-            saveRouteManagerXML(null, false, false);
-        } else {
-            saveGameConfig(null, false, false);
-        }
     }
 
     /** Drops everything that belongs to the loaded config; the next load starts from the start-up state. */
