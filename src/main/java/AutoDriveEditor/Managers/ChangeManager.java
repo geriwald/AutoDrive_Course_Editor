@@ -90,6 +90,8 @@ public class ChangeManager {
 
     @SuppressWarnings("unused")
     public void clear(){
+        // drop the redo chain too: it held the previous config's changes
+        parentNode.right = null;
         currentIndex = parentNode;
         version++;
         menu_Undo.setEnabled(false);
