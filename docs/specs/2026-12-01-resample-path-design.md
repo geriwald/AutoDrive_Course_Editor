@@ -3,7 +3,7 @@
 Date: 2026-12-01
 Branch: `docs/resample-path-spec` (from `local/all-height-fixes` at `7f2ffcd`)
 Status: validated by Géraud on 2026-12-01, with every open question decided as recommended
-(section 14)
+(section 14). Revised on 2026-12-02: applied at once, Undo is the cancel (section 4.0)
 Depends on: `PathWalk` (merged into `local/all-height-fixes` at `4daef91`).
 
 ## 1. Problem
@@ -155,6 +155,26 @@ The resampler takes the selection as it is.
 
 ## 4. User interface
 
+### 4.0 Revised 2026-12-02: applied at once, Undo is the cancel
+
+Géraud asked on 2026-12-02 for no Apply button on Resample: Undo is enough to cancel it. This
+section replaces 4.2 and the preview parts of 4.1 and 4.3.
+
+- A click on the **Resample** card, or the `RESAMPLE_PATH` key, applies the resample to the
+  current selection at once, as **one undo step**. There is no preview, no Pending section, no
+  Cancel and Apply row, and no pending state: Enter and Esc have nothing to do with Resample, and
+  the Select tool's controls list no Enter or Esc row for it.
+- The card keeps its rules: it is disabled when the selection holds no path, with the reason in
+  its tooltip, and its tooltip names the count ("Resample (3 paths)").
+- After the action the selection is cleared, as after the other actions. Undo restores the
+  network exactly and selects the old nodes with their anchors (4.3).
+- The text panel says once what happened, for example "Resampled 2 paths: 22 → 33 nodes,
+  slowest 57 km/h" (", no slow-down" when AutoDrive keeps its speed everywhere), followed by the
+  skipped nodes if any.
+- Tool switch, save, right click and undo need no special case any more, since nothing is ever
+  pending.
+- The P3 drawing of a resample plan stays: the Deform tool shows its live resample with it.
+
 ### 4.1 Where the action lives
 
 - **Select tool page**: a "Path" section under the selection count, shown when the selection has
@@ -166,6 +186,8 @@ The resampler takes the selection as it is.
   reduced (tool panel spec, section 3).
 
 ### 4.2 Preview, Apply and Cancel
+
+*Superseded on 2026-12-02 by 4.0: Resample applies at once.*
 
 Resample opens a preview; nothing changes in the network before Apply. The preview reuses the
 pending-path look of the Link tool (tool panel spec, section 3.5):

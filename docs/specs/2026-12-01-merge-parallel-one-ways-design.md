@@ -3,7 +3,7 @@
 Date: 2026-12-01
 Branch: `feat/merge-parallel-one-ways` (spec first written on `docs/merge-parallel-spec`)
 Status: validated by Géraud on 2026-12-01, with every open question decided as recommended
-(section 14)
+(section 14). Revised on 2026-12-02: applied at once, Undo is the cancel (section 4.0)
 Depends on: `PathWalk`, `CatmullRom`, `AdaptiveSpacing`, `PathResampler`, `NetworkEdit` and
 `ResamplePreview` (resample spec `2026-12-01-resample-path-design.md`, all merged into
 `local/all-height-fixes`).
@@ -194,6 +194,25 @@ two lanes produced against each other disappear.
 
 ## 4. User interface
 
+### 4.0 Revised 2026-12-02: applied at once, Undo is the cancel
+
+Géraud asked on 2026-12-02 for no Apply button on Merge into two-way: Undo is enough to cancel it.
+This section replaces 4.2.
+
+- A click on the **Merge to two-way** card, or the `MERGE_LANES` key, merges the two selected lanes
+  at once, as **one undo step**. There is no preview, no Pending section, no Cancel and Apply row,
+  and no pending state: Enter and Esc have nothing to do with the merge, and the Select tool's
+  controls list no Enter or Esc row for it.
+- The card keeps its rules: it is disabled unless the selection forms two lanes that pass 3.1 and
+  3.2, and its tooltip then gives the refusal message with its measured values. The key on a
+  refused selection changes nothing and shows the refusal message in the text panel.
+- After the action the selection is cleared (Q7). Undo restores the network exactly and selects
+  both lanes (4.3).
+- The text panel says once what happened, for example "Merged 2 lanes: 22 → 14 nodes, 3 junctions
+  or destinations kept, slowest 57 km/h" (", no slow-down" when AutoDrive keeps its speed
+  everywhere).
+- The merge preview drawing (lanes dimmed, merged path, move and merge lines) is removed.
+
 ### 4.1 Where the action lives
 
 - **Select tool page, Path section**: a **Merge into two-way** button next to Resample. It is enabled
@@ -205,6 +224,8 @@ two lanes produced against each other disappear.
 - Not on the toolbar, for the same reason as Resample.
 
 ### 4.2 Preview, Apply and Cancel
+
+*Superseded on 2026-12-02 by 4.0: the merge applies at once.*
 
 The preview reuses the Resample preview, generalised (section 5).
 
