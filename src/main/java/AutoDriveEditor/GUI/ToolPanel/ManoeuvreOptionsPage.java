@@ -36,7 +36,8 @@ public class ManoeuvreOptionsPage extends JPanel {
     private final JTextField destinationField = new JTextField();
     private final JPanel garageMerged, turnaroundMerged;
     private final JLabel garageMergedLabel = text(), turnaroundMergedLabel = text();
-    private final JLabel tightestLine = text(), measureLine = text(), problemsLine = text();
+    private final JLabel tightestLine = text(), reverseLegLine = text(), cuspLine = text(), measureLine = text(), problemsLine = text();
+    private static final Color WARN = new Color(0xd9, 0x9a, 0x1e), BAD = new Color(0xd2, 0x48, 0x3e);
     private final ApplyCancel applyCancel;
     private boolean syncingField;
 
@@ -98,6 +99,8 @@ public class ManoeuvreOptionsPage extends JPanel {
         pendingSection.add(garageMerged);
         pendingSection.add(turnaroundMerged);
         pendingSection.add(tightestLine);
+        pendingSection.add(reverseLegLine);
+        pendingSection.add(cuspLine);
         pendingSection.add(measureLine);
         pendingSection.add(problemsLine);
         JLabel pendingLabel = text();
@@ -108,6 +111,8 @@ public class ManoeuvreOptionsPage extends JPanel {
         putClientProperty("applyButton", applyCancel.apply);
         putClientProperty("cancelButton", applyCancel.cancel);
         putClientProperty("destinationField", destinationField);
+        putClientProperty("reverseLegLine", reverseLegLine);
+        putClientProperty("warnColour", WARN);
         add(pendingSection);
 
         Runnable follow = this::showState;
@@ -184,12 +189,20 @@ public class ManoeuvreOptionsPage extends JPanel {
         merged(garageMerged, garageMergedLabel, g, "toolpanel_manoeuvre_garage_node");
         merged(turnaroundMerged, turnaroundMergedLabel, ManoeuvreButton.getTurnaround().getNode(), "toolpanel_manoeuvre_turnaround_node");
 
-        Color warn = new Color(0xd9, 0x9a, 0x1e), bad = new Color(0xd2, 0x48, 0x3e);
+        Color warn = WARN, bad = BAD;
         boolean tight = !plan.curves.isEmpty() && plan.tightest < v.curveRadius() * 0.99;
         tightestLine.setVisible(tight);
         tightestLine.setForeground(warn);
         if (tight) tightestLine.setText(getLocaleString("toolpanel_manoeuvre_tightest")
                 .replace("{r}", metres(plan.tightest)).replace("{radius}", metres(v.curveRadius())));
+        // spec 16.9: warnings, not blockers
+        reverseLegLine.setVisible(plan.reverseLegShort());
+        reverseLegLine.setForeground(warn);
+        reverseLegLine.setText(getLocaleString("toolpanel_manoeuvre_reverse_leg_short")
+                .replace("{length}", metres(plan.reverseLeg())).replace("{needed}", metres(plan.reverseLegNeeded())));
+        cuspLine.setVisible(plan.cuspTooFlat());
+        cuspLine.setForeground(warn);
+        cuspLine.setText(getLocaleString("toolpanel_manoeuvre_cusp_flat").replace("{turn}", String.valueOf(Math.round(plan.cuspTurn()))));
         ReverseParkingPlan.Measure m = plan.measure();
         measureLine.setVisible(m != ReverseParkingPlan.Measure.LONG_ENOUGH);
         measureLine.setForeground(m == ReverseParkingPlan.Measure.SHORT ? warn : bad);

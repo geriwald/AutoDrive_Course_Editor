@@ -39,6 +39,14 @@ public final class ReverseParkingPlanner {
     public static final double ALIGN_CLEARANCE = 3;
     /** …and this far before the turnaround. */
     public static final double ALIGN_BEFORE_TURNAROUND = 1;
+    /**
+     * Reversing with a trailer, AutoDrive counts a waypoint as reached 9 m away and targets the
+     * next one, so the reverse leg needs this much on top of the rig (spec 16.9; AutoDrive
+     * ADSpecialDrivingModule 356-379, research note 2026-12-02, section 2).
+     */
+    public static final double AD_REVERSE_REACH = 9;
+    /** AutoDrive treats a forward-to-reverse node as a cusp only when the turn there is over this many degrees (DPM 854-858). */
+    public static final double AD_CUSP_MIN_TURN = 100;
 
     /** What the planner works from. */
     public static final class Input {
@@ -106,6 +114,15 @@ public final class ReverseParkingPlanner {
     static double tightest(Input in, Role role, double distance) {
         Context c = new Context(in);
         return c.chain == null ? Double.POSITIVE_INFINITY : c.curve(c.joint(role, distance, false)).minRadius;
+    }
+
+    /**
+     * The turn at {@code at} between the segment arriving from {@code from} and the one leaving to
+     * {@code to}, in degrees from 0 (straight on) to 180 (straight back), as AutoDrive measures a cusp.
+     */
+    public static double turnDegrees(Point2D from, Point2D at, Point2D to) {
+        double ax = at.getX() - from.getX(), az = at.getY() - from.getY(), bx = to.getX() - at.getX(), bz = to.getY() - at.getY();
+        return Math.abs(Math.toDegrees(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)));
     }
 
     /** The smallest radius of curvature of the quadratic Bézier, sampled; infinity for a straight one. */

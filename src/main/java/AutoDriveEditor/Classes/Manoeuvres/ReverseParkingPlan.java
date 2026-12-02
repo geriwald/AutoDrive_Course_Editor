@@ -179,6 +179,21 @@ public final class ReverseParkingPlan {
     /** The distance from Align to the turnaround, the straight the vehicle aligns on. */
     public double alignSpan() { return align.distance(turnaround); }
 
+    /** The reverse leg's length, from the cusp (the turnaround) to the garage; it is straight (spec 16.9). */
+    public double reverseLeg() { return turnaround.distance(garage); }
+
+    /** What AutoDrive needs to back a rig in: its 9 m waypoint reach plus the rig. */
+    public double reverseLegNeeded() { return ReverseParkingPlanner.AD_REVERSE_REACH + rigLength; }
+
+    /** A warning, not a blocker: the reverse leg is shorter than AutoDrive needs. */
+    public boolean reverseLegShort() { return reverseLeg() < reverseLegNeeded() - 1e-9; }
+
+    /** The turn at the turnaround between the forward straight from Align and the reverse line towards the door. */
+    public double cuspTurn() { return ReverseParkingPlanner.turnDegrees(align, turnaround, door); }
+
+    /** A warning, not a blocker: AutoDrive would not see the turnaround as a cusp. */
+    public boolean cuspTooFlat() { return !(cuspTurn() > ReverseParkingPlanner.AD_CUSP_MIN_TURN); }
+
     public Measure measure() {
         double span = alignSpan();
         if (span >= rigLength - 1e-9) return Measure.LONG_ENOUGH;
