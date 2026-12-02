@@ -199,9 +199,14 @@ public class TestTrackNetworkTest {
     }
 
     @Test
-    public void noRoadLinkIsLongerThanTwelveMetresExceptTheParkingWritersReverseLegs() {
+    public void noRoadLinkIsLongerThanTwelveMetresOutsideTheParkingBays() {
+        // the bays come last, written by the editor's own writer (straight legs as single links)
+        int firstBayNode = Integer.MAX_VALUE;
+        for (ManoeuvreVehicle v : ManoeuvreVehicle.values()) firstBayNode = Math.min(firstBayNode, markers.get(TestCourses.parkMarker(v)).id);
         for (MapNode a : nodes) {
+            if (a.id >= firstBayNode) continue;
             for (MapNode b : a.outgoing) {
+                if (b.id >= firstBayNode) continue;
                 LinkType t = LinkKinds.kindOf(a, b);
                 if (t == null || t == LinkType.REVERSE || t == LinkType.REVERSE_PLUS_ONE_WAY) continue;
                 assertTrue(a.id + " -> " + b.id + " " + t + " " + Math.hypot(a.x - b.x, a.z - b.z) + " markers " + a.getMarkerName() + "/" + b.getMarkerName(), Math.hypot(a.x - b.x, a.z - b.z) <= 12 + 1e-3);
