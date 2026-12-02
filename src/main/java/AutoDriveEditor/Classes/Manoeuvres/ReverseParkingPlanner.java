@@ -59,6 +59,12 @@ public final class ReverseParkingPlanner {
         /** A joint within this distance of a road node uses that node. */
         public double overlap;
         public Collection<MapNode> network;
+        /**
+         * False (the default): only main roads count, links between two main nodes; secondary links,
+         * other manoeuvres' lanes among them, are not roads and do not stop one (spec 16.8). True
+         * (Shift held): every forward and two-way link is a road.
+         */
+        public boolean secondaryRoads;
     }
 
     private ReverseParkingPlanner() {}
@@ -67,7 +73,7 @@ public final class ReverseParkingPlanner {
         Context c = new Context(in);
         if (c.chain == null) {
             return new ReverseParkingPlan(in.garage, c.door, c.align, in.turnaround, in.rigLength, null, null, null, false,
-                    null, new EnumMap<>(Role.class), Collections.emptyList(), Collections.emptyList(), c.problems);
+                    null, new EnumMap<>(Role.class), Collections.emptyList(), Collections.emptyList(), c.problems, c.secondaryCrosses);
         }
         Map<Role, Double> distances = new EnumMap<>(Role.class);
         for (Role role : c.roles()) {
@@ -83,8 +89,11 @@ public final class ReverseParkingPlanner {
             curves.add(c.curve(j));
         }
         return new ReverseParkingPlan(in.garage, c.door, c.align, in.turnaround, in.rigLength, c.crossing, c.road, c.crossingLink,
-                c.oneWay, c.roadLine(), distances, joints, curves, c.problems);
+                c.oneWay, c.roadLine(), distances, joints, curves, c.problems, false);
     }
+
+    /** A main road link: both its nodes are main (regular) nodes. */
+    public static boolean isMainLink(MapNode a, MapNode b) { return !MapNode.isSubprio(a.flag) && !MapNode.isSubprio(b.flag); }
 
     /** The smallest curvature radius of one curve with its joint at a distance from the crossing (tests). */
     static double tightest(Input in, Role role, double distance) {
@@ -121,7 +130,7 @@ public final class ReverseParkingPlanner {
         List<MapNode> chain;
         double[] arc;
         double crossingArc;
-        boolean oneWay, flowsForward;
+        boolean oneWay, flowsForward, secondaryCrosses;
 
         Context(Input in) {
             this.in = in;
@@ -160,9 +169,10 @@ public final class ReverseParkingPlanner {
         }
 
         // the road: the crossing nearest the garage among forward and two-way links, or among the
-        // links of the picked road
+        // links of the picked road; main links only unless secondary roads are allowed
         private void findRoad() {
-            PathWalk walk = new PathWalk(in.network);
+            PathWalk walk = in.secondaryRoads ? new PathWalk(in.network) : new PathWalk(in.network, ReverseParkingPlanner::isMainLink);
+            boolean secondaryHit = false;
             List<MapNode[]> candidates = new ArrayList<>();
             if (in.roadNode == null) {
                 for (MapNode a : in.network) for (MapNode b : a.outgoing) candidates.add(new MapNode[]{a, b});
@@ -186,13 +196,20 @@ public final class ReverseParkingPlanner {
                 double[] hit = intersect(f[0], f[1]);
                 if (hit == null) continue;
                 if (hit[0] < 2 * DOOR_MARGIN || hit[0] >= length) continue;
+                if (!in.secondaryRoads && !isMainLink(f[0], f[1])) {
+                    secondaryHit = true;
+                    continue;
+                }
                 if (hit[0] < bestS) {
                     bestS = hit[0];
                     bestLink = f;
                     bestPoint = at(hit[0]);
                 }
             }
-            if (bestLink == null) return;
+            if (bestLink == null) {
+                secondaryCrosses = secondaryHit;
+                return;
+            }
             crossingLink = bestLink;
             crossing = bestPoint;
             road = walk.fromLink(bestLink[0], bestLink[1]);

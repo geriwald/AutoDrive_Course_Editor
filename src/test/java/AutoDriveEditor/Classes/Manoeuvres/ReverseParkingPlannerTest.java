@@ -317,7 +317,9 @@ public class ReverseParkingPlannerTest {
     @Test
     public void jointTakesTheRoadFlag() {
         road(30, LinkType.TWO_WAY, NODE_FLAG_SUBPRIO);
-        for (Joint j : ReverseParkingPlanner.plan(input(p(0, 0), p(50, 0), 8)).joints) assertEquals(NODE_FLAG_SUBPRIO, j.flag);
+        ReverseParkingPlanner.Input secondary = input(p(0, 0), p(50, 0), 8);
+        secondary.secondaryRoads = true;
+        for (Joint j : ReverseParkingPlanner.plan(secondary).joints) assertEquals(NODE_FLAG_SUBPRIO, j.flag);
         setUp();
         road(30, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
         for (Joint j : ReverseParkingPlanner.plan(input(p(0, 0), p(50, 0), 8)).joints) assertEquals(NODE_FLAG_REGULAR, j.flag);
@@ -375,5 +377,71 @@ public class ReverseParkingPlannerTest {
         in.align = p(45.5, 0);
         assertEquals(ReverseParkingPlan.Measure.TOO_SHORT, ReverseParkingPlanner.plan(in).measure());
         assertTrue("a short measure does not block", ReverseParkingPlanner.plan(in).isValid());
+    }
+
+    // spec 16.8: a road is a main road unless secondary roads are allowed (Shift)
+
+    @Test
+    public void theMainRoadIsPickedOverANearerSecondaryRoad() {
+        road(20, LinkType.TWO_WAY, NODE_FLAG_SUBPRIO);
+        road(30, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
+        ReverseParkingPlanner.Input in = input(p(0, 0), p(50, 0), 8);
+        ReverseParkingPlan plan = ReverseParkingPlanner.plan(in);
+        assertTrue(plan.problems.toString(), plan.isValid());
+        assertEquals(30, plan.crossing.getX(), 1e-9);
+        in.secondaryRoads = true;
+        assertEquals(20, ReverseParkingPlanner.plan(in).crossing.getX(), 1e-9);
+    }
+
+    @Test
+    public void aLinkWithOneSecondaryEndIsNotAMainRoad() {
+        List<MapNode> mixed = road(20, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
+        mixed.get(6).flag = NODE_FLAG_SUBPRIO; // z = 5: the link crossing the axis has a secondary end
+        road(30, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
+        assertEquals(30, ReverseParkingPlanner.plan(input(p(0, 0), p(50, 0), 8)).crossing.getX(), 1e-9);
+    }
+
+    @Test
+    public void aSecondaryOnlyAreaHasNoRoadAndSaysASecondaryOneCrosses() {
+        road(30, LinkType.TWO_WAY, NODE_FLAG_SUBPRIO);
+        ReverseParkingPlanner.Input in = input(p(0, 0), p(50, 0), 8);
+        ReverseParkingPlan plan = ReverseParkingPlanner.plan(in);
+        assertTrue(plan.problems.contains(Problem.NO_ROAD));
+        assertTrue(plan.secondaryRoadCrosses);
+        in.secondaryRoads = true;
+        plan = ReverseParkingPlanner.plan(in);
+        assertTrue(plan.problems.toString(), plan.isValid());
+        assertEquals(30, plan.crossing.getX(), 1e-9);
+        setUp();
+        assertFalse("nothing crosses at all", ReverseParkingPlanner.plan(input(p(0, 0), p(50, 0), 8)).secondaryRoadCrosses);
+    }
+
+    @Test
+    public void aPickedSecondaryRoadNeedsSecondaryRoads() {
+        road(30, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
+        List<MapNode> track = road(40, LinkType.TWO_WAY, NODE_FLAG_SUBPRIO);
+        ReverseParkingPlanner.Input in = input(p(0, 0), p(60, 0), 8);
+        in.roadNode = track.get(0);
+        assertTrue(ReverseParkingPlanner.plan(in).problems.contains(Problem.NO_ROAD));
+        in.secondaryRoads = true;
+        assertEquals(40, ReverseParkingPlanner.plan(in).crossing.getX(), 1e-9);
+    }
+
+    @Test
+    public void theMainRoadRunsOnThroughTheJunctionsOfSecondaryBranches() {
+        List<MapNode> main = road(30, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
+        // secondary tracks leave the road at z = -15 and z = 5, as another manoeuvre's lanes do
+        LinkKinds.set(main.get(4), node(40, -15, NODE_FLAG_SUBPRIO), LinkType.TWO_WAY);
+        LinkKinds.set(node(40, 5, NODE_FLAG_SUBPRIO), main.get(6), LinkType.ONE_WAY);
+        ReverseParkingPlanner.Input in = input(p(0, 0), p(50, 0), 8);
+        ReverseParkingPlan plan = ReverseParkingPlanner.plan(in);
+        assertTrue(plan.problems.toString(), plan.isValid());
+        assertTrue(plan.road.chain.contains(main.get(0)));
+        assertTrue(plan.road.chain.contains(main.get(main.size() - 1)));
+        assertEquals(54, plan.roadLine.limit(true), 1e-9);
+        // with secondary roads the branches count: the road stops at their junctions
+        in.secondaryRoads = true;
+        ReverseParkingPlan.RoadLine line = ReverseParkingPlanner.plan(in).roadLine;
+        assertEquals(4, Math.min(line.limit(true), line.limit(false)), 1e-9);
     }
 }

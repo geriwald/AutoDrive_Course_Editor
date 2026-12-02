@@ -90,10 +90,12 @@ public final class ReverseParkingPlan {
     /** The smallest curvature radius over every curve; infinity without curves. */
     public final double tightest;
     public final EnumSet<Problem> problems;
+    /** No main road crosses the axis but a secondary one does: secondary roads (Shift) would give a road (spec 16.8). */
+    public final boolean secondaryRoadCrosses;
 
     ReverseParkingPlan(Point2D garage, Point2D door, Point2D align, Point2D turnaround, double rigLength, Point2D crossing, PathWalk.Path road,
                        MapNode[] crossingLink, boolean oneWay, RoadLine roadLine, Map<Role, Double> distances, List<Joint> joints,
-                       List<Curve> curves, EnumSet<Problem> problems) {
+                       List<Curve> curves, EnumSet<Problem> problems, boolean secondaryRoadCrosses) {
         this.garage = garage;
         this.door = door;
         this.align = align;
@@ -111,6 +113,7 @@ public final class ReverseParkingPlan {
         for (Curve c : curves) t = Math.min(t, c.minRadius);
         this.tightest = t;
         this.problems = problems;
+        this.secondaryRoadCrosses = secondaryRoadCrosses;
     }
 
     public boolean isValid() { return problems.isEmpty(); }

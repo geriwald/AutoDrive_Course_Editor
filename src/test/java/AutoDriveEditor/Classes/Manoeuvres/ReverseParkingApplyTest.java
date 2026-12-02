@@ -242,4 +242,37 @@ public class ReverseParkingApplyTest {
         List<MapNode> in = AutoDriveRouteRules.route(road.get(0), g);
         assertTrue(in.indexOf(a) >= 0 && in.indexOf(t) == in.indexOf(a) + 1);
     }
+
+    // spec 16.8: two garages side by side, the first manoeuvre written with secondary nodes
+    @Test
+    public void aSecondGarageBesideAWrittenManoeuvreTakesTheMainRoad() {
+        write(null, "Garage 1");
+        ReverseParkingPlanner.Input in = new ReverseParkingPlanner.Input();
+        in.garage = new Point2D.Double(0, -6);
+        in.turnaround = new Point2D.Double(50, -6);
+        in.radius = 8;
+        in.rigLength = 8;
+        in.overlap = 0.10;
+        in.network = RoadMap.networkNodesList;
+        // the first manoeuvre's exit lanes cross the second axis nearer the garage than the road
+        in.secondaryRoads = true;
+        assertTrue("fixture: a secondary lane is nearer", ReverseParkingPlanner.plan(in).crossing.getX() < 28.5);
+        in.secondaryRoads = false;
+        ReverseParkingPlan plan = ReverseParkingPlanner.plan(in);
+        assertTrue(plan.problems.toString(), plan.isValid());
+        assertEquals(30, plan.crossing.getX(), 1e-6);
+        assertFalse(MapNode.isSubprio(plan.crossingLink[0].flag) || MapNode.isSubprio(plan.crossingLink[1].flag));
+        for (MapNode n : plan.road.chain) assertFalse("secondary node on the road", MapNode.isSubprio(n.flag));
+        for (ReverseParkingPlan.Joint j : plan.joints) assertEquals(30, j.position.getX(), 1e-6);
+        // written, AutoDrive reaches the second garage by its own turnaround, backing in
+        LinkEnd g = LinkEnd.newAt(0, -6), t = LinkEnd.newAt(50, -6);
+        ReverseParkingWriter.paths(plan, g, t, LinkEnd.newAt(plan.door.getX(), plan.door.getY()),
+                LinkEnd.newAt(plan.align.getX(), plan.align.getY()), "Garage 2").apply(SETTINGS, FLAT);
+        MapNode g2 = nodeAt(0, -6), t2 = nodeAt(50, -6);
+        List<MapNode> route = AutoDriveRouteRules.route(road.get(0), g2);
+        assertNotNull(route);
+        int ti = route.indexOf(t2);
+        assertTrue(ti > 0);
+        for (int k = ti; k + 1 < route.size(); k++) assertTrue("reversing after T2", AutoDriveRouteRules.isReverse(route.get(k), route.get(k + 1)));
+    }
 }
