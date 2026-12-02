@@ -279,6 +279,7 @@ public class EditorXML {
 
             for (Shortcut defaultShortcut : ShortcutManager.getDefaultShortcutList()) {
                 boolean found = false;
+                Element legacy = null;
                 for (int i = 0; i < shortcutNodes.getLength(); i++) {
                     if (shortcutNodes.item(i).getNodeType() == Node.ELEMENT_NODE) {
                         Element shortcutElement = (Element) shortcutNodes.item(i);
@@ -291,9 +292,13 @@ public class EditorXML {
                             valid++;
                             break;
                         }
+                        if (id.equals(defaultShortcut.getId().getLegacyXmlDescriptor())) legacy = shortcutElement;
                     }
                 }
-                if (!found) {
+                if (!found && legacy != null) {
+                    addUserShortcut(readLegacyShortcut(legacy, defaultShortcut));
+                    valid++;
+                } else if (!found) {
                     LOG.info("    Shortcut {} not found, adding using default values", defaultShortcut.getId().getXmlDescriptor());
                     Shortcut shortcut = ShortcutManager.getDefaultShortcutByName(defaultShortcut.getId().getXmlDescriptor());
                     if (shortcut != null) addMissingUserShortcut(shortcut);

@@ -86,7 +86,7 @@ public class ToolControlsTest {
                 pending = c.availableIn(LinkButton.STATE_PENDING);
         assertNotNull(row(idle, LEFT_CLICK));
         assertNotNull(row(idle, LEFT_DRAG));
-        assertNotNull(row(idle, null, "L"));
+        assertNotNull(row(idle, null, "P"));
         assertNotNull(row(idle, null, "B"));
         assertNull("nothing to apply", row(idle, null, "Enter"));
         assertNull(row(idle, WHEEL, "Ctrl"));

@@ -98,7 +98,7 @@ public class ToolbarOptionCTest {
     @Test
     public void sharedShortcutRowsShowTheCycleInGroupOrder() {
         toolbar.getLabelToggle().doClick();
-        assertTrue(rowText("LinkButton"), rowText("LinkButton").contains(">L<"));
+        assertTrue(rowText("LinkButton"), rowText("LinkButton").contains(">P<"));
         assertTrue(rowText("NodeButton"), rowText("NodeButton").contains(">N<"));
     }
 

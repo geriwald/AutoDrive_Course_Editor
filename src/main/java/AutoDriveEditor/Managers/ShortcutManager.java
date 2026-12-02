@@ -29,7 +29,8 @@ public class ShortcutManager {
     // Enum representing all shortcut identifiers and the associated XML descriptor.
     public enum ShortcutID {
         DELETE_SHORTCUT("DELTE_NODE"),
-        NEW_LINEAR_LINE_SHORTCUT("NEW_LINE"),
+        // the Path tool moved from L to P (2026-12-02): a new XML id makes the move once, see readLegacyShortcut
+        NEW_LINEAR_LINE_SHORTCUT("PATH", "NEW_LINE", KeyEvent.VK_L),
         NEW_NODE_SHORTCUT("NEW_NODE"),
         FLIP_CONNECTION_SHORTCUT("FLIP_CONNECT"),
         CUT_LINK_SHORTCUT("CUT_LINK"),
@@ -71,10 +72,21 @@ public class ShortcutManager {
         SPEED_VIEW_SHORTCUT("SPEED_VIEW");
 
         private final String xmlDescriptor;
+        private final String legacyXmlDescriptor;
+        private final int legacyDefaultKey;
 
-        ShortcutID(String ID) { this.xmlDescriptor = ID; }
+        ShortcutID(String ID) { this(ID, null, 0); }
+
+        ShortcutID(String ID, String legacyID, int legacyDefaultKey) {
+            this.xmlDescriptor = ID;
+            this.legacyXmlDescriptor = legacyID;
+            this.legacyDefaultKey = legacyDefaultKey;
+        }
 
         public String getXmlDescriptor() { return xmlDescriptor; }
+
+        /** @return the XML id older profiles stored this action under, null if it never changed */
+        public String getLegacyXmlDescriptor() { return legacyXmlDescriptor; }
     }
 
     // Lists to store shortcuts and default shortcuts
@@ -96,7 +108,7 @@ public class ShortcutManager {
         // set default shortcuts
 
         defaultShortcutList.add(new Shortcut(DELETE_SHORTCUT, "panel_config_tab_keybinds_shortcut_delete", KeyEvent.VK_DELETE, 0, KeyEvent.VK_BACK_SPACE, 0));
-        defaultShortcutList.add(new Shortcut(NEW_LINEAR_LINE_SHORTCUT, "panel_config_tab_keybinds_shortcut_linear_line", KeyEvent.VK_L, 0));
+        defaultShortcutList.add(new Shortcut(NEW_LINEAR_LINE_SHORTCUT, "panel_config_tab_keybinds_shortcut_linear_line", KeyEvent.VK_P, 0));
         defaultShortcutList.add(new Shortcut(NEW_NODE_SHORTCUT, "panel_config_tab_keybinds_shortcut_new_node", KeyEvent.VK_N, 0));
         defaultShortcutList.add(new Shortcut(FLIP_CONNECTION_SHORTCUT, "panel_config_tab_keybinds_shortcut_flip_connection", KeyEvent.VK_F, 0));
         defaultShortcutList.add(new Shortcut(CUT_LINK_SHORTCUT, "panel_config_tab_keybinds_shortcut_cut_link", KeyEvent.VK_X, 0));
@@ -170,6 +182,19 @@ public class ShortcutManager {
         if (element.hasAttribute("AltKey")) {
             int alt = getVKInteger(element.getAttribute("AltKey"));
             s.setAlt(alt, alt == 0 ? 0 : getModifiersIntFromString(element.getAttribute("AltModifier")));
+        }
+        return s;
+    }
+
+    /**
+     * Reads a {@code <KeyBind>} saved under the action's old XML id. A key the user chose is kept;
+     * the old default key (plain, no modifier) gives way to the new default.
+     */
+    public static Shortcut readLegacyShortcut(org.w3c.dom.Element element, Shortcut defaultShortcut) {
+        Shortcut s = readShortcut(element, defaultShortcut);
+        if (s.getKeyCode() == defaultShortcut.getId().legacyDefaultKey && s.getModifier() == 0) {
+            s.setKeyCode(defaultShortcut.getKeyCode());
+            s.setModifiers(defaultShortcut.getModifier());
         }
         return s;
     }
