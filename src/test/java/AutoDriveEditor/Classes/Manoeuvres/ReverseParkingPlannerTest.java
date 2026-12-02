@@ -444,4 +444,35 @@ public class ReverseParkingPlannerTest {
         ReverseParkingPlan.RoadLine line = ReverseParkingPlanner.plan(in).roadLine;
         assertEquals(4, Math.min(line.limit(true), line.limit(false)), 1e-9);
     }
+
+    // --- spec 16.9: AutoDrive reverse geometry ------------------------------------------------
+
+    @Test
+    public void trailerPresetsCarryATrailerOffset() {
+        assertEquals(0, ManoeuvreVehicle.CAR.trailerOffset, 0);
+        assertEquals(0, ManoeuvreVehicle.TRACTOR.trailerOffset, 0);
+        assertEquals(1.8, ManoeuvreVehicle.TRACTOR_TRAILER.trailerOffset, 1e-9);
+        assertEquals(1.8, ManoeuvreVehicle.TRUCK_TRAILER.trailerOffset, 1e-9);
+        assertEquals(11.8, ManoeuvreVehicle.TRACTOR_TRAILER.curveRadius(), 1e-9);
+        assertEquals(13.8, ManoeuvreVehicle.TRUCK_TRAILER.curveRadius(), 1e-9);
+        assertEquals(8, ManoeuvreVehicle.TRACTOR.curveRadius(), 1e-9);
+    }
+
+    @Test
+    public void theTrailerOffsetWidensTheForwardCurves() {
+        road(30, LinkType.TWO_WAY, NODE_FLAG_REGULAR);
+        ReverseParkingPlanner.Input bare = input(p(0, 0), p(70, 0), ManoeuvreVehicle.TRACTOR_TRAILER.radius);
+        bare.rigLength = ManoeuvreVehicle.TRACTOR_TRAILER.length;
+        ReverseParkingPlanner.Input rig = input(p(0, 0), p(70, 0), 0);
+        rig.vehicle(ManoeuvreVehicle.TRACTOR_TRAILER);
+        assertEquals(11.8, rig.radius, 1e-9);
+        assertEquals(18, rig.rigLength, 1e-9);
+        ReverseParkingPlan narrow = ReverseParkingPlanner.plan(bare), wide = ReverseParkingPlanner.plan(rig);
+        assertTrue(wide.problems.toString(), wide.isValid());
+        assertTrue("tightest " + wide.tightest, wide.tightest >= 11.8 * 0.99);
+        assertTrue(narrow.tightest < 11.8 * 0.99);
+        for (Role role : wide.distances.keySet()) {
+            assertTrue(role + " joint further out", wide.distances.get(role) > narrow.distances.get(role));
+        }
+    }
 }
