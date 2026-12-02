@@ -23,6 +23,13 @@ public class TestTrackNetworkTest {
     private static List<MapNode> nodes;
     private static Map<String, MapNode> markers;
     private static LinkedList<MapNode> outside;
+    private static Point2D shop;
+
+    // a shop 200 m beyond the access junction and 40 m to its side, outside the area
+    private static Point2D shopFor(Placement placement) {
+        Point2D a = layout.accessStart;
+        return placement.world(new Point2D.Double(a.getX() - 40, a.getY() - 200));
+    }
 
     @BeforeClass
     public static void build() {
@@ -31,7 +38,8 @@ public class TestTrackNetworkTest {
         RoadMap.networkNodesList = outside;
         layout = TestTrackBuilder.layout();
         Placement placement = new Placement(layout.bounds, 1000, -1500, false, false);
-        nodes = TestTrackBuilder.build(layout, placement, Y);
+        shop = shopFor(placement);
+        nodes = TestTrackBuilder.build(layout, placement, Y, shop);
         markers = new LinkedHashMap<>();
         for (MapNode n : nodes) if (n.hasMapMarker()) assertNull("one node per name", markers.put(n.getMarkerName(), n));
     }
@@ -53,9 +61,48 @@ public class TestTrackNetworkTest {
     }
 
     @Test
-    public void everyNodeLiesInTheArea() {
+    public void everyNodeButTheAccessRoadLiesInTheArea() {
         Placement p = new Placement(layout.bounds, 1000, -1500, false, false);
-        for (MapNode n : nodes) assertTrue(n.id + " out of the area", p.worldBounds().contains(n.x, n.z));
+        MapNode shopNode = markers.get(TestCourses.SHOP);
+        List<MapNode> access = AutoDriveRouteRules.route(shopNode, markers.get(TestCourses.HUB));
+        for (MapNode n : nodes) assertTrue(n.id + " out of the area", p.worldBounds().contains(n.x, n.z) || access.contains(n));
+    }
+
+    @Test
+    public void theShopDestinationIsWhereAskedAtTheEndOfATwoWayAccessRoad() {
+        MapNode s = markers.get(TestCourses.SHOP);
+        assertEquals(shop.getX(), s.x, 1e-3);
+        assertEquals(shop.getY(), s.z, 1e-3);
+        assertEquals(1, s.outgoing.size());
+        assertEquals(LinkType.TWO_WAY, LinkKinds.kindOf(s, s.outgoing.get(0)));
+        List<MapNode> toHub = AutoDriveRouteRules.route(s, markers.get(TestCourses.HUB));
+        int i = 0;
+        // two-way from the shop up to the spine's slip arc
+        while (LinkKinds.kindOf(toHub.get(i), toHub.get(i + 1)) == LinkType.TWO_WAY && i < 60) i++;
+        assertTrue("access road length in nodes " + i, i > 15);
+    }
+
+    @Test
+    public void theShopReachesTheHubAndEveryStartAndBack() {
+        MapNode s = markers.get(TestCourses.SHOP), hub = markers.get(TestCourses.HUB);
+        assertNotNull(AutoDriveRouteRules.route(s, hub));
+        assertNotNull(AutoDriveRouteRules.route(hub, s));
+        for (Course c : TestCourses.all()) {
+            assertNotNull("shop -> " + c.name, AutoDriveRouteRules.route(s, markers.get(c.startMarker())));
+            assertNotNull("hub -> " + c.name, AutoDriveRouteRules.route(hub, markers.get(c.startMarker())));
+            assertNotNull(c.name + " end -> shop", AutoDriveRouteRules.route(markers.get(c.endMarker()), s));
+        }
+        for (ManoeuvreVehicle v : ManoeuvreVehicle.values()) assertNotNull(AutoDriveRouteRules.route(markers.get(TestCourses.parkMarker(v)), s));
+    }
+
+    @Test
+    public void aSmallSideStepTakesTwoShallowArcsAndEndsOnTheShop() {
+        Placement p = new Placement(layout.bounds, 0, 0, false, false);
+        Point2D target = p.world(new Point2D.Double(layout.accessStart.getX() - 10, layout.accessStart.getY() - 100));
+        List<Point2D> road = TestTrackBuilder.accessRoad(p, layout.accessStart, target);
+        assertEquals(0, road.get(road.size() - 1).distance(target), 1e-6);
+        for (int i = 0; i + 1 < road.size(); i++) assertTrue(road.get(i).distance(road.get(i + 1)) <= 12 + 1e-6);
+        for (int i = 1; i + 1 < road.size(); i++) assertTrue(AutoDriveEditor.Classes.Curves.AdaptiveSpacing.turnDegrees(road.get(i - 1), road.get(i), road.get(i + 1)) <= 30 + 1e-6);
     }
 
     @Test
@@ -72,13 +119,14 @@ public class TestTrackNetworkTest {
     public void destinationsAreTheHubTheLaneEndsAndTheParkingsAllInTheTestTrackGroup() {
         List<String> expected = new ArrayList<>();
         expected.add(TestCourses.HUB);
+        expected.add(TestCourses.SHOP);
         for (Course c : TestCourses.all()) {
             expected.add(c.startMarker());
             expected.add(c.endMarker());
         }
         for (ManoeuvreVehicle v : ManoeuvreVehicle.values()) expected.add(TestCourses.parkMarker(v));
         assertEquals(new TreeSet<>(expected), new TreeSet<>(markers.keySet()));
-        assertEquals(33, markers.size());
+        assertEquals(34, markers.size());
         assertTrue(markers.containsKey("TT Park Tractor+trailer"));
         for (MapNode n : markers.values()) assertEquals(TestCourses.GROUP, n.getMarkerGroup());
     }
@@ -177,7 +225,8 @@ public class TestTrackNetworkTest {
     @Test
     public void mirroringKeepsTheNetworkDrivable() {
         LinkedList<MapNode> saved = RoadMap.networkNodesList;
-        List<MapNode> mirrored = TestTrackBuilder.build(layout, new Placement(layout.bounds, 0, 0, true, true), Y);
+        Placement flipped = new Placement(layout.bounds, 0, 0, true, true);
+        List<MapNode> mirrored = TestTrackBuilder.build(layout, flipped, Y, shopFor(flipped));
         assertSame(saved, RoadMap.networkNodesList);
         Map<String, MapNode> m = new HashMap<>();
         for (MapNode n : mirrored) if (n.hasMapMarker()) m.put(n.getMarkerName(), n);

@@ -15,6 +15,7 @@ public final class TestCourses {
     public static final String PREFIX = "TT ";
     public static final String GROUP = "Test track";
     public static final String HUB = PREFIX + "Hub";
+    public static final String SHOP = PREFIX + "Shop";
     public static final double STRAIGHT = 60;
     public static final double[] RADII = {5, 10, 20, 50};
     public static final double S_RADIUS = 15, HAIRPIN_RADIUS = 8;
