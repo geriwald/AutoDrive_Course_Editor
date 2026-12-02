@@ -8,7 +8,7 @@ import java.util.*;
  * <p>
  * A lane follows one-way links between selected nodes. It also crosses an unselected junction when
  * the run enters it from a selected node and leaves it to exactly one selected node in the same
- * direction (a turn under 90 degrees), because a double-click stops at junctions. A lane's first and last nodes are its end
+ * direction (a turn under 90 degrees), because a double-click stops at junctions. Two lanes may share an end node (see {@link #sharedEnds}). A lane's first and last nodes are its end
  * nodes: the node just beyond the selection (usually a junction), or the last selected node when
  * the run stops there. Pure: the network is read, never changed.
  */
@@ -90,10 +90,13 @@ public final class LaneSelection {
             if (next.containsKey(u) && endAfter.containsKey(u)) return refuse(BRANCH, walk);
         }
 
+        // a shared end: the two lanes are one chain of next-links through it, doubling back there
+        Set<MapNode> shared = sharedEnds(walk, selection, next, prev);
+
         List<Lane> lanes = new ArrayList<>();
         Set<MapNode> placed = identitySet();
         for (MapNode s : selection) {
-            if (prev.containsKey(s) || placed.contains(s)) continue;
+            if ((prev.containsKey(s) && !shared.contains(s)) || (placed.contains(s) && !shared.contains(s))) continue;
             List<MapNode> nodes = new ArrayList<>();
             Set<MapNode> laneCrossed = identitySet();
             if (endBefore.containsKey(s)) nodes.add(endBefore.get(s));
@@ -104,8 +107,13 @@ public final class LaneSelection {
                 if (crossed.contains(cur)) laneCrossed.add(cur);
                 last = cur;
                 cur = next.get(cur);
+                if (cur != null && shared.contains(cur)) {
+                    nodes.add(cur);
+                    last = null;
+                    break;
+                }
             }
-            if (endAfter.containsKey(last)) nodes.add(endAfter.get(last));
+            if (last != null && endAfter.containsKey(last)) nodes.add(endAfter.get(last));
             lanes.add(new Lane(nodes, laneCrossed));
         }
         for (MapNode s : selection) if (!placed.contains(s)) return refuse(TURN, walk); // a closed one-way ring
@@ -113,6 +121,33 @@ public final class LaneSelection {
         if (lanes.size() != 2) return refuse(TWO_LANES, walk);
         for (Lane lane : lanes) if (lane.nodes.size() < 2) return refuse(TWO_LANES, walk);
         return new LaneSelection(lanes, null, walk);
+    }
+
+
+    /**
+     * The selected nodes where two lanes meet head to head: a node both lanes start from or arrive
+     * at, because they share that end. In the chain of next-links it is a node whose way in and
+     * way out double back (more than 90 degrees), and either a junction, or part of a closed loop
+     * (the lanes share both ends). A lone doubling back on an open chain is a recording's turn,
+     * and stays refused.
+     */
+    private static Set<MapNode> sharedEnds(PathWalk walk, Collection<MapNode> selection,
+                                           Map<MapNode, MapNode> next, Map<MapNode, MapNode> prev) {
+        Set<MapNode> shared = identitySet();
+        for (MapNode u : selection) {
+            MapNode p = prev.get(u), n = next.get(u);
+            if (p == null || n == null) continue;
+            double ax = u.x - p.x, az = u.z - p.z, bx = n.x - u.x, bz = n.z - u.z;
+            if (ax * bx + az * bz >= 0) continue;
+            if (walk.neighbours(u).size() >= 3 || onCycle(u, next)) shared.add(u);
+        }
+        return shared;
+    }
+
+    private static boolean onCycle(MapNode u, Map<MapNode, MapNode> next) {
+        int steps = 0;
+        for (MapNode cur = next.get(u); cur != null && steps <= next.size(); cur = next.get(cur), steps++) if (cur == u) return true;
+        return false;
     }
 
     // a simple node's lane neighbours are all of them; a selected junction's are its selected ones
